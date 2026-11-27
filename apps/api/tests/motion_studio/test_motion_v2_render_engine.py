@@ -178,7 +178,7 @@ def test_v2_all_motions_and_atmospheres_render_cleanly(tmp_path: Path, motion: s
 
 @pytest.mark.asyncio
 async def test_v2_full_pipeline_mp4_with_postfx_and_receipt(monkeypatch, tmp_path: Path) -> None:
-    if not (_has_chromium() and shutil.which("ffmpeg") and shutil.which("ffprobe")):
+    if not (await asyncio.to_thread(_has_chromium) and shutil.which("ffmpeg") and shutil.which("ffprobe")):
         pytest.skip("Chromium + FFmpeg required")
     from hinaa_api.creative.assets.manager import CreativeAssetManager
 
