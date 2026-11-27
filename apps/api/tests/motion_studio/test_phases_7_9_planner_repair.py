@@ -116,7 +116,7 @@ async def test_render_code_animation_single_shot_creative_brief_e2e(monkeypatch,
         RenderCodeAnimationParams(
             title="Brief Auto Reel",
             creative_brief="Scene 1: HINA STUDIO; Scene 2: ONE SHOT BUILD 1.6s",
-            aspect="9:16",
+            aspect="1:1",
             palette="obsidian",
             preview=True,
             fps=12,
@@ -126,5 +126,8 @@ async def test_render_code_animation_single_shot_creative_brief_e2e(monkeypatch,
     )
     assert res["status"] == "success"
     assert res["renderer"] == "hina_motion_studio_local"
+    assert res["receipt"]["width"] == 480 and res["receipt"]["height"] == 480
+    preview_html = (tmp_path / res["source_project"]["html"]).read_text(encoding="utf-8")
+    assert '<canvas id="motion" width="1080" height="1080">' in preview_html
     assert res["receipt"]["warnings"] == []
     assert Path(res["disk_path"]).stat().st_size > 5000

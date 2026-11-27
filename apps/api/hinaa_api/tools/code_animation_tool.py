@@ -848,6 +848,7 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
             motion_spec.accents = [t for t in analysis["audio"]["accents"] if t < duration]
         if motion_spec is not None:
             safe_warnings = motion_spec.safe_zone_warnings(width, height)
+    target_w, target_h = width, height
     if params.preview:
         scale = min(480.0 / max(1, min(width, height)), 1.0)
         width = max(64, int(round((width * scale) / 2.0) * 2))
@@ -859,7 +860,7 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
     if motion_spec is not None:
         from ..motion_studio import compile_composition
 
-        html_doc = compile_composition(motion_spec, ws_root, params.width, params.height)
+        html_doc = compile_composition(motion_spec, ws_root, target_w, target_h)
         project_dir = (ws_root / "motion-projects" / uuid.uuid4().hex[:12]).resolve()
         if ws_root.resolve() not in project_dir.parents:
             raise HinaaError("WORKSPACE_ESCAPE", "Motion project path escapes workspace", 403, False)
