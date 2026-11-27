@@ -37,8 +37,68 @@ def _decode_wav_mono(wav_bytes: bytes) -> tuple[np.ndarray, int]:
     return samples, int(sample_rate)
 
 
+def _normalize_bpm(raw_bpm: float, onset_env: np.ndarray, hop_dt: float) -> tuple[float, float]:
+    """Fold octave ambiguities cleanly into 60..185 BPM and score periodicity confidence."""
+    if raw_bpm <= 0 or onset_env.size < 8:
+        return 0.0, 0.0
+    env = onset_env - float(np.mean(onset_env))
+    denom = float(np.dot(env, env))
+    if denom <= 1e-12:
+        return round(raw_bpm, 2), 0.0
+
+    candidates = [raw_bpm * mult for mult in (0.5, 1.0, 2.0)]
+    best_bpm = raw_bpm
+    best_score = -1.0
+    for cand in candidates:
+        if not (55.0 <= cand <= 195.0):
+            continue
+        lag = int(round((60.0 / cand) / hop_dt))
+        if lag < 2 or lag >= env.size - 2:
+            continue
+        corr = float(np.dot(env[:-lag], env[lag:]) / denom)
+        # Prefer standard musical band 75..160 when periodicity is tied
+        band_prior = 0.08 if 75.0 <= cand <= 160.0 else 0.0
+        score = corr + band_prior
+        if score > best_score:
+            best_score = score
+            best_bpm = cand
+
+    conf = max(0.0, min(1.0, best_score))
+    return round(best_bpm, 2), round(conf, 3)
+
+
+def _extract_downbeats(
+    beat_times: list[float],
+    strengths: list[float],
+    bpm: float,
+    duration_seconds: float,
+) -> list[float]:
+    """Identify recurring 4-beat bar accents aligned to the strongest opening transient."""
+    if not beat_times:
+        return []
+    if len(beat_times) <= 3:
+        return [beat_times[0]]
+    early_window = beat_times[: min(4, len(beat_times))]
+    early_strengths = strengths[: len(early_window)]
+    phase_idx = int(np.argmax(early_strengths)) if early_strengths else 0
+    if bpm > 0:
+        bar_sec = (60.0 / bpm) * 4.0
+        anchor = beat_times[phase_idx]
+        downbeats: list[float] = []
+        t = anchor
+        while t < duration_seconds - 0.05:
+            # Snap cleanly within 120ms to an observed beat if present
+            nearest = min(beat_times, key=lambda b: abs(b - t))
+            picked = nearest if abs(nearest - t) <= 0.12 else round(t, 3)
+            if not downbeats or picked - downbeats[-1] >= bar_sec * 0.6:
+                downbeats.append(round(picked, 3))
+            t += bar_sec
+        return downbeats
+    return [beat_times[i] for i in range(phase_idx, len(beat_times), 4)]
+
+
 def detect_beats_pcm(samples: np.ndarray, sample_rate: int) -> dict[str, Any]:
-    """Detect beat onset timestamps and estimated BPM from mono float32 PCM samples."""
+    """Detect beat onsets, octave-folded BPM, downbeats, and normalized energy curve."""
     if sample_rate <= 0 or samples.size == 0:
         raise ValueError("Cannot detect beats on empty PCM audio.")
 
@@ -48,47 +108,86 @@ def detect_beats_pcm(samples: np.ndarray, sample_rate: int) -> dict[str, Any]:
     if n_hops < 4:
         return {
             "bpm": 0.0,
+            "bpm_confidence": 0.0,
             "beat_times_sec": [],
+            "downbeats_sec": [],
             "onset_strengths": [],
+            "energy_curve": [],
             "duration_seconds": round(duration_seconds, 3),
         }
 
     frames = samples[: n_hops * hop].reshape(n_hops, hop)
     rms = np.sqrt(np.mean(frames * frames, axis=1) + 1e-12)
-    diff = np.maximum(0.0, np.diff(rms, prepend=rms[0]))
+    rms_diff = np.maximum(0.0, np.diff(rms, prepend=rms[0]))
     hop_dt = float(hop) / float(sample_rate)
 
+    # Combine broadband RMS delta with spectral flux when clip is long enough for FFT
+    onset_env = rms_diff
+    if samples.size >= 1024 and n_hops >= 8:
+        win = np.hanning(1024).astype(np.float32)
+        fft_step = hop
+        n_fft_frames = (samples.size - 1024) // fft_step + 1
+        if n_fft_frames >= 6:
+            stft_in = np.lib.stride_tricks.sliding_window_view(samples, 1024)[::fft_step]
+            mag = np.abs(np.fft.rfft(stft_in * win, axis=1))
+            log_mag = np.log1p(mag)
+            flux = np.maximum(0.0, np.diff(log_mag, axis=0, prepend=log_mag[:1])).mean(axis=1)
+            flux[:1] = 0.0
+            # Align length onto RMS envelope cleanly
+            aligned_flux = np.zeros_like(rms_diff)
+            m = min(len(flux), len(aligned_flux))
+            aligned_flux[:m] = flux[:m]
+            f_peak = max(float(np.max(aligned_flux)), 1e-8)
+            r_peak = max(float(np.max(rms_diff)), 1e-8)
+            onset_env = (rms_diff / r_peak) * 0.55 + (aligned_flux / f_peak) * 0.45
+
     # Adaptive local threshold + refractory window (>= 220ms between beats)
-    peak_floor = max(float(np.mean(diff) + 1.4 * np.std(diff)), float(np.max(diff)) * 0.25, 1e-4)
+    peak_floor = max(
+        float(np.mean(onset_env) + 1.35 * np.std(onset_env)),
+        float(np.max(onset_env)) * 0.25,
+        1e-4,
+    )
     min_gap_hops = max(2, int(round(0.22 / hop_dt)))
 
     beat_indices: list[int] = []
     for idx in range(1, n_hops - 1):
-        val = float(diff[idx])
+        val = float(onset_env[idx])
         if val < peak_floor:
             continue
-        if val >= float(diff[idx - 1]) and val >= float(diff[idx + 1]):
+        if val >= float(onset_env[idx - 1]) and val >= float(onset_env[idx + 1]):
             if not beat_indices or (idx - beat_indices[-1]) >= min_gap_hops:
                 beat_indices.append(idx)
-            elif val > float(diff[beat_indices[-1]]):
+            elif val > float(onset_env[beat_indices[-1]]):
                 beat_indices[-1] = idx
 
     beat_times = [round(i * hop_dt, 3) for i in beat_indices]
-    strengths = [round(float(diff[i]), 4) for i in beat_indices]
+    strengths = [round(float(onset_env[i]), 4) for i in beat_indices]
 
     bpm = 0.0
+    bpm_confidence = 0.0
     if len(beat_indices) >= 2:
         intervals = np.diff(np.array(beat_indices, dtype=np.float64) * hop_dt)
         valid = intervals[(intervals >= 0.24) & (intervals <= 1.8)]
         if valid.size > 0:
             median_ibi = float(np.median(valid))
             if median_ibi > 0:
-                bpm = round(60.0 / median_ibi, 2)
+                raw_bpm = 60.0 / median_ibi
+                bpm, bpm_confidence = _normalize_bpm(raw_bpm, onset_env, hop_dt)
 
+    # Downsampled 10 Hz energy envelope normalized cleanly to [0, 1]
+    step_10hz = max(1, int(round(0.1 / hop_dt)))
+    binned = [float(np.mean(rms[i : i + step_10hz])) for i in range(0, len(rms), step_10hz)][:900]
+    e_peak = max(binned) if binned else 1.0
+    energy_curve = [round(v / max(1e-8, e_peak), 3) for v in binned]
+
+    downbeats = _extract_downbeats(beat_times, strengths, bpm, duration_seconds)
     return {
         "bpm": bpm,
+        "bpm_confidence": bpm_confidence,
         "beat_times_sec": beat_times,
+        "downbeats_sec": downbeats,
         "onset_strengths": strengths,
+        "energy_curve": energy_curve,
         "duration_seconds": round(duration_seconds, 3),
     }
 

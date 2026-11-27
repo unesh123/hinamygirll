@@ -20,8 +20,10 @@ def _ffmpeg(args: list[str]) -> bytes:
     return result.stdout
 
 
-def analyze_audio(path: Path, start: float = 0, duration: float = 30) -> dict:
-    """Spectral-flux onset detection; no fabricated uniform BPM grid."""
+def analyze_audio(path: Path, start: float = 0, duration: float = 90) -> dict:
+    """Spectral-flux onset detection paired with beat/downbeat/energy estimates."""
+    from ..creative.audio_beats import detect_beats_pcm
+
     rate, hop, window = 22050, 256, 1024
     raw = _ffmpeg(
         [
@@ -63,21 +65,27 @@ def analyze_audio(path: Path, start: float = 0, duration: float = 30) -> dict:
             chosen.append(idx)
     chosen.sort()
     peak = max(float(np.max(flux)), 1e-8)
+    beat_info = detect_beats_pcm(samples, rate)
+    dur_measured = round(len(samples) / rate, 4)
     return {
         "method": "spectral_flux_onsets",
         "source_start_seconds": start,
-        "duration_seconds": round(len(samples) / rate, 4),
+        "duration_seconds": dur_measured,
         "accents": [round((i * hop + window / 2) / rate, 4) for i in chosen],
         "strengths": [round(float(flux[i]) / peak, 4) for i in chosen],
         "rms": round(float(np.sqrt(np.mean(samples**2))), 5),
+        "bpm": beat_info.get("bpm") or None,
+        "bpm_confidence": beat_info.get("bpm_confidence", 0.0),
+        "downbeats": [t for t in beat_info.get("downbeats_sec", []) if t < dur_measured],
+        "energy_curve": beat_info.get("energy_curve", []),
         "limitations": (
-            "Detected transients are timing suggestions; inspect them against the music. "
+            "Detected transients and BPM estimates are timing suggestions; inspect them against the music. "
             "No lyrics, word alignment, or guaranteed downbeat detection."
         ),
     }
 
 
-def analyze_reference(path: Path, duration: float = 30) -> dict:
+def analyze_reference(path: Path, duration: float = 90) -> dict:
     """Low-resolution histogram changes identify candidate hard cuts; not motion transfer."""
     probe = shutil.which("ffprobe")
     if not probe:

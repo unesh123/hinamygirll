@@ -72,7 +72,10 @@ def compile_composition(
             layer["src"] = media_ids[key]
             del layer["path"]
     data.update(
-        width=width, height=height, media_assets={media_ids[k]: v for k, v in media.items()}
+        width=width,
+        height=height,
+        warnings=spec.safe_zone_warnings(width, height),
+        media_assets={media_ids[k]: v for k, v in media.items()},
     )
     packed = (
         json.dumps(data, ensure_ascii=False)

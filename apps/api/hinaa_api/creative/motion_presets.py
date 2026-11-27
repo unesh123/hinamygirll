@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 MotionPresetName = Literal[
     "katana_slash",
+    "katana_flurry",
     "aura_farming",
     "vhs",
     "glitch",
@@ -19,10 +20,14 @@ MotionPresetName = Literal[
     "orbit",
     "teal_orange",
     "hyper_neon",
+    "halftone_manga",
+    "light_leak",
+    "film_burn",
 ]
 
 PRESET_NAMES: tuple[MotionPresetName, ...] = (
     "katana_slash",
+    "katana_flurry",
     "aura_farming",
     "vhs",
     "glitch",
@@ -30,6 +35,9 @@ PRESET_NAMES: tuple[MotionPresetName, ...] = (
     "orbit",
     "teal_orange",
     "hyper_neon",
+    "halftone_manga",
+    "light_leak",
+    "film_burn",
 )
 
 
@@ -167,6 +175,69 @@ def apply_preset(
         out[:, :, 2] += shadows * k - highlights * (k * 0.55)
         return _clamp_u8(out)
 
+    if name == "katana_flurry":
+        arr = _to_rgb_array(base)
+        shift = max(1, int(round(5 * amp)))
+        smeared = arr.copy()
+        if w > shift * 2:
+            smeared[:, shift:, 0] = np.maximum(smeared[:, shift:, 0], arr[:, :-shift, 0] * 0.9)
+            smeared[:, :-shift, 2] = np.maximum(smeared[:, :-shift, 2], arr[:, shift:, 2] * 0.94)
+        out = _clamp_u8(smeared)
+        overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(overlay)
+        slashes = [
+            (0.06, 0.82 - 0.14 * t, 0.94, 0.18 + 0.12 * t, (168, 85, 247, 175), (240, 249, 255, 240)),
+            (0.14 + 0.08 * t, 0.15, 0.86 - 0.08 * t, 0.88, (34, 211, 238, 175), (224, 242, 254, 235)),
+        ]
+        ow = max(4, int(min(w, h) * 0.04 * amp))
+        cw = max(2, int(min(w, h) * 0.012 * amp))
+        for x0, y0, x1, y1, col_o, col_c in slashes:
+            pts = (int(w * x0), int(h * y0), int(w * x1), int(h * y1))
+            draw.line(pts, fill=col_o, width=ow)
+            draw.line(pts, fill=col_c, width=cw)
+        glow = overlay.filter(ImageFilter.GaussianBlur(radius=max(1.0, ow * 0.45)))
+        merged = Image.alpha_composite(out.convert("RGBA"), glow)
+        merged = Image.alpha_composite(merged, overlay)
+        return merged.convert("RGB")
+
+    if name == "halftone_manga":
+        arr = _to_rgb_array(base)
+        luma = arr[:, :, 0] * 0.299 + arr[:, :, 1] * 0.587 + arr[:, :, 2] * 0.114
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        freq = max(3.0, min(w, h) / 28.0)
+        dots = np.sin(xx * (math.pi / freq) + t * 2.0) * np.cos(yy * (math.pi / freq))
+        ink = np.clip((luma / 255.0) * 1.15 + dots * 0.18 * amp, 0.0, 1.0)
+        poster = np.round(ink * 4.0) / 4.0 * 255.0
+        out = arr * 0.35 + poster[:, :, None] * 0.65
+        return _clamp_u8(out)
+
+    if name == "light_leak":
+        arr = _to_rgb_array(base)
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        cx = (0.15 + 0.7 * t) * w
+        cy = (0.35 + 0.2 * math.sin(t * math.pi)) * h
+        dist = np.sqrt(((xx - cx) / max(1, w)) ** 2 + ((yy - cy) / max(1, h)) ** 2)
+        flare = np.exp(-dist * dist * 5.2) * amp
+        out = arr.copy()
+        out[:, :, 0] += flare * 130.0
+        out[:, :, 1] += flare * 68.0
+        out[:, :, 2] += flare * 38.0
+        return _clamp_u8(out)
+
+    if name == "film_burn":
+        arr = _to_rgb_array(base)
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        nx = (xx / max(1, w) - 0.5) * 2.0
+        ny = (yy / max(1, h) - 0.5) * 2.0
+        edge = np.clip(np.sqrt(nx * nx + ny * ny) - 0.35, 0.0, 1.2)
+        pulse = 0.65 + 0.35 * math.sin(t * math.pi)
+        burn = (edge ** 1.5) * amp * pulse
+        out = arr * (0.94 - 0.15 * burn[:, :, None])
+        out[:, :, 0] += burn * 145.0
+        out[:, :, 1] += burn * 52.0
+        out[:, :, 2] += burn * 14.0
+        return _clamp_u8(out)
+
     # hyper_neon
     arr = _to_rgb_array(base)
     luma = (arr[:, :, 0] * 0.299 + arr[:, :, 1] * 0.587 + arr[:, :, 2] * 0.114) / 255.0
@@ -178,22 +249,41 @@ def apply_preset(
     return _clamp_u8(out)
 
 
+def _ease_progress(p: float, kind: str) -> float:
+    x = max(0.0, min(1.0, float(p)))
+    if kind == "cubic":
+        return x * x * (3.0 - 2.0 * x)
+    if kind == "expo":
+        return 1.0 if x >= 1.0 else 1.0 - 2.0 ** (-10.0 * x)
+    if kind == "sine":
+        return -(math.cos(math.pi * x) - 1.0) / 2.0
+    return x
+
+
 def apply_preset_sequence(
     frames: Sequence[Image.Image],
     preset: str,
     *,
     intensity: float = 1.0,
+    ease: str = "linear",
+    accent_progresses: Sequence[float] | None = None,
 ) -> list[Image.Image]:
-    """Apply a preset smoothly across a frame sequence using normalized frame progress."""
+    """Apply a preset smoothly across frames using easing and optional beat boosts."""
     count = len(frames)
     if count == 0:
         return []
+    accents = [float(a) for a in (accent_progresses or ())]
     if count == 1:
         return [apply_preset(frames[0], preset, progress=0.5, intensity=intensity)]
-    return [
-        apply_preset(frame, preset, progress=i / (count - 1), intensity=intensity)
-        for i, frame in enumerate(frames)
-    ]
+    results: list[Image.Image] = []
+    for idx, frame in enumerate(frames):
+        raw_p = idx / (count - 1)
+        prog = _ease_progress(raw_p, ease)
+        boost = 0.0
+        for acc in accents:
+            boost = max(boost, math.exp(-((raw_p - acc) / 0.08) ** 2) * 0.45)
+        results.append(apply_preset(frame, preset, progress=prog, intensity=min(2.0, intensity + boost)))
+    return results
 
 
 __all__ = [
