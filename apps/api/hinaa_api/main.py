@@ -1395,6 +1395,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .routers.runtime_os_router import router as runtime_os_router
     from .routers.foundry_router import router as foundry_router
     from .routers.motion_studio_router import router as motion_studio_router
+    from .routers.training_router import router as training_router
     app.include_router(identity_router)
     app.include_router(voice_router)
     app.include_router(research_router)
@@ -1403,6 +1404,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(runtime_os_router)
     app.include_router(foundry_router)
     app.include_router(motion_studio_router)
+    app.include_router(training_router)
 
     # ─── PHASE 09: CREATIVE STUDIO & MULTIMODAL ENDPOINTS ───────────────────
     # Phase 09 Creative Studio Surface extracted to routers/creative_router.py

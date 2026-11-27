@@ -12,6 +12,7 @@ export interface ShellCommand {
 export const PAGE_ROUTES = [
   { path: "/goals", label: "Goals", keywords: "plan milestones objectives loop unattended sorrycc gates" },
   { path: "/studio", label: "Studio", keywords: "motion video render reels typography timeline foundry" },
+  { path: "/training", label: "Training", keywords: "dataset sft dpo grpo replay lessons policy lora evals" },
   { path: "/autopilot", label: "Autopilot", keywords: "schedules jobs automation" },
   { path: "/security", label: "Security", keywords: "permissions audit approvals posture" },
   { path: "/integrations", label: "Integrations", keywords: "connectors skills mcp tools" },

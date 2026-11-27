@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hinaa.local/schemas/training-dataset/1.0.json",
+  "title": "HinaTrainingDatasetContract",
+  "description": "Sanitized SFT ChatML, DPO preference, GRPO group, policy gate audit, and offline TRL recipe contracts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["onlineTraining", "online_weight_update", "manifest", "audit"],
+  "properties": {
+    "onlineTraining": { "const": false },
+    "online_weight_update": { "const": false },
+    "requires_manual_gpu_launch": { "type": "boolean" },
+    "manifest": { "$ref": "#/$defs/DatasetExportManifest" },
+    "audit": { "$ref": "#/$defs/PolicyGateAudit" },
+    "recipe": { "$ref": "#/$defs/OfflineTrainingRecipe" }
+  },
+  "$defs": {
+    "DatasetExportManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "out_path",
+        "exported_count",
+        "redacted_count",
+        "deduped_count",
+        "skipped_count",
+        "mean_reward",
+        "dataset_sha256",
+        "created_at"
+      ],
+      "properties": {
+        "format": { "type": "string", "enum": ["sft_chatml", "dpo_pairs", "grpo_groups"] },
+        "out_path": { "type": "string", "minLength": 1 },
+        "exported_count": { "type": "integer", "minimum": 0 },
+        "redacted_count": { "type": "integer", "minimum": 0 },
+        "deduped_count": { "type": "integer", "minimum": 0 },
+        "skipped_count": { "type": "integer", "minimum": 0 },
+        "mean_reward": { "type": "number", "minimum": 0, "maximum": 1 },
+        "dataset_sha256": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PolicyGateAudit": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["dataset_path", "passed", "total_examples", "violation_count"],
+      "properties": {
+        "dataset_path": { "type": "string" },
+        "passed": { "type": "boolean" },
+        "total_examples": { "type": "integer", "minimum": 0 },
+        "violation_count": { "type": "integer", "minimum": 0 },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "line": { "type": "integer", "minimum": 0 },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "domain_counts": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "duplicate_rows": { "type": "integer", "minimum": 0 },
+        "detail": { "type": "string" }
+      }
+    },
+    "OfflineTrainingRecipe": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "schema_version",
+        "mode",
+        "trainer",
+        "online_weight_update",
+        "requires_manual_gpu_launch",
+        "base_model",
+        "dataset_path"
+      ],
+      "properties": {
+        "schema_version": { "type": "integer", "const": 1 },
+        "mode": { "type": "string", "enum": ["sft", "dpo", "grpo"] },
+        "trainer": { "type": "string" },
+        "online_weight_update": { "const": false },
+        "requires_manual_gpu_launch": { "const": true },
+        "base_model": { "type": "string" },
+        "dataset_path": { "type": "string" },
+        "dataset_sha256": { "type": "string" },
+        "output_dir": { "type": "string" },
+        "yaml_text": { "type": "string" }
+      }
+    }
+  }
+}

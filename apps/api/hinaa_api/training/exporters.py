@@ -38,8 +38,9 @@ def _write_jsonl_hashed(path: Path, rows: list[dict[str, Any]]) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(r, ensure_ascii=False) for r in rows]
     body = ("\n".join(lines) + "\n") if lines else ""
-    path.write_text(body, encoding="utf-8")
-    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+    encoded = body.encode("utf-8")
+    path.write_bytes(encoded)
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def export_sft_jsonl(
