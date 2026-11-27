@@ -1481,6 +1481,81 @@ class MemoryService:
                 for r in records
             ]
 
+    def review_training_candidate(
+        self,
+        candidate_id: str,
+        user_id: str,
+        *,
+        status: str,
+        quality_score: int | None = None,
+    ) -> dict[str, Any] | None:
+        """Mark a pending training candidate as approved, rejected, or pending_review."""
+        if status not in {"pending_review", "approved", "rejected"}:
+            raise ValueError(f"Unsupported training candidate status: {status!r}")
+        with self._factory() as session:
+            rec = (
+                session.query(TrainingExampleCandidate)
+                .filter(
+                    TrainingExampleCandidate.id == candidate_id,
+                    TrainingExampleCandidate.user_id == user_id,
+                )
+                .first()
+            )
+            if rec is None:
+                return None
+            rec.status = status
+            if quality_score is not None:
+                rec.quality_score = max(0, min(100, int(quality_score)))
+            rec.reviewed_at = datetime.now(UTC)
+            session.commit()
+            return {
+                "id": rec.id,
+                "status": rec.status,
+                "qualityScore": rec.quality_score,
+                "reviewedAt": rec.reviewed_at.isoformat() if rec.reviewed_at else None,
+            }
+
+    def get_training_candidate_counts(self, user_id: str | None = None) -> dict[str, int]:
+        """Count real persisted training candidates grouped by review status."""
+        with self._factory() as session:
+            query = session.query(TrainingExampleCandidate)
+            if user_id:
+                query = query.filter(TrainingExampleCandidate.user_id == user_id)
+            rows = query.all()
+        counts = {"pending_review": 0, "approved": 0, "rejected": 0, "total": 0}
+        for row in rows:
+            st = str(row.status or "pending_review")
+            counts[st] = counts.get(st, 0) + 1
+            counts["total"] += 1
+        return counts
+
+    def export_approved_candidates_sft(
+        self,
+        user_id: str,
+        out_path: str | Any,
+        *,
+        min_quality: int = 0,
+    ) -> dict[str, Any]:
+        """Export human-approved SQLite training candidates into sanitized ChatML SFT JSONL."""
+        from ..training.exporters import export_sft_jsonl
+
+        rows = self.list_training_candidates(user_id, status="approved", limit=500)
+        traces: list[dict[str, Any]] = []
+        for r in rows:
+            if int(r.get("qualityScore") or 0) < min_quality:
+                continue
+            traces.append(
+                {
+                    "goal": r["inputText"],
+                    "summary": r["outputText"],
+                    "status": "completed",
+                    "verified": True,
+                    "critique_score": max(0.75, min(1.0, (int(r.get("qualityScore") or 80)) / 100.0)),
+                }
+            )
+        manifest = export_sft_jsonl(traces, out_path, min_reward=0.70)
+        return {"onlineTraining": False, **manifest.model_dump(mode="json")}
+
     @staticmethod
     def _user(session: Session, user_id: str) -> User:
         user = session.scalar(

@@ -109,7 +109,7 @@ class SelfCritiqueEngine:
             helpfulness_score * 0.40 +
             grounding_score * 0.20
         )
-        passed = overall_score >= self.pass_threshold and grounding_score >= 0.55
+        passed = overall_score >= self.pass_threshold and grounding_score >= 0.65
 
         repaired: str | None = None
         if not passed and persona_penalties > 0:
