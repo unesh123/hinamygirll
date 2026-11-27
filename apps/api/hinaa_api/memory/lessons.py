@@ -89,21 +89,57 @@ class LessonsStore:
         failure_pattern: str,
         fix_pattern: str,
         now: float | None = None,
+        deduplicate: bool = True,
     ) -> int:
         ts = time.time() if now is None else now
+        t_clean = topic.strip()
+        f_clean = failure_pattern.strip()
+        x_clean = fix_pattern.strip()
         with self._connect() as conn:
+            if deduplicate:
+                existing = conn.execute(
+                    "SELECT id FROM lessons WHERE topic = ? AND failure_pattern = ? AND fix_pattern = ? LIMIT 1",
+                    (t_clean, f_clean, x_clean),
+                ).fetchone()
+                if existing is not None:
+                    lid = int(existing["id"])
+                    conn.execute(
+                        "UPDATE lessons SET hits = hits + 1, last_used_at = ? WHERE id = ?",
+                        (ts, lid),
+                    )
+                    return lid
             cur = conn.execute(
                 "INSERT INTO lessons (topic, failure_pattern, fix_pattern, hits, created_at, last_used_at) "
                 "VALUES (?, ?, ?, 1, ?, ?)",
-                (topic.strip(), failure_pattern.strip(), fix_pattern.strip(), ts, ts),
+                (t_clean, f_clean, x_clean, ts, ts),
             )
             lesson_id = int(cur.lastrowid)
         self.metrics.record_counter(
             "lessons_stored",
             1,
-            event={"kind": "memory.lesson", "topic": topic.strip()[:80]},
+            event={"kind": "memory.lesson", "topic": t_clean[:80]},
         )
         return lesson_id
+
+    def list_recent(self, limit: int = 50) -> list[LessonRecord]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM lessons ORDER BY last_used_at DESC, id DESC LIMIT ?",
+                (max(1, min(200, int(limit))),),
+            ).fetchall()
+        return [
+            LessonRecord(
+                id=int(r["id"]),
+                topic=str(r["topic"]),
+                failure_pattern=str(r["failure_pattern"]),
+                fix_pattern=str(r["fix_pattern"]),
+                hits=int(r["hits"]),
+                score=float(r["hits"]),
+                created_at=float(r["created_at"]),
+                last_used_at=float(r["last_used_at"]),
+            )
+            for r in rows
+        ]
 
     def retrieve_lessons(
         self,

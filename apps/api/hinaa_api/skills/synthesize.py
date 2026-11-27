@@ -93,3 +93,59 @@ def synthesize_skill(
         validated_commands=verified_cmds,
         warnings=warnings,
     )
+
+
+def synthesize_skill_from_trajectory(
+    trace: dict[str, object],
+    *,
+    output_root: str | Path,
+    min_steps: int = 2,
+    overwrite: bool = False,
+    metrics: SocietyMetricsStore | None = None,
+) -> SynthesizedSkill | None:
+    """Convert a multi-step verified execution trace into a reusable SKILL.md bundle."""
+    if not trace.get("verified") or str(trace.get("status") or "").lower() != "completed":
+        return None
+    raw_steps = [s for s in (trace.get("steps") or []) if isinstance(s, dict)]
+    completed_steps = [s for s in raw_steps if str(s.get("status") or "completed").lower() != "failed"]
+    if len(completed_steps) < min_steps:
+        return None
+
+    goal = str(trace.get("goal") or "").strip()
+    if not goal:
+        return None
+    slug = _slugify(goal[:64])
+    skill_dir = Path(output_root) / slug
+    if (skill_dir / "SKILL.md").exists() and not overwrite:
+        return None
+
+    proc_steps: list[str] = []
+    cmds: list[str] = []
+    pitfalls: list[str] = []
+    for st in raw_steps:
+        tool = str(st.get("tool") or st.get("tool_name") or "step")
+        status = str(st.get("status") or "completed").lower()
+        if status == "failed":
+            err = str(st.get("error") or "step failure").strip()[:120]
+            pitfalls.append(f"Avoid {tool} failure: {err}")
+            continue
+        args = st.get("arguments") or st.get("tool_parameters") or {}
+        if tool in {"workspace_run_command", "shell_run"} and isinstance(args, dict):
+            cmd = str(args.get("command") or "").strip()
+            if cmd:
+                cmds.append(cmd)
+        proc_steps.append(f"Execute `{tool}` cleanly and observe tool output receipt.")
+
+    if not proc_steps:
+        return None
+
+    desc = f"Verified workflow distilled from goal: {goal[:180]}"
+    return synthesize_skill(
+        name=goal[:64],
+        description=desc,
+        steps=proc_steps,
+        commands=cmds,
+        pitfalls=pitfalls,
+        output_root=output_root,
+        metrics=metrics,
+    )
