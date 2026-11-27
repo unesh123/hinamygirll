@@ -58,6 +58,8 @@ DEFAULT_AGENTIC_TOOLS: frozenset[str] = frozenset({
     "workspace_process_logs",
     "workspace_stop_process",
     "workspace_spawn_subagent",
+    "swarm_orchestrate",
+    "hina_self_upgrade",
     "web_search",
     "web_extract",
     "web_answer",
@@ -87,10 +89,12 @@ if registry.get("workspace_spawn_subagent") is None:
         ToolDefinition(
             name="workspace_spawn_subagent",
             display_name="Agent: Spawn Parallel Subagent",
-            description="Launch an isolated read-and-verify subagent with its own context window to inspect modules, search code, or verify HTML pages in parallel.",
+            description="Launch an isolated subagent with its own context window (and optional isolated Git worktree for safe edits/tests) in parallel.",
             parameters={
-                "role": {"type": "string", "description": "Short specialist role (e.g. 'Frontend Auditor', 'API Tracer')."},
-                "task": {"type": "string", "description": "Clear inspection/audit/verification task and what exact facts to return."},
+                "role": {"type": "string", "description": "Short specialist role (e.g. 'Frontend Auditor', 'API Tracer', 'Patch Builder')."},
+                "task": {"type": "string", "description": "Clear inspection/audit/verification or isolated patch task and exact facts to return."},
+                "isolated_worktree": {"type": "boolean", "description": "When true, creates an isolated Git worktree/shadow workspace under .hina/worktrees/."},
+                "allow_edits": {"type": "boolean", "description": "Only effective with isolated_worktree=true; grants file-edit & test tools inside the isolated worktree."},
             },
             required_parameters=["role", "task"],
             is_read_only=True,
@@ -98,11 +102,27 @@ if registry.get("workspace_spawn_subagent") is None:
             requires_confirmation=False,
             risk_tier=RiskTier.TIER_0_READ_ONLY,
             risk_level="low",
-            effect=ToolEffect.READ,
+            tool_effect=ToolEffect.READ,
             timeout_seconds=90,
         ),
         _spawn_subagent_stub_handler,
     )
+
+
+def _dispatch_agentic_hook(event_name: str, session_id: str, **data: Any) -> None:
+    """Non-blocking bridge into `harness.lifecycle_hooks` & `CanonicalEventBus`."""
+    try:
+        from ..harness.lifecycle_hooks import LifecycleEvent, dispatch_lifecycle_event
+
+        ev = LifecycleEvent(event_name)
+        dispatch_lifecycle_event(
+            ev,
+            session_id=session_id,
+            conversation_id=session_id,
+            **data,
+        )
+    except Exception:
+        pass
 
 
 class AgenticStepRecord(BaseModel):
@@ -135,6 +155,7 @@ class AgenticRunResult(BaseModel):
     steps: list[AgenticStepRecord] = Field(default_factory=list)
     artifacts: list[dict[str, Any]] = Field(default_factory=list)
     files_changed: list[str] = Field(default_factory=list)
+    verification_receipts: list[dict[str, Any]] = Field(default_factory=list)
     pending_approval: PendingApprovalRecord | None = None
     elapsed_ms: float = 0.0
     blocker: str | None = None
@@ -367,7 +388,10 @@ class AgenticLoopRunner:
         args = dict(raw_args or {})
         if (
             self.workspace_root
-            and (tdef.name.startswith("workspace_") or tdef.name in ("render_code_animation", "video_inspect_frames"))
+            and (
+                tdef.name.startswith("workspace_")
+                or tdef.name in ("render_code_animation", "video_inspect_frames", "hina_self_upgrade", "swarm_orchestrate")
+            )
             and not args.get("workspace_root")
         ):
             args["workspace_root"] = self.workspace_root
@@ -446,6 +470,100 @@ class AgenticLoopRunner:
             except Exception:
                 art["verifiedOnDisk"] = False
 
+    async def _verify_outputs_before_final(
+        self,
+        files_changed: list[str],
+        artifacts: list[dict[str, Any]],
+        session_id: str,
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        """Run fast objective syntax, security, and artifact checks before accepting `final`."""
+        from pathlib import Path
+
+        receipts: list[dict[str, Any]] = []
+        errors: list[str] = []
+
+        if self.workspace_root and files_changed:
+            root = Path(self.workspace_root).resolve()
+            for rel in files_changed:
+                fp_rel = str(rel or "").replace("\\", "/")
+                if not fp_rel:
+                    continue
+                try:
+                    resolved = (root / fp_rel).resolve()
+                    if not resolved.is_relative_to(root) or not resolved.is_file():
+                        continue
+                    ext = resolved.suffix.lower()
+                    if ext in (".py", ".json"):
+                        src = resolved.read_text(encoding="utf-8", errors="replace")
+                        if ext == ".py":
+                            try:
+                                compile(src, fp_rel, "exec")
+                                receipts.append({"check": "python_ast", "target": fp_rel, "passed": True})
+                            except SyntaxError as syn:
+                                msg = f"{fp_rel}:{syn.lineno}: SyntaxError: {syn.msg}"
+                                errors.append(msg)
+                                receipts.append({"check": "python_ast", "target": fp_rel, "passed": False, "error": msg})
+                        else:
+                            try:
+                                json.loads(src)
+                                receipts.append({"check": "json_parse", "target": fp_rel, "passed": True})
+                            except json.JSONDecodeError as je:
+                                msg = f"{fp_rel}:{je.lineno}: JSON error: {je.msg}"
+                                errors.append(msg)
+                                receipts.append({"check": "json_parse", "target": fp_rel, "passed": False, "error": msg})
+                        is_test_file = fp_rel.startswith("tests/") or "/tests/" in fp_rel or Path(fp_rel).name.startswith("test_")
+                        if not is_test_file:
+                            try:
+                                from ..harness.verifier_brain import VerifierBrain
+
+                                rep = VerifierBrain.verify_candidate_output(src, file_path=fp_rel)
+                                cred_issues = [iss for iss in rep.issues if "credential" in iss.lower() or "token" in iss.lower()]
+                                if cred_issues:
+                                    msg = f"{fp_rel}: {cred_issues[0]}"
+                                    errors.append(msg)
+                                    receipts.append({"check": "secret_scan", "target": fp_rel, "passed": False, "error": msg})
+                            except Exception:
+                                pass
+                except Exception:
+                    continue
+
+        for art in artifacts:
+            if not isinstance(art, dict):
+                continue
+            disk_path = str(art.get("disk_path") or art.get("output_path") or "").strip()
+            if not disk_path or not Path(disk_path).is_file():
+                continue
+            kind = str(art.get("kind") or "").lower()
+            try:
+                if kind == "video":
+                    from .verify import verify_video
+
+                    vmeta = verify_video(disk_path)
+                    receipts.append({"check": "verify_video", "target": disk_path, "passed": True, "meta": vmeta})
+                elif kind == "image":
+                    from .verify import verify_image
+
+                    imeta = verify_image(disk_path)
+                    receipts.append({"check": "verify_image", "target": disk_path, "passed": True, "meta": imeta})
+                elif kind == "pdf":
+                    from .verify import verify_pdf
+
+                    pmeta = verify_pdf(disk_path)
+                    receipts.append({"check": "verify_pdf", "target": disk_path, "passed": True, "meta": pmeta})
+            except Exception as exc:
+                msg = f"Artifact verification failed ({kind}:{Path(disk_path).name}): {exc}"
+                errors.append(msg)
+                receipts.append({"check": f"verify_{kind}", "target": disk_path, "passed": False, "error": str(exc)})
+
+        _dispatch_agentic_hook(
+            "on_ast_verification",
+            session_id,
+            files=list(files_changed),
+            passed=not errors,
+            error=errors[0] if errors else None,
+        )
+        return receipts, errors
+
     def _collect_artifacts(
         self,
         tool_name: str,
@@ -517,6 +635,7 @@ class AgenticLoopRunner:
                 "asset_id": obs.get("asset_id"),
                 "filename": obs.get("filename"),
                 "download_url": obs.get("download_url"),
+                "disk_path": obs.get("disk_path") or obs.get("output_path"),
                 "mime_type": obs.get("mime_type") or ("video/mp4" if "video" in tool_name or "animation" in tool_name else "application/octet-stream"),
                 "output": out_dict,
             })
@@ -565,18 +684,24 @@ class AgenticLoopRunner:
 
         pending_vision_images: list[tuple[str, bytes]] = list(initial_images or [])[:8]
         await _emit("agentic.started", {"goal": goal[:300], "maxSteps": self.max_steps})
+        _dispatch_agentic_hook("session_start", rid, goal=goal[:300], max_steps=self.max_steps)
 
         async def _call_planner(cur_step: int) -> str | dict[str, Any]:
+            _dispatch_agentic_hook("pre_model_call", rid, step=cur_step, transcript_len=len(transcript))
             if pending_vision_images:
                 try:
                     sig_p = inspect.signature(planner)
                     if "images" in sig_p.parameters or any(
                         p.kind == inspect.Parameter.VAR_KEYWORD for p in sig_p.parameters.values()
                     ):
-                        return await planner(transcript, cur_step, images=list(pending_vision_images))
+                        out_p = await planner(transcript, cur_step, images=list(pending_vision_images))
+                        _dispatch_agentic_hook("post_model_call", rid, step=cur_step)
+                        return out_p
                 except (ValueError, TypeError):
                     pass
-            return await planner(transcript, cur_step)
+            out_p = await planner(transcript, cur_step)
+            _dispatch_agentic_hook("post_model_call", rid, step=cur_step)
+            return out_p
 
         async def _run_subagent(args: dict[str, Any]) -> dict[str, Any]:
             if self.subagent_depth >= 1:
@@ -585,46 +710,106 @@ class AgenticLoopRunner:
             task = str(args.get("task") or "").strip()
             if not task:
                 return {"status": "error", "code": "INVALID_TASK", "error": "Subagent task must be non-empty."}
-            sub_tools = {
-                t for t in (
-                    "workspace_list_dir",
-                    "workspace_glob",
-                    "workspace_grep",
-                    "workspace_read_file",
-                    "workspace_git_status_diff",
-                    "video_inspect_frames",
-                    "workspace_verify_html",
-                    "workspace_verify_url",
+            isolated = bool(args.get("isolated_worktree"))
+            allow_edits = bool(args.get("allow_edits")) and isolated
+            base_tools = [
+                "workspace_list_dir",
+                "workspace_glob",
+                "workspace_grep",
+                "workspace_read_file",
+                "workspace_git_status_diff",
+                "video_inspect_frames",
+                "workspace_verify_html",
+                "workspace_verify_url",
+            ]
+            if allow_edits:
+                base_tools.extend([
+                    "workspace_write_file",
+                    "workspace_edit_file",
+                    "workspace_delete_file",
+                    "workspace_run_command",
+                ])
+            sub_tools = {t for t in base_tools if t in permitted}
+            _dispatch_agentic_hook("on_subagent_fork", rid, agent_role=role, isolated_worktree=isolated)
+
+            wt_mgr = None
+            wt_ctx = None
+            sub_ws = self.workspace_root
+            diff_text = ""
+            if isolated and self.workspace_root:
+                try:
+                    from ..harness.git_worktrees import GitWorktreeManager
+
+                    wt_mgr = GitWorktreeManager(workspace_root=self.workspace_root)
+                    sub_id = f"{rid}_{uuid.uuid4().hex[:6]}"
+                    wt_ctx = wt_mgr.create_worktree(sub_id, metadata={"role": role})
+                    sub_ws = wt_ctx.worktree_path
+                except Exception as wt_exc:
+                    _dispatch_agentic_hook("on_subagent_join", rid, agent_role=role, error=wt_exc)
+                    return {"status": "error", "code": "WORKTREE_FAILED", "error": safe_error_text(wt_exc, [])}
+
+            try:
+                sub_runner = AgenticLoopRunner(
+                    max_steps=8 if allow_edits else 6,
+                    wall_clock_seconds=90.0 if allow_edits else 75.0,
+                    max_consecutive_failures=2,
+                    per_tool_timeout_seconds=45.0,
+                    workspace_root=sub_ws,
+                    settings=self.settings,
+                    host_header=self.host_header,
+                    auto_approve_workspace_edits=allow_edits,
+                    subagent_depth=self.subagent_depth + 1,
                 )
-                if t in permitted
-            }
-            sub_runner = AgenticLoopRunner(
-                max_steps=6,
-                wall_clock_seconds=75.0,
-                max_consecutive_failures=2,
-                per_tool_timeout_seconds=45.0,
-                workspace_root=self.workspace_root,
-                settings=self.settings,
-                host_header=self.host_header,
-                auto_approve_workspace_edits=False,
-                subagent_depth=self.subagent_depth + 1,
-            )
-            sub_res = await sub_runner.run(
-                goal=f"[Subagent Role: {role}]\n{task}\nReturn concise verified facts with file paths, line numbers, or URL checks.",
-                planner=planner,
-                allowed_tools=sub_tools,
-                cancel_event=cancel_event,
-            )
-            return {
-                "status": "success" if sub_res.status == "completed" else "error",
-                "role": role,
-                "subRunId": sub_res.run_id,
-                "stepsExecuted": sub_res.steps_executed,
-                "summary": sub_res.summary,
-            }
+                sub_res = await sub_runner.run(
+                    goal=(
+                        f"[Subagent Role: {role}"
+                        + (" (Isolated Worktree)" if wt_ctx else "")
+                        + f"]\n{task}\nReturn concise verified facts with file paths, line numbers, or test/verification results."
+                    ),
+                    planner=planner,
+                    allowed_tools=sub_tools,
+                    cancel_event=cancel_event,
+                )
+                if wt_mgr is not None and wt_ctx is not None:
+                    diff_text = wt_mgr.diff_worktree(wt_ctx.subagent_id)[:4000]
+                _dispatch_agentic_hook("on_subagent_join", rid, agent_role=role, status=sub_res.status)
+                payload_out: dict[str, Any] = {
+                    "status": "success" if sub_res.status == "completed" else "error",
+                    "role": role,
+                    "subRunId": sub_res.run_id,
+                    "stepsExecuted": sub_res.steps_executed,
+                    "filesChanged": sub_res.files_changed,
+                    "verificationReceipts": sub_res.verification_receipts,
+                    "summary": sub_res.summary,
+                }
+                if wt_ctx is not None:
+                    payload_out["isolatedWorktree"] = True
+                    payload_out["branchName"] = wt_ctx.branch_name
+                    payload_out["diffPreview"] = diff_text
+                return payload_out
+            finally:
+                if wt_mgr is not None and wt_ctx is not None:
+                    try:
+                        wt_mgr.remove_worktree(wt_ctx.subagent_id, force=True, delete_branch=True)
+                    except Exception:
+                        pass
 
         async def _exec_tool_item(tdef: ToolDefinition, args: dict[str, Any]) -> tuple[dict[str, Any], float]:
             step_t0 = time.perf_counter()
+            is_mut = tdef.name in ("workspace_write_file", "workspace_edit_file", "workspace_delete_file", "workspace_move_file", "hina_self_upgrade")
+            _dispatch_agentic_hook(
+                "pre_tool_execute",
+                rid,
+                tool_name=tdef.name,
+                target_path=str(args.get("file_path") or args.get("dest_path") or ""),
+            )
+            if is_mut:
+                _dispatch_agentic_hook(
+                    "pre_file_mutation",
+                    rid,
+                    tool_name=tdef.name,
+                    target_path=str(args.get("file_path") or args.get("dest_path") or ""),
+                )
             try:
                 if tdef.name == "workspace_spawn_subagent":
                     raw_obs = await _run_subagent(args)
@@ -638,6 +823,24 @@ class AgenticLoopRunner:
                         "(reduce duration_seconds, resolution/fps, or heavy CSS/SVG filters)."
                     )
                 raw_obs = {"status": "error", "code": "TOOL_EXEC_FAILED", "error": err_msg}
+                _dispatch_agentic_hook("on_tool_error", rid, tool_name=tdef.name, error=exec_exc)
+            else:
+                if raw_obs.get("status") == "error":
+                    _dispatch_agentic_hook(
+                        "on_tool_error",
+                        rid,
+                        tool_name=tdef.name,
+                        error=RuntimeError(str(raw_obs.get("error") or "TOOL_ERROR")),
+                    )
+                else:
+                    _dispatch_agentic_hook("post_tool_execute", rid, tool_name=tdef.name, result=raw_obs)
+                    if is_mut:
+                        _dispatch_agentic_hook(
+                            "post_file_mutation",
+                            rid,
+                            tool_name=tdef.name,
+                            target_path=str(raw_obs.get("filePath") or args.get("file_path") or ""),
+                        )
             return raw_obs, round((time.perf_counter() - step_t0) * 1000, 2)
 
         for step_num in range(1, self.max_steps + 1):
@@ -822,7 +1025,44 @@ class AgenticLoopRunner:
                         blocker="NO_TOOL_EXECUTED",
                     )
                 self._verify_artifacts_on_disk(artifacts)
-                await _emit("agentic.completed", {"steps": len(steps), "artifacts": len(artifacts)})
+                ver_receipts, ver_errors = await self._verify_outputs_before_final(
+                    files_changed, artifacts, rid
+                )
+                if ver_errors:
+                    ver_err_msg = "Objective verification failed before completion: " + "; ".join(ver_errors[:4])
+                    ver_obs = {
+                        "status": "error",
+                        "code": "VERIFICATION_FAILED",
+                        "error": ver_err_msg,
+                        "errors": ver_errors,
+                        "receipts": ver_receipts,
+                    }
+                    steps.append(AgenticStepRecord(
+                        step=step_num,
+                        action="verification_gate",
+                        status="failed",
+                        error=ver_err_msg,
+                        observation=ver_obs,
+                    ))
+                    transcript.append({"role": "tool_observation", "trusted": False, "observation": ver_obs, "result": ver_obs})
+                    if step_num < self.max_steps:
+                        continue
+                    _dispatch_agentic_hook("session_close", rid, status="failed", steps=len(steps))
+                    return AgenticRunResult(
+                        run_id=rid,
+                        status="failed",
+                        summary=ver_err_msg,
+                        steps_executed=len(steps),
+                        steps=steps,
+                        artifacts=artifacts,
+                        files_changed=files_changed,
+                        verification_receipts=ver_receipts,
+                        elapsed_ms=round((time.perf_counter() - t0) * 1000, 2),
+                        blocker="VERIFICATION_FAILED",
+                    )
+
+                _dispatch_agentic_hook("session_close", rid, status="completed", steps=len(steps))
+                await _emit("agentic.completed", {"steps": len(steps), "artifacts": len(artifacts), "verifications": len(ver_receipts)})
                 return AgenticRunResult(
                     run_id=rid,
                     status="completed",
@@ -831,6 +1071,7 @@ class AgenticLoopRunner:
                     steps=steps,
                     artifacts=artifacts,
                     files_changed=files_changed,
+                    verification_receipts=ver_receipts,
                     elapsed_ms=round((time.perf_counter() - t0) * 1000, 2),
                 )
 

@@ -7593,6 +7593,8 @@ class ConversationService:
                 "workspace_process_logs",
                 "workspace_stop_process",
                 "workspace_spawn_subagent",
+                "swarm_orchestrate",
+                "hina_self_upgrade",
                 "video_inspect_frames",
                 "web_search",
                 "web_extract",

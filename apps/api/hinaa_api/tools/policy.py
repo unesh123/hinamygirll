@@ -79,6 +79,7 @@ LOCAL_EFFECT_TOOLS: frozenset[str] = frozenset(
         "preview_stop",
         "subagent_fork",
         "swarm_orchestrate",
+        "hina_self_upgrade",
         "clean_room_loop",
         "pty_session_run",
         "pty_session_interact",

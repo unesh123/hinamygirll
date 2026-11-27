@@ -46,6 +46,7 @@ from . import mobile_artemis
 from . import clean_room_loop
 from . import subagent_fork
 from . import swarm_tool
+from . import self_upgrade_tool
 from . import pty_session
 from . import vision_canvas
 from . import vision_pty_bridge

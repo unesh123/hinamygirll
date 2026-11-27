@@ -13,6 +13,7 @@ import os
 import re
 import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
@@ -22,7 +23,10 @@ from ..config import Settings
 from ..errors import safe_error_text
 from ..runtime_paths import project_root
 from ..tools.registry import registry
+from .compaction import compact as compact_messages
+from .compaction import estimate_tokens
 from .contracts import MOTION_CONTRACT
+from .runtime import _sanitize_value
 from .agentic_runner import (
     DEFAULT_AGENTIC_TOOLS,
     AgenticLoopRunner,
@@ -58,6 +62,44 @@ class AgenticRunStore:
     def _path(self, run_id: str) -> Path:
         safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", run_id)[:96]
         return self.root / f"{safe}.json"
+
+    def _trace_path(self, run_id: str) -> Path:
+        safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", run_id)[:96]
+        return self.root / f"{safe}.trace.jsonl"
+
+    def append_trace(self, run_id: str, event: str, payload: dict[str, Any] | None = None) -> None:
+        try:
+            entry = {
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "runId": run_id,
+                "event": event,
+                "payload": _sanitize_value(payload or {}),
+            }
+            line = json.dumps(entry, ensure_ascii=False, default=str) + "\n"
+            with self._trace_path(run_id).open("a", encoding="utf-8") as fh:
+                fh.write(line)
+        except Exception:
+            pass
+
+    def load_trace(self, run_id: str, limit: int = 500) -> list[dict[str, Any]]:
+        tp = self._trace_path(run_id)
+        if not tp.is_file():
+            return []
+        entries: list[dict[str, Any]] = []
+        try:
+            for raw_line in tp.read_text(encoding="utf-8", errors="replace").splitlines()[-limit:]:
+                line = raw_line.strip()
+                if not line:
+                    continue
+                try:
+                    item = json.loads(line)
+                    if isinstance(item, dict):
+                        entries.append(item)
+                except Exception:
+                    continue
+        except Exception:
+            return []
+        return entries
 
     def save(self, rec: PersistedAgenticRun) -> None:
         p = self._path(rec.run_id)
@@ -219,24 +261,59 @@ def build_agentic_tool_schemas(allowed_tools: set[str]) -> list[dict[str, Any]]:
     return schemas
 
 
+def _build_unified_context_block(goal_text: str, workspace_root: str | None = None) -> str:
+    """Compile local `.hina/` repository memory and matching `SKILL.md` playbooks cleanly."""
+    sections: list[str] = []
+    if workspace_root:
+        try:
+            ws_path = Path(workspace_root).resolve()
+            if (ws_path / ".hina").is_dir():
+                from ..harness.repository_memory import RepositoryMemoryManager
+
+                repo_mem = RepositoryMemoryManager(workspace_root=str(ws_path)).compile_prompt_block(
+                    max_chars_per_section=700
+                )
+                if repo_mem.strip():
+                    sections.append(repo_mem.strip()[:2800])
+        except Exception:
+            pass
+    try:
+        from ..skills.loader import skill_block_for_turn
+
+        skill_block = skill_block_for_turn(goal_text)
+        if skill_block.strip():
+            sections.append(skill_block.strip()[:3200])
+    except Exception:
+        pass
+    if not sections:
+        return ""
+    return "[UNIFIED REPOSITORY MEMORY & MATCHED SKILL PLAYBOOKS]:\n" + "\n\n".join(sections)
+
+
 def build_agentic_messages(
     allowed_tools: set[str],
     transcript: list[dict[str, Any]],
     step_num: int,
     max_steps: int,
+    *,
+    workspace_root: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Convert runner transcript into multi-turn OpenAI messages with native tool_calls + scratchpad compaction."""
+    """Convert runner transcript into multi-turn OpenAI messages with native tool_calls, skills, and token compaction."""
     if not transcript:
         return [{"role": "user", "content": f"Step {step_num}/{max_steps}."}]
 
     goal_content = str(transcript[0].get("content") or "")
     tail_items = transcript[1:]
     compact_prefix = ""
-    if len(tail_items) > 10 or len(json.dumps(transcript, ensure_ascii=False, default=str)) > 36_000:
+    if len(tail_items) > 12 or len(json.dumps(transcript, ensure_ascii=False, default=str)) > 48_000:
         compact_prefix = _build_scratchpad_digest(transcript)
-        tail_items = transcript[-6:]
+        tail_items = transcript[-8:]
 
     header = goal_content
+    if step_num == 1:
+        unified_ctx = _build_unified_context_block(goal_content, workspace_root)
+        if unified_ctx:
+            header = f"{header}\n\n{unified_ctx}"
     if allowed_tools & {"render_code_animation", "create_motion_video"}:
         header = f"{header}\n\n{MOTION_CONTRACT}"
     if compact_prefix:
@@ -246,7 +323,14 @@ def build_agentic_messages(
     idx = 0
     while idx < len(tail_items):
         item = tail_items[idx]
-        if item.get("role") != "tool_observation":
+        role = item.get("role")
+        if role in ("user", "assistant", "system"):
+            txt = item.get("content")
+            if isinstance(txt, str) and txt.strip():
+                messages.append({"role": role, "content": txt[:12_000]})
+            idx += 1
+            continue
+        if role != "tool_observation":
             idx += 1
             continue
         step_id = item.get("step")
@@ -309,11 +393,21 @@ def build_agentic_messages(
         messages[0]["content"] = f"{messages[0]['content']}\n\n[Step {step_num}/{max_steps}]{ready_note}"
     elif ready_note:
         messages.append({"role": "user", "content": f"Step {step_num}/{max_steps}.{ready_note}"})
+
+    if estimate_tokens(messages) > 64_000:
+        messages = compact_messages(messages, keep_recent=8, budget=64_000)
     return messages
 
 
-def build_compact_tool_prompt(allowed_tools: set[str], transcript: list[dict[str, Any]], step_num: int, max_steps: int) -> str:
-    """Keep multi-step tool prompts grounded with rolling workspace scratchpad + latest full observations."""
+def build_compact_tool_prompt(
+    allowed_tools: set[str],
+    transcript: list[dict[str, Any]],
+    step_num: int,
+    max_steps: int,
+    *,
+    workspace_root: str | None = None,
+) -> str:
+    """Keep multi-step tool prompts grounded with rolling workspace scratchpad, repo memory, and skills."""
     tool_lines: list[str] = []
     for name in sorted(allowed_tools):
         tdef = registry.get(name)
@@ -333,6 +427,12 @@ def build_compact_tool_prompt(allowed_tools: set[str], transcript: list[dict[str
         digest = _build_scratchpad_digest(transcript)
         tail = json.dumps(transcript[-5:], ensure_ascii=False, default=str)
         obs_json = f"{head}\n\n[Rolling Workspace Scratchpad — earlier steps summary]:\n{digest}\n\n[Latest full observations]:\n{tail}"
+
+    unified_note = ""
+    if step_num == 1 and transcript:
+        unified_ctx = _build_unified_context_block(str(transcript[0].get("content") or ""), workspace_root)
+        if unified_ctx:
+            unified_note = f"\n{unified_ctx}\n"
 
     ready_note = ""
     for item in reversed(transcript):
@@ -363,6 +463,7 @@ def build_compact_tool_prompt(allowed_tools: set[str], transcript: list[dict[str
         '1) Single tool: {"action": "call_tool", "tool": "<tool_name>", "arguments": {...}, "rationale": "<short why>"}\n'
         '2) Parallel tools: {"action": "call_tools", "calls": [{"tool": "<name>", "arguments": {...}}, ...], "rationale": "<short why>"}\n'
         '3) Finish after verifying: {"action": "final", "summary": "<concise evidence-backed report>"}\n'
+        + unified_note
         + ready_note
         + contract_note
         + "\nAvailable tools:\n"
@@ -382,6 +483,8 @@ def make_provider_planner(
     max_steps: int,
     companion_id: str = "hinaa",
     language: str = "en-US",
+    workspace_root: str | None = None,
+    on_trace: Callable[[str, dict[str, Any]], None] | None = None,
 ) -> PlannerCallback:
     """Wrap HINAA's LLM ProviderRouter into a direct multimodal-capable `PlannerCallback`."""
     from ..prompts.assembly import assemble_prompt
@@ -409,8 +512,12 @@ def make_provider_planner(
         import inspect as _inspect
 
         tool_schemas = build_agentic_tool_schemas(allowed_tools)
-        structured_msgs = build_agentic_messages(allowed_tools, transcript, step_num, max_steps)
-        prompt_text = build_compact_tool_prompt(allowed_tools, transcript, step_num, max_steps)
+        structured_msgs = build_agentic_messages(
+            allowed_tools, transcript, step_num, max_steps, workspace_root=workspace_root
+        )
+        prompt_text = build_compact_tool_prompt(
+            allowed_tools, transcript, step_num, max_steps, workspace_root=workspace_root
+        )
         candidates: list[tuple[str, str | None]] = [(provider_mode, brain_model)]
         _vision_fallbacks = (
             ("real", settings.gemini_model or "gemini-3.5-flash-lite", "gemini_configured"),
@@ -494,6 +601,14 @@ def make_provider_planner(
                         pass
                     raw = await asyncio.wait_for(raw_fn(**kw), timeout=per_call_timeout)
                     if raw.strip():
+                        if on_trace is not None:
+                            on_trace("planner.response", {
+                                "step": step_num,
+                                "provider": mode_cand,
+                                "model": model_cand,
+                                "nativeTools": "tool_schemas" in kw,
+                                "toolChoice": kw.get("tool_choice", "auto"),
+                            })
                         return raw.strip()
                     continue
                 safe_lang = language if language in ("en-US", "hi-IN", "ne-NP", "mixed") else "en-US"
@@ -516,6 +631,13 @@ def make_provider_planner(
                 )
                 raw = (res.value.displayText or res.value.spokenText or "").strip()
                 if raw:
+                    if on_trace is not None:
+                        on_trace("planner.response", {
+                            "step": step_num,
+                            "provider": mode_cand,
+                            "model": model_cand,
+                            "nativeTools": False,
+                        })
                     return raw
             except Exception as exc:
                 last_exc = exc
@@ -542,6 +664,10 @@ def format_agentic_markdown(result: AgenticRunResult) -> str:
 
     if result.files_changed:
         lines.append("\n**Files Created / Modified:** " + ", ".join(f"`{f}`" for f in result.files_changed))
+
+    if result.verification_receipts:
+        passed_n = sum(1 for r in result.verification_receipts if r.get("passed"))
+        lines.append(f"\n**Verification Checks:** {passed_n}/{len(result.verification_receipts)} passed")
 
     html_shown = 0
     for art in result.artifacts:
@@ -587,6 +713,38 @@ def format_agentic_markdown(result: AgenticRunResult) -> str:
     return "\n".join(lines)
 
 
+def _sync_verified_run_to_repo_memory(workspace_root: str | None, result: AgenticRunResult) -> None:
+    """Append concise verified task receipt to `.hina/current-state.md` when `.hina/` exists."""
+    if not workspace_root or result.status != "completed":
+        return
+    if not (result.files_changed or result.verification_receipts):
+        return
+    try:
+        ws = Path(workspace_root).resolve()
+        hina_dir = ws / ".hina"
+        if not hina_dir.is_dir():
+            return
+        state_file = hina_dir / "current-state.md"
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        files_label = ", ".join(result.files_changed[:6]) or "none"
+        ver_ok = sum(1 for r in (result.verification_receipts or []) if r.get("passed"))
+        entry = (
+            f"\n- [{stamp}] Run `{result.run_id}` completed "
+            f"(files: `{files_label}`; verifications passed: {ver_ok}): {str(result.summary or '')[:140]}\n"
+        )
+        existing = state_file.read_text(encoding="utf-8", errors="replace") if state_file.is_file() else "# HINAA Operational Current State\n"
+        section_header = "## Recent Verified Runs\n"
+        if section_header not in existing:
+            updated = existing.rstrip() + "\n\n" + section_header + entry
+        else:
+            head, tail = existing.split(section_header, 1)
+            lines = [ln for ln in tail.splitlines() if ln.strip()][:9]
+            updated = head + section_header + entry.strip() + ("\n" + "\n".join(lines) if lines else "") + "\n"
+        state_file.write_text(updated, encoding="utf-8")
+    except Exception:
+        pass
+
+
 async def run_agentic_job(
     *,
     goal: str,
@@ -630,15 +788,28 @@ async def run_agentic_job(
             result=AgenticRunResult(run_id=rid, status="running", summary="Execution started."),
         )
     )
+    st.append_trace(rid, "run.started", {"goal": goal[:300], "providerMode": provider_mode, "brainModel": brain_model})
 
-    planner = make_provider_planner(
-        router=router,
-        settings=settings,
-        provider_mode=provider_mode,
-        brain_model=brain_model,
-        allowed_tools=permitted,
-        max_steps=max_steps,
-    )
+    planner_kw: dict[str, Any] = {
+        "router": router,
+        "settings": settings,
+        "provider_mode": provider_mode,
+        "brain_model": brain_model,
+        "allowed_tools": permitted,
+        "max_steps": max_steps,
+    }
+    try:
+        import inspect as _insp_p
+
+        sig_mp = _insp_p.signature(make_provider_planner)
+        has_vk = any(p.kind == _insp_p.Parameter.VAR_KEYWORD for p in sig_mp.parameters.values())
+        if has_vk or "workspace_root" in sig_mp.parameters:
+            planner_kw["workspace_root"] = workspace_root
+        if has_vk or "on_trace" in sig_mp.parameters:
+            planner_kw["on_trace"] = lambda evt, data: st.append_trace(rid, evt, data)
+    except Exception:
+        pass
+    planner = make_provider_planner(**planner_kw)
     runner = AgenticLoopRunner(
         max_steps=max_steps,
         workspace_root=workspace_root,
@@ -675,6 +846,7 @@ async def run_agentic_job(
                     + "\n".join(recent[-4:])
                 )
         async def _wrapped_on_event(evt_name: str, evt_payload: dict[str, Any]) -> None:
+            st.append_trace(rid, evt_name, evt_payload)
             if evt_name == "confirmation.required":
                 try:
                     pending_rec = PendingApprovalRecord(
@@ -724,6 +896,21 @@ async def run_agentic_job(
         )
     finally:
         _ACTIVE_CANCELS.pop(rid, None)
+
+    st.append_trace(
+        rid,
+        "run.finalized",
+        {
+            "status": result.status,
+            "stepsExecuted": result.steps_executed,
+            "filesChanged": result.files_changed,
+            "verificationReceipts": result.verification_receipts,
+            "blocker": result.blocker,
+            "elapsedMs": result.elapsed_ms,
+        },
+    )
+    if provider_mode != "mock":
+        _sync_verified_run_to_repo_memory(workspace_root, result)
 
     record = PersistedAgenticRun(
         run_id=rid,

@@ -555,3 +555,238 @@ async def test_native_prompt_required_tool_choice_and_one_go_routing(tmp_path, m
     assert plan_ev.get("provider") == "deterministic-intent"
 
 
+@pytest.mark.asyncio
+async def test_unified_context_steering_traces_and_repo_memory_sync(tmp_path, monkeypatch) -> None:
+    import json
+
+    import httpx
+
+    from hinaa_api.agent import live_agentic_service as las
+    from hinaa_api.config import Settings
+    from hinaa_api.main import create_app
+
+    (tmp_path / ".hina").mkdir(parents=True)
+    (tmp_path / ".hina" / "architecture.md").write_text("# Arch\n- Strict workspace containment.", encoding="utf-8")
+    (tmp_path / ".hina" / "current-state.md").write_text("# HINAA Operational Current State\n", encoding="utf-8")
+
+    skill_dir = tmp_path / ".agents" / "skills" / "unity-il2cpp-audit"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: unity-il2cpp-audit\ndescription: Audit Unity IL2CPP GameAssembly offsets and SDK dumps.\n---\n\nAlways verify RVA builds.\n",
+        encoding="utf-8",
+    )
+    for topic in ("shader-debug", "save-checksum", "net-packet", "audio-mixer"):
+        d_f = tmp_path / ".agents" / "skills" / topic
+        d_f.mkdir(parents=True)
+        (d_f / "SKILL.md").write_text(
+            f"---\nname: {topic}\ndescription: Unrelated playbook for {topic}.\n---\nNo match.\n",
+            encoding="utf-8",
+        )
+    from hinaa_api.skills import loader as skill_loader_mod
+
+    monkeypatch.setattr(skill_loader_mod, "_loader", skill_loader_mod.SkillLoader([tmp_path / ".agents" / "skills"]))
+
+    msgs = las.build_agentic_messages(
+        {"workspace_read_file"},
+        [
+            {"role": "user", "content": "Audit unity il2cpp gameassembly offsets sdk cleanly"},
+            {"role": "user", "content": "[LIVE USER DIRECTION WHILE BUILDING]: Keep offsets build-pinned"},
+        ],
+        1,
+        6,
+        workspace_root=str(tmp_path),
+    )
+    assert "Strict workspace containment" in msgs[0]["content"]
+    assert "unity-il2cpp-audit" in msgs[0]["content"]
+    assert any("Keep offsets build-pinned" in str(m.get("content") or "") for m in msgs)
+
+    runs_dir = tmp_path / "runs"
+    monkeypatch.setenv("HINAA_AGENTIC_RUNS_DIR", str(runs_dir))
+    monkeypatch.setenv("HINAA_LOCAL_WORKSPACE_DIR", str(tmp_path))
+    monkeypatch.setattr("hinaa_api.agent.live_agentic_service._STORE_SINGLETON", None)
+
+    def _trace_planner(**_kwargs):
+        async def _p(_transcript, step_num: int, images=None):
+            if step_num == 1:
+                return {
+                    "action": "call_tool",
+                    "tool": "workspace_write_file",
+                    "arguments": {"file_path": "module.py", "content": "def ping() -> str:\n    return 'pong'\n"},
+                }
+            return {"action": "final", "summary": "Wrote module.py and verified syntax."}
+
+        return _p
+
+    monkeypatch.setattr("hinaa_api.agent.live_agentic_service.make_provider_planner", _trace_planner)
+    st = las.AgenticRunStore(runs_dir)
+    rec = await las.run_agentic_job(
+        goal="Write module.py",
+        router=object(),
+        settings=Settings(_env_file=None, provider_mode="mock", full_autonomy=True, auto_approve=True),
+        provider_mode="toptools",
+        allowed_tools={"workspace_write_file"},
+        workspace_root=str(tmp_path),
+        run_id="run-unified-trace-1",
+        store=st,
+    )
+    assert rec.result.status == "completed"
+    assert any(r.get("check") == "python_ast" and r.get("passed") for r in rec.result.verification_receipts)
+    assert "run-unified-trace-1" in (tmp_path / ".hina" / "current-state.md").read_text(encoding="utf-8")
+
+    app = create_app(Settings(_env_file=None, provider_mode="mock"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:8000") as client:
+        tr_resp = await client.get("/api/v1/agent/agentic-runs/run-unified-trace-1/trace")
+        assert tr_resp.status_code == 200, tr_resp.text
+        tr_data = tr_resp.json()
+        assert tr_data["count"] >= 2
+        ev_names = [item["event"] for item in tr_data["trace"]]
+        assert "run.started" in ev_names
+        assert "run.finalized" in ev_names
+
+
+@pytest.mark.asyncio
+async def test_hooks_verification_gate_and_isolated_subagent_worktree(tmp_path) -> None:
+    from hinaa_api.agent.agentic_runner import AgenticLoopRunner
+    from hinaa_api.harness.lifecycle_hooks import default_lifecycle_hooks
+
+    runner = AgenticLoopRunner(max_steps=4, workspace_root=str(tmp_path))
+
+    # 1. Objective gate blocks broken Python / JSON before final
+    (tmp_path / "bad.py").write_text("def broken(:\n", encoding="utf-8")
+    receipts_bad, errs_bad = await runner._verify_outputs_before_final(["bad.py"], [], "hook-run-bad")
+    assert errs_bad
+    assert receipts_bad[0]["passed"] is False
+
+    # 2. Live hooks + isolated_worktree subagent never pollutes main workspace
+    before_count = len(default_lifecycle_hooks.recent_events(200))
+
+    async def _subagent_planner(transcript, step_num: int):
+        goal_str = str(transcript[0].get("content") or "")
+        if "Subagent Role" in goal_str:
+            if step_num == 1:
+                return {
+                    "action": "call_tool",
+                    "tool": "workspace_write_file",
+                    "arguments": {"file_path": "isolated_only.txt", "content": "worktree safe"},
+                }
+            return {"action": "final", "summary": "Isolated subagent wrote isolated_only.txt."}
+        if step_num == 1:
+            return {
+                "action": "call_tool",
+                "tool": "workspace_spawn_subagent",
+                "arguments": {
+                    "role": "Patch Builder",
+                    "task": "Write isolated_only.txt",
+                    "isolated_worktree": True,
+                    "allow_edits": True,
+                },
+            }
+        return {"action": "final", "summary": "Parent verified subagent completion."}
+
+    res = await runner.run(
+        goal="Run an isolated worktree subagent",
+        planner=_subagent_planner,
+        allowed_tools={"workspace_spawn_subagent", "workspace_write_file", "workspace_read_file"},
+    )
+    assert res.status == "completed"
+    assert not (tmp_path / "isolated_only.txt").exists()
+    after_events = default_lifecycle_hooks.recent_events(200)
+    assert len(after_events) > before_count
+    ev_types = {e["event"] for e in after_events}
+    assert {"session_start", "on_subagent_fork", "on_subagent_join", "session_close"} <= ev_types
+
+
+@pytest.mark.asyncio
+async def test_self_upgrade_worktree_hard_gate_promote_and_swarm_tool(tmp_path) -> None:
+    from hinaa_api.skills.loader import SkillLoader
+    from hinaa_api.tools.self_upgrade_tool import SelfUpgradeParams, hina_self_upgrade_handler
+    from hinaa_api.tools.swarm_tool import SwarmOrchestrationInput, swarm_orchestrate_handler
+
+    (tmp_path / ".hina").mkdir(parents=True)
+    (tmp_path / "app_mod.py").write_text("def val() -> int:\n    return 1\n", encoding="utf-8")
+    (tmp_path / "test_app_mod.py").write_text(
+        "from app_mod import val\n\ndef test_val():\n    assert val() == 2\n",
+        encoding="utf-8",
+    )
+
+    # 1. Failing hard gate rejects patch and leaves main workspace untouched
+    bad_res = await hina_self_upgrade_handler(
+        SelfUpgradeParams(
+            action="propose_and_verify",
+            title="Bad value test",
+            patch_operations=[{
+                "op": "str_replace",
+                "file_path": "app_mod.py",
+                "old_text": "return 1",
+                "new_text": "return 99",
+            }],
+            verification_command="pytest test_app_mod.py -q",
+            workspace_root=str(tmp_path),
+        )
+    )
+    assert bad_res["status"] == "error"
+    assert bad_res["code"] == "UPGRADE_GATE_FAILED"
+    assert "return 1" in (tmp_path / "app_mod.py").read_text(encoding="utf-8")
+
+    # 2. Passing hard gate verifies in isolated worktree without modifying main workspace until promoted
+    good_res = await hina_self_upgrade_handler(
+        SelfUpgradeParams(
+            action="propose_and_verify",
+            title="Fix val to 2",
+            patch_operations=[{
+                "op": "str_replace",
+                "file_path": "app_mod.py",
+                "old_text": "return 1",
+                "new_text": "return 2",
+            }],
+            verification_command="pytest test_app_mod.py -q",
+            workspace_root=str(tmp_path),
+        )
+    )
+    assert good_res["status"] == "success"
+    assert good_res["receipt"]["passed"] is True
+    assert "return 1" in (tmp_path / "app_mod.py").read_text(encoding="utf-8")
+
+    # 3. Promote verified upgrade + record ADR
+    promo_res = await hina_self_upgrade_handler(
+        SelfUpgradeParams(
+            action="promote_verified",
+            upgrade_id=good_res["upgradeId"],
+            verification_command="pytest test_app_mod.py -q",
+            workspace_root=str(tmp_path),
+        )
+    )
+    assert promo_res["status"] == "success"
+    assert promo_res["receipt"]["passed"] is True
+    assert "return 2" in (tmp_path / "app_mod.py").read_text(encoding="utf-8")
+    assert list((tmp_path / ".hina" / "decisions").glob("*.md"))
+
+    # 4. Synthesize skill cleanly into .agents/skills and load via SkillLoader
+    skill_res = await hina_self_upgrade_handler(
+        SelfUpgradeParams(
+            action="synthesize_skill",
+            skill_name="fast-pytest-verify",
+            skill_description="Verify Python patches fast using pytest gate.",
+            skill_steps=["Apply patch in worktree", "Run pytest gate before promoting"],
+            skill_commands=["pytest test_app_mod.py -q"],
+            workspace_root=str(tmp_path),
+        )
+    )
+    assert skill_res["status"] == "success"
+    loaded_skills = SkillLoader([tmp_path / ".agents" / "skills"]).load()
+    assert any(s.name == "fast-pytest-verify" for s in loaded_skills)
+
+    # 5. Repaired swarm_orchestrate handler executes clean consensus cycle
+    swarm_res = await swarm_orchestrate_handler(
+        SwarmOrchestrationInput(
+            title="Enterprise Swarm Check",
+            description="Validate swarm tool wiring against SwarmOrchestrator.",
+            acceptance_criteria=["Pass syntax and security review"],
+            workspace_root=str(tmp_path),
+        )
+    )
+    assert swarm_res["status"] == "success"
+    assert swarm_res["verdict"] == "UNANIMOUS_PASS"
+
+
+

@@ -24,6 +24,8 @@ TOOL_DISPLAY_SPEC: dict[str, tuple[str, str | None, str]] = {
     "workspace_process_logs": ("Reading process logs", "process_id", "system"),
     "workspace_stop_process": ("Stopping process", "process_id", "system"),
     "workspace_spawn_subagent": ("Running helper agent", "role", "reasoning"),
+    "swarm_orchestrate": ("Running consensus swarm", "title", "reasoning"),
+    "hina_self_upgrade": ("Self-upgrading runtime", "title", "system"),
     "video_inspect_frames": ("Inspecting video frames", "path", "media"),
     "web_search": ("Searching web", "query", "research"),
     "web_extract": ("Reading webpage", "url", "research"),

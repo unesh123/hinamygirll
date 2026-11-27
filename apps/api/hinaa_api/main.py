@@ -4838,6 +4838,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Agentic run not found")
         return rec.model_dump(mode="json")
 
+    @app.get("/v1/agent/agentic-runs/{run_id}/trace")
+    @app.get("/api/v1/agent/agentic-runs/{run_id}/trace")
+    async def get_agentic_run_trace(run_id: str) -> dict[str, Any]:
+        from .agent.live_agentic_service import get_agentic_store
+
+        store = get_agentic_store()
+        rec = store.load(run_id)
+        trace = store.load_trace(run_id)
+        if rec is None and not trace:
+            raise HTTPException(status_code=404, detail="Agentic run trace not found")
+        return {"status": "ok", "runId": run_id, "count": len(trace), "trace": trace}
+
     @app.post("/v1/agent/agentic-runs/{run_id}/approve")
     @app.post("/api/v1/agent/agentic-runs/{run_id}/approve")
     async def approve_agentic_run(
