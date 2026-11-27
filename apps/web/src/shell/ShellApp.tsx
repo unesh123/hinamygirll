@@ -6,6 +6,7 @@ import { ShellLayout } from "./ShellLayout";
 import { MODE_PATHS, getShellState } from "./store";
 
 const GoalsPage = lazy(() => import("./pages/GoalsPage"));
+const MotionStudioPage = lazy(() => import("./pages/MotionStudioPage"));
 const AutopilotPage = lazy(() => import("./pages/AutopilotPage"));
 const SecurityPage = lazy(() => import("./pages/SecurityPage"));
 const IntegrationsPage = lazy(() => import("./pages/IntegrationsPage"));
@@ -32,6 +33,7 @@ export function ShellRoutes() {
           <Route path="/companion" element={null} />
         </Route>
         <Route path="/goals" element={<GoalsPage />} />
+        <Route path="/studio" element={<MotionStudioPage />} />
         <Route path="/autopilot" element={<AutopilotPage />} />
         <Route path="/security" element={<SecurityPage />} />
         <Route path="/integrations" element={<IntegrationsPage />} />

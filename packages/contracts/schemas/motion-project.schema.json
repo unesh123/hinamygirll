@@ -248,6 +248,29 @@
         "ffprobe_verified": { "type": "boolean" },
         "created_at": { "type": "string", "format": "date-time" }
       }
+    },
+    "VaultAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "filename", "media_type", "orientation", "size_bytes", "sha256", "indexed_at"],
+      "properties": {
+        "asset_id": { "type": "string" },
+        "root_label": { "type": "string" },
+        "rel_path": { "type": "string" },
+        "abs_path": { "type": "string" },
+        "filename": { "type": "string" },
+        "media_type": { "type": "string", "enum": ["image", "video", "audio"] },
+        "extension": { "type": "string" },
+        "width": { "type": ["integer", "null"] },
+        "height": { "type": ["integer", "null"] },
+        "orientation": { "type": "string", "enum": ["portrait", "landscape", "square", "audio"] },
+        "duration_seconds": { "type": ["number", "null"] },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "source_license": { "type": "string" },
+        "indexed_at": { "type": "string", "format": "date-time" }
+      }
     }
   }
 }

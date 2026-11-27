@@ -1,0 +1,117 @@
+.layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--ds-space-4);
+  align-items: start;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--ds-fs-xs);
+  color: var(--ds-text-muted);
+  font-weight: 600;
+}
+
+.textarea {
+  width: 100%;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  border: 1px solid var(--ds-border-strong);
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  font: inherit;
+  font-size: var(--ds-fs-sm);
+  resize: vertical;
+}
+
+.textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+
+.codeArea {
+  font-family: var(--ds-font-mono);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.controlsRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--ds-space-2);
+}
+
+.checksRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-4);
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-muted);
+}
+
+.checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+.previewWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+}
+
+.previewFrame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: #070b14;
+}
+
+.videoPlayer {
+  width: 100%;
+  max-height: 320px;
+  border-radius: var(--ds-radius-md);
+  background: #000;
+}
+
+.summaryText {
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text);
+  line-height: 1.5;
+}
+
+.receiptGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-bg);
+  font-size: var(--ds-fs-xs);
+}
+
+.mono {
+  font-family: var(--ds-font-mono);
+}
