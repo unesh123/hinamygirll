@@ -613,6 +613,12 @@ def _render_html_sync(
                 page.goto(html_file.as_uri(), wait_until="load", timeout=15_000)
                 page.evaluate("async () => { if (window.__motionReady) await window.__motionReady; await document.fonts.ready; }")
 
+                cdp = None
+                try:
+                    cdp = context.new_cdp_session(page)
+                except Exception:
+                    cdp = None
+
                 for idx in range(total_frames):
                     t_sec = idx / float(fps)
                     t_ms = t_sec * 1000.0
@@ -622,10 +628,11 @@ def _render_html_sync(
                                 await window.setAnimationTime(tSec);
                             }
                             if (typeof document.getAnimations === 'function') {
-                                for (const anim of document.getAnimations()) {
+                                const anims = document.getAnimations();
+                                for (let i = 0; i < anims.length; i++) {
                                     try {
-                                        anim.pause();
-                                        anim.currentTime = tMs;
+                                        anims[i].pause();
+                                        anims[i].currentTime = tMs;
                                     } catch (_) {}
                                 }
                             }
@@ -635,7 +642,16 @@ def _render_html_sync(
                     if page_errors:
                         raise HinaaError("RENDER_JS_ERROR", page_errors[0][:500], 422, True)
                     frame_path = frames_dir / f"frame_{idx:05d}.jpg"
-                    page.screenshot(path=str(frame_path), type="jpeg", quality=92)
+                    if cdp is not None:
+                        import base64
+
+                        shot = cdp.send(
+                            "Page.captureScreenshot",
+                            {"format": "jpeg", "quality": 88, "optimizeForSpeed": True},
+                        )
+                        frame_path.write_bytes(base64.b64decode(shot["data"]))
+                    else:
+                        page.screenshot(path=str(frame_path), type="jpeg", quality=90)
             finally:
                 browser.close()
 
@@ -712,7 +728,7 @@ class RenderCodeAnimationParams(BaseModel):
     html_path: str | None = Field(None, max_length=500, description="Optional relative path to an existing workspace .html file to render into MP4.")
     timeline_json: dict[str, Any] | None = Field(None, description="Alternative CodeVideoTimeline JSON spec rendered via FFmpeg.")
     composition_json: dict[str, Any] | None = Field(None, description="Editable local motion composition: scenes, layered text/images/video, keyframes, camera moves and transitions. See docs/creative/LOCAL_MOTION_STUDIO.md.")
-    creative_brief: str | None = Field(None, max_length=2000, description="Natural-language motion brief compiled deterministically into a multi-scene v2 MotionComposition.")
+    creative_brief: str | None = Field(None, max_length=2000, description="Compact fallback slogan/copy list (`Scene 1: COPY; Scene 2: COPY` or quoted headlines) compiled into v2 MotionComposition. For bespoke animations/rings/shaders, author html_code or composition_json directly.")
     aspect: str | None = Field(None, max_length=16, description="Aspect ratio hint when using creative_brief: 9:16, 16:9, or 1:1.")
     palette: str | None = Field(None, max_length=60, description="Named Foundry palette theme when planning from creative_brief (obsidian, sakura, cobalt, violet, emerald, etc.).")
     inspect_only: bool = Field(False, description="Return measured audio accents/reference cut candidates without rendering or generating media.")
@@ -1050,7 +1066,7 @@ render_code_animation_def = ToolDefinition(
         "html_path": {"type": "string", "description": "Optional relative path to a workspace HTML file to render."},
         "timeline_json": {"type": "object", "description": "Optional CodeVideoTimeline JSON scene specification."},
         "composition_json": {"type": "object", "description": "MotionComposition v1/v2: {version,scenes:[{duration,background,accent,camera,transition,layers:[...]}],accents:[seconds]}. Get complete schema with inspect_only=true."},
-        "creative_brief": {"type": "string", "description": "Optional single-pass natural-language brief compiled into a multi-scene v2 MotionComposition (supports optional audio_path BPM/downbeat alignment)."},
+        "creative_brief": {"type": "string", "description": "Compact fallback slogan list (`Scene 1: COPY; Scene 2: COPY` or quoted headlines). For custom Claude-level typography/rings/blooms/keyframes, write html_code or explicit composition_json instead — do NOT pass director prose instructions here."},
         "aspect": {"type": "string", "description": "Optional aspect preset for creative_brief: 9:16, 16:9, or 1:1."},
         "palette": {"type": "string", "description": "Optional Foundry palette theme name (obsidian, sakura, cobalt, violet, emerald, terracotta, ivory, coral, slate, mocha, amber)."},
         "inspect_only": {"type": "boolean", "description": "Analyze audio/reference and return composition schema; do not render."},

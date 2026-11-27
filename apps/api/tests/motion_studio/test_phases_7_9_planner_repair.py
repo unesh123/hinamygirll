@@ -131,3 +131,42 @@ async def test_render_code_animation_single_shot_creative_brief_e2e(monkeypatch,
     assert '<canvas id="motion" width="1080" height="1080">' in preview_html
     assert res["receipt"]["warnings"] == []
     assert Path(res["disk_path"]).stat().st_size > 5000
+
+
+def test_plan_composition_from_brief_strips_directorial_prose_and_scene_watermarks() -> None:
+    prose_brief = (
+        "High-end 9:16 kinetic typography music-video edit, exactly 9 seconds, dense motion graphics "
+        "with massive readable typography. Avoid all corporate filler phrases and avoid the literal words 'VIOLET // SCENE'. "
+        "1) STAY CLOSE zooms and slams in with huge tracking; "
+        "2) I'M HERE explodes as the hero with per-glyph stagger and scale punch; "
+        "3) WHEN THE WORLD GOES QUIET spans across three bold stacked lines with 3D tilt; "
+        "4) HINAA fills the center with glowing rings and scanlines; "
+        "5) HINAA resolves with a violet bloom and tiny 'signal received' lockup."
+    )
+    comp, meta = plan_composition_from_brief(
+        prose_brief,
+        aspect="9:16",
+        palette="violet",
+        duration_seconds=9.0,
+    )
+    all_texts = [
+        layer.text
+        for scene in comp.scenes
+        for layer in scene.layers
+        if layer.kind == "text"
+    ]
+    joined = " | ".join(all_texts)
+    assert "HIGH-END" not in joined
+    assert "EXPLODES AT THE HERO" not in joined
+    assert "EXPLODES AS THE HERO" not in joined
+    assert "FILLS THE CENTER" not in joined
+    assert "VIOLET // SCENE" not in joined
+    assert "STAY CLOSE" in joined
+    assert "I'M HERE" in joined
+    assert "WHEN THE WORLD GOES QUIET" in joined
+    assert "HINAA" in joined
+    assert "SIGNAL RECEIVED" in joined
+    assert any(l.kind == "ring" for s in comp.scenes for l in s.layers)
+    assert any(s.scanlines is not None for s in comp.scenes)
+    assert any(s.chromatic_aberration > 0 for s in comp.scenes)
+    assert meta["warnings"] == []

@@ -99,17 +99,42 @@ async function seekMedia(indices, time) {
   })));
 }
 
+function wrapLinesToMax(ctx, text, px, tracking, maxW, maxLines) {
+  const rawLines = text.split('\n');
+  const wrapped = [];
+  const measureLine = s => ctx.measureText(s).width + (shaped(s) ? 0 : Math.max(0, clusters(s).length - 1) * px * tracking);
+  for (const raw of rawLines) {
+    if (measureLine(raw) <= maxW || !/\s/.test(raw) || wrapped.length >= maxLines) {
+      wrapped.push(raw);
+      continue;
+    }
+    const words = raw.trim().split(/\s+/);
+    let current = '';
+    for (const w of words) {
+      const cand = current ? `${current} ${w}` : w;
+      if (!current || measureLine(cand) <= maxW || wrapped.length >= maxLines - 1) {
+        current = cand;
+      } else {
+        wrapped.push(current);
+        current = w;
+      }
+    }
+    if (current) wrapped.push(current);
+  }
+  return wrapped.slice(0, maxLines);
+}
+
 function textLayout(ctx, layer) {
   let px = W * layer.size;
-  const lines = layer.text.split('\n');
   const max = Math.min(W*layer.max_width, layer.align === 'left' ? W*(1-C.safe_margin-layer.x) :
     layer.align === 'right' ? W*(layer.x-C.safe_margin) : W*2*Math.min(layer.x-C.safe_margin, 1-C.safe_margin-layer.x));
   if (max <= 0) throw new Error('Text anchor falls outside safe margins');
   ctx.font = `${layer.weight} ${px}px ${face(layer)}`;
+  const lines = wrapLinesToMax(ctx, layer.text, px, layer.tracking, max * 1.15, 4);
   const widths = lines.map(s => ctx.measureText(s).width + (shaped(s) ? 0 : Math.max(0,clusters(s).length-1)*px*layer.tracking));
   const scale = Math.min(1, max/Math.max(1,...widths)); px *= scale;
   ctx.font = `${layer.weight} ${px}px ${face(layer)}`;
-  const lineHeight = px*1.15;
+  const lineHeight = px*1.12;
   const safeTop = H*C.safe_margin, safeBottom = H*(1-C.safe_margin);
   let y0 = H*layer.y-(lines.length-1)*lineHeight/2;
   y0 = Math.max(safeTop+px*.5, Math.min(safeBottom-px*.5-(lines.length-1)*lineHeight,y0));
@@ -210,7 +235,9 @@ function textLayer(ctx, l, time, duration) {
       } else if (l.motion === 'perspective') {
         ctx.translate(x,y);ctx.transform(1,0,(1-p)*.65,Math.max(.03,p),0,0);ctx.translate(-x,-y);
       } else if (l.motion === 'blur_rise') {
-        ctx.filter = `blur(${(1-p)*px*.1}px)`;ctx.globalAlpha*=p;ctx.translate(0,(1-p)*px*.5);
+        const blurPx = (1 - p) * px * 0.1;
+        if (blurPx > 0.35) ctx.filter = `blur(${blurPx.toFixed(2)}px)`;
+        ctx.globalAlpha*=p;ctx.translate(0,(1-p)*px*.5);
       } else if (l.motion === 'typewriter' && raw < .1) {
         ctx.restore();x+=widths[i]+spacing;continue;
       } else if (l.motion === 'scale_pop') {
@@ -230,7 +257,8 @@ function textLayer(ctx, l, time, duration) {
         const sb = ease(raw, 'expo');
         const sVal = lerp(1.55, 1.0, sb);
         ctx.globalAlpha *= clamp(sb * 1.15);
-        ctx.filter = `blur(${(1 - sb) * Math.max(4, px * 0.14)}px)`;
+        const sbBlur = (1 - sb) * Math.max(4, px * 0.14);
+        if (sbBlur > 0.35) ctx.filter = `blur(${sbBlur.toFixed(2)}px)`;
         ctx.translate(x + widths[i] / 2, y);
         ctx.scale(sVal, sVal);
         ctx.translate(-x - widths[i] / 2, -y);
@@ -322,7 +350,7 @@ function drawParticlesLayer(ctx, l, local, global, pulse) {
 function paintLayer(ctx, l, local, duration, global, scene, ghostFactor = 1.0) {
   if (local<l.start || local>=(l.end ?? duration)) return;
   const t = local-l.start, span=(l.end ?? duration)-l.start, k=keyPose(l,t);
-  const ending = clamp((span-t)/Math.min(.18,span*.1));
+  const ending = l.end != null ? clamp((span-t)/Math.min(.18,span*.1)) : 1.0;
   const parallaxMult = 1 + ((scene && scene.camera_parallax) || 0) * 6.0;
   ctx.save(); ctx.globalCompositeOperation=l.blend;ctx.globalAlpha=l.opacity*k.opacity*ending*ghostFactor;
   const pulse = accentAt(global);
@@ -522,7 +550,9 @@ window.setAnimationTime = async function(time) {
   }
   if(s.transition==='iris'){main.beginPath();main.arc(W/2,H/2,Math.hypot(W,H)*.51*p,0,Math.PI*2);main.clip();}
   if(s.transition==='whip'){
-    main.drawImage(surfaces[1],-W*p,0);main.translate(W*(1-p),0);main.filter=`blur(${Math.sin(p*Math.PI)*W*.009}px)`;
+    main.drawImage(surfaces[1],-W*p,0);main.translate(W*(1-p),0);
+    const whipBlur = Math.sin(p * Math.PI) * W * 0.009;
+    if (whipBlur > 0.35) main.filter = `blur(${whipBlur.toFixed(2)}px)`;
   }
   main.drawImage(surfaces[0],0,0);main.restore();
 };

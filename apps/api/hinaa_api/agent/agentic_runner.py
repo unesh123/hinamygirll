@@ -443,7 +443,11 @@ class AgenticLoopRunner:
                             "errorFingerprint": fingerprint(errs),
                         }
 
-        timeout = min(self.per_tool_timeout_seconds, float(getattr(tdef, "timeout_seconds", 120.0) or 120.0))
+        tool_t = float(getattr(tdef, "timeout_seconds", 120.0) or 120.0)
+        if bool(getattr(tdef, "is_long_running", False)) and float(self.per_tool_timeout_seconds) >= 120.0:
+            timeout = max(float(self.per_tool_timeout_seconds), tool_t)
+        else:
+            timeout = min(float(self.per_tool_timeout_seconds), tool_t)
         if inspect.iscoroutinefunction(handler):
             res = await asyncio.wait_for(handler(call_arg), timeout=timeout)
         else:
