@@ -1,6 +1,7 @@
 """Deterministic pre/post tool guards enforced at the tool boundary."""
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable
 from typing import Any
 
@@ -38,15 +39,17 @@ def duration_cap(tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
             payload[key] = max(0.5, min(30.0, float(val)))
 
     for container in _iter_scene_containers(payload):
-        scenes = [s for s in container.get("scenes", []) if isinstance(s, dict)]
+        cap = 90.0 if container.get("version") == 2 else 30.0
+        scenes = [dict(s) for s in container.get("scenes", []) if isinstance(s, dict)]
         if not scenes:
             continue
+        container["scenes"] = scenes
         total = sum(float(s.get("duration", 0) or 0) for s in scenes)
-        if total > 30.0 and total > 0:
-            k = 30.0 / total
+        if total > cap and total > 0:
+            k = cap / total
             for s in scenes:
                 s["duration"] = round(float(s.get("duration", 0) or 0) * k, 6)
-            drift = 30.0 - sum(float(s.get("duration", 0) or 0) for s in scenes)
+            drift = cap - sum(float(s.get("duration", 0) or 0) for s in scenes)
             last_dur = float(scenes[-1].get("duration", 0) or 0) + drift
             scenes[-1]["duration"] = round(max(0.0, last_dur), 6)
         total_after = round(sum(float(s.get("duration", 0) or 0) for s in scenes), 6)
@@ -127,7 +130,8 @@ def layer_timing_guard(tool_name: str, payload: dict[str, Any]) -> dict[str, Any
 
 
 def apply_guards(tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
-    """Run all registered pre-tool payload guards sequentially."""
+    """Run all registered pre-tool payload guards sequentially without caller/alias mutation."""
+    work = copy.deepcopy(payload)
     for g in GUARDS:
-        payload = g(tool_name, payload)
-    return payload
+        work = g(tool_name, work)
+    return work

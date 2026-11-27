@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import uuid
 import wave
 from datetime import datetime, timezone
@@ -607,6 +608,7 @@ def _render_html_sync(
 ) -> tuple[bytes, dict[str, Any]]:
     from playwright.sync_api import sync_playwright
 
+    render_t0 = time.monotonic()
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise HinaaError("FFMPEG_MISSING", "ffmpeg is required to encode MP4 output.", 500, True)
@@ -682,14 +684,22 @@ def _render_html_sync(
         if enc_proc.returncode != 0:
             raise HinaaError("RENDER_FAILED", f"FFmpeg encode failed: {enc_proc.stderr[-400:]}", 502, True)
 
+        from ..motion_studio.reporting import parse_loudnorm_json
+
         audio_input: Path | None = None
+        audio_source_kind: str = "none"
+        effective_preset: str | None = None
         if audio_path:
             audio_input = _resolve_confined_media_path(audio_path, code="BAD_AUDIO_PATH", label="Audio")
+            audio_source_kind = "file"
         elif (audio_preset or "auto").strip().lower() != "none":
             synth_wav = tmp_path / "studio_pulse.wav"
+            effective_preset = (audio_preset or "auto").strip().lower()
             _synthesize_studio_audio_wav(synth_wav, duration_seconds, preset=audio_preset)
             audio_input = synth_wav
+            audio_source_kind = "preset"
 
+        loudnorm_stats: dict[str, float] | None = None
         if audio_input is not None:
             mix_cmd = [
                 ffmpeg, "-y",
@@ -698,16 +708,23 @@ def _render_html_sync(
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
             ]
             if normalize_audio:
-                mix_cmd.extend(["-filter:a", "loudnorm=I=-14:TP=-1.0:LRA=11"])
+                mix_cmd.extend(["-filter:a", "loudnorm=I=-14:TP=-1.0:LRA=11:print_format=json"])
             mix_cmd.extend(["-shortest", "-movflags", "+faststart", "-t", f"{duration_seconds:.3f}", str(final_mp4)])
             mix_proc = subprocess.run(mix_cmd, capture_output=True, text=True, timeout=180)
             if mix_proc.returncode != 0:
                 raise HinaaError("AUDIO_MIX_FAILED", f"FFmpeg audio mix failed: {mix_proc.stderr[-400:]}", 502, True)
+            if normalize_audio:
+                loudnorm_stats = parse_loudnorm_json(mix_proc.stderr, target_lufs=-14.0)
         else:
             shutil.copyfile(raw_mp4, final_mp4)
 
         probe = _ffprobe_metadata(final_mp4)
         probe["qc"] = qc_stats
+        probe["frame_count"] = total_frames
+        probe["render_seconds"] = round(time.monotonic() - render_t0, 3)
+        probe["audio_source_kind"] = audio_source_kind
+        probe["audio_preset_used"] = effective_preset
+        probe["loudnorm"] = loudnorm_stats
         if storyboard_path:
             probe["_vision_preview_path"] = storyboard_path
         if probe["size_bytes"] < 1024:
@@ -787,12 +804,15 @@ class RenderCodeAnimationParams(BaseModel):
 
 
 async def render_code_animation_handler(params: RenderCodeAnimationParams) -> dict[str, Any]:
+    handler_t0 = time.monotonic()
     started_at = datetime.now(timezone.utc).isoformat()
     width, height, fps = params.width, params.height, params.fps
     duration = params.duration_seconds
     analysis: dict[str, Any] = {}
     source_project: dict[str, str] | None = None
     motion_spec = None
+    project_dir: Path | None = None
+    safe_warnings: list[str] = []
     if params.composition_json is not None or params.inspect_only or params.reference_path:
         from ..agent.hooks import apply_guards
         from ..motion_studio import MotionComposition
@@ -821,11 +841,15 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
                     "rendered": False, "external_video_api_calls": 0}
         if motion_spec is not None and not motion_spec.accents and "audio" in analysis:
             motion_spec.accents = [t for t in analysis["audio"]["accents"] if t < duration]
+        if motion_spec is not None:
+            safe_warnings = motion_spec.safe_zone_warnings(width, height)
     if params.preview:
         scale = min(480.0 / max(1, min(width, height)), 1.0)
         width = max(64, int(round((width * scale) / 2.0) * 2))
         height = max(64, int(round((height * scale) / 2.0) * 2))
         fps = min(fps, 30)
+        if motion_spec is not None:
+            safe_warnings = motion_spec.safe_zone_warnings(width, height)
 
     if motion_spec is not None:
         from ..motion_studio import compile_composition
@@ -861,10 +885,14 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
         mp4_bytes = await asyncio.to_thread(prov.render_timeline, timeline)
         probe = dict(prov.last_probe or {})
         probe.setdefault("size_bytes", len(mp4_bytes))
+        probe.setdefault("width", width)
+        probe.setdefault("height", height)
         probe.setdefault("resolution", f"{width}x{height}")
         probe.setdefault("fps", fps)
         probe.setdefault("video_codec", probe.get("codec", "h264"))
         probe.setdefault("duration_sec", probe.get("duration", params.duration_seconds))
+        probe.setdefault("frame_count", max(2, int(round(float(probe.get("duration_sec") or duration) * float(probe.get("fps") or fps)))))
+        probe.setdefault("audio_source_kind", "file" if params.audio_path else "none")
         renderer = "code_video_ffmpeg"
     else:
         html_doc = (params.html_code or "").strip()
@@ -912,8 +940,47 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
         duration_seconds=float(probe.get("duration_sec") or duration),
         fps=float(probe.get("fps") or fps),
     )
+    from ..motion_studio.reporting import build_render_receipt, summarize_receipt
+
     completed_at = datetime.now(timezone.utc).isoformat()
     download_url = f"/v1/creative/assets/{meta.asset_id}/download"
+    mp4_path_obj = creative_asset_manager.get_asset_path(meta.asset_id, "default_tenant")
+    mp4_path_str = str(mp4_path_obj) if mp4_path_obj is not None else None
+
+    audio_info = analysis.get("audio") if isinstance(analysis.get("audio"), dict) else {}
+    beats_count = len(motion_spec.accents) if (motion_spec is not None and motion_spec.accents) else len(audio_info.get("accents") or [])
+    bpm_val = audio_info.get("bpm")
+    measured_lufs = (probe.get("loudnorm") or {}).get("integrated_lufs")
+    elapsed_s = probe.get("render_seconds")
+    if elapsed_s is None:
+        elapsed_s = round(time.monotonic() - handler_t0, 3)
+
+    receipt = build_render_receipt(
+        renderer=renderer,
+        probe={
+            **probe,
+            "width": int(probe.get("width") or meta.width or width),
+            "height": int(probe.get("height") or meta.height or height),
+            "fps": float(probe.get("fps") or meta.fps or fps),
+            "duration_sec": float(probe.get("duration_sec") or meta.duration_seconds or duration),
+            "video_codec": probe.get("video_codec") or meta.codec or "h264",
+            "size_bytes": int(meta.file_size_bytes or probe.get("size_bytes") or len(mp4_bytes)),
+            "checksum_sha256": meta.sha256_hash or probe.get("checksum_sha256") or "",
+        },
+        asset_id=meta.asset_id,
+        mp4_path=mp4_path_str,
+        download_url=download_url,
+        frame_count=int(probe.get("frame_count") or max(2, int(round(duration * fps)))),
+        audio_source_kind=probe.get("audio_source_kind", "none"),
+        audio_preset=probe.get("audio_preset_used"),
+        beats_count=beats_count,
+        bpm=float(bpm_val) if isinstance(bpm_val, (int, float)) else None,
+        warnings=safe_warnings,
+        render_seconds=float(elapsed_s),
+        created_at=completed_at,
+    )
+    summary = summarize_receipt(receipt)
+
     res_payload: dict[str, Any] = {
         "status": "success",
         "stage": "preview_render" if params.preview else "final_render",
@@ -933,16 +1000,23 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
             "video_codec": probe.get("video_codec") or meta.codec or "h264",
             "audio_codec": probe.get("audio_codec"),
             "audio_channels": probe.get("audio_channels", 0),
-            "loudness_lufs": -14.0 if (probe.get("audio_channels", 0) and params.normalize_audio) else None,
+            "loudness_lufs": measured_lufs,
+            "loudness": probe.get("loudnorm"),
             "qc": probe.get("qc"),
             "checksum_sha256": meta.sha256_hash,
         },
+        "receipt": receipt.model_dump(mode="json"),
+        "summary": summary,
         "started_at": started_at,
         "completed_at": completed_at,
     }
+    if mp4_path_str:
+        res_payload["disk_path"] = mp4_path_str
     if probe.get("_vision_preview_path"):
         res_payload["_vision_preview_path"] = probe["_vision_preview_path"]
-    if source_project is not None:
+    if project_dir is not None and source_project is not None:
+        (project_dir / "receipt.json").write_text(receipt.model_dump_json(indent=2), encoding="utf-8")
+        source_project["receipt"] = str((project_dir / "receipt.json").relative_to(ws_root))
         res_payload["source_project"] = source_project
         res_payload["analysis"] = analysis
         res_payload["external_video_api_calls"] = 0

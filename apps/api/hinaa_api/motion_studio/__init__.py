@@ -1,6 +1,41 @@
 """Local, editable motion graphics. No model API or video subscription required."""
 
 from .compiler import compile_composition
-from .spec import MotionComposition
+from .reporting import (
+    AudioReceipt,
+    LoudnessMeasurement,
+    MotionRenderReceipt,
+    build_render_receipt,
+    parse_loudnorm_json,
+    summarize_receipt,
+)
+from .spec import (
+    GlyphAnim,
+    GrainSettings,
+    MotionBlurSettings,
+    MotionComposition,
+    MotionLayer,
+    MotionScene,
+    ScanlinesSettings,
+    TextEffect,
+    Transform3D,
+)
 
-__all__ = ["MotionComposition", "compile_composition"]
+__all__ = [
+    "AudioReceipt",
+    "GlyphAnim",
+    "GrainSettings",
+    "LoudnessMeasurement",
+    "MotionBlurSettings",
+    "MotionComposition",
+    "MotionLayer",
+    "MotionRenderReceipt",
+    "MotionScene",
+    "ScanlinesSettings",
+    "TextEffect",
+    "Transform3D",
+    "build_render_receipt",
+    "compile_composition",
+    "parse_loudnorm_json",
+    "summarize_receipt",
+]
