@@ -85,10 +85,23 @@ class SelfCritiqueEngine:
 
         # 3. Grounding / Hallucination Check
         grounding_score = 1.0
-        # Check for fabricated file URLs or dead links
-        if "file:///" in text and "APPS/HINAMYGIRL" not in text and "localhost" not in text:
-            # Possible hallucinated host path
-            pass
+        facts_blob = "\n".join(str(f) for f in (context_facts or [])).lower()
+        # Catch fabricated render/audio telemetry when context_facts was explicitly supplied
+        if context_facts is not None:
+            lufs_claims = re.findall(r"(-?\d+(?:\.\d+)?)\s*lufs\b", text, flags=re.I)
+            for claim in lufs_claims:
+                if claim.lower() not in facts_blob and f"{claim} lufs" not in facts_blob:
+                    grounding_score -= 0.45
+                    feedback.append("Unverified LUFS telemetry cited without matching render receipt.")
+            asset_urls = re.findall(r"/v1/creative/assets/[A-Za-z0-9_-]+", text)
+            for url in asset_urls:
+                if url.lower() not in facts_blob:
+                    grounding_score -= 0.45
+                    feedback.append(f"Unverified creative asset link {url} not found in observations.")
+            if re.search(r"\b(?:aac\s+\d+ch|h264\s+mp4)\b", text, flags=re.I) and "aac" not in facts_blob and "h264" not in facts_blob:
+                grounding_score -= 0.35
+                feedback.append("Unverified codec metadata cited without matching receipt.")
+        grounding_score = max(0.0, grounding_score)
 
         # Overall composite score
         overall_score = (
@@ -96,7 +109,7 @@ class SelfCritiqueEngine:
             helpfulness_score * 0.40 +
             grounding_score * 0.20
         )
-        passed = overall_score >= self.pass_threshold
+        passed = overall_score >= self.pass_threshold and grounding_score >= 0.55
 
         repaired: str | None = None
         if not passed and persona_penalties > 0:

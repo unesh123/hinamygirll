@@ -795,19 +795,32 @@ def _extract_video_create_params(raw: str) -> dict[str, Any]:
 
 
 def _extract_code_animation_params(raw: str) -> dict[str, Any]:
-    """Parse duration, FPS, resolution, preview flag, and title for Playwright+FFmpeg code renders."""
+    """Parse duration, FPS, resolution, palette, aspect, preview, and brief for code renders."""
     base = _extract_video_create_params(raw)
     lowered = raw.lower()
     preview = bool(re.search(r"(?i)\b(?:preview|draft|480p)\b", lowered))
-    return {
+    aspect = "16:9" if any(k in lowered for k in ("16:9", "landscape", "youtube", "widescreen")) else (
+        "1:1" if any(k in lowered for k in ("1:1", "square")) else "9:16"
+    )
+    palette = None
+    for pal_name in ("obsidian", "sakura", "cobalt", "violet", "emerald", "terracotta", "ivory", "coral", "slate", "mocha", "amber"):
+        if re.search(rf"\b{pal_name}\b", lowered):
+            palette = pal_name
+            break
+    out: dict[str, Any] = {
         "title": raw[:120].strip(),
         "subtitle": "Playwright + FFmpeg Code Studio",
+        "creative_brief": raw[:1500].strip(),
+        "aspect": aspect,
         "duration_seconds": float(base["duration_seconds"]),
         "fps": int(base["fps"]),
         "width": int(base["width"]),
         "height": int(base["height"]),
         "preview": preview,
     }
+    if palette:
+        out["palette"] = palette
+    return out
 
 
 def _sanction_single(

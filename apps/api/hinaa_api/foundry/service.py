@@ -16,7 +16,12 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 from ..runtime_paths import project_root
-from .components import build_site_files, detect_blueprint, extract_brand_and_place
+from .components import (
+    build_brand_motion_composition,
+    build_site_files,
+    detect_blueprint,
+    extract_brand_and_place,
+)
 from .tokens import FoundryPalette, contrast_ratio, resolve_palette
 
 
@@ -283,6 +288,21 @@ class FoundryService:
                 zf.writestr(fname, content)
         raw = buf.getvalue()
         return raw, hashlib.sha256(raw).hexdigest()
+
+    def export_brand_reel_spec(self, site_id: str, *, aspect: str = "9:16") -> Optional[Dict[str, Any]]:
+        """Compile a cohesive v2 MotionComposition matching this Foundry site's palette and blueprint."""
+        rec = self.get_site(site_id)
+        if rec is None:
+            return None
+        pal = resolve_palette(rec.palette_name)
+        bp = detect_blueprint(rec.archetype)
+        return build_brand_motion_composition(
+            brand=rec.brand,
+            tagline=rec.tagline,
+            palette=pal,
+            blueprint=bp,
+            aspect=aspect,
+        )
 
 
 _FOUNDRY_SINGLETON: Optional[FoundryService] = None

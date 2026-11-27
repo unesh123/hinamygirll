@@ -83,6 +83,35 @@ class AgentPlanner:
 
             return steps
 
+        # 1b. Studio motion reel / kinetic video & website builds
+        if re.search(
+            r"\b(motion\s+(?:video|graphic|reel|intro)|kinetic\s+typography|promo\s+reel|code\s+animation)\b",
+            text,
+            re.I,
+        ):
+            goal.goal_type = GoalType.CREATIVE_GENERATION
+            steps.append(PlanStep(
+                title=f"Motion Studio Render: {text[:40]}",
+                skill_id="render_code_animation",
+                parameters={"title": text[:110], "creative_brief": text},
+                risk_tier=1,
+            ))
+            return steps
+
+        if re.search(
+            r"\b(?:build|create|design)\b.*\b(?:website|web\s+app|landing\s+page|storefront)\b",
+            text,
+            re.I,
+        ):
+            goal.goal_type = GoalType.CREATIVE_GENERATION
+            steps.append(PlanStep(
+                title=f"Foundry Site Build: {text[:40]}",
+                skill_id="design_website",
+                parameters={"brief": text},
+                risk_tier=1,
+            ))
+            return steps
+
         # 2. Image generation workflow
         is_image_gen = bool(re.search(r"\b(generate|create|make|draw|paint)\b.*\b(image|picture|photo|portrait|art)\b", text, re.I))
         if is_image_gen:

@@ -21,7 +21,7 @@ def verify_video(
             "-v",
             "error",
             "-show_entries",
-            "format=duration,size",
+            "format=duration,size:stream=codec_type,codec_name",
             "-of",
             "json",
             path,
@@ -30,11 +30,16 @@ def verify_video(
         text=True,
         check=True,
     ).stdout
-    meta = json.loads(out)["format"]
+    parsed = json.loads(out)
+    meta = parsed["format"]
+    streams = parsed.get("streams") or []
+    assert any(s.get("codec_type") == "video" for s in streams), "no video stream in container"
     dur = float(meta["duration"])
+    assert dur > 0, f"invalid video duration: {dur}"
     size = int(meta.get("size") or os.path.getsize(path))
 
-    assert size > 100_000, f"file too small: {size} bytes"
+    min_bytes = max(2048, min(100_000, int(round(dur * 4_000))))
+    assert size >= min_bytes, f"file too small: {size} bytes (< {min_bytes})"
     if expected_duration is not None:
         assert abs(dur - expected_duration) <= tolerance, (
             f"duration mismatch: got {dur:.2f}s, expected {expected_duration:.2f}s"

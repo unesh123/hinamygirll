@@ -125,3 +125,12 @@ async def delete_foundry_site(site_id: str) -> Dict[str, Any]:
     if not deleted:
         raise HTTPException(status_code=404, detail="Site not found")
     return {"deleted": True, "site_id": site_id}
+
+
+@router.get("/api/v1/foundry/sites/{site_id}/motion-spec")
+@router.get("/v1/foundry/sites/{site_id}/motion-spec")
+async def export_foundry_motion_spec(site_id: str, aspect: str = "9:16") -> Dict[str, Any]:
+    spec_bundle = get_foundry_service().export_brand_reel_spec(site_id, aspect=aspect)
+    if spec_bundle is None:
+        raise HTTPException(status_code=404, detail="Site not found")
+    return spec_bundle

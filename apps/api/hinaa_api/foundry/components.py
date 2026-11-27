@@ -391,3 +391,39 @@ h1 {{ font-size: clamp(28px, 4.2vw, 48px); line-height: 1.12; margin-bottom: 14p
         "styles.css": styles_css,
         "app.js": app_js,
     }
+
+
+def build_brand_motion_composition(
+    brand: str,
+    tagline: str,
+    palette: FoundryPalette,
+    blueprint: BlueprintSpec,
+    *,
+    aspect: str = "9:16",
+) -> dict[str, object]:
+    """Generate a validated MotionComposition v2 brand intro reel locked to Foundry palette tokens."""
+    from ..motion_studio.planner import plan_composition_from_brief
+
+    brief = (
+        f"Scene 1: {brand}; "
+        f"Scene 2: {blueprint.hero_badge}; "
+        f"Scene 3: {tagline[:60] or blueprint.cta_label} 6s"
+    )
+    comp, meta = plan_composition_from_brief(
+        brief,
+        aspect=aspect,
+        palette=palette.name,
+        duration_seconds=6.0,
+        fps=30,
+        accent_color=palette.accent,
+    )
+    return {
+        "brand": brand,
+        "archetype": blueprint.id,
+        "palette": palette.name,
+        "aspect": meta["aspect"],
+        "width": meta["width"],
+        "height": meta["height"],
+        "composition": comp.model_dump(mode="json"),
+        "warnings": meta["warnings"],
+    }
