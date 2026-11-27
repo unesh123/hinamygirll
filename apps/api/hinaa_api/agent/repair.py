@@ -393,11 +393,89 @@ def clamp_layer_timing(payload: dict[str, Any], err: dict[str, Any]) -> dict[str
                 end = float(layer["end"])
                 if end <= start or end > sd:
                     layer["end"] = round(sd, 6)
+            span = round(float(layer.get("end", sd) or sd) - start, 6)
+            if span > 0 and isinstance(layer.get("keyframes"), list):
+                cleaned_kfs: list[dict[str, Any]] = []
+                seen_t: set[float] = set()
+                for kf in layer["keyframes"]:
+                    if not isinstance(kf, dict):
+                        continue
+                    t_val = round(max(0.0, min(span, float(kf.get("time", 0.0) or 0.0))), 6)
+                    if t_val in seen_t:
+                        t_val = round(min(span, t_val + 0.001 * (len(cleaned_kfs) + 1)), 6)
+                    if t_val not in seen_t and t_val <= span:
+                        seen_t.add(t_val)
+                        kf["time"] = t_val
+                        cleaned_kfs.append(kf)
+                cleaned_kfs.sort(key=lambda item: float(item.get("time", 0.0)))
+                layer["keyframes"] = cleaned_kfs
+            if span > 0 and isinstance(layer.get("unit_times"), list):
+                layer["unit_times"] = sorted(
+                    round(float(x), 6)
+                    for x in layer["unit_times"]
+                    if isinstance(x, (int, float)) and 0.0 <= float(x) < span
+                )
+    return payload
+
+
+def clamp_safe_margins(payload: dict[str, Any], err: dict[str, Any]) -> dict[str, Any]:
+    target = payload.get("composition_json") if isinstance(payload.get("composition_json"), dict) else payload
+    margin = float(target.get("safe_margin", 0.075) or 0.075)
+    lo = round(margin + 0.02, 4)
+    hi = round(1.0 - margin - 0.02, 4)
+    for scene in target.get("scenes", []):
+        if not isinstance(scene, dict):
+            continue
+        for layer in scene.get("layers", []):
+            if not isinstance(layer, dict) or layer.get("kind", "text") != "text":
+                continue
+            x = float(layer.get("x", 0.5) if layer.get("x") is not None else 0.5)
+            if x <= margin or x >= 1.0 - margin:
+                layer["x"] = max(lo, min(hi, x))
+    return payload
+
+
+def repair_accents(payload: dict[str, Any], err: dict[str, Any]) -> dict[str, Any]:
+    target = payload.get("composition_json") if isinstance(payload.get("composition_json"), dict) else payload
+    scenes = [s for s in target.get("scenes", []) if isinstance(s, dict)]
+    total = sum(float(s.get("duration", 0.0) or 0.0) for s in scenes)
+    if isinstance(target.get("accents"), list) and total > 0:
+        target["accents"] = sorted(
+            {
+                round(float(t), 6)
+                for t in target["accents"]
+                if isinstance(t, (int, float)) and 0.0 <= float(t) < total - 1e-4
+            }
+        )
+    return payload
+
+
+def repair_gradient_stops(payload: dict[str, Any], err: dict[str, Any]) -> dict[str, Any]:
+    target = payload.get("composition_json") if isinstance(payload.get("composition_json"), dict) else payload
+    for scene in target.get("scenes", []):
+        if not isinstance(scene, dict):
+            continue
+        for layer in scene.get("layers", []):
+            if not isinstance(layer, dict):
+                continue
+            te = layer.get("text_effect")
+            if isinstance(te, dict) and te.get("gradient") is not None:
+                grad = [str(c) for c in te["gradient"] if isinstance(c, str) and c.startswith("#") and len(c) == 7]
+                if not grad:
+                    te["gradient"] = None
+                else:
+                    if len(grad) == 1:
+                        grad.append("#f8fafc")
+                    te["gradient"] = grad[:6]
     return payload
 
 
 REPAIRS: list[tuple[Callable[[dict[str, Any]], bool], Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]]]] = [
     (lambda e: e.get("type") == "greater_than_equal", clamp_min(0.05)),
     (lambda e: "at most 30 seconds" in str(e.get("msg", "")), rescale_duration(30.0)),
-    (lambda e: "must fit inside its scene" in str(e.get("msg", "")), clamp_layer_timing),
+    (lambda e: "at most 90 seconds" in str(e.get("msg", "")), rescale_duration(90.0)),
+    (lambda e: "must fit inside its scene" in str(e.get("msg", "")) or "visible layer interval" in str(e.get("msg", "")) or "keyframe times" in str(e.get("msg", "")), clamp_layer_timing),
+    (lambda e: "horizontal safe margins" in str(e.get("msg", "")), clamp_safe_margins),
+    (lambda e: "accents must be unique" in str(e.get("msg", "")), repair_accents),
+    (lambda e: "text_effect gradient" in str(e.get("msg", "")) or "gradient" in str(e.get("loc", "")), repair_gradient_stops),
 ]

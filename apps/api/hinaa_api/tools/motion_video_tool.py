@@ -13,6 +13,7 @@ from .registry import ToolDefinition, registry
 class MotionVideoParams(BaseModel):
     title: str = Field(default="Motion video", max_length=120)
     scenes: list[MotionScene] = Field(min_length=1, max_length=8)
+    palette: str | None = Field(default=None, max_length=40)
     userId: str = "default_user"
 
     @model_validator(mode="before")
@@ -23,6 +24,13 @@ class MotionVideoParams(BaseModel):
         out = dict(data)
         if not out.get("title"):
             out["title"] = out.get("prompt") or out.get("topic") or "Motion video"
+        if not out.get("palette") and isinstance(out.get("theme"), str):
+            out["palette"] = out["theme"]
+        pal_accent: str | None = None
+        if isinstance(out.get("palette"), str) and out["palette"].strip():
+            from ..foundry.tokens import resolve_palette
+
+            pal_accent = resolve_palette(out["palette"]).accent
         raw_scenes = out.get("scenes")
         if isinstance(raw_scenes, str) and raw_scenes.strip():
             raw_scenes = [{"title": s.strip()} for s in raw_scenes.splitlines() if s.strip()][:8]
@@ -33,7 +41,10 @@ class MotionVideoParams(BaseModel):
                 if isinstance(item, str):
                     txt = item.strip()[:90]
                     if txt:
-                        normalized.append({"title": txt})
+                        entry: dict[str, Any] = {"title": txt}
+                        if pal_accent:
+                            entry["accent"] = pal_accent
+                        normalized.append(entry)
                     continue
                 if not isinstance(item, dict):
                     normalized.append(item)
@@ -53,6 +64,8 @@ class MotionVideoParams(BaseModel):
                     dur_alias = d.get("duration_seconds") or d.get("seconds") or d.get("dur")
                     if dur_alias is not None:
                         d["duration"] = dur_alias
+                if pal_accent and "accent" not in d:
+                    d["accent"] = pal_accent
                 normalized.append({k: v for k, v in d.items() if k in allowed_keys})
             out["scenes"] = normalized
         from ..agent.hooks import apply_guards
@@ -83,10 +96,37 @@ async def create_motion_video_handler(params: MotionVideoParams):
     if job.state != JobState.COMPLETED or not job.output_assets:
         return {"status":"error","job_id":job.job_id,"error":job.error_reason or job.state.value}
     asset=job.output_assets[0]
-    return {"status":"success","job_id":job.job_id,"asset_id":asset.asset_id,
-            "download_url":f"/v1/creative/assets/{asset.asset_id}/download",
-            "duration_seconds":asset.duration_seconds,"width":asset.width,"height":asset.height,
-            "editable_spec":spec.model_dump(mode="json"),"render_method":"local code-driven motion graphics"}
+    from ..motion_studio.reporting import build_render_receipt, summarize_receipt
+
+    receipt = build_render_receipt(
+        renderer="create_motion_video_local",
+        probe={
+            "width": asset.width or 960,
+            "height": asset.height or 540,
+            "fps": asset.fps or 24,
+            "duration_sec": asset.duration_seconds or sum(s.duration for s in params.scenes),
+            "video_codec": asset.codec or "h264",
+            "size_bytes": asset.file_size_bytes or 0,
+            "checksum_sha256": asset.sha256_hash or "",
+        },
+        asset_id=asset.asset_id,
+        download_url=f"/v1/creative/assets/{asset.asset_id}/download",
+        frame_count=max(2, int(round((asset.duration_seconds or 1.0) * (asset.fps or 24)))),
+        audio_source_kind="none",
+    )
+    return {
+        "status": "success",
+        "job_id": job.job_id,
+        "asset_id": asset.asset_id,
+        "download_url": f"/v1/creative/assets/{asset.asset_id}/download",
+        "duration_seconds": asset.duration_seconds,
+        "width": asset.width,
+        "height": asset.height,
+        "editable_spec": spec.model_dump(mode="json"),
+        "render_method": "local code-driven motion graphics",
+        "receipt": receipt.model_dump(mode="json"),
+        "summary": summarize_receipt(receipt),
+    }
 
 
 registry.register(ToolDefinition(

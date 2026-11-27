@@ -1,6 +1,7 @@
 """Local, editable motion graphics. No model API or video subscription required."""
 
 from .compiler import compile_composition
+from .planner import ASPECT_DIMENSIONS, plan_composition_from_brief
 from .reporting import (
     AudioReceipt,
     LoudnessMeasurement,
@@ -22,6 +23,7 @@ from .spec import (
 )
 
 __all__ = [
+    "ASPECT_DIMENSIONS",
     "AudioReceipt",
     "GlyphAnim",
     "GrainSettings",
@@ -37,5 +39,6 @@ __all__ = [
     "build_render_receipt",
     "compile_composition",
     "parse_loudnorm_json",
+    "plan_composition_from_brief",
     "summarize_receipt",
 ]

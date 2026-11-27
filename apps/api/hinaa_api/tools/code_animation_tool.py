@@ -741,6 +741,9 @@ class RenderCodeAnimationParams(BaseModel):
     html_path: str | None = Field(None, max_length=500, description="Optional relative path to an existing workspace .html file to render into MP4.")
     timeline_json: dict[str, Any] | None = Field(None, description="Alternative CodeVideoTimeline JSON spec rendered via FFmpeg.")
     composition_json: dict[str, Any] | None = Field(None, description="Editable local motion composition: scenes, layered text/images/video, keyframes, camera moves and transitions. See docs/creative/LOCAL_MOTION_STUDIO.md.")
+    creative_brief: str | None = Field(None, max_length=2000, description="Natural-language motion brief compiled deterministically into a multi-scene v2 MotionComposition.")
+    aspect: str | None = Field(None, max_length=16, description="Aspect ratio hint when using creative_brief: 9:16, 16:9, or 1:1.")
+    palette: str | None = Field(None, max_length=60, description="Named Foundry palette theme when planning from creative_brief (obsidian, sakura, cobalt, violet, emerald, etc.).")
     inspect_only: bool = Field(False, description="Return measured audio accents/reference cut candidates without rendering or generating media.")
     reference_path: str | None = Field(None, max_length=500, description="Optional workspace video to analyze for candidate cuts; does not perform neural motion transfer.")
     audio_start_seconds: float = Field(0, ge=0, le=86400, description="Trim position in the supplied soundtrack; preserves pitch and speed.")
@@ -813,9 +816,14 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
     motion_spec = None
     project_dir: Path | None = None
     safe_warnings: list[str] = []
-    if params.composition_json is not None or params.inspect_only or params.reference_path:
+    if (
+        params.composition_json is not None
+        or params.creative_brief
+        or params.inspect_only
+        or params.reference_path
+    ):
         from ..agent.hooks import apply_guards
-        from ..motion_studio import MotionComposition
+        from ..motion_studio import MotionComposition, plan_composition_from_brief
         from ..motion_studio.analysis import analyze_audio, analyze_reference
         from ..motion_studio.compiler import confined_path
         from .workspace_coding_tools import _resolve_workspace_root
@@ -829,9 +837,35 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
             duration = motion_spec.duration
         if params.audio_path:
             audio_file = confined_path(params.audio_path, ws_root)
-            analysis["audio"] = await asyncio.to_thread(analyze_audio, audio_file, params.audio_start_seconds, duration)
+            analyze_cap = 90.0 if (params.creative_brief and params.composition_json is None) else duration
+            analysis["audio"] = await asyncio.to_thread(analyze_audio, audio_file, params.audio_start_seconds, analyze_cap)
             if motion_spec is not None and not params.inspect_only and analysis["audio"]["duration_seconds"] < duration - 0.05:
                 raise HinaaError("AUDIO_TOO_SHORT", "The selected soundtrack trim is shorter than the composition", 422, False)
+        if (
+            motion_spec is None
+            and params.creative_brief
+            and not params.timeline_json
+            and not params.html_code
+            and not params.html_path
+        ):
+            audio_meta = analysis.get("audio") or {}
+            explicit_dur = params.duration_seconds if "duration_seconds" in params.model_fields_set else None
+            if explicit_dur is None and isinstance(audio_meta.get("duration_seconds"), (int, float)):
+                explicit_dur = min(90.0, float(audio_meta["duration_seconds"]))
+            motion_spec, plan_meta = plan_composition_from_brief(
+                params.creative_brief,
+                aspect=params.aspect,
+                palette=params.palette,
+                duration_seconds=explicit_dur,
+                fps=fps,
+                accents=audio_meta.get("accents"),
+                bpm=audio_meta.get("bpm"),
+                downbeats=audio_meta.get("downbeats"),
+            )
+            duration = motion_spec.duration
+            if "width" not in params.model_fields_set and "height" not in params.model_fields_set:
+                width = int(plan_meta["width"])
+                height = int(plan_meta["height"])
         if params.reference_path:
             reference_file = confined_path(params.reference_path, ws_root)
             analysis["reference"] = await asyncio.to_thread(analyze_reference, reference_file, duration)
@@ -1040,7 +1074,10 @@ render_code_animation_def = ToolDefinition(
         "html_code": {"type": "string", "description": "Optional self-contained HTML animation document."},
         "html_path": {"type": "string", "description": "Optional relative path to a workspace HTML file to render."},
         "timeline_json": {"type": "object", "description": "Optional CodeVideoTimeline JSON scene specification."},
-        "composition_json": {"type": "object", "description": "MotionComposition v1: {scenes:[{duration,background,accent,camera,transition,layers:[{kind,text,path,start,end,x,y,size,height,max_width,align,color,motion,unit_times,keyframes}]}],accents:[seconds]}. Get the complete schema with inspect_only=true. Source JSON and offline preview HTML are saved."},
+        "composition_json": {"type": "object", "description": "MotionComposition v1/v2: {version,scenes:[{duration,background,accent,camera,transition,layers:[...]}],accents:[seconds]}. Get complete schema with inspect_only=true."},
+        "creative_brief": {"type": "string", "description": "Optional single-pass natural-language brief compiled into a multi-scene v2 MotionComposition (supports optional audio_path BPM/downbeat alignment)."},
+        "aspect": {"type": "string", "description": "Optional aspect preset for creative_brief: 9:16, 16:9, or 1:1."},
+        "palette": {"type": "string", "description": "Optional Foundry palette theme name (obsidian, sakura, cobalt, violet, emerald, terracotta, ivory, coral, slate, mocha, amber)."},
         "inspect_only": {"type": "boolean", "description": "Analyze audio/reference and return composition schema; do not render."},
         "reference_path": {"type": "string", "description": "Workspace reference video for approximate cut timing analysis (not neural motion transfer)."},
         "audio_start_seconds": {"type": "number", "description": "Trim offset into the supplied audio file in seconds."},

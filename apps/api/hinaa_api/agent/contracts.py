@@ -251,6 +251,14 @@ SELF-CHECK BEFORE EMITTING:
           assert l.get("end", s["duration"]) <= s["duration"] + 1e-6
           for kf in l.get("keyframes", []):
               assert kf.get("scale", 1.0) >= 0.05
+
+V2 EXTENSIONS (set "version": 2 for <= 90.0s timelines):
+- New layer kinds: "poly" (points >= 3), "particles" (particle_preset: sparks|snow|confetti|sakura|dust)
+- New text motions: blinds, flip_up, scale_blur_in, slice_in, wave_in
+- New easing curves: sineInOut, quintOut, bounceOut, circInOut, expoInOut, backOut
+- Layer FX objects: per_glyph, transform_3d, text_effect (gradient >= 2 #RRGGBB stops)
+- Scene atmospheres & post-FX: rain|stars|bokeh|grid, vignette, chromatic_aberration, letterbox, grain, scanlines, motion_blur
+- Text safe margins: horizontal safe_margin < x < 1 - safe_margin; keep y in 0.12..0.84 for 9:16 portrait.
 """.strip()
 
 
