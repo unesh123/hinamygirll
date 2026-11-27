@@ -277,38 +277,9 @@ def _synthesize_studio_audio_wav(out_wav: Path, duration_seconds: float, preset:
 
 def _check_rendered_frames_qc(frames_dir: Path, total_frames: int) -> dict[str, Any]:
     """Verify rendered keyframes are non-blank and record visual motion metrics."""
-    from PIL import Image, ImageChops, ImageStat
+    from ..motion_studio.qc import evaluate_rendered_frames
 
-    sample_indices = sorted({max(0, min(total_frames - 1, int(total_frames * frac))) for frac in (0.15, 0.5, 0.85)})
-    samples: list[Image.Image] = []
-    peak_stddev = 0.0
-    for idx in sample_indices:
-        fp = frames_dir / f"frame_{idx:05d}.jpg"
-        if not fp.is_file():
-            continue
-        with Image.open(fp) as im:
-            rgb = im.convert("RGB")
-            rgb.load()
-            samples.append(rgb)
-            st = ImageStat.Stat(rgb)
-            peak_stddev = max(peak_stddev, max(st.stddev))
-
-    if samples and peak_stddev < 2.0:
-        raise HinaaError(
-            "RENDER_QC_FAILED",
-            "Rendered HTML animation produced blank/solid frames with no visible graphics.",
-            422,
-            True,
-        )
-    motion_delta = 0.0
-    if len(samples) >= 2:
-        diff = ImageChops.difference(samples[0], samples[-1])
-        motion_delta = sum(ImageStat.Stat(diff).mean) / 3.0
-    return {
-        "sampled_frames": len(samples),
-        "peak_luma_stddev": round(peak_stddev, 2),
-        "motion_delta": round(motion_delta, 2),
-    }
+    return evaluate_rendered_frames(frames_dir, total_frames)
 
 
 def _ffprobe_metadata(video_path: Path) -> dict[str, Any]:
@@ -989,6 +960,9 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
     if elapsed_s is None:
         elapsed_s = round(time.monotonic() - handler_t0, 3)
 
+    qc_warnings = list((probe.get("qc") or {}).get("warnings") or [])
+    all_warnings = safe_warnings + qc_warnings
+
     receipt = build_render_receipt(
         renderer=renderer,
         probe={
@@ -1009,7 +983,7 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
         audio_preset=probe.get("audio_preset_used"),
         beats_count=beats_count,
         bpm=float(bpm_val) if isinstance(bpm_val, (int, float)) else None,
-        warnings=safe_warnings,
+        warnings=all_warnings,
         render_seconds=float(elapsed_s),
         created_at=completed_at,
     )

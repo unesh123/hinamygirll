@@ -51,11 +51,36 @@ async def create_lyric_video_handler(params: LyricVideoParams) -> dict[str, Any]
     if job.state != JobState.COMPLETED or not job.asset:
         return {"status": "error", "code": f"LYRIC_VIDEO_{job.state.value}", "error": job.error or job.progress_label, "job_id": job.job_id}
     asset = job.asset
+    from hinaa_api.motion_studio.reporting import build_render_receipt, summarize_receipt
+
+    fps_val = float(asset.get("fps") or 30.0)
+    dur_val = float(asset.get("duration_seconds") or 0.0)
+    receipt = build_render_receipt(
+        renderer="lyric_video_html",
+        probe={
+            "width": int(asset.get("width") or 1080),
+            "height": int(asset.get("height") or 1920),
+            "fps": fps_val,
+            "duration_sec": dur_val,
+            "video_codec": asset.get("codec") or "h264",
+            "audio_codec": "aac" if spec.audio_path else None,
+            "audio_channels": 2 if spec.audio_path else 0,
+            "size_bytes": int(asset.get("file_size_bytes") or 0),
+            "checksum_sha256": str(asset.get("sha256_hash") or ""),
+        },
+        asset_id=asset["asset_id"],
+        download_url=f"/v1/creative/assets/{asset['asset_id']}/download",
+        frame_count=max(0, int(round(dur_val * fps_val))),
+        audio_source_kind="file" if spec.audio_path else "none",
+        render_seconds=job.render_seconds,
+    )
     return {
         "status": "success", "job_id": job.job_id, "asset_id": asset["asset_id"],
         "download_url": f"/v1/creative/assets/{asset['asset_id']}/download",
         "duration_seconds": asset["duration_seconds"], "width": asset["width"], "height": asset["height"],
         "render_seconds": job.render_seconds,
+        "receipt": receipt.model_dump(mode="json"),
+        "summary": summarize_receipt(receipt),
     }
 
 

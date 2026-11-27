@@ -92,6 +92,7 @@ class LyricVideoSpec(BaseModel):
     aspect: Literal["9:16", "16:9", "1:1"] = "9:16"
     fps: Literal[30] = 30
     draft: bool = False
+    align_to_beats: bool = False
 
     @field_validator("audio_path")
     @classmethod
@@ -165,6 +166,20 @@ def resolve_timeline(spec: LyricVideoSpec, audio_duration: float | None = None) 
         total = audio_duration if audio_duration else DEFAULT_LINE_SECONDS * n
         step = total / n
         bounds = [(i * step, (i + 1) * step) for i in range(n)]
+        if spec.align_to_beats and spec.audio_path and n >= 2:
+            try:
+                from ..audio_beats import detect_beats_file
+
+                beat_data = detect_beats_file(spec.audio_path)
+                raw_beats = beat_data.get("downbeats_sec") or beat_data.get("beat_times_sec") or []
+                anchors = [float(b) for b in raw_beats if 0.25 < float(b) < total - 0.35]
+                if len(anchors) >= n - 1:
+                    chosen_idx = [int(i * len(anchors) / (n - 1)) for i in range(n - 1)]
+                    cuts = [0.0] + [anchors[k] for k in chosen_idx] + [total]
+                    if all(cuts[j + 1] - cuts[j] >= 0.4 for j in range(n)):
+                        bounds = [(cuts[j], cuts[j + 1]) for j in range(n)]
+            except Exception:
+                pass
     else:
         bounds = []
         prev_end = 0.0
