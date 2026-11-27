@@ -640,7 +640,85 @@ class AgenticLoopRunner:
                 "output": out_dict,
             })
 
+    def _maybe_record_training_trace(self, *, goal: str, result: AgenticRunResult) -> None:
+        """Opt-in non-blocking JSONL trajectory logger when HINAA_TRAINING_TRACE_DIR is set."""
+        import os
+        from pathlib import Path
+
+        trace_dir = (os.environ.get("HINAA_TRAINING_TRACE_DIR") or "").strip()
+        if not trace_dir:
+            return
+        try:
+            from ..training.sanitizer import sanitize_training_text
+
+            clean_goal, _ = sanitize_training_text(goal or "")
+            clean_summary, _ = sanitize_training_text(result.summary or "")
+            serialized_steps: list[dict[str, Any]] = []
+            for st in result.steps[:32]:
+                clean_err, _ = sanitize_training_text(st.error or "") if st.error else ("", [])
+                serialized_steps.append(
+                    {
+                        "step": st.step,
+                        "tool": st.action,
+                        "status": st.status,
+                        "verified": bool(st.status == "completed" and (st.observation or {}).get("verified", True)),
+                        "error": clean_err[:300] if clean_err else None,
+                    }
+                )
+            record = {
+                "run_id": result.run_id,
+                "goal": clean_goal[:1200],
+                "status": result.status,
+                "verified": bool(
+                    result.status == "completed"
+                    and (not result.blocker)
+                    and (
+                        bool(result.verification_receipts)
+                        or any(s.status == "completed" for s in result.steps)
+                    )
+                ),
+                "summary": clean_summary[:2400],
+                "steps": serialized_steps,
+                "elapsed_ms": result.elapsed_ms,
+                "recorded_at": time.time(),
+            }
+            dest_dir = Path(trace_dir)
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            with (dest_dir / "agentic_traces.jsonl").open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except Exception:
+            logger.debug("Optional training trace recording skipped", exc_info=True)
+
     async def run(
+        self,
+        *,
+        goal: str,
+        planner: PlannerCallback,
+        allowed_tools: set[str] | None = None,
+        approved_hashes: set[str] | None = None,
+        cancel_event: asyncio.Event | None = None,
+        on_event: StepCallback | None = None,
+        run_id: str | None = None,
+        steer_queue: asyncio.Queue[str] | None = None,
+        initial_images: list[tuple[str, bytes]] | None = None,
+        steer_images_queue: asyncio.Queue[list[tuple[str, bytes]]] | None = None,
+    ) -> AgenticRunResult:
+        result = await self._run_inner(
+            goal=goal,
+            planner=planner,
+            allowed_tools=allowed_tools,
+            approved_hashes=approved_hashes,
+            cancel_event=cancel_event,
+            on_event=on_event,
+            run_id=run_id,
+            steer_queue=steer_queue,
+            initial_images=initial_images,
+            steer_images_queue=steer_images_queue,
+        )
+        self._maybe_record_training_trace(goal=goal, result=result)
+        return result
+
+    async def _run_inner(
         self,
         *,
         goal: str,

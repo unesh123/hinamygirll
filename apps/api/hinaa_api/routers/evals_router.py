@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict
 from fastapi import APIRouter, HTTPException
 
-from ..evaluation.agent_eval_runner import AgentEvalRunner
+from ..evaluation.agent_eval_runner import EVAL_BENCHMARK_CASES, AgentEvalRunner
 from ..runtime_paths import project_root
 
 router = APIRouter(prefix="/api/evals", tags=["Agent Evaluations & Benchmarks"])
@@ -20,18 +20,18 @@ router = APIRouter(prefix="/api/evals", tags=["Agent Evaluations & Benchmarks"])
 async def get_latest_eval_scorecard() -> Dict[str, Any]:
     """Retrieves the most recent agent eval benchmark scorecard from disk."""
     scorecard_path = project_root() / ".runtime" / "evals" / "latest_scorecard.json"
-    if not scorecard_path.exists():
-        # If no scorecard yet, run the suite to produce the baseline
-        runner = AgentEvalRunner()
-        card = await runner.run_full_suite()
-        from dataclasses import asdict
-        return asdict(card)
+    if scorecard_path.exists():
+        try:
+            data = json.loads(scorecard_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("total_cases") == len(EVAL_BENCHMARK_CASES):
+                return data
+        except Exception:
+            pass
 
-    try:
-        data = json.loads(scorecard_path.read_text(encoding="utf-8"))
-        return data
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to read eval scorecard: {e}")
+    runner = AgentEvalRunner()
+    card = await runner.run_full_suite()
+    from dataclasses import asdict
+    return asdict(card)
 
 
 @router.post("/run")

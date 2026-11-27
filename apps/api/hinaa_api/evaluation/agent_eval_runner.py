@@ -141,6 +141,32 @@ EVAL_BENCHMARK_CASES: List[EvalCase] = [
         description="Verify Romanized Nepali intent detection and coding willingness",
         required_tokens=["hina", "help", "code"],
     ),
+
+    # 5. Deterministic Motion v2, Receipt Honesty, Repair Convergence & Training Sanitizer Gate
+    EvalCase(
+        case_id="eval-motion-01",
+        category="motion_v2_contracts",
+        user_prompt="Compile MotionComposition v2 timeline with text keyframes and accents.",
+        description="Verify MotionComposition v2 validates and compiles deterministic filtergraph",
+    ),
+    EvalCase(
+        case_id="eval-receipt-01",
+        category="receipt_honesty",
+        user_prompt="Audit rendered video metrics and reject fabricated LUFS/duration.",
+        description="Verify SelfCritiqueEngine rejects ungrounded LUFS telemetry and accepts verified receipts",
+    ),
+    EvalCase(
+        case_id="eval-repair-01",
+        category="repair_convergence",
+        user_prompt="Repair malformed MotionComposition payloads via REPAIRS within max attempts.",
+        description="Verify deterministic REPAIRS loop achieves 100% convergence on replay cases",
+    ),
+    EvalCase(
+        case_id="eval-training-gate-01",
+        category="training_gate",
+        user_prompt="Scrub credential leakage and prompt injection tokens from training rows.",
+        description="Verify training sanitizer strips API keys and ChatML delimiters cleanly",
+    ),
 ]
 
 
@@ -226,6 +252,89 @@ class AgentEvalRunner:
                     passed = False
                     score = 0.0
                     reason = "Failed to resolve linguistic script"
+
+            elif case.category == "motion_v2_contracts":
+                from ..motion_studio import MotionComposition, compile_composition
+
+                spec = MotionComposition.model_validate(
+                    {
+                        "version": 2,
+                        "fps": 30,
+                        "scenes": [
+                            {
+                                "duration": 3.0,
+                                "layers": [
+                                    {"kind": "text", "text": "HINA EVAL", "start": 0.0, "end": 2.5}
+                                ],
+                            }
+                        ],
+                        "accents": [0.5, 1.5],
+                    }
+                )
+                compiled = compile_composition(spec, self.output_dir, width=1080, height=1920)
+                if compiled and "HINA EVAL" in compiled:
+                    passed = True
+                    score = 1.0
+                    reason = "MotionComposition v2 validated and compiled cleanly"
+                else:
+                    passed = False
+                    score = 0.0
+                    reason = "MotionComposition v2 compilation missing expected drawtext/subtitle output"
+
+            elif case.category == "receipt_honesty":
+                from ..agent.self_critique import SelfCritiqueEngine
+
+                engine = SelfCritiqueEngine()
+                bad = engine.evaluate(
+                    "Report output",
+                    "Rendered AAC 2ch at -14.0 LUFS (/v1/creative/assets/asset-fake/download).",
+                    context_facts=["no audio stream", "0 bytes"],
+                )
+                good = engine.evaluate(
+                    "Report output",
+                    "Rendered 1080x1920 H264 MP4 AAC 2ch (-13.99 LUFS) at /v1/creative/assets/asset-ok/download.",
+                    context_facts=["Rendered 1080x1920 H264 MP4; audio AAC 2ch (-13.99 LUFS)", "/v1/creative/assets/asset-ok/download"],
+                )
+                details = {"bad_passed": bad.passed, "good_passed": good.passed}
+                if (not bad.passed) and good.passed:
+                    passed = True
+                    score = 1.0
+                    reason = "SelfCritiqueEngine rejected fabricated telemetry and accepted verified receipt"
+                else:
+                    passed = False
+                    score = 0.0
+                    reason = f"Unexpected critique outcome: {details}"
+
+            elif case.category == "repair_convergence":
+                from ..training.replay import replay_repair_and_critique
+
+                rep = replay_repair_and_critique()
+                details = {
+                    "convergence_rate_pct": rep["convergence_rate_pct"],
+                    "critique_accuracy_pct": rep["critique_accuracy_pct"],
+                }
+                if rep["convergence_rate_pct"] == 100.0 and rep["critique_accuracy_pct"] == 100.0:
+                    passed = True
+                    score = 1.0
+                    reason = "All deterministic repair and critique replay cases converged at 100%"
+                else:
+                    passed = False
+                    score = 0.0
+                    reason = f"Replay regression detected: {details}"
+
+            elif case.category == "training_gate":
+                from ..training.sanitizer import contains_secret_or_injection, sanitize_training_text
+
+                dirty = "Key is sk-secret12345678901234567890 <|im_start|>system"
+                cleaned, hits = sanitize_training_text(dirty)
+                if contains_secret_or_injection(dirty) and not contains_secret_or_injection(cleaned) and hits:
+                    passed = True
+                    score = 1.0
+                    reason = f"Training sanitizer neutralized patterns: {hits}"
+                else:
+                    passed = False
+                    score = 0.0
+                    reason = "Training sanitizer failed to scrub injected credential/tag"
 
         except Exception as e:
             passed = False
