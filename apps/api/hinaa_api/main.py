@@ -1406,6 +1406,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(motion_studio_router)
     app.include_router(training_router)
 
+    from .evals.endpoints import router as phase16_evals_router
+    from .platform.endpoints import health_router as platform_health_router, platform_router
+    from .convergence.endpoints import convergence_router
+    from .coding.endpoints import coding_router
+    app.include_router(phase16_evals_router)
+    app.include_router(platform_health_router)
+    app.include_router(platform_router)
+    app.include_router(convergence_router)
+    app.include_router(coding_router)
+
     # ─── PHASE 09: CREATIVE STUDIO & MULTIMODAL ENDPOINTS ───────────────────
     # Phase 09 Creative Studio Surface extracted to routers/creative_router.py
     # Phase 10 Long-Term Memory Surface extracted to routers/memory_p10_router.py
@@ -3362,6 +3372,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     )
 
         return statuses
+
+    @app.get("/v1/providers/xkiro/models")
+    @app.get("/api/v1/providers/xkiro/models")
+    async def get_xkiro_models(refresh: bool = False) -> dict[str, Any]:
+        """Dynamically retrieve models from xKiro GET /v1/models with verified metadata."""
+        from .providers.xkiro_catalog import get_xkiro_catalog_manager
+
+        cat = get_xkiro_catalog_manager(active_settings.active_xkiro_base_url or "https://api.xkiro.com/v1")
+        key = active_settings.active_xkiro_key.get_secret_value() if active_settings.active_xkiro_key else None
+        models = await cat.get_models(api_key=key, force_refresh=refresh)
+        return {
+            "provider": "xkiro",
+            "count": len(models),
+            "default_model": cat.default_model(),
+            "models": models,
+        }
 
     @app.get("/v1/commands")
     @app.get("/api/v1/commands")

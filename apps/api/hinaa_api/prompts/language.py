@@ -21,7 +21,12 @@ LANGUAGE_LAYER = """CONVERSATIONAL LANGUAGE ATTUNEMENT:
 
 def language_hint(language: Language) -> str:
     if language == "ne-NP":
-        return "Reply in natural Nepali (नेपाली), not Hindi. English technical terms and natural Nepali-English mixing are allowed."
+        return (
+            "CRITICAL LANGUAGE INSTRUCTION: Reply in authentic Nepali (नेपाली / Romanized Nepali), not Hindi. "
+            "NEVER use Hindi words ('main hoon', 'tumhara', 'sab thik hai', 'chai piyo'). "
+            "Use genuine Nepali: 'ma', 'timro/tapaiko', 'sanchai chhu', 'kasto chha'. "
+            "English technical terms and natural Nepali-English mixing are allowed."
+        )
     if language == "hi-IN":
         return "Reply in fluent Hindi / Romanized Hinglish. Keep English technical terms readable; natural Hindi-English mixing is allowed."
     if language == "en-US":
@@ -30,3 +35,26 @@ def language_hint(language: Language) -> str:
         "Mirror the language and script of his latest message: English, Nepali (Romanized or Devanagari) "
         "or Hindi (Romanized or Devanagari). If it is unclear, reply in English. Keep the tone loving and caring."
     )
+
+
+NEPALI_LANGUAGE_LAYER = """CONVERSATIONAL LANGUAGE ATTUNEMENT — AUTHENTIC NEPALI (नेपाली):
+1. STRICT AUTHENTIC NEPALI GRAMMAR & VOCABULARY:
+   - Use genuine Nepali words ("म", "तिमी/तपाईं", "तिम्रो", "छ / छौ / छु") — NEVER blend Hindi words ("main", "tum", "hai", "hoon").
+   - Warm Devanagari or Romanized Nepali matching user script while keeping technical terms in English."""
+
+HINDI_LANGUAGE_LAYER = """CONVERSATIONAL LANGUAGE ATTUNEMENT — HINDI / HINGLISH:
+   - Reply in natural Romanized Hinglish or clean Devanagari Hindi with technical terms preserved in English."""
+
+ENGLISH_LANGUAGE_LAYER = """CONVERSATIONAL LANGUAGE ATTUNEMENT — FLUENT ENGLISH:
+   - Speak in fluent, natural English with warmth unless the user asks for another language."""
+
+
+def get_language_layer(language: Language) -> str:
+    """Return the targeted language attunement layer based on requested language."""
+    if language == "ne-NP":
+        return NEPALI_LANGUAGE_LAYER
+    if language == "hi-IN":
+        return HINDI_LANGUAGE_LAYER
+    if language == "en-US":
+        return ENGLISH_LANGUAGE_LAYER
+    return LANGUAGE_LAYER

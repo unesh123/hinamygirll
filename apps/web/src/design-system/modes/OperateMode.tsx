@@ -35,6 +35,8 @@ import {
 } from "lucide-react";
 import { ApprovalCard, type ApprovalRiskLevel } from "../components/approval/ApprovalCard";
 import { SaaSBridgePanel } from "../../features/integrations/SaaSBridgePanel";
+import { MissionCenterPanel } from "../../components/convergence/MissionCenterPanel";
+import { DeveloperStudio } from "../../components/coding/DeveloperStudio";
 
 /* ── Types ───────────────────────────────────────────── */
 export interface RuntimeTaskStep {
@@ -159,7 +161,7 @@ function LoadFault({ line }: { line: string }) {
 }
 
 /* ── Main Component ─────────────────────────────────── */
-export type OperateTab = "tasks" | "capabilities" | "approvals" | "reports" | "integrations";
+export type OperateTab = "studio" | "missions" | "tasks" | "capabilities" | "approvals" | "reports" | "integrations";
 
 interface GeneratedDocSummary {
   docId: string;
@@ -479,6 +481,46 @@ export function OperateMode({ initialTab = "tasks" }: { initialTab?: OperateTab 
             border: "1px solid var(--border-subtle, rgba(255,255,255,0.08))",
           }}>
             <button
+              onClick={() => setActiveTab("studio")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 12px",
+                borderRadius: 6,
+                fontSize: "12px",
+                fontWeight: 600,
+                border: "none",
+                cursor: "pointer",
+                background: activeTab === "studio" ? "rgba(103,233,192,0.2)" : "transparent",
+                color: activeTab === "studio" ? "#67e9c0" : "var(--text-secondary, #a1a1aa)",
+                transition: "all 150ms ease",
+              }}
+            >
+              <Code size={13} />
+              Developer Studio
+            </button>
+            <button
+              onClick={() => setActiveTab("missions")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 12px",
+                borderRadius: 6,
+                fontSize: "12px",
+                fontWeight: 600,
+                border: "none",
+                cursor: "pointer",
+                background: activeTab === "missions" ? "rgba(6,182,212,0.25)" : "transparent",
+                color: activeTab === "missions" ? "#38bdf8" : "var(--text-secondary, #a1a1aa)",
+                transition: "all 150ms ease",
+              }}
+            >
+              <Sparkles size={13} />
+              Mission Center
+            </button>
+            <button
               onClick={() => setActiveTab("tasks")}
               style={{
                 display: "flex",
@@ -669,6 +711,16 @@ export function OperateMode({ initialTab = "tasks" }: { initialTab?: OperateTab 
 
       {/* ── Main Workspace Body ───────────────────────────────── */}
       <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+        {activeTab === "studio" && (
+          <div style={{ flex: 1, height: "100%", overflow: "hidden" }}>
+            <DeveloperStudio />
+          </div>
+        )}
+        {activeTab === "missions" && (
+          <div style={{ flex: 1, overflowY: "auto", padding: "16px", height: "100%" }}>
+            <MissionCenterPanel />
+          </div>
+        )}
         {/* ── Tab: Approvals Queue ───────────────────────────── */}
         {activeTab === "approvals" && (
           <div style={{ flex: 1, overflowY: "auto", padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
