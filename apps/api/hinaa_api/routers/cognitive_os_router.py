@@ -1126,3 +1126,37 @@ async def get_avatar_locomotion_poses() -> dict[str, Any]:
     from ..multimodal.avatar_locomotion import get_avatar_locomotion_engine
 
     return {"ok": True, "presets": get_avatar_locomotion_engine().get_locomotion_presets()}
+
+
+# ── Workspace DevOps Doctor & Continuity State (Phases 41-58) ────────────────
+
+
+@router.get("/workspace/doctor")
+async def get_workspace_toolchain_doctor(request: Request, repo_dir: str | None = None) -> dict[str, Any]:
+    from ..tools.workspace_devops_tools import collect_toolchain_doctor
+
+    root = Path(_ws_root(request)).resolve()
+    return collect_toolchain_doctor(root, repo_rel_dir=repo_dir)
+
+
+@router.get("/workspace/continuity")
+async def get_workspace_continuity(request: Request, session_id: str = "default") -> dict[str, Any]:
+    from ..cognitive.workspace_continuity import get_workspace_continuity_store
+
+    return {"ok": True, **get_workspace_continuity_store(_ws_root(request)).get_state(session_id)}
+
+
+@router.post("/workspace/continuity")
+async def update_workspace_continuity(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    from ..cognitive.workspace_continuity import get_workspace_continuity_store
+
+    store = get_workspace_continuity_store(_ws_root(request))
+    session_id = str(body.get("session_id", "default"))
+    sess = store.update_session_context(
+        session_id,
+        active_repo_dir=body.get("active_repo_dir"),
+        venv_python=body.get("venv_python"),
+        last_topic=body.get("last_topic"),
+        active_urls=body.get("active_urls"),
+    )
+    return {"ok": True, "session": sess}

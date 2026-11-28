@@ -618,14 +618,15 @@ class AgenticLoopRunner:
                         "language": "svg" if fp.lower().endswith(".svg") else "html",
                         "content": html_src,
                     })
-        elif tool_name == "workspace_run_command":
+        elif tool_name in ("workspace_run_command", "workspace_async_command", "workspace_bootstrap_repo"):
             artifacts.append({
                 "kind": "command",
                 "tool": tool_name,
-                "command": obs.get("command") or args.get("command"),
+                "command": obs.get("command") or obs.get("relativeDir") or args.get("command") or args.get("target_dir"),
+                "job_id": obs.get("job_id"),
                 "exitCode": obs.get("exitCode"),
                 "durationMs": obs.get("durationMs"),
-                "stdout": str(obs.get("stdout") or "")[:2000],
+                "stdout": str(obs.get("stdout") or obs.get("message") or "")[:2000],
                 "stderr": str(obs.get("stderr") or "")[:1200],
             })
         elif obs.get("download_url") or obs.get("asset_id"):
