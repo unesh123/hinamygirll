@@ -1412,6 +1412,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .coding.endpoints import coding_router
     from .jobs import jobs_router
     from .routers.cognitive_os_router import router as cognitive_os_router
+    from .routers.scraper_router import router as scraper_router
     from .routers.trendclip_router import router as trendclip_router
     app.include_router(phase16_evals_router)
     app.include_router(platform_health_router)
@@ -1424,6 +1425,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(cognitive_os_router, prefix="/api/v1")
     app.include_router(trendclip_router, prefix="/v1")
     app.include_router(trendclip_router, prefix="/api/v1")
+    app.include_router(scraper_router, prefix="/v1")
+    app.include_router(scraper_router, prefix="/api/v1")
 
     # ─── PHASE 09: CREATIVE STUDIO & MULTIMODAL ENDPOINTS ───────────────────
     # Phase 09 Creative Studio Surface extracted to routers/creative_router.py

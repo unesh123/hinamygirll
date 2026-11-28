@@ -100,6 +100,7 @@ LOCAL_EFFECT_TOOLS: frozenset[str] = frozenset(
         "server_start",
         "ffmpeg_export",
         "trendclip_batch_slice",
+        "maps_scraper_export",
         "agent_spawn",
         "pc.screenshot",
         "pc.active_window",
