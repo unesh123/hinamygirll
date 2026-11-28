@@ -10,6 +10,9 @@ export interface ShellCommand {
 }
 
 export const PAGE_ROUTES = [
+  { path: "/os", label: "Hina OS", keywords: "cockpit dashboard system telemetry home" },
+  { path: "/trendclip", label: "TrendClip", keywords: "youtube clips shorts whisper ffmpeg cta" },
+  { path: "/scraper", label: "Scraper", keywords: "google maps leads gosom csv jsonl" },
   { path: "/goals", label: "Goals", keywords: "plan milestones objectives loop unattended sorrycc gates" },
   { path: "/studio", label: "Studio", keywords: "motion video render reels typography timeline foundry" },
   { path: "/training", label: "Training", keywords: "dataset sft dpo grpo replay lessons policy lora evals" },

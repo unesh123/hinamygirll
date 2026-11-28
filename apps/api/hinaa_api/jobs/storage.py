@@ -197,3 +197,29 @@ class JobStorage:
             )
             conn.commit()
             return cursor.rowcount
+
+    def list_jobs(self, limit: int = 20) -> list[JobRecord]:
+        with self._get_connection() as conn:
+            cursor = conn.execute(
+                "SELECT * FROM jobs ORDER BY start_time DESC LIMIT ?",
+                (max(1, min(int(limit), 100)),),
+            )
+            rows = cursor.fetchall()
+            return [
+                JobRecord(
+                    job_id=row["job_id"],
+                    tool_name=row["tool_name"],
+                    status=JobStatus(row["status"]),
+                    progress=row["progress"],
+                    message=row["message"],
+                    start_time=row["start_time"],
+                    end_time=row["end_time"],
+                    output_paths=json.loads(row["output_paths"]),
+                    error=row["error"],
+                    parameters=json.loads(row["parameters"]),
+                    pid=row["pid"],
+                    created_at=row["created_at"],
+                    updated_at=row["updated_at"],
+                )
+                for row in rows
+            ]

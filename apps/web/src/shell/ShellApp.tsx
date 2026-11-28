@@ -17,6 +17,9 @@ const NewsPage = lazy(() => import("./pages/NewsPage"));
 const OrganisationPage = lazy(() => import("./pages/OrganisationPage"));
 const AgentHealthPage = lazy(() => import("./pages/AgentHealthPage"));
 const LiveVoicePage = lazy(() => import("./pages/LiveVoicePage"));
+const HinaCockpitPage = lazy(() => import("./pages/HinaCockpitPage"));
+const TrendClipPage = lazy(() => import("./pages/TrendClipPage"));
+const MapsScraperPage = lazy(() => import("./pages/MapsScraperPage"));
 
 function ModeHome() {
   return <Navigate to={MODE_PATHS[getShellState().mode]} replace />;
@@ -33,6 +36,9 @@ export function ShellRoutes() {
           <Route path="/workspace" element={null} />
           <Route path="/companion" element={null} />
         </Route>
+        <Route path="/os" element={<HinaCockpitPage />} />
+        <Route path="/trendclip" element={<TrendClipPage />} />
+        <Route path="/scraper" element={<MapsScraperPage />} />
         <Route path="/goals" element={<GoalsPage />} />
         <Route path="/studio" element={<MotionStudioPage />} />
         <Route path="/training" element={<TrainingPage />} />

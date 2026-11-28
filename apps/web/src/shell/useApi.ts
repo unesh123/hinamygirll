@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { getHinaToken } from "../lib/api";
 
 export type ApiStatus = "loading" | "ok" | "missing" | "error";
 
@@ -19,7 +20,10 @@ export function useApiJson<T>(path: string | null): ApiResource<T> {
     if (!path) return;
     const ctrl = new AbortController();
     setState((s) => ({ ...s, status: "loading", error: null }));
-    fetch(path, { signal: ctrl.signal, headers: { Accept: "application/json" } })
+    const headers: Record<string, string> = { Accept: "application/json" };
+    const token = getHinaToken();
+    if (token) headers["X-HINA-Token"] = token;
+    fetch(path, { signal: ctrl.signal, headers })
       .then(async (res) => {
         if (res.status === 404 || res.status === 405) {
           setState({ status: "missing", data: null, error: null });
