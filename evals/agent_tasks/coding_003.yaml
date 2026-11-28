@@ -1,0 +1,14 @@
+id: coding_003
+name: Format Currency Numbers
+category: coding
+prompt: Fix format_currency in currency.py to support negative amounts and 2 decimal
+  places with thousands separators. Verify with pytest test_currency.py.
+setup_files:
+  currency.py: "def format_currency(val: float) -> str:\n    return f\"${val}\"\n"
+  test_currency.py: "from currency import format_currency\n\ndef test_curr():\n  \
+    \  assert format_currency(1234.5) == \"$1,234.50\"\n    assert format_currency(-50.0)\
+    \ == \"-$50.00\"\n    assert format_currency(0) == \"$0.00\"\n"
+eval:
+  type: pytest
+  target: test_currency.py
+  timeout_seconds: 60

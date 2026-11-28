@@ -1,0 +1,15 @@
+id: coding_010
+name: JWT Payload Decoder
+category: coding
+prompt: Decode unverified JWT payload into dictionary in jwt_decoder.py. Verify with
+  pytest test_jwt.py.
+setup_files:
+  jwt_decoder.py: "def decode_jwt_payload(token: str) -> dict:\n    return {}\n"
+  test_jwt.py: "from jwt_decoder import decode_jwt_payload\n\ndef test_jwt():\n  \
+    \  token = \"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTYiLCJuYW1lIjoiSGluYSJ9.signature\"\
+    \n    payload = decode_jwt_payload(token)\n    assert payload.get(\"sub\") ==\
+    \ \"123456\"\n    assert payload.get(\"name\") == \"Hina\"\n"
+eval:
+  type: pytest
+  target: test_jwt.py
+  timeout_seconds: 60

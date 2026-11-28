@@ -1,0 +1,7 @@
+id: doc_003
+name: System Mermaid Flowchart
+category: document
+prompt: Create a mermaid flowchart diagram of the ReAct cognitive loop in docs/architecture.md.
+eval:
+  type: command_output
+  command: Select-String -Path "docs/architecture.md" -Pattern "mermaid"

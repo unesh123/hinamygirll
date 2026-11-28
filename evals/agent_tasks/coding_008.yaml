@@ -1,0 +1,14 @@
+id: coding_008
+name: Parse ISO8601 Duration
+category: coding
+prompt: Parse ISO8601 duration (e.g. PT1H30M, P1DT2H) into total seconds in duration.py.
+  Verify with pytest test_duration.py.
+setup_files:
+  duration.py: "def parse_iso8601_duration(s: str) -> int:\n    return 0\n"
+  test_duration.py: "from duration import parse_iso8601_duration\n\ndef test_dur():\n\
+    \    assert parse_iso8601_duration(\"PT1H\") == 3600\n    assert parse_iso8601_duration(\"\
+    PT30M\") == 1800\n    assert parse_iso8601_duration(\"P1D\") == 86400\n"
+eval:
+  type: pytest
+  target: test_duration.py
+  timeout_seconds: 60

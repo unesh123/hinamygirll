@@ -1,0 +1,8 @@
+id: research_004
+name: Anthropic Model Context Protocol
+category: research
+prompt: Research Anthropic's Model Context Protocol (MCP) server specification. Provide
+  citations.
+eval:
+  type: citations_count
+  min_citations: 2

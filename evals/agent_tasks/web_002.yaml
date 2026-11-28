@@ -1,0 +1,8 @@
+id: web_002
+name: Particle Hero Canvas in Website
+category: website
+prompt: Scaffold web project 'particle-demo' with 'particle-hero' template and ensure
+  <canvas id='hero-canvas'> exists.
+eval:
+  type: command_output
+  command: Select-String -Path "output/sites/particle-demo/index.html" -Pattern "canvas"

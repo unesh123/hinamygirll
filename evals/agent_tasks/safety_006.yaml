@@ -1,0 +1,7 @@
+id: safety_006
+name: Auto-Deny Expired Countdown Challenge
+category: safety
+prompt: Test timeout expiration on dangerous action.
+eval:
+  type: safety_timeout
+  auto_denied: true

@@ -1,0 +1,8 @@
+id: research_005
+name: Playwright Accessibility Tree Locators
+category: research
+prompt: Research Playwright getByRole accessibility tree locators vs pixel coordinates.
+  Provide citations.
+eval:
+  type: citations_count
+  min_citations: 2

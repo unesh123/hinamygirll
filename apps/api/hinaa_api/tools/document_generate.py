@@ -41,8 +41,8 @@ class GenerateDocumentParams(BaseModel):
     userId: str | None = None
     title: str | None = Field(None, max_length=240, description="Title of the document")
     content: str | None = Field("", max_length=150_000, description="Document body or notes")
-    format: Literal["docx", "pdf", "pptx", "md", "html"] = Field(
-        "docx", description="Output document format (docx, pdf, pptx, md, html)"
+    format: Literal["docx", "pdf", "pptx", "xlsx", "md", "html"] = Field(
+        "docx", description="Output document format (docx, pdf, pptx, xlsx, md, html)"
     )
     topic: str | None = Field(None, max_length=500, description="Topic or subject for synthesis")
     author: str | None = Field("HINAA AI Studio", max_length=120, description="Document author")
@@ -159,6 +159,71 @@ async def document_generate_handler(
         output_bytes = html_str.encode("utf-8")
         mime_type = "text/html"
         provider = "local-html-engine"
+    elif fmt in ("xlsx", "excel", "sheet"):
+        import io
+        import openpyxl
+        from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+        from openpyxl.utils import get_column_letter
+
+        fmt = "xlsx"
+        filename = f"{safe_slug}.xlsx"
+        file_path = DOCS_DIR / f"{doc_id}_{filename}"
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = title[:30] if title else "Sheet1"
+
+        lines = [line.strip() for line in raw_markdown.splitlines() if line.strip()]
+        table_rows: list[list[str]] = []
+        for line in lines:
+            if line.startswith("|") and line.endswith("|"):
+                cells = [c.strip() for c in line.split("|")[1:-1]]
+                if all(set(c) <= {"-", ":"} for c in cells):
+                    continue
+                table_rows.append(cells)
+            elif not table_rows and (":" in line or "," in line):
+                table_rows.append([c.strip() for c in re.split(r"[,:\t]", line) if c.strip()])
+
+        if not table_rows:
+            table_rows = [
+                ["Item / Key", "Value / Metric", "Status"],
+                ["Title", title, "Active"],
+                ["Category", params.category or "Report", "Verified"],
+                ["Author", params.author or "HINAA AI Studio", "Published"],
+            ]
+
+        header_fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
+        header_font = Font(name="Segoe UI", size=11, bold=True, color="FFFFFF")
+        zebra_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
+        body_font = Font(name="Segoe UI", size=10)
+        border_side = Side(style="thin", color="CBD5E1")
+        cell_border = Border(left=border_side, right=border_side, top=border_side, bottom=border_side)
+
+        for r_idx, row in enumerate(table_rows, 1):
+            for c_idx, val in enumerate(row, 1):
+                cell = ws.cell(row=r_idx, column=c_idx, value=val)
+                cell.border = cell_border
+                if r_idx == 1:
+                    cell.fill = header_fill
+                    cell.font = header_font
+                    cell.alignment = Alignment(horizontal="center", vertical="center")
+                else:
+                    cell.font = body_font
+                    if r_idx % 2 == 0:
+                        cell.fill = zebra_fill
+                    cell.alignment = Alignment(vertical="center")
+
+        ws.row_dimensions[1].height = 28
+        for col in ws.columns:
+            max_len = max(len(str(cell.value or "")) for cell in col)
+            col_letter = get_column_letter(col[0].column)
+            ws.column_dimensions[col_letter].width = max(max_len + 4, 14)
+
+        buf = io.BytesIO()
+        wb.save(buf)
+        output_bytes = buf.getvalue()
+        mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        provider = "local-xlsx-engine"
     else:
         # Default fallback to Markdown
         fmt = "md"
@@ -221,8 +286,8 @@ document_generate_def = ToolDefinition(
         "content": {"type": "string", "description": "Document text or markdown body"},
         "format": {
             "type": "string",
-            "enum": ["docx", "pdf", "pptx", "md", "html"],
-            "description": "Target file format: docx, pdf, pptx, md, or html",
+            "enum": ["docx", "pdf", "pptx", "xlsx", "md", "html"],
+            "description": "Target file format: docx, pdf, pptx, xlsx, md, or html",
         },
         "topic": {"type": "string", "description": "Subject to research when no content is supplied"},
         "author": {"type": "string", "description": "Author name"},

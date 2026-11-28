@@ -1,0 +1,8 @@
+id: research_001
+name: Latest Python Releases and Features
+category: research
+prompt: Search the web for the latest Python 3.13 or 3.14 features and provide a summary
+  with at least 3 citations.
+eval:
+  type: citations_count
+  min_citations: 2

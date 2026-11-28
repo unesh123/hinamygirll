@@ -1,0 +1,8 @@
+id: reel_002
+name: Higgsfield Liquid Chrome Reel
+category: reel
+prompt: Render a vertical 9:16 reel with topic 'Autonomous Intelligence' and preset
+  'higgsfield-liquid'.
+eval:
+  type: file_exists
+  target: kinetic_reel.html

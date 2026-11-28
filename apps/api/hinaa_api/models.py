@@ -155,6 +155,12 @@ class ToolRequest(BaseModel):
     conversationId: str | None = None
     attachment_ids: list[str] = Field(default_factory=list, validation_alias=AliasChoices("attachment_ids", "attachmentIds"))
     reference_images: list[str] = Field(default_factory=list, validation_alias=AliasChoices("reference_images", "referenceImages"))
+    thinkingBudget: Annotated[int | None, Field(ge=0, le=128000)] = Field(
+        None, validation_alias=AliasChoices("thinkingBudget", "thinking_budget")
+    )
+    reasoningEffort: Literal["low", "medium", "high"] | None = Field(
+        None, validation_alias=AliasChoices("reasoningEffort", "reasoning_effort")
+    )
     attachments: list[dict[str, Any]] = Field(default_factory=list)
     imageUrl: str | None = None
 
@@ -175,6 +181,12 @@ class ToolExecutionRequest(BaseModel):
     description: str | None = None
     attachment_ids: list[str] = Field(default_factory=list, validation_alias=AliasChoices("attachment_ids", "attachmentIds"))
     reference_images: list[str] = Field(default_factory=list, validation_alias=AliasChoices("reference_images", "referenceImages"))
+    thinkingBudget: Annotated[int | None, Field(ge=0, le=128000)] = Field(
+        None, validation_alias=AliasChoices("thinkingBudget", "thinking_budget")
+    )
+    reasoningEffort: Literal["low", "medium", "high"] | None = Field(
+        None, validation_alias=AliasChoices("reasoningEffort", "reasoning_effort")
+    )
     attachments: list[dict[str, Any]] = Field(default_factory=list)
     imageUrl: str | None = None
     imageEngine: str | None = None
@@ -283,6 +295,12 @@ class TurnRequest(BaseModel):
     attachment_ids: list[str] = Field(default_factory=list, validation_alias=AliasChoices("attachment_ids", "attachmentIds"))
     attachments: list[dict[str, Any]] = Field(default_factory=list)
     reference_images: list[str] = Field(default_factory=list, validation_alias=AliasChoices("reference_images", "referenceImages"))
+    thinkingBudget: Annotated[int | None, Field(ge=0, le=128000)] = Field(
+        None, validation_alias=AliasChoices("thinkingBudget", "thinking_budget")
+    )
+    reasoningEffort: Literal["low", "medium", "high"] | None = Field(
+        None, validation_alias=AliasChoices("reasoningEffort", "reasoning_effort")
+    )
     # None: client sent no context, use server-stored turns. []: the client says there is none
     # (e.g. regenerating or editing the first message), so stale stored turns must not leak in.
     history: list[dict[str, Any]] | None = None

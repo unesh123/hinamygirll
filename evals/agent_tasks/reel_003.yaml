@@ -1,0 +1,7 @@
+id: reel_003
+name: Cyber Redline CRT Scanline Reel
+category: reel
+prompt: Render a vertical reel with topic 'Closed Loop Autonomy' and preset 'cyber-redline'.
+eval:
+  type: file_exists
+  target: kinetic_reel.html

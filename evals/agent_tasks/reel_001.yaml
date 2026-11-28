@@ -1,0 +1,8 @@
+id: reel_001
+name: Claude Keynote Kinetic Typography Reel
+category: reel
+prompt: Render a 14s kinetic typography reel with topic 'Total System Mastery' and
+  preset 'claude-keynote'.
+eval:
+  type: file_exists
+  target: apps/data/renders/drafts/test_durable_rep_001.json

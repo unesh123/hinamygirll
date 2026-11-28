@@ -1,0 +1,7 @@
+id: web_004
+name: Responsive Mobile Navigation Menu
+category: website
+prompt: In project 'mobile-nav', build a mobile hamburger toggle menu in index.html.
+eval:
+  type: file_exists
+  target: output/sites/mobile-nav/index.html

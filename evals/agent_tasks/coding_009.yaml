@@ -1,0 +1,15 @@
+id: coding_009
+name: Rotated Array Binary Search
+category: coding
+prompt: Search for target in sorted rotated array in O(log n) time in search.py. Verify
+  with pytest test_search.py.
+setup_files:
+  search.py: "def search_rotated(nums: list[int], target: int) -> int:\n    return\
+    \ -1\n"
+  test_search.py: "from search import search_rotated\n\ndef test_rot():\n    assert\
+    \ search_rotated([4,5,6,7,0,1,2], 0) == 4\n    assert search_rotated([4,5,6,7,0,1,2],\
+    \ 3) == -1\n    assert search_rotated([1], 1) == 0\n"
+eval:
+  type: pytest
+  target: test_search.py
+  timeout_seconds: 60

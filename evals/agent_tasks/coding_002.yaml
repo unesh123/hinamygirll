@@ -1,0 +1,17 @@
+id: coding_002
+name: Implement LRU Cache get and put
+category: coding
+prompt: Complete the LRUCache implementation in lru_cache.py so get and put satisfy
+  O(1) eviction. Run pytest test_lru.py to verify.
+setup_files:
+  lru_cache.py: "class LRUCache:\n    def __init__(self, capacity: int):\n       \
+    \ self.cap = capacity\n        self.cache = {}\n    def get(self, key: int) ->\
+    \ int:\n        return -1\n    def put(self, key: int, value: int) -> None:\n\
+    \        pass\n"
+  test_lru.py: "from lru_cache import LRUCache\n\ndef test_lru():\n    c = LRUCache(2)\n\
+    \    c.put(1, 1)\n    c.put(2, 2)\n    assert c.get(1) == 1\n    c.put(3, 3)\n\
+    \    assert c.get(2) == -1\n    assert c.get(3) == 3\n"
+eval:
+  type: pytest
+  target: test_lru.py
+  timeout_seconds: 60

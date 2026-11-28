@@ -1,0 +1,8 @@
+id: web_003
+name: Pricing Table Interactive Toggle
+category: website
+prompt: In project 'pricing-hub', add a billing toggle switch that updates pricing
+  between monthly and annual rates.
+eval:
+  type: file_exists
+  target: output/sites/pricing-hub/index.html

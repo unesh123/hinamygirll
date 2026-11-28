@@ -1,0 +1,15 @@
+id: coding_005
+name: Calculate Sharpe Ratio
+category: coding
+prompt: Calculate annualized Sharpe ratio in stats.py given daily returns and risk-free
+  rate. Verify with pytest test_stats.py.
+setup_files:
+  stats.py: "def sharpe_ratio(returns: list[float], rf: float = 0.02) -> float:\n\
+    \    return 0.0\n"
+  test_stats.py: "from stats import sharpe_ratio\n\ndef test_sharpe():\n    assert\
+    \ sharpe_ratio([0.01, 0.02, -0.005, 0.015], rf=0.0) > 0\n    assert sharpe_ratio([0.0,\
+    \ 0.0, 0.0], rf=0.0) == 0.0\n"
+eval:
+  type: pytest
+  target: test_stats.py
+  timeout_seconds: 60

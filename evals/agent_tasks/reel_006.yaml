@@ -1,0 +1,7 @@
+id: reel_006
+name: 14-Second Video Duration Reel
+category: reel
+prompt: Call create_kinetic_reel with topic 'Production DevSecOps' and duration 14.
+eval:
+  type: file_exists
+  target: kinetic_reel.html

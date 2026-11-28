@@ -1,0 +1,8 @@
+id: web_001
+name: Scaffold Neon SaaS Project
+category: website
+prompt: Use create_web_project to scaffold a website named 'saas-neon' with template
+  'saas-minimal'.
+eval:
+  type: file_exists
+  target: output/sites/saas-neon/index.html

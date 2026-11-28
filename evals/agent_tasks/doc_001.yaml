@@ -1,0 +1,8 @@
+id: doc_001
+name: Generate Technical Spec Document
+category: document
+prompt: Generate a markdown technical specification document for a Real-Time Audio
+  Agent in docs/spec.md.
+eval:
+  type: file_exists
+  target: docs/spec.md

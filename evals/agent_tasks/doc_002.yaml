@@ -1,0 +1,7 @@
+id: doc_002
+name: Architecture Deck Slides Outline
+category: document
+prompt: Draft a 5-slide presentation outline for HINA 2.0 System Architecture in docs/presentation.md.
+eval:
+  type: file_exists
+  target: docs/presentation.md

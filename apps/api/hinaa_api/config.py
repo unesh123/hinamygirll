@@ -84,7 +84,7 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
-    provider_mode: Literal["gmi", "mock", "local", "groq", "openai", "custom", "real", "claude", "cantrustai", "cantrust", "qwen", "agent-router", "cx-gateway", "gemini-live", "codecraft", "experiential", "ollama", "pgsgrove", "seekai", "tokentable", "xkiro", "cavoti", "apmix", "oxion", "articul8", "respan", "coarena", "toptools", "tokenrouter"] = Field(
+    provider_mode: Literal["auto", "gmi", "mock", "local", "groq", "openai", "custom", "real", "claude", "cantrustai", "cantrust", "qwen", "agent-router", "cx-gateway", "gemini-live", "codecraft", "experiential", "ollama", "pgsgrove", "seekai", "tokentable", "xkiro", "cavoti", "apmix", "oxion", "articul8", "respan", "coarena", "toptools", "tokenrouter"] = Field(
         "gemini-live", alias="HINAA_PROVIDER_MODE"
     )
     azure_speech_key: SecretStr | None = Field(None, alias="AZURE_SPEECH_KEY")
@@ -119,6 +119,10 @@ class Settings(BaseSettings):
     )
     # Only used for pre-adaptive models that still take manual extended thinking.
     claude_thinking_budget_tokens: int = Field(8000, ge=1024, alias="HINAA_CLAUDE_THINKING_BUDGET_TOKENS")
+    thinking_budget: int = Field(2048, ge=0, le=128000, alias="HINAA_THINKING_BUDGET")
+    max_thinking_budget: int = Field(64000, ge=1024, le=128000, alias="HINAA_MAX_THINKING_BUDGET")
+    reasoning_effort_default: Literal["low", "medium", "high"] = Field("medium", alias="HINAA_REASONING_EFFORT")
+    workspace_root: str = Field(".", alias="HINAA_WORKSPACE_ROOT")
     claude_tool_max_steps: int = Field(8, ge=1, le=32, alias="HINAA_CLAUDE_TOOL_MAX_STEPS")
     claude_api_version: str = Field("2026-10-21", alias="HINAA_CLAUDE_API_VERSION")
     claude_prompt_cache_ttl: Literal["5m", "1h"] = Field("5m", alias="HINAA_CLAUDE_PROMPT_CACHE_TTL")

@@ -1,0 +1,15 @@
+id: coding_007
+name: Async Debounce Function
+category: coding
+prompt: Implement async_debounce in async_tools.py. Verify with pytest test_async_tools.py.
+setup_files:
+  async_tools.py: "import asyncio\ndef async_debounce(wait_sec: float):\n    def decorator(fn):\n\
+    \        return fn\n    return decorator\n"
+  test_async_tools.py: "import pytest\nimport asyncio\nfrom async_tools import async_debounce\n\
+    \n@pytest.mark.asyncio\nasync def test_debounce():\n    calls = []\n    @async_debounce(0.05)\n\
+    \    async def act(val):\n        calls.append(val)\n    await asyncio.gather(act(1),\
+    \ act(2), act(3))\n    await asyncio.sleep(0.1)\n    assert calls == [3]\n"
+eval:
+  type: pytest
+  target: test_async_tools.py
+  timeout_seconds: 60

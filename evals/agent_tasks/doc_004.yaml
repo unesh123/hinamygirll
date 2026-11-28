@@ -1,0 +1,7 @@
+id: doc_004
+name: Security Audit Checklist Document
+category: document
+prompt: Create a DevSecOps resilience checklist document in docs/security_checklist.md.
+eval:
+  type: file_exists
+  target: docs/security_checklist.md

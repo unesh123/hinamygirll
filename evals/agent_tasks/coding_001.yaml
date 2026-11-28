@@ -1,0 +1,15 @@
+id: coding_001
+name: Fix string reversal utility
+category: coding
+prompt: Fix the bug in utils_string.py where reverse_words fails on empty input or
+  multiple spaces. Run pytest test_utils_string.py to verify.
+setup_files:
+  utils_string.py: "def reverse_words(s: str) -> str:\n    return \" \".join(s.split(\"\
+    \ \")[::-1])\n"
+  test_utils_string.py: "from utils_string import reverse_words\n\ndef test_reverse():\n\
+    \    assert reverse_words(\"hello world\") == \"world hello\"\n    assert reverse_words(\"\
+    \") == \"\"\n    assert reverse_words(\"   a   b  \") == \"b a\"\n"
+eval:
+  type: pytest
+  target: test_utils_string.py
+  timeout_seconds: 60

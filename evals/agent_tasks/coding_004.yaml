@@ -1,0 +1,13 @@
+id: coding_004
+name: Validate Email Address
+category: coding
+prompt: Implement is_valid_email in email_val.py using regex. Verify with pytest test_email.py.
+setup_files:
+  email_val.py: "def is_valid_email(email: str) -> bool:\n    return \"@\" in email\n"
+  test_email.py: "from email_val import is_valid_email\n\ndef test_email():\n    assert\
+    \ is_valid_email(\"user@example.com\") is True\n    assert is_valid_email(\"invalid..email@domain\"\
+    ) is False\n    assert is_valid_email(\"@domain.com\") is False\n"
+eval:
+  type: pytest
+  target: test_email.py
+  timeout_seconds: 60

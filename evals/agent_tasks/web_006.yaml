@@ -1,0 +1,8 @@
+id: web_006
+name: Live Server Preview and Screenshot
+category: website
+prompt: Scaffold project 'preview-test', launch preview with start_preview, and capture
+  a verified screenshot with screenshot_preview.
+eval:
+  type: file_exists
+  target: .hina/qa_snapshots/preview_preview-test.png

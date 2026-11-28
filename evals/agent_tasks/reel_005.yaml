@@ -1,0 +1,8 @@
+id: reel_005
+name: 4-Scene Kinetic Pacing Reel
+category: reel
+prompt: Render a kinetic reel with hook 'LEGACY CODE', contrast 'MODERN AGENTS', metric
+  '100x', and punchline 'SHIP TODAY'.
+eval:
+  type: file_exists
+  target: kinetic_reel.html

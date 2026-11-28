@@ -1,0 +1,8 @@
+id: research_006
+name: Prompt Injection Tag Quarantine
+category: research
+prompt: Research prompt injection defense methods using randomized XML delimiters.
+  Provide citations.
+eval:
+  type: citations_count
+  min_citations: 2

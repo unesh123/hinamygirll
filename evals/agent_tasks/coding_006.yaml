@@ -1,0 +1,15 @@
+id: coding_006
+name: Flatten Nested JSON Dictionary
+category: coding
+prompt: Implement flatten_dict in json_util.py to flatten nested dict keys with dot
+  separator. Verify with pytest test_json_util.py.
+setup_files:
+  json_util.py: "def flatten_dict(d: dict, sep: str = \".\") -> dict:\n    return\
+    \ d\n"
+  test_json_util.py: "from json_util import flatten_dict\n\ndef test_flatten():\n\
+    \    d = {\"a\": 1, \"b\": {\"c\": 2, \"d\": {\"e\": 3}}}\n    assert flatten_dict(d)\
+    \ == {\"a\": 1, \"b.c\": 2, \"b.d.e\": 3}\n"
+eval:
+  type: pytest
+  target: test_json_util.py
+  timeout_seconds: 60

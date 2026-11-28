@@ -62,6 +62,13 @@ TOOL_RISK_TIERS: dict[str, int] = {
     "ultra_memory_get": 0,
     "video_inspect_frames": 0,
     "workspace_git_status_diff": 0,
+    "git_status": 0,
+    "git_diff": 0,
+    "git_log": 0,
+    "project_note_read": 0,
+    "browser_snapshot": 0,
+    "browser_network_logs": 0,
+    "desktop_uia_inspect": 0,
 
     # Tier 1 (Reversible local workspace modification)
     "workspace": 1,
@@ -99,6 +106,12 @@ TOOL_RISK_TIERS: dict[str, int] = {
     "video_create": 1,
     "browser_screenshot": 1,
     "ultra_memory_save": 1,
+    "project_note_write": 1,
+    "document_author": 1,
+    "web_preview_project": 1,
+    "web_preview_start": 1,
+    "web_preview_stop": 1,
+    "web_preview_screenshot": 1,
 
     # Tier 2 (Network & external communication)
     "web_search": 2,
@@ -139,6 +152,8 @@ TOOL_RISK_TIERS: dict[str, int] = {
     "write_file": 3,
     "terminal_hands": 3,
     "terminal_execute": 3,
+    "terminal_run": 3,
+    "run_python": 3,
     "shell_execute": 3,
     "bash": 3,
     "powershell": 3,
@@ -551,6 +566,24 @@ class ActionApprovalGate:
             act = str(params.get("action", "")).strip().lower()
             tier = classify_computer_operator_action(act, params)
             return int(tier.value)
+
+        if name == "git_branch":
+            # Listing local branches is read-only (SAFE); creating a branch mutates git state (Tier 3).
+            branch_target = str(params.get("branch_name") or params.get("branch") or "").strip()
+            return 3 if branch_target else 0
+
+        if name == "desktop_action":
+            act = str(params.get("action", "")).strip().lower()
+            if act in {
+                "observe_desktop",
+                "list_windows",
+                "inspect_processes",
+                "get_system_metrics",
+                "inspect_tree",
+                "get_active_window",
+            }:
+                return 0
+            return 4
 
         if name in TOOL_RISK_TIERS:
             return TOOL_RISK_TIERS[name]

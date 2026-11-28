@@ -1,0 +1,8 @@
+id: web_005
+name: Theme Toggle Dark Mode
+category: website
+prompt: In project 'theme-site', implement dark/light mode toggle with localStorage
+  persistence.
+eval:
+  type: file_exists
+  target: output/sites/theme-site/index.html

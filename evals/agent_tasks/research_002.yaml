@@ -1,0 +1,8 @@
+id: research_002
+name: WebRTC vs WebSocket Voice Latency
+category: research
+prompt: Research full-duplex voice latency differences between WebRTC and WebSocket
+  transports. Provide citations.
+eval:
+  type: citations_count
+  min_citations: 2
