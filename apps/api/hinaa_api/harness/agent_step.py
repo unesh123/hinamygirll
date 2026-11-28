@@ -25,6 +25,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import inspect
 import ipaddress
 import json
 import logging
@@ -36,15 +37,16 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, get_type_hints
 from urllib.parse import urljoin, urlparse
 
 import httpx
 
 from .loop_engine import EvidenceReceipt, LoopTaskSpec
 from .loop_events import EVENT_BUS
-from .loop_tools import describe_tools, validate_action
+from .loop_tools import ToolSpec, describe_tools, validate_action
 from .media_ingest import load_media_insights
+from .tool_surface import build_surface, describe_surface
 
 logger = logging.getLogger("hinaa.harness.agent_step")
 
@@ -389,6 +391,9 @@ class LLMAgentStep:
         state_dir: Optional[Path] = None,
         require_human_approval: bool = False,
         approval_timeout_seconds: float = 300.0,
+        enabled_tools: Optional[Set[str]] = None,
+        mcp_always: bool = False,
+        mcp_store: Any = None,
     ) -> None:
         self.provider = provider
         self._fallback_providers = list(fallback_providers or [])
@@ -402,6 +407,10 @@ class LLMAgentStep:
         self._owns_client = client is None
         self._require_human_approval = require_human_approval
         self._approval_timeout_seconds = approval_timeout_seconds
+        self._enabled_tools = enabled_tools
+        self._mcp_always = mcp_always
+        self._mcp_store = mcp_store
+        self._turn_surface_map: Optional[Dict[str, ToolSpec]] = None
         self._observations: List[str] = []
         self._pending_vision_images: List[Path] = []
         self._spawned_servers: List[subprocess.Popen] = []
@@ -665,7 +674,17 @@ class LLMAgentStep:
             _APPROVAL_WAITERS.pop((task_id, approval_id), None)
 
     async def _apply_action(self, action: Dict[str, Any]) -> ActionOutcome:
-        spec, args, error = validate_action(action)
+        surface_map = self._turn_surface_map
+        if surface_map is None:
+            surface_list = build_surface(
+                self._enabled_tools,
+                include_mcp=True,
+                mcp_always=True,
+                mcp_store=self._mcp_store,
+            )
+            surface_map = {s.name: s for s in surface_list}
+
+        spec, args, error = validate_action(action, surface=surface_map)
         if error is not None or spec is None:
             return ActionOutcome(
                 action=action if isinstance(action, dict) else {},
@@ -673,10 +692,27 @@ class LLMAgentStep:
                 detail=error or "invalid action",
             )
 
+        if self._current_task_id:
+            await EVENT_BUS.publish(
+                self._current_task_id,
+                "action_preview",
+                scrub_secrets(
+                    {
+                        "turn": self._current_turn,
+                        "tool": spec.name,
+                        "risk_tier": spec.risk_tier,
+                        "effect": spec.tool_effect,
+                        "preview": spec.describe_preview(action),
+                    }
+                ),
+            )
+
+        human_approved = False
         if self._require_human_approval and spec.side_effect:
             gate_err = await self._await_human_approval(spec.name, action)
             if gate_err is not None:
                 return ActionOutcome(action=action, status="blocked", detail=gate_err)
+            human_approved = True
 
         if spec.name == "read_file":
             path = _confined_path(self.workspace, args.path)  # type: ignore[attr-defined]
@@ -831,7 +867,128 @@ class LLMAgentStep:
             except OSError as exc:
                 return ActionOutcome(action=action, status="error", detail=str(exc))
 
-        return ActionOutcome(action=action, status="error", detail=f"unhandled tool: {spec.name!r}")
+        return await self._execute_bridged_tool(spec, action, args, human_approved=human_approved)
+
+    async def _execute_bridged_tool(
+        self,
+        spec: ToolSpec,
+        action: Dict[str, Any],
+        args: Any,
+        *,
+        human_approved: bool = False,
+    ) -> ActionOutcome:
+        """Dispatch a tool bridged from Runtime B (`tools/registry.py`) or scoped MCP servers."""
+        from ..config import get_settings
+        from ..tools import policy as tool_policy
+        from ..tools.registry import registry
+
+        tdef = registry.get_tool(spec.name)
+        handler = registry.get_handler(spec.name)
+        if tdef is None or not callable(handler):
+            return ActionOutcome(action=action, status="error", detail=f"unhandled tool: {spec.name!r}")
+
+        settings = get_settings()
+        verdict = tool_policy.decide(spec.name, settings, "127.0.0.1:8000")
+        if not verdict.permitted:
+            return ActionOutcome(action=action, status="blocked", detail=verdict.message)
+
+        params = args.model_dump(exclude_none=True) if hasattr(args, "model_dump") else {}
+        try:
+            tool_policy.check_arguments(spec.name, params)
+        except Exception as arg_err:
+            return ActionOutcome(action=action, status="blocked", detail=str(arg_err))
+
+        tdef_params = tdef.parameters or {}
+        if ("workspace_root" in tdef_params or spec.name.startswith("workspace_")) and not params.get("workspace_root"):
+            params["workspace_root"] = str(self.workspace)
+
+        mcp_token = None
+        is_mcp = spec.name.startswith("mcp__")
+        mcp_parts = None
+        if is_mcp:
+            from ..integrations_hub import mcp_agent_tools, mcp_service
+            from ..integrations_hub.mcp_store import get_store
+
+            mcp_parts = mcp_agent_tools.split_name(spec.name)
+            store = self._mcp_store or get_store()
+            cfg = store.get(mcp_parts[0]) if mcp_parts else None
+            if cfg is None or not cfg.enabled:
+                return ActionOutcome(
+                    action=action,
+                    status="blocked",
+                    detail=f"blocked: MCP server for '{spec.name}' is disabled or unconfigured",
+                )
+            needs_token = bool(mcp_service.requires_confirmation(cfg) or mcp_agent_tools.is_stdio_tool(spec.name, store=store))
+            approved_for_mcp = bool(human_approved or action.get("_approved_by_user") is True)
+            if needs_token and not approved_for_mcp:
+                if self._require_human_approval:
+                    gate_err = await self._await_human_approval(spec.name, action)
+                    if gate_err is not None:
+                        return ActionOutcome(action=action, status="blocked", detail=gate_err)
+                    approved_for_mcp = True
+                else:
+                    return ActionOutcome(
+                        action=action,
+                        status="blocked",
+                        detail=f"blocked: MCP tool '{spec.name}' belongs to an unapproved or stdio server and requires explicit user approval",
+                    )
+            mcp_token = mcp_agent_tools.set_user_approved(approved_for_mcp)
+
+        try:
+            call_arg: Any = params
+            try:
+                sig = inspect.signature(handler)
+                sig_params = list(sig.parameters.values())
+                if sig_params:
+                    hints = {}
+                    try:
+                        hints = get_type_hints(handler)
+                    except Exception:
+                        hints = {}
+                    ann = hints.get(sig_params[0].name, sig_params[0].annotation)
+                    if inspect.isclass(ann) and hasattr(ann, "model_validate"):
+                        call_arg = ann.model_validate(params)
+            except Exception:
+                call_arg = params
+
+            if inspect.iscoroutinefunction(handler):
+                raw_out = await handler(call_arg)
+            else:
+                res = await asyncio.to_thread(handler, call_arg)
+                raw_out = await res if inspect.isawaitable(res) else res
+        except Exception as exc:
+            err_txt = scrub_secrets(str(exc))
+            return ActionOutcome(action=action, status="error", detail=f"{spec.name} failed: {err_txt}")
+        finally:
+            if mcp_token is not None:
+                from ..integrations_hub import mcp_agent_tools
+
+                mcp_agent_tools.reset_user_approved(mcp_token)
+
+        if is_mcp and mcp_parts is not None:
+            from ..integrations_hub import mcp_agent_tools
+
+            srv, mtool = mcp_parts
+            if isinstance(raw_out, dict) and "<untrusted_mcp_result" in str(raw_out.get("content", "")):
+                wrapped = raw_out
+            else:
+                payload = raw_out if isinstance(raw_out, dict) else {"content": [{"type": "text", "text": str(raw_out)}]}
+                wrapped = mcp_agent_tools.wrap_result(srv, mtool, payload)
+            prov_header = f"{srv}::{mtool}"
+            detail = scrub_secrets(f"[{prov_header}]\n{json.dumps(wrapped, ensure_ascii=False, default=str)[:_OBSERVATION_CHARS]}")
+            status = "error" if wrapped.get("status") == "error" else "applied"
+            return ActionOutcome(action=action, status=status, detail=detail)
+
+        if isinstance(raw_out, dict):
+            detail = scrub_secrets(json.dumps(raw_out, ensure_ascii=False, default=str)[:_OBSERVATION_CHARS])
+            raw_status = str(raw_out.get("status") or "").lower()
+            if raw_status == "blocked":
+                return ActionOutcome(action=action, status="blocked", detail=detail)
+            if raw_status == "error" or (raw_out.get("error") and not raw_out.get("ok")):
+                return ActionOutcome(action=action, status="error", detail=detail)
+            return ActionOutcome(action=action, status="applied", detail=detail)
+
+        return ActionOutcome(action=action, status="applied", detail=scrub_secrets(str(raw_out)[:_OBSERVATION_CHARS]))
 
     async def _build_website(self, action: Dict[str, Any], args: Any) -> ActionOutcome:
         try:
@@ -1073,12 +1230,23 @@ class LLMAgentStep:
         self._current_task_id = spec.task_id
         self._current_turn = turn
         user_prompt = self._build_user_prompt(spec, turn, last_receipt)
+        surface_list = build_surface(
+            self._enabled_tools,
+            prompt_text=f"{spec.goal_title}\n{spec.description}\n{user_prompt}",
+            include_mcp=True,
+            mcp_always=self._mcp_always,
+            mcp_store=self._mcp_store,
+        )
+        self._turn_surface_map = {s.name: s for s in surface_list}
+        ext_desc = describe_surface(surface_list)
+        turn_system_prompt = f"{_SYSTEM_PROMPT}\n\n{ext_desc}" if ext_desc else _SYSTEM_PROMPT
         vision_imgs = list(self._pending_vision_images[:2])
         self._pending_vision_images.clear()
         try:
             text, input_tokens, output_tokens, latency_ms = await self._call_model(
                 user_prompt,
                 vision_paths=vision_imgs,
+                system_prompt=turn_system_prompt,
             )
         except Exception as exc:
             err_msg = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__

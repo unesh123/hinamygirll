@@ -128,3 +128,85 @@ def test_pydantic_validation_rejects_bad_args():
         TOOL_REGISTRY["run_command"].args_model.model_validate({"command": "   "})
     _, _, error = validate_action({"type": "read_file"})
     assert error is not None and error.startswith("invalid arguments")
+
+
+def test_unified_tool_surface_exposes_over_120_tools_and_keeps_builtins():
+    from hinaa_api.harness.tool_surface import build_surface
+
+    surface = build_surface()
+    assert len(surface) >= 120
+    by_name = {spec.name: spec for spec in surface}
+    # Built-ins retain narrow schema & win on collision
+    for builtin_name, spec in TOOL_REGISTRY.items():
+        assert by_name[builtin_name] is spec
+    # Bridged registry tools inherit RiskTier and preview
+    assert "exa_search" in by_name
+    assert "tier=" in by_name["exa_search"].describe_preview({"type": "exa_search", "query": "test"})
+
+
+@pytest.mark.asyncio
+async def test_console_step_calls_registry_tool_exa_search_end_to_end(tmp_path, monkeypatch):
+    import json
+    import httpx
+    from hinaa_api.harness.agent_step import LLMAgentStep, LoopProvider
+    from hinaa_api.harness.loop_engine import LoopTaskSpec
+    from hinaa_api.tools import exa_tool
+
+    called = []
+
+    async def _fake_search(query: str, **_kwargs):
+        called.append(query)
+        return {"provider": "exa", "results": [{"title": "Exa Hit", "url": "https://exa.ai/docs"}], "sources": []}
+
+    monkeypatch.setattr(exa_tool.exa_client, "search", _fake_search)
+
+    def _mock_llm(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{
+                    "message": {
+                        "content": json.dumps({
+                            "thought": "Query Exa via bridged surface tool",
+                            "actions": [{"type": "exa_search", "query": "pydantic v2 docs", "confirm": True}],
+                        })
+                    }
+                }],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 12},
+            },
+        )
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(_mock_llm))
+    step = LLMAgentStep(
+        provider=LoopProvider("mock", "openai", "https://api.example/v1", "sk-test", "gpt-test"),
+        workspace_dir=tmp_path,
+        trace_path=tmp_path / "trace.jsonl",
+        client=client,
+    )
+    try:
+        spec = LoopTaskSpec(
+            task_id="t-p22",
+            goal_title="Search Exa docs",
+            workspace_dir=str(tmp_path),
+            verification_command=["python", "-c", "print(1)"],
+        )
+        res = await step.run(spec, 1, None)
+        assert res.actions_applied == 1
+        assert called == ["pydantic v2 docs"]
+        assert "Exa Hit" in step._observations[0]
+
+        # When omitted from enabled surface, it becomes unreachable cleanly
+        step_restricted = LLMAgentStep(
+            provider=LoopProvider("mock", "openai", "https://api.example/v1", "sk-test", "gpt-test"),
+            workspace_dir=tmp_path,
+            trace_path=tmp_path / "trace2.jsonl",
+            client=client,
+            enabled_tools={"read_file"},
+        )
+        res2 = await step_restricted.run(spec, 1, None)
+        assert res2.actions_applied == 0
+        assert res2.outcomes[0].status == "error"
+        assert "unknown action type" in res2.outcomes[0].detail
+    finally:
+        await step.aclose()
+        await client.aclose()

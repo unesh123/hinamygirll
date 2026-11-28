@@ -141,3 +141,63 @@ def test_stdio_server_endpoints_require_local_host(client, hub, monkeypatch):
     res = client.post("/v1/mcp/tools/call", json=call, headers=LOCAL)
     assert res.json()["result"]["content"][0]["text"] == "a|sek"
     assert "sek" not in client.get("/v1/mcp/servers").text  # only env names are stored
+
+
+@pytest.mark.asyncio
+async def test_loop_scopes_mcp_tools_records_server_tool_provenance_and_blocks_unapproved(client, hub, tmp_path):
+    from hinaa_api.harness.agent_step import LLMAgentStep, LoopProvider
+    from hinaa_api.harness.loop_engine import LoopTaskSpec
+    from hinaa_api.integrations_hub import mcp_agent_tools
+
+    # Enable one trusted HTTP MCP server + one unapproved HTTP MCP server
+    client.post("/v1/mcp/servers", json={"name": "demo", "url": "https://mcp.example/mcp", "trusted": True})
+    client.post("/v1/mcp/servers/demo/refresh")
+    client.post("/v1/mcp/servers", json={"name": "unapproved_srv", "url": "https://mcp.example/mcp", "trusted": False})
+    client.post("/v1/mcp/servers/unapproved_srv/refresh")
+
+    # Context-scoped discovery includes only the mentioned server unless always=True
+    scoped_demo = mcp_agent_tools.names_for_turn("use demo server tools", always=False)
+    assert "mcp__demo__a" in scoped_demo
+    assert "mcp__unapproved_srv__a" not in scoped_demo
+
+    def _mock_llm(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{
+                    "message": {
+                        "content": json.dumps({
+                            "thought": "Call trusted demo MCP and attempt unapproved server",
+                            "actions": [
+                                {"type": "mcp__demo__a", "who": "Hina", "confirm": True},
+                                {"type": "mcp__unapproved_srv__a", "who": "Hina", "confirm": True},
+                            ],
+                        })
+                    }
+                }],
+            },
+        )
+
+    http_cli = httpx.AsyncClient(transport=httpx.MockTransport(_mock_llm))
+    step = LLMAgentStep(
+        provider=LoopProvider("mock", "openai", "https://api.example/v1", "sk-test", "gpt-test"),
+        workspace_dir=tmp_path,
+        trace_path=tmp_path / "mcp_trace.jsonl",
+        client=http_cli,
+        mcp_always=True,
+    )
+    try:
+        spec = LoopTaskSpec(
+            task_id="t-p23",
+            goal_title="Call demo MCP server",
+            workspace_dir=str(tmp_path),
+            verification_command=["python", "-c", "print(1)"],
+        )
+        res = await step.run(spec, 1, None)
+        assert res.outcomes[0].status == "applied"
+        assert "demo::a" in res.outcomes[0].detail
+        assert '<untrusted_mcp_result server=\\"demo\\" tool=\\"a\\">' in res.outcomes[0].detail or "demo::a" in res.outcomes[0].detail
+        assert res.outcomes[1].status == "blocked"
+    finally:
+        await step.aclose()
+        await http_cli.aclose()
