@@ -3,10 +3,7 @@ import {
   MediaGalleryV6,
   type MediaGalleryItem,
 } from "../media/MediaGalleryV6";
-import {
-  CodingTaskCard,
-  type TaskStep,
-} from "../task/CodingTaskCard";
+import { type TaskStep } from "../task/CodingTaskCard";
 import {
   ApprovalCard,
   type ApprovalRiskLevel,
@@ -22,6 +19,7 @@ import {
 import { AlertTriangle, XCircle, Info, ExternalLink, Globe } from "lucide-react";
 import { ResponseMarkdown } from "@/components/ui/ResponseMarkdown";
 import { HinaBrainThinking } from "@/components/ui/HinaBrainThinking";
+import { ActivityTimeline } from "../../../features/chat/components/ActivityTimeline";
 
 /* ── Typed Envelope Block Definitions ──────────────────── */
 export interface ResponseEnvelopeBlock {
@@ -120,17 +118,29 @@ export const ResponseEnvelopeRenderer: React.FC<ResponseEnvelopeRendererProps> =
         return directBlocks;
       }
 
+      let activeToolResult = toolResult;
+      if (!activeToolResult && rawText && rawText.trim().startsWith("{")) {
+        try {
+          const parsed = JSON.parse(rawText.trim());
+          if (parsed && typeof parsed === "object" && (parsed.status || parsed.data || parsed.taskType)) {
+            activeToolResult = parsed;
+          }
+        } catch {
+          // fallback to standard markdown rendering
+        }
+      }
+
       // Convert toolResult if present
-      if (toolResult) {
-        const data = toolResult.data !== undefined ? toolResult.data : toolResult;
+      if (activeToolResult) {
+        const data = activeToolResult.data !== undefined ? activeToolResult.data : activeToolResult;
         const normalizedBlocks: ResponseEnvelopeBlock[] = [];
 
         // 1. Approval Gate
-        if (toolResult.status === "RequiresApproval" || data.status === "RequiresApproval") {
+        if (activeToolResult.status === "RequiresApproval" || data.status === "RequiresApproval") {
           normalizedBlocks.push({
-            id: toolResult.approvalId || "appr-1",
+            id: activeToolResult.approvalId || "appr-1",
             kind: "approval",
-            approvalId: toolResult.approvalId || "appr-1",
+            approvalId: activeToolResult.approvalId || "appr-1",
             approvalAction: data.action ? `${data.action} ${data.args || ""}` : `Execute ${toolName || "action"}`,
             approvalTarget: toolName || "external_tool",
             approvalRiskLevel: (data.riskLevel as ApprovalRiskLevel) || "high",
@@ -205,7 +215,7 @@ export const ResponseEnvelopeRenderer: React.FC<ResponseEnvelopeRendererProps> =
               id: s.id || `s-${idx}`,
               label: s.title || s.description || `Step ${idx + 1}`,
               status: s.status || "pending",
-              details: s.failureReason,
+              details: s.details || s.failureReason,
             })),
             filesChangedCount: data.filesChangedCount || 0,
             testsPassed: data.testsPassed,
@@ -267,15 +277,33 @@ export const ResponseEnvelopeRenderer: React.FC<ResponseEnvelopeRendererProps> =
 
             case "coding_task":
               return (
-                <CodingTaskCard
+                <ActivityTimeline
                   key={key}
-                  title={block.taskTitle || "Durable Task"}
-                  status={block.taskStatus || "running"}
-                  steps={block.taskSteps || []}
-                  filesChangedCount={block.filesChangedCount}
-                  testsPassed={block.testsPassed}
-                  totalTests={block.totalTests}
-                  diffSnippet={block.diffSnippet}
+                  title={block.taskTitle || "Thinking"}
+                  isLive={block.taskStatus === "running"}
+                  steps={(block.taskSteps || []).map((s: any, sIdx: number) => {
+                    const lbl = s.label || `Step ${sIdx + 1}`;
+                    const lower = lbl.toLowerCase();
+                    const isTerm = lower.includes("terminal") || lower.includes("ran") || lower.includes("execute");
+                    const isRead = lower.includes("read") || lower.includes("analyz");
+                    const isEdit = lower.includes("edit") || lower.includes("patch");
+                    const tool = isTerm ? "terminal_execute" : isRead ? "read_file" : isEdit ? "edit_file" : "task_step";
+                    return {
+                      id: s.id || `task-step-${sIdx}`,
+                      toolName: tool,
+                      title: lbl,
+                      status:
+                        s.status === "completed"
+                          ? "completed"
+                          : s.status === "failed"
+                            ? "failed"
+                            : s.status === "running"
+                              ? "running"
+                              : "pending",
+                      parameters: isTerm ? { command: lbl } : undefined,
+                      result: s.details ? { stdout: s.details } : undefined,
+                    };
+                  })}
                 />
               );
 

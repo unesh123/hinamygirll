@@ -9,6 +9,11 @@ import { renderMarkdownHtml } from '@/lib/markdown';
 import type { WorkTreeNode } from './WorkTree';
 import { WebsiteFoundryPreview } from './WebsiteFoundryPreview';
 import { VerifiedDocument } from './VerifiedDocument';
+import { JarvisReelPlayerCard } from './JarvisReelPlayerCard';
+import { VideoArtifact } from './VideoArtifact';
+import { HinaJobProgressCard } from './HinaJobProgressCard';
+import { ActivityTimeline } from './ActivityTimeline';
+import { codexComposerUrl } from '../../actions/codexDraft';
 
 interface GenericResultRendererProps {
   toolName: string;
@@ -100,6 +105,95 @@ export function GenericResultRenderer({ toolName, result, conversationId }: Gene
         </div>
       </div>
     );
+  }
+
+  // Tracked Background Job Card (real-time SSE progress, cancel, reconnect)
+  const rawJobId = data?.job_id || envelope?.job_id || result?.job_id;
+  const rawJobStatus = String(data?.status || envelope?.status || '').toLowerCase();
+  if (rawJobId && (rawJobStatus === 'running' || rawJobStatus === 'queued' || rawJobStatus === 'interrupted')) {
+    return (
+      <HinaJobProgressCard
+        jobId={String(rawJobId)}
+        toolName={toolName}
+        initialMessage={data?.message || 'Running task...'}
+        initialProgress={data?.progress ?? 0}
+        initialStatus={rawJobStatus}
+        initialOutputs={data?.output_paths || []}
+        parameters={data?.parameters || {}}
+      />
+    );
+  }
+
+  if (toolName === 'codex_composer' && typeof data.prompt === 'string') {
+    return <a href={codexComposerUrl(data.prompt)}>{data.prompt ? 'Open Codex with this draft' : 'Open Codex'}</a>;
+  }
+  if (toolName === 'update_note_copy' && data.verified === true && typeof data.fileId === 'string') {
+    return (
+      <a href={`/api/v1/projects/files/${encodeURIComponent(data.fileId)}`} download={data.filename}>
+        Download {data.filename}
+      </a>
+    );
+  }
+  if (
+    (toolName === 'create_kinetic_reel' || toolName === 'create_motion_video' || toolName === 'create_lyric_video') &&
+    (typeof data.mp4_url === 'string' || typeof data.reel_name === 'string')
+  ) {
+    return <JarvisReelPlayerCard key={data.reel_name || data.mp4_url} reel={data} />;
+  }
+  if (typeof data.mp4_url === 'string') {
+    return <JarvisReelPlayerCard key={data.reel_name || data.mp4_url} reel={data} />;
+  }
+  const rawMp4 =
+    (typeof data.mp4_path === 'string' && data.mp4_path) ||
+    (Array.isArray(data.artifacts_created) && data.artifacts_created.find((a: any) => typeof a === 'string' && a.includes('.mp4'))) ||
+    (typeof data.summary === 'string' && data.summary.match(/output[\\\/]reels[\\\/]([a-zA-Z0-9_\-]+\.mp4)/)?.[0]);
+  if (rawMp4) {
+    const filename = String(rawMp4).split(/[\\/]/).pop() || '';
+    if (filename.endsWith('.mp4')) {
+      const reelData = {
+        reel_name: data.reel_name || filename.replace('.mp4', ''),
+        title: data.title || filename.replace('.mp4', '').replace(/_/g, ' ').toUpperCase(),
+        mp4_url: `/v1/reels/${filename}`,
+        html_url: `/v1/reels/${filename.replace('.mp4', '.html')}`,
+        duration: data.duration || 14,
+      };
+      return <JarvisReelPlayerCard key={filename} reel={reelData} />;
+    }
+  }
+  if (['create_motion_video', 'create_lyric_video'].includes(toolName) && data.status === 'success' && typeof data.asset_id === 'string') {
+    return <VideoArtifact key={data.asset_id} assetId={data.asset_id} title={data.editable_spec?.title || data.editable_spec?.prompt || 'Hina video'} scenes={data.editable_spec} />;
+  }
+
+  // Compact Activity Timeline for autonomous filesystem/desktop/browser steps (terminal cards retain dedicated receipt)
+  if (
+    [
+      'read_file',
+      'write_file',
+      'edit_file',
+      'list_directory',
+      'search_codebase',
+      'desktop_action',
+      'computer_operator',
+      'browser_action',
+      'task_complete',
+    ].includes(toolName)
+  ) {
+    const act = result?._activity || {};
+    const step = {
+      id: String(result?.toolRunId || result?.requestId || `${toolName}-${act.title || 'step'}`),
+      toolName,
+      title: act.title,
+      verb: act.verb,
+      target: act.target,
+      meta: act.meta,
+      thought: act.thought,
+      status: (result?.status === 'failed' || result?.error || result?.exit_code === 1 ? 'failed' : 'completed') as any,
+      parameters: result?.parameters || act.parameters,
+      result,
+      durationMs: act.durationMs,
+      model: result?.model || act.model,
+    };
+    return <ActivityTimeline steps={[step]} isLive={false} defaultExpanded={false} />;
   }
 
   if (toolName === 'web_search' && Array.isArray(data.sources)) {
