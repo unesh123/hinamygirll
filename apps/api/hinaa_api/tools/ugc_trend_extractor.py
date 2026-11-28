@@ -11,7 +11,6 @@ Dual-mode: uses Treg proxy when TREG_TOKEN is available, and native high-speed s
 from __future__ import annotations
 
 import logging
-import os
 import re
 from typing import Any
 import httpx
@@ -165,14 +164,23 @@ async def _pull_trends_native(vertical: str) -> list[dict[str, Any]]:
         logger.info("Native search fallback notice: %s", exc)
 
     if not results:
-        # High-converting baseline dataset for the vertical
-        results = [
-            {"platform": "TikTok", "title": f"Stop using generic solutions for {vertical} - here is what actually works.", "views": 420000, "likes": 38000},
-            {"platform": "Instagram", "title": f"The 3 things I wish I knew before starting with {vertical}.", "views": 310000, "likes": 29000},
-            {"platform": "TikTok", "title": f"Why 99% of people fail at {vertical} in 2026.", "views": 580000, "likes": 52000},
-            {"platform": "Instagram", "title": f"I tested every single {vertical} tool so you don't have to.", "views": 275000, "likes": 21000},
-            {"platform": "TikTok", "title": f"Nobody talks about this {vertical} shortcut, but it changes everything.", "views": 690000, "likes": 64000},
-        ]
+        try:
+            from ..trendclip.discovery import discover_youtube_trends
+
+            yt = await discover_youtube_trends(f"{vertical} shorts", max_results=5)
+            for item in yt.get("stories") or []:
+                results.append(
+                    {
+                        "platform": "YouTube",
+                        "title": item.get("title", ""),
+                        "views": item.get("view_count"),
+                        "likes": None,
+                        "url": item.get("url"),
+                        "observable": True,
+                    }
+                )
+        except Exception as exc:
+            logger.info("Observable YouTube trend probe unavailable: %s", exc)
     return results
 
 
@@ -319,8 +327,8 @@ async def ugc_trend_extract_handler(params: dict[str, Any], context: dict[str, A
         analyzed_trends.append({
             "platform": item.get("platform", "Social"),
             "hook_snippet": hook_snip,
-            "estimated_views": item.get("views", 100000),
-            "estimated_likes": item.get("likes", 10000),
+            "observed_views": item.get("views"),
+            "observed_likes": item.get("likes"),
         })
 
     hooks = _synthesize_product_hooks(

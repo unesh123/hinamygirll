@@ -99,6 +99,7 @@ LOCAL_EFFECT_TOOLS: frozenset[str] = frozenset(
         "shell_run",
         "server_start",
         "ffmpeg_export",
+        "trendclip_batch_slice",
         "agent_spawn",
         "pc.screenshot",
         "pc.active_window",
