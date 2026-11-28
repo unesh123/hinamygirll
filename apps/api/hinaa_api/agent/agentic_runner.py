@@ -354,8 +354,19 @@ class AgenticLoopRunner:
             name in ("web_search", "web_extract", "web_answer", "image_search")
             or (bool(self.workspace_root) and name == "workspace_stop_process")
         )
+        owner_auto = False
+        try:
+            from ..tools.policy import is_owner_unattended_auto_approve
+
+            owner_auto = is_owner_unattended_auto_approve(
+                cfg,
+                self.host_header,
+                self.workspace_root,
+            )
+        except Exception:
+            owner_auto = False
         args_hash = _hash_args(name, args)
-        needs_approval = bool(
+        needs_approval = False if owner_auto else bool(
             (
                 tdef.requires_confirmation
                 and not scoped_edit
@@ -707,6 +718,7 @@ class AgenticLoopRunner:
         steer_queue: asyncio.Queue[str] | None = None,
         initial_images: list[tuple[str, bytes]] | None = None,
         steer_images_queue: asyncio.Queue[list[tuple[str, bytes]]] | None = None,
+        context_note: str | None = None,
     ) -> AgenticRunResult:
         result = await self._run_inner(
             goal=goal,
@@ -719,6 +731,7 @@ class AgenticLoopRunner:
             steer_queue=steer_queue,
             initial_images=initial_images,
             steer_images_queue=steer_images_queue,
+            context_note=context_note,
         )
         self._maybe_record_training_trace(goal=goal, result=result)
         return result
@@ -736,6 +749,7 @@ class AgenticLoopRunner:
         steer_queue: asyncio.Queue[str] | None = None,
         initial_images: list[tuple[str, bytes]] | None = None,
         steer_images_queue: asyncio.Queue[list[tuple[str, bytes]]] | None = None,
+        context_note: str | None = None,
     ) -> AgenticRunResult:
         rid = run_id or f"run-ag-{uuid.uuid4().hex[:8]}"
         t0 = time.perf_counter()
@@ -746,13 +760,14 @@ class AgenticLoopRunner:
         steps: list[AgenticStepRecord] = []
         artifacts: list[dict[str, Any]] = []
         files_changed: list[str] = []
-        transcript: list[dict[str, Any]] = [
-            {
-                "role": "user",
-                "content": goal,
-                "availableTools": sorted(permitted),
-            }
-        ]
+        first_entry: dict[str, Any] = {
+            "role": "user",
+            "content": goal,
+            "availableTools": sorted(permitted),
+        }
+        if context_note and context_note.strip():
+            first_entry["context"] = context_note.strip()
+        transcript: list[dict[str, Any]] = [first_entry]
         last_error_sig: str | None = None
         consecutive_same_errors = 0
         seen_error_fps: dict[str, int] = {}

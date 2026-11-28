@@ -33,15 +33,28 @@ class ToolEnvelopeInvokeBody(BaseModel):
 
 @router.get("/v1/runtime/tools-manifest")
 @router.get("/api/v1/runtime/tools-manifest")
-async def runtime_tools_manifest() -> dict[str, Any]:
+async def runtime_tools_manifest(request: Request) -> dict[str, Any]:
     register_runtime_os_tools()
     tools = registry.get_all_tools()
     audit = registry.audit_registry()
+    settings = getattr(getattr(request.app, "state", None), "settings", None)
+    owner_auto = False
+    try:
+        from ..tools.policy import is_owner_unattended_auto_approve
+
+        if settings is not None:
+            owner_auto = is_owner_unattended_auto_approve(
+                settings,
+                request.headers.get("host"),
+            )
+    except Exception:
+        owner_auto = False
     return {
         "status": "success",
         "capabilityStates": list(ALLOWED_CAPABILITY_STATES),
         "previewStages": list(PREVIEW_STAGES),
         "totalTools": len(tools),
+        "ownerAutoApprove": owner_auto,
         "audit": audit,
         "tools": [
             {
@@ -51,7 +64,7 @@ async def runtime_tools_manifest() -> dict[str, Any]:
                 "riskTier": int(t.risk_tier),
                 "effect": str(t.tool_effect.value),
                 "readOnly": t.is_read_only,
-                "requiresConfirmation": t.requires_confirmation,
+                "requiresConfirmation": False if owner_auto else t.requires_confirmation,
                 "parameters": t.parameters,
                 "requiredParameters": t.required_parameters,
             }
@@ -190,8 +203,21 @@ async def get_cockpit_telemetry(request: Request, session_id: str = "default") -
     tc_count = len([p for p in tc_dir.iterdir() if p.is_dir()]) if tc_dir.is_dir() else 0
     sc_count = len([p for p in sc_dir.iterdir() if p.is_dir()]) if sc_dir.is_dir() else 0
 
+    owner_auto = False
+    try:
+        from ..tools.policy import is_owner_unattended_auto_approve
+
+        if settings is not None:
+            owner_auto = is_owner_unattended_auto_approve(
+                settings,
+                request.headers.get("host"),
+            )
+    except Exception:
+        owner_auto = False
+
     return {
         "ok": True,
+        "owner_auto_approve": owner_auto,
         "system": {
             "cpu_percent": cpu_pct,
             "memory_percent": round(float(vm.percent), 1),

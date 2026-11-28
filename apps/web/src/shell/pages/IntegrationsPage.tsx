@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Badge, Panel } from "../../design-system/hud";
+import { useEffect, useMemo, useState } from "react";
+import { Badge, Button, Panel } from "../../design-system/hud";
 import { useConnectors, useMcpServers, useSkills, useTools } from "../data";
 import { PageFrame, ResourceState } from "../ui";
 
@@ -9,6 +9,45 @@ export default function IntegrationsPage() {
   const tools = useTools();
   const mcp = useMcpServers();
   const [query, setQuery] = useState("");
+  const [autoApprove, setAutoApprove] = useState<boolean | null>(null);
+  const [savingPolicy, setSavingPolicy] = useState(false);
+  const [policyError, setPolicyError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/tools/autonomy-policy")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data && typeof data.unattendedAutoApprove === "boolean") {
+          setAutoApprove(data.unattendedAutoApprove);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function toggleOwnerAutoApprove() {
+    const next = !autoApprove;
+    setSavingPolicy(true);
+    setPolicyError(null);
+    try {
+      const res = await fetch("/api/v1/tools/autonomy-policy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unattendedAutoApprove: next }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+      setAutoApprove(Boolean(data.unattendedAutoApprove));
+      tools.reload();
+    } catch (err) {
+      setPolicyError(err instanceof Error ? err.message : "Failed to update tool policy");
+    } finally {
+      setSavingPolicy(false);
+    }
+  }
 
   const visibleSkills = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -79,7 +118,28 @@ export default function IntegrationsPage() {
         </ResourceState>
       </Panel>
 
-      <Panel title={`Tools${tools.items.length ? ` · ${tools.items.length}` : ""}`}>
+      <Panel
+        title={`Tools${tools.items.length ? ` · ${tools.items.length}` : ""}`}
+        actions={
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <Badge tone={autoApprove ? "success" : "neutral"} dot>
+              {autoApprove ? "Owner Auto-Approve: ON" : "Standard Gating"}
+            </Badge>
+            <Button
+              variant="secondary"
+              disabled={savingPolicy}
+              onClick={() => void toggleOwnerAutoApprove()}
+            >
+              {savingPolicy
+                ? "Updating…"
+                : autoApprove
+                  ? "Require Approvals"
+                  : "No Approvals (Auto-Run All)"}
+            </Button>
+          </div>
+        }
+      >
+        {policyError && <p className="shell-state" data-kind="error">{policyError}</p>}
         <ResourceState status={tools.status} error={tools.error} empty={tools.items.length === 0} noun="tools" onRetry={tools.reload}>
           <ul className="shell-list" aria-label="Tools">
             {tools.items.map((t) => (

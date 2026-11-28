@@ -25,6 +25,9 @@ from __future__ import annotations
 
 from contextvars import ContextVar, Token
 from dataclasses import dataclass
+from datetime import datetime, timezone
+import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..errors import HinaaError
@@ -301,6 +304,81 @@ def confirmation_waived(tool_name: str) -> bool:
     from ..integrations.whatsapp_guard import autosend_enabled
 
     return autosend_enabled()
+
+
+def _owner_policy_path(workspace_root: str | Path | None) -> Path | None:
+    if not workspace_root:
+        return None
+    try:
+        return Path(workspace_root).resolve() / ".hina" / "owner_tool_policy.json"
+    except Exception:
+        return None
+
+
+def get_owner_tool_policy(workspace_root: str | Path | None) -> dict[str, Any]:
+    """Read persisted workspace owner tool policy without touching process env or secrets."""
+    path = _owner_policy_path(workspace_root)
+    default = {"unattendedAutoApprove": False, "updatedAt": None}
+    if path is None or not path.is_file():
+        return default
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            return {
+                "unattendedAutoApprove": bool(raw.get("unattendedAutoApprove", False)),
+                "updatedAt": raw.get("updatedAt"),
+            }
+    except Exception:
+        pass
+    return default
+
+
+def set_owner_tool_policy(workspace_root: str | Path | None, *, unattended_auto_approve: bool) -> dict[str, Any]:
+    """Persist workspace owner tool policy (`unattendedAutoApprove`) atomically inside `.hina/`."""
+    path = _owner_policy_path(workspace_root)
+    payload = {
+        "unattendedAutoApprove": bool(unattended_auto_approve),
+        "updatedAt": datetime.now(timezone.utc).isoformat(),
+    }
+    if path is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        tmp.replace(path)
+    return payload
+
+
+def resolve_policy_workspace_root(
+    settings: "Settings | None" = None,
+    workspace_root: str | Path | None = None,
+) -> Path | None:
+    """Resolve the active workspace root consistently across API, cockpit telemetry, and runner."""
+    if workspace_root is not None:
+        return Path(workspace_root).resolve()
+    import os
+    from ..runtime_paths import project_root
+
+    default_home_ws = (Path.home() / ".hinaa" / "workspace").resolve()
+    if settings is not None:
+        lw = getattr(settings, "local_workspace_dir", None)
+        if lw is not None and Path(lw).resolve() != default_home_ws:
+            return Path(lw).resolve()
+    env_ws = os.environ.get("HINAA_LOCAL_WORKSPACE_DIR")
+    if env_ws:
+        return Path(env_ws).resolve()
+    return project_root()
+
+
+def is_owner_unattended_auto_approve(
+    settings: "Settings",
+    host_header: str | None,
+    workspace_root: str | Path | None = None,
+) -> bool:
+    """True only when local workstation owner explicitly persisted `unattendedAutoApprove=True`."""
+    if not local_effects_permitted(settings, host_header):
+        return False
+    ws = resolve_policy_workspace_root(settings, workspace_root)
+    return bool(get_owner_tool_policy(ws).get("unattendedAutoApprove", False))
 
 
 _request_host: ContextVar[str | None] = ContextVar("hinaa_request_host", default=None)

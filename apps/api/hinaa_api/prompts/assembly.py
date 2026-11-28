@@ -299,11 +299,22 @@ def assemble_prompt(inp: PromptInput) -> PromptPackage:
             or "WORKSPACE RUNNER" in inp.dialogue_state_block
         )
     )
+    has_verified_agentic_receipts = bool(
+        inp.dialogue_state_block
+        and "RECENT VERIFIED AGENTIC EXECUTIONS" in inp.dialogue_state_block
+    )
     pid_text = _product_identity_layer(voice=inp.interaction_mode == "realtime", allowed_tools=inp.allowed_tools)
     if muse_runner_active:
         pid_text = pid_text.replace(
             "Mode: Conversational Engagement. No tools are available on this turn.",
             "Mode: Muse Co-Builder (Live Workspace Builder Runner IS attached & executing in parallel).",
+        )
+    if has_verified_agentic_receipts:
+        pid_text += (
+            "\n\nAGENTIC EXECUTION RECEIPT CONSISTENCY RULE:\n"
+            "- Entries under RECENT VERIFIED AGENTIC EXECUTIONS genuinely ran via HINAA's Agentic Runtime. "
+            "If the user asks what you just did or refers to those steps/files/approvals, report those verified facts directly and accurately; "
+            "NEVER apologize or falsely claim previous Agentic Runtime turns were fabricated."
         )
     layers = [
         PromptLayer(name="safety", priority=1, trusted=True, text=SAFETY_LAYER),

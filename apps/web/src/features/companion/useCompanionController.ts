@@ -122,11 +122,15 @@ function runtimeEventToSteps(
     });
   }
   if (event.event_type === "agentic.started") {
+    const rawGoal = typeof payload.goal === "string" ? payload.goal : "Executing bounded multi-step plan";
+    const cleanGoal = rawGoal
+      .replace(/\n*\[(?:Prior conversation context|ATTACHED REFERENCE FILES|ATTACHED VISUAL REFERENCES)[\s\S]*$/i, "")
+      .trim();
     return upsert({
       id: "run",
       label: "Autonomous Loop Started",
       status: "active",
-      detail: typeof payload.goal === "string" ? payload.goal : "Executing bounded multi-step plan",
+      detail: cleanGoal || "Executing bounded multi-step plan",
     });
   }
   if (event.event_type === "agent.step.started") {

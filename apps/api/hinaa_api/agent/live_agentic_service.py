@@ -304,6 +304,7 @@ def build_agentic_messages(
         return [{"role": "user", "content": f"Step {step_num}/{max_steps}."}]
 
     goal_content = str(transcript[0].get("content") or "")
+    extra_context = str(transcript[0].get("context") or "").strip()
     tail_items = transcript[1:]
     compact_prefix = ""
     if len(tail_items) > 12 or len(json.dumps(transcript, ensure_ascii=False, default=str)) > 48_000:
@@ -311,6 +312,8 @@ def build_agentic_messages(
         tail_items = transcript[-8:]
 
     header = goal_content
+    if extra_context:
+        header = f"{header}\n\n{extra_context}"
     if step_num == 1:
         unified_ctx = _build_unified_context_block(goal_content, workspace_root)
         if unified_ctx:
@@ -431,9 +434,11 @@ def build_compact_tool_prompt(
 
     unified_note = ""
     if step_num == 1 and transcript:
+        extra_ctx = str(transcript[0].get("context") or "").strip()
         unified_ctx = _build_unified_context_block(str(transcript[0].get("content") or ""), workspace_root)
-        if unified_ctx:
-            unified_note = f"\n{unified_ctx}\n"
+        joined_ctx = "\n\n".join(part for part in (extra_ctx, unified_ctx) if part)
+        if joined_ctx:
+            unified_note = f"\n{joined_ctx}\n"
 
     ready_note = ""
     for item in reversed(transcript):
@@ -746,6 +751,54 @@ def _sync_verified_run_to_repo_memory(workspace_root: str | None, result: Agenti
         pass
 
 
+def format_recent_runs_context(
+    user_id: str | None = None,
+    *,
+    limit: int = 3,
+    store: AgenticRunStore | None = None,
+) -> str:
+    """Summarize verified recent Agentic Runtime runs so chat answers never deny or forget them."""
+    try:
+        st = store or get_agentic_store()
+        all_runs = st.list_runs(limit=12)
+    except Exception:
+        return ""
+    if not all_runs:
+        return ""
+    eff_user = (user_id or "").strip()
+    filtered = [r for r in all_runs if not eff_user or r.user_id == eff_user][:max(1, limit)]
+    if not filtered:
+        return ""
+
+    lines = [
+        "[RECENT VERIFIED AGENTIC EXECUTIONS — SERVER RECEIPTS]:",
+        "The following tool runs ACTUALLY executed via HINAA's Agentic Runtime. "
+        "When the user asks what you just did or asks to continue, report these exact facts accurately — "
+        "NEVER falsely deny them or claim prior agentic responses were fabricated.",
+    ]
+    for rec in filtered:
+        res = rec.result
+        clean_goal = re.sub(r"\s+", " ", str(rec.goal or "")).strip()[:140]
+        tools_used = []
+        for s in res.steps:
+            lbl = s.tool or s.action
+            if s.tool and lbl not in tools_used:
+                tools_used.append(f"{lbl} ({s.status})")
+        files_txt = ", ".join(res.files_changed[:6]) if res.files_changed else "none"
+        art_urls = [str(a.get("download_url")) for a in (res.artifacts or []) if isinstance(a, dict) and a.get("download_url")]
+        line = (
+            f"- Run `{rec.run_id}` [{res.status.upper()}]: goal={clean_goal!r} | "
+            f"tools=[{', '.join(tools_used) or 'none'}] | files=[{files_txt}] | "
+            f"summary={re.sub(r'\\s+', ' ', str(res.summary or '')).strip()[:180]}"
+        )
+        if art_urls:
+            line += f" | artifacts={art_urls[:3]}"
+        if res.pending_approval is not None:
+            line += f" | awaiting_approval={res.pending_approval.tool}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
 async def run_agentic_job(
     *,
     goal: str,
@@ -818,13 +871,13 @@ async def run_agentic_job(
         host_header=host_header,
     )
     try:
-        effective_goal = goal
+        context_parts: list[str] = []
         refs_note = _persist_attached_reference_files(workspace_root, rid, attached_files)
         if refs_note:
-            effective_goal = f"{effective_goal}\n\n{refs_note}"
+            context_parts.append(refs_note)
         if initial_images:
-            effective_goal = (
-                f"{effective_goal}\n\n[ATTACHED VISUAL REFERENCES: {min(len(initial_images), 8)} image/video frame preview(s) "
+            context_parts.append(
+                f"[ATTACHED VISUAL REFERENCES: {min(len(initial_images), 8)} image/video frame preview(s) "
                 "are directly attached to your vision input in Step 1. Inspect every visual detail directly.]"
             )
         if history:
@@ -842,10 +895,11 @@ async def run_agentic_job(
                 )
             ]
             if recent:
-                effective_goal = (
-                    f"{effective_goal}\n\n[Prior conversation context (reference only — do NOT quote greetings inside visuals/code)]:\n"
+                context_parts.append(
+                    "[Prior conversation context (reference only — do NOT quote greetings inside visuals/code)]:\n"
                     + "\n".join(recent[-4:])
                 )
+        context_note = "\n\n".join(context_parts) or None
         async def _wrapped_on_event(evt_name: str, evt_payload: dict[str, Any]) -> None:
             st.append_trace(rid, evt_name, evt_payload)
             if evt_name == "confirmation.required":
@@ -884,7 +938,7 @@ async def run_agentic_job(
                 await on_event(evt_name, evt_payload)
 
         result = await runner.run(
-            goal=effective_goal,
+            goal=goal,
             planner=planner,
             allowed_tools=permitted,
             approved_hashes=approved,
@@ -894,6 +948,7 @@ async def run_agentic_job(
             steer_queue=q_steer,
             initial_images=initial_images,
             steer_images_queue=q_img_steer,
+            context_note=context_note,
         )
     finally:
         _ACTIVE_CANCELS.pop(rid, None)
@@ -1030,6 +1085,7 @@ def launch_background_agentic_job(
     store: AgenticRunStore | None = None,
     initial_images: list[tuple[str, bytes]] | None = None,
     attached_files: list[dict[str, Any]] | None = None,
+    on_finalized: Callable[[PersistedAgenticRun], Any] | None = None,
 ) -> PersistedAgenticRun:
     """Start an agentic build in the background, publishing live SSE events and accepting steering."""
     rid = run_id or f"run-ag-{uuid.uuid4().hex[:8]}"
@@ -1227,6 +1283,13 @@ def launch_background_agentic_job(
                         "stepsExecuted": res.steps_executed,
                     },
                 )
+            if on_finalized is not None:
+                try:
+                    cb_res = on_finalized(rec)
+                    if asyncio.iscoroutine(cb_res):
+                        await cb_res
+                except Exception:
+                    pass
             return rec
         except Exception as exc:
             err_txt = safe_error_text(exc, []) or "Background build failed."

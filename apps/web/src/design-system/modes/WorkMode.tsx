@@ -34,6 +34,10 @@ import {
   ShieldAlert,
   ChevronDown,
   ChevronUp,
+  Cpu,
+  Film,
+  MapPin,
+  ShieldCheck,
 } from "lucide-react";
 import { useLiveVision } from "../../features/vision/useLiveVision";
 import { downloadMarkdownPdf, downloadMarkdownPptx } from "../../features/documents/exportPdf";
@@ -69,6 +73,145 @@ import {
 
 
 /** Isolated memo wrapper so brain panel re-renders don't cascade into the message list. */
+function _stripInjectedGoalContext(raw: string | undefined | null): string {
+  return String(raw || "")
+    .replace(/\n*\[(?:Prior conversation context|ATTACHED REFERENCE FILES|ATTACHED VISUAL REFERENCES)[\s\S]*$/i, "")
+    .trim();
+}
+
+const _HinaOsCommandStrip = memo(function HinaOsCommandStrip({
+  isDark,
+  isMobile,
+}: {
+  isDark: boolean;
+  isMobile: boolean;
+}) {
+  const [telemetry, setTelemetry] = useState<{
+    cpuPct?: number;
+    activeJobs?: number;
+    ownerAutoApprove?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = () => {
+      fetch("/api/v1/cockpit/telemetry")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!mounted || !d?.ok) return;
+          setTelemetry({
+            cpuPct: typeof d.system?.cpu_percent === "number" ? d.system.cpu_percent : undefined,
+            activeJobs: typeof d.counts?.active_jobs === "number" ? d.counts.active_jobs : undefined,
+            ownerAutoApprove: Boolean(d.owner_auto_approve),
+          });
+        })
+        .catch(() => {});
+    };
+    load();
+    const timer = window.setInterval(load, 15000);
+    return () => {
+      mounted = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  const links = [
+    { href: "/os", label: "Hina OS", icon: Cpu },
+    { href: "/trendclip", label: "TrendClip", icon: Film },
+    { href: "/scraper", label: "Maps Scraper", icon: MapPin },
+    { href: "/integrations", label: telemetry?.ownerAutoApprove ? "Auto-Approve ON" : "Tools Policy", icon: ShieldCheck },
+  ];
+
+  return (
+    <div
+      data-testid="hina-os-live-strip"
+      style={{
+        flexShrink: 0,
+        margin: isMobile ? "6px 10px 0" : "8px clamp(20px, 4vw, 56px) 0",
+        padding: isMobile ? "6px 10px" : "6px 12px",
+        borderRadius: 10,
+        border: isDark ? "1px solid rgba(148, 163, 184, 0.16)" : "1px solid rgba(15, 23, 42, 0.08)",
+        background: isDark ? "rgba(15, 23, 42, 0.62)" : "rgba(255, 255, 255, 0.88)",
+        backdropFilter: "blur(10px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 8,
+        flexWrap: "wrap",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            fontSize: 11,
+            fontWeight: 700,
+            color: isDark ? "#e2e8f0" : "#0f172a",
+          }}
+        >
+          <span
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: "50%",
+              background: telemetry?.ownerAutoApprove ? "#10b981" : "#38bdf8",
+              boxShadow: telemetry?.ownerAutoApprove ? "0 0 8px rgba(16,185,129,0.65)" : "0 0 8px rgba(56,189,248,0.5)",
+            }}
+          />
+          <span>Hina OS</span>
+        </span>
+        {!isMobile && telemetry && (
+          <span style={{ fontSize: 11, color: isDark ? "#94a3b8" : "#64748b", whiteSpace: "nowrap" }}>
+            {telemetry.cpuPct !== undefined ? `CPU ${Math.round(telemetry.cpuPct)}%` : "Ready"}
+            {telemetry.activeJobs ? ` · ${telemetry.activeJobs} active job(s)` : ""}
+            {telemetry.ownerAutoApprove ? " · Unattended Owner Mode" : ""}
+          </span>
+        )}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+        {links.map((item) => {
+          const Icon = item.icon;
+          const isPolicyOn = item.href === "/integrations" && telemetry?.ownerAutoApprove;
+          return (
+            <a
+              key={item.href}
+              href={item.href}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                padding: isMobile ? "3px 7px" : "3px 9px",
+                borderRadius: 999,
+                fontSize: 11,
+                fontWeight: 650,
+                textDecoration: "none",
+                border: isPolicyOn
+                  ? "1px solid rgba(16, 185, 129, 0.35)"
+                  : isDark
+                    ? "1px solid rgba(255,255,255,0.12)"
+                    : "1px solid #e2e8f0",
+                background: isPolicyOn
+                  ? isDark
+                    ? "rgba(16, 185, 129, 0.14)"
+                    : "#ecfdf5"
+                  : isDark
+                    ? "rgba(255,255,255,0.05)"
+                    : "#f8fafc",
+                color: isPolicyOn ? (isDark ? "#6ee7b7" : "#047857") : isDark ? "#cbd5e1" : "#334155",
+              }}
+            >
+              <Icon size={11} />
+              <span>{item.label}</span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  );
+});
+
 const _BrainOrchestrationInline = memo(function BrainOrchestrationInline({
   agentSteps,
   isThinking,
@@ -1347,6 +1490,7 @@ export function WorkMode({
         <>
           <div style={{ flex: 1, minHeight: 0, display: "flex", overflow: "hidden", position: "relative", zIndex: 1 }}>
         <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+          <_HinaOsCommandStrip isDark={isDark} isMobile={isMobile} />
           {(() => {
             const showDock =
               Boolean(pendingApproval) ||
@@ -1447,9 +1591,9 @@ export function WorkMode({
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",
                       }}
-                      title={backgroundBuild?.headline || backgroundBuild?.goal || activeLiveStep?.title || "Builder Brain"}
+                      title={backgroundBuild?.headline || _stripInjectedGoalContext(backgroundBuild?.goal) || activeLiveStep?.title || "Builder Brain"}
                     >
-                      {backgroundBuild?.headline || backgroundBuild?.goal || activeLiveStep?.title || "Background Builder Brain"}
+                      {backgroundBuild?.headline || _stripInjectedGoalContext(backgroundBuild?.goal) || activeLiveStep?.title || "Background Builder Brain"}
                     </span>
                     {backgroundBuild?.filesChanged && backgroundBuild.filesChanged.length > 0 && (
                       <span
@@ -3219,6 +3363,41 @@ function WorkWelcome({
             </button>
           ))}
         </div>
+
+        {/* Hina OS Quick-Launch Modules */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: 10, marginTop: 14 }}>
+          {[
+            { href: "/os", title: "Hina OS Cockpit", sub: "Telemetry, approvals & jobs", icon: Cpu },
+            { href: "/trendclip", title: "TrendClip Studio", sub: "YT discovery, whisper & 9:16", icon: Film },
+            { href: "/scraper", title: "Google Maps Scraper", sub: "Managed B2B leads & CSV", icon: MapPin },
+            { href: "/integrations", title: "Tools & Auto-Approve", sub: "Connectors & owner policy", icon: ShieldCheck },
+          ].map((mod) => {
+            const Icon = mod.icon;
+            return (
+              <a
+                key={mod.href}
+                href={mod.href}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  padding: "10px 12px",
+                  borderRadius: 12,
+                  border: "1px solid rgba(255,255,255,0.14)",
+                  background: "rgba(15, 23, 42, 0.55)",
+                  color: "#f8fafc",
+                  textDecoration: "none",
+                }}
+              >
+                <Icon size={15} color="#38bdf8" />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700 }}>{mod.title}</div>
+                  <div style={{ fontSize: 11, color: "#94a3b8" }}>{mod.sub}</div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
       </div>
     );
   }
@@ -3381,6 +3560,42 @@ function WorkWelcome({
             {s.label}
           </button>
         ))}
+      </div>
+
+      {/* Hina OS Quick-Launch Modules (Light Mode) */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))", gap: 10, paddingLeft: 34, marginTop: 16 }}>
+        {[
+          { href: "/os", title: "Hina OS Cockpit", sub: "Live telemetry & queue", icon: Cpu, tint: "#2563eb" },
+          { href: "/trendclip", title: "TrendClip Studio", sub: "YouTube -> 9:16 reels", icon: Film, tint: "#7c3aed" },
+          { href: "/scraper", title: "Maps Scraper", sub: "B2B lead extractor", icon: MapPin, tint: "#059669" },
+          { href: "/integrations", title: "Tools & Policy", sub: "Owner auto-approve", icon: ShieldCheck, tint: "#0284c7" },
+        ].map((mod) => {
+          const Icon = mod.icon;
+          return (
+            <a
+              key={mod.href}
+              href={mod.href}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "10px 12px",
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+                background: "#ffffff",
+                color: "#0f172a",
+                textDecoration: "none",
+                boxShadow: "0 1px 3px rgba(15,23,42,0.05)",
+              }}
+            >
+              <Icon size={15} color={mod.tint} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700 }}>{mod.title}</div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>{mod.sub}</div>
+              </div>
+            </a>
+          );
+        })}
       </div>
     </div>
   );

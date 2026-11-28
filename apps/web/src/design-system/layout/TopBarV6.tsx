@@ -535,18 +535,17 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
           </button>
         )}
 
-        <button type="button" className="workspace-connection" onClick={() => void refetch()}
+        <button type="button" className="workspace-connection topbar-v6__desktop-only" onClick={() => void refetch()}
           title="Refresh workspace connection" aria-label={`Workspace ${runtime.backendConnected ? "connected" : loading ? "connecting" : "offline"}. Refresh connection.`}
           style={{ display:"flex", alignItems:"center", gap:5, border:"1px solid currentColor", borderRadius:20, padding:"5px 8px", background:"transparent", fontSize:10, color:runtime.backendConnected ? "#87cba9" : "#d6ab87", cursor:"pointer" }}>
           <span style={{ width:5, height:5, background:"currentColor", borderRadius:"50%" }} />
           <span>{runtime.backendConnected ? "Connected" : loading ? "Connecting" : "Offline"}</span>
         </button>
-        {/* HINAA ULTRA Control Panel shortcut */}
+        {/* Hina OS Cockpit shortcut */}
         <a
-          href="http://localhost:3000"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Open HINAA Ultra Control Panel (:3000)"
+          href="/os"
+          className="topbar-v6__desktop-only"
+          title="Open Hina OS Cockpit (/os)"
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -565,11 +564,12 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
           }}
         >
           <Zap size={13} style={{ fill: "currentColor" }} />
-          <span>Ultra OS</span>
+          <span>Hina OS</span>
         </a>
 
         {/* Voice Wave Bars + Speaker Autoplay Toggle */}
         <div
+          className="topbar-v6__wave-box"
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -635,6 +635,7 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
         {onToggleTheme && (
           <button
             type="button"
+            className="topbar-v6__desktop-only"
             onClick={onToggleTheme}
             title={isDark ? "Light Mode" : "Dark Mode"}
             style={{
@@ -655,6 +656,7 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
         )}
 
         {/* Account controls use the actual Clerk session in the live workspace. */}
+        <div className="topbar-v6__desktop-only">
         {import.meta.env.VITE_HINAA_AUTH_MODE === "clerk" ? <UserButton /> : <div
           style={{
             width: 30,
@@ -673,6 +675,7 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
         >
           UB
         </div>}
+        </div>
       </div>
 
       <PersonaControlDrawer

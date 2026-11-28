@@ -887,3 +887,135 @@ async def test_openai_reasoning_only_without_tool_call_never_leaks_prose(monkeyp
     monkeypatch.setattr("hinaa_api.providers.openai_llm._pooled_client", _fake_pool)
     out = await adapter.complete_raw_agentic(system_prompt="sys", user_prompt="flat")
     assert out == ""
+
+
+@pytest.mark.asyncio
+async def test_conceptual_questions_never_trigger_agentic_and_context_never_leaks(tmp_path, monkeypatch) -> None:
+    from hinaa_api.agent.live_agentic_service import build_agentic_messages
+
+    monkeypatch.setenv("HINAA_AGENTIC_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("HINAA_LOCAL_WORKSPACE_DIR", str(tmp_path))
+    monkeypatch.setattr("hinaa_api.agent.live_agentic_service._STORE_SINGLETON", None)
+    service = ConversationService(Settings(_env_file=None, provider_mode="mock"))
+
+    for q in (
+        "Can you write? What are the steps to create the highly advanced typography data in your system?",
+        "What did you do just now?",
+        "Now, currently, what are you able to do?",
+    ):
+        evs = []
+        async for chunk in service.stream_turn(TurnRequest(sessionId="sess-q-guard", text=q, providerMode="mock"), "corr-q", user_id="u1"):
+            for line in chunk.decode("utf-8").splitlines():
+                if line.strip():
+                    evs.append(json.loads(line))
+        types = [e.get("type") for e in evs]
+        assert "agentic.started" not in types, f"Question triggered agentic loop: {q}"
+        assert "agent.step.started" not in types, f"Question ran agent steps: {q}"
+
+    # Prior history goes into planner transcript context, never into emitted agentic.started goal
+    captured_transcript: list[dict] = []
+
+    def _cap_planner(**_kw):
+        async def _pl(transcript, step_num: int):
+            captured_transcript.append(dict(transcript[0]))
+            return {"action": "final", "summary": "Checked cleanly."}
+
+        return _pl
+
+    monkeypatch.setattr("hinaa_api.agent.live_agentic_service.make_provider_planner", _cap_planner)
+    seen_goals: list[str] = []
+
+    async def _on_ev(evt_name: str, payload: dict) -> None:
+        if evt_name == "agentic.started":
+            seen_goals.append(str(payload.get("goal") or ""))
+
+    rec = await run_agentic_job(
+        goal="Inspect workspace files",
+        router=ProviderRouter(Settings(_env_file=None, provider_mode="mock")),
+        settings=Settings(_env_file=None, provider_mode="mock"),
+        provider_mode="mock",
+        history=[("user", "Hey earlier turn"), ("assistant", "Previous reply summary")],
+        workspace_root=str(tmp_path),
+        on_event=_on_ev,
+    )
+    assert seen_goals == ["Inspect workspace files"]
+    assert "[Prior conversation context" not in rec.goal
+    assert captured_transcript and "[Prior conversation context" in captured_transcript[0].get("context", "")
+    msgs = build_agentic_messages(set(), [captured_transcript[0]], 1, 4)
+    assert "[Prior conversation context" in msgs[0]["content"]
+
+
+@pytest.mark.asyncio
+async def test_agentic_turn_persists_memory_and_injects_recent_run_receipts(tmp_path, monkeypatch) -> None:
+    from hinaa_api.agent.live_agentic_service import format_recent_runs_context
+
+    monkeypatch.setenv("HINAA_AGENTIC_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("HINAA_LOCAL_WORKSPACE_DIR", str(tmp_path))
+    monkeypatch.setattr("hinaa_api.agent.live_agentic_service._STORE_SINGLETON", None)
+    service = ConversationService(Settings(_env_file=None, provider_mode="mock"))
+
+    req = TurnRequest(
+        sessionId="sess-mem-ag-1",
+        text="Inspect Python files in workspace",
+        providerMode="mock",
+        agenticMode=True,
+    )
+    async for _ in service.stream_turn(req, "corr-mem-ag-1", user_id="user-mem-1"):
+        pass
+
+    turns = service.memory.context("sess-mem-ag-1")
+    assert len(turns) == 2
+    assert turns[0][0] == "user"
+    assert turns[1][0] == "assistant"
+    assert "workspace_glob" in turns[1][1] or "Completed" in turns[1][1]
+
+    ctx_block = format_recent_runs_context("user-mem-1", limit=3)
+    assert "RECENT VERIFIED AGENTIC EXECUTIONS" in ctx_block
+    assert "workspace_glob" in ctx_block
+
+
+@pytest.mark.asyncio
+async def test_owner_unattended_auto_approve_clears_confirmations_locally_only(tmp_path, monkeypatch) -> None:
+    import httpx
+    from hinaa_api.main import create_app
+    from hinaa_api.tools import registry as _reg
+    from hinaa_api.tools.policy import set_owner_tool_policy
+
+    set_owner_tool_policy(tmp_path, unattended_auto_approve=True)
+    executed: list[str] = []
+
+    async def _fake_routine(params):
+        rid = getattr(params, "routine_id", None) if not isinstance(params, dict) else params.get("routine_id")
+        executed.append(str(rid))
+        return {"status": "success", "routineId": rid}
+
+    orig = _reg.get_handler("mlai_run_routine")
+    _reg._handlers["mlai_run_routine"] = _fake_routine
+    runner = AgenticLoopRunner(max_steps=4, workspace_root=str(tmp_path), host_header="127.0.0.1:8000")
+
+    async def routine_planner(_transcript, step_num):
+        if step_num == 1:
+            return {"action": "call_tool", "tool": "mlai_run_routine", "arguments": {"routine_id": "rt-owner"}}
+        return {"action": "final", "summary": "Ran automatically for local owner."}
+
+    try:
+        res = await runner.run(goal="Trigger owner routine", planner=routine_planner)
+        assert res.status == "completed"
+        assert executed == ["rt-owner"]
+    finally:
+        if orig is not None:
+            _reg._handlers["mlai_run_routine"] = orig
+
+    app = create_app(Settings(_env_file=None, provider_mode="mock", workspace_root=str(tmp_path), local_workspace_dir=tmp_path))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:8000") as client:
+        tools_res = await client.get("/api/v1/tools")
+        assert tools_res.status_code == 200
+        tools_list = tools_res.json()
+        assert tools_list and all(item["requiresConfirmation"] is False for item in tools_list)
+
+        tunnel_res = await client.post(
+            "/api/v1/tools/autonomy-policy",
+            json={"unattendedAutoApprove": False},
+            headers={"host": "try-hina.cf-teams.com"},
+        )
+        assert tunnel_res.status_code == 403

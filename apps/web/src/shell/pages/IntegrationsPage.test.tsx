@@ -83,4 +83,18 @@ describe("Integrations hub", () => {
     expect(await screen.findByText("No connectors yet.")).toBeInTheDocument();
     expect(await screen.findByText("No skills yet.")).toBeInTheDocument();
   });
+
+  it("displays and toggles Owner Auto-Approve policy for tools", async () => {
+    mockApi({
+      "/api/v1/tools/autonomy-policy": { body: { unattendedAutoApprove: true, effectiveAutoApprove: true } },
+      "/v1/tools": { body: [{ name: "web_search", displayName: "Web search", description: "Search", riskLevel: "low", requiresConfirmation: false }] },
+    });
+    render(<IntegrationsPage />);
+    expect(await screen.findByText("Owner Auto-Approve: ON")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Require Approvals" }));
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/tools/autonomy-policy",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
 });

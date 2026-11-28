@@ -6022,38 +6022,7 @@ class ConversationService:
                     tr for tr in result.value.toolRequests if tr.toolName not in SEARCH_TOOLS
                 ]
 
-        self.memory.append_turn(request.sessionId, request.text, result.value.model_dump_json())
-
-        if getattr(self, "advanced_memory", None) is not None:
-            try:
-                effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-                assistant_display = result.value.displayText or result.value.spokenText or ""
-                self.advanced_memory.process_turn(
-                    user_id=effective_user,
-                    conversation_id=request.conversationId or request.sessionId,
-                    user_text=request.text,
-                    assistant_text=assistant_display,
-                )
-            except Exception:
-                logger.debug("Advanced memory turn processing failed", exc_info=True)
-
-        # Persist to durable storage
-        try:
-            effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-            if self.memory_service and effective_user:
-                self.memory_service.append_turn(
-                    user_id=effective_user,
-                    companion_id=request.companionId or "hinaa",
-                    conversation_id=request.conversationId or request.sessionId,
-                    user_text=request.text,
-                    assistant_text=result.value.model_dump_json(),
-                    language=result.value.language or "mixed",
-                    attachments=request.attachments or (
-                        [{"asset_id": aid} for aid in request.attachment_ids] if request.attachment_ids else None
-                    ),
-                )
-        except Exception:
-            logger.warning("Failed to persist turn to database", exc_info=True)
+        self._persist_turn_records(request, result.value, user_id=user_id)
 
         # B2 summary tree (§17–§24): fold the finished turn into the open
         # episode. Incremental — only this turn's sequence is summarized.
@@ -6345,10 +6314,33 @@ class ConversationService:
             except Exception:
                 logger.debug("Live pre-search grounding skipped or timed out", exc_info=True)
 
+        effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
+        if not _route_meta.get("skip_recent_working_context") or re.search(
+            r"(?i)\b(?:what\s+did\s+you|just\s+now|last\s+run|prior\s+step|continue|what\s+happened)\b",
+            request.text or "",
+        ):
+            try:
+                from .agent.live_agentic_service import format_recent_runs_context
+
+                recent_runs_block = format_recent_runs_context(effective_user, limit=3)
+                if recent_runs_block:
+                    dialogue_state_block = (
+                        f"{dialogue_state_block}\n\n{recent_runs_block}".strip()
+                        if dialogue_state_block
+                        else recent_runs_block
+                    )
+            except Exception:
+                pass
         if d_state is not None:
             try:
                 from hinaa_api.dialogue_state import build_dialogue_state_block
-                dialogue_state_block = build_dialogue_state_block(d_state)
+                _ds_txt = build_dialogue_state_block(d_state)
+                if _ds_txt:
+                    dialogue_state_block = (
+                        f"{_ds_txt}\n\n{dialogue_state_block}".strip()
+                        if dialogue_state_block
+                        else _ds_txt
+                    )
             except Exception:
                 pass
         if muse_context:
@@ -6360,7 +6352,6 @@ class ConversationService:
 
         durable_memory = self._capture_turn_facts(request, user_id)
         history = session_history or self._resolve_session_history(request.sessionId, request.conversationId)
-        effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
         approved = self._approved_blocks(effective_user)
         session_memories = _dedupe_session_facts(
             self.memory.learned_memories(request.sessionId), approved
@@ -7269,38 +7260,7 @@ class ConversationService:
                     tr for tr in result.value.toolRequests if tr.toolName not in SEARCH_TOOLS
                 ]
 
-        self.memory.append_turn(request.sessionId, request.text, result.value.model_dump_json())
-
-        if getattr(self, "advanced_memory", None) is not None:
-            try:
-                effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-                assistant_display = result.value.displayText or result.value.spokenText or ""
-                self.advanced_memory.process_turn(
-                    user_id=effective_user,
-                    conversation_id=request.conversationId or request.sessionId,
-                    user_text=request.text,
-                    assistant_text=assistant_display,
-                )
-            except Exception:
-                logger.debug("Advanced memory turn processing failed", exc_info=True)
-
-        # Persist to durable storage
-        try:
-            effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-            if self.memory_service and effective_user:
-                self.memory_service.append_turn(
-                    user_id=effective_user,
-                    companion_id=request.companionId or "hinaa",
-                    conversation_id=request.conversationId or request.sessionId,
-                    user_text=request.text,
-                    assistant_text=result.value.model_dump_json(),
-                    language=result.value.language or "mixed",
-                    attachments=request.attachments or (
-                        [{"asset_id": aid} for aid in request.attachment_ids] if request.attachment_ids else None
-                    ),
-                )
-        except Exception:
-            logger.warning("Failed to persist turn to database", exc_info=True)
+        self._persist_turn_records(request, result.value, user_id=user_id)
 
         guard_spoken = check_reply(result.value.spokenText, user_text=request.text, language=request.language)
         if guard_spoken.text != result.value.spokenText:
@@ -7313,6 +7273,43 @@ class ConversationService:
         self._persist_learned_memories(user_id, request.sessionId)
         
         return result
+
+    def _persist_turn_records(
+        self,
+        request: TurnRequest,
+        plan: AssistantTurnPlan,
+        *,
+        user_id: str | None,
+    ) -> None:
+        """Persist completed/agentic turn consistently across in-memory, graph, and durable SQLite stores."""
+        self.memory.append_turn(request.sessionId, request.text, plan.model_dump_json())
+        effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
+        if getattr(self, "advanced_memory", None) is not None:
+            try:
+                assistant_display = plan.displayText or plan.spokenText or ""
+                self.advanced_memory.process_turn(
+                    user_id=effective_user,
+                    conversation_id=request.conversationId or request.sessionId,
+                    user_text=request.text,
+                    assistant_text=assistant_display,
+                )
+            except Exception:
+                logger.debug("Advanced memory turn processing failed", exc_info=True)
+        try:
+            if self.memory_service and effective_user:
+                self.memory_service.append_turn(
+                    user_id=effective_user,
+                    companion_id=request.companionId or "hinaa",
+                    conversation_id=request.conversationId or request.sessionId,
+                    user_text=request.text,
+                    assistant_text=plan.model_dump_json(),
+                    language=plan.language or "mixed",
+                    attachments=request.attachments or (
+                        [{"asset_id": aid} for aid in request.attachment_ids] if request.attachment_ids else None
+                    ),
+                )
+        except Exception:
+            logger.warning("Failed to persist turn to database", exc_info=True)
 
     async def stream_turn(
         self, request: TurnRequest, correlation_id: str, *, user_id: str | None = None
@@ -7415,7 +7412,17 @@ class ConversationService:
             r")\b)"
         )
         _CAPABILITY_Q_RE = re.compile(
-            r"(?i)^\s*(?:what\s+(?:kind|types?)\s+of\b|explain\s+what\s+(?:you|hina|html|<)|why\s+is\s+the\s+website\s+broken\b|what\s+does\s+<)"
+            r"(?i)^\s*(?:what\s+(?:kind|types?)\s+of\b|explain\s+what\s+(?:you|hina|html|<)|why\s+is\s+the\s+website\s+broken\b|what\s+does\s+<|"
+            r"what\s+(?:are|were)\s+(?:the\s+)?steps\b|what\s+did\s+you\s+(?:do|run|make|create|execute)\b|"
+            r"what\s+(?:can|are)\s+you\s+(?:able\s+to\s+do|capable\s+of|doing)\b|now[, ]+currently[, ]+what\s+are\s+you\b|"
+            r"how\s+(?:do|can|would|should)\s+(?:you|we|i)\s+(?:create|build|make|design|write|use|set\s+up|configure)\b|"
+            r"can\s+you\s+(?:write|explain|tell\s+me|describe)\s*\?)"
+        )
+        _CONCEPTUAL_Q_GUARD_RE = re.compile(
+            r"(?i)\b(?:what\s+(?:are|is|were)\s+(?:the\s+)?steps|what\s+are\s+you\s+able|what\s+did\s+you\s+do|how\s+(?:do|can|to)\b)\b"
+        )
+        _EXPLICIT_REPO_TARGET_RE = re.compile(
+            r"(?i)\b(?:in\s+(?:our|the|this)\s+(?:code|repo|codebase|project|file|api|app|ui|server|backend|frontend)|line\s+numbers?|\.py\b|\.tsx?\b|\.jsx?\b|\.html?\b)\b"
         )
         _HAS_EXEC_IMPERATIVE_RE = re.compile(
             r"(?i)\b(?:start\s+coding|execute\s+(?:it|this|everything|now)|do\s+it\s+(?:in\s+one\s+go|now)|run\s+it\s+now|"
@@ -7531,6 +7538,14 @@ class ConversationService:
                             _promoted_retry_goal = "Render the requested kinetic-typography MP4 preview using render_code_animation."
                         break
 
+        _is_pure_conceptual_question = (
+            bool(_CAPABILITY_Q_RE.search(_text_clean))
+            or (
+                _text_clean.rstrip().endswith("?")
+                and bool(_CONCEPTUAL_Q_GUARD_RE.search(_text_clean))
+                and not bool(_EXPLICIT_REPO_TARGET_RE.search(_text_clean))
+            )
+        )
         _use_agentic = (
             not muse_turn_context
             and (
@@ -7542,7 +7557,7 @@ class ConversationService:
                         or (
                             bool(_AUTO_AGENTIC_RE.search(_text_clean))
                             and (
-                                not bool(_CAPABILITY_Q_RE.search(_text_clean))
+                                not _is_pure_conceptual_question
                                 or bool(_HAS_EXEC_IMPERATIVE_RE.search(_text_clean))
                             )
                             and not bool(_NON_AGENTIC_GUARD_RE.search(_text_clean))
@@ -7631,6 +7646,23 @@ class ConversationService:
             )
             if _should_muse_dual_brain:
                 allowed_for_agentic.discard("design_website")
+
+                def _persist_bg_finalized(bg_rec: Any) -> None:
+                    try:
+                        bg_res = getattr(bg_rec, "result", None)
+                        if bg_res is None:
+                            return
+                        bg_md = format_agentic_markdown(bg_res)
+                        bg_plan = build_plan_from_text(
+                            text=bg_md,
+                            companion_id=request.companionId or "hinaa",
+                            language=getattr(request, "language", None) or "en-US",
+                            depth="report",
+                        )
+                        self._persist_turn_records(request, bg_plan, user_id=user_id)
+                    except Exception:
+                        pass
+
                 launch_background_agentic_job(
                     goal=goal_text,
                     router=self.router,
@@ -7645,6 +7677,7 @@ class ConversationService:
                     run_id=correlation_id,
                     initial_images=initial_images or None,
                     attached_files=attached_files or None,
+                    on_finalized=_persist_bg_finalized,
                 )
                 yield self._event("agentic.started", {"runId": correlation_id, "goal": goal_text, "maxSteps": 16})
                 yield self._event(
@@ -7724,6 +7757,7 @@ class ConversationService:
                 agentic_plan.requestedModel = request.brainModel
                 agentic_plan.resolvedProvider = request.providerMode
                 agentic_plan.resolvedModel = request.brainModel
+                self._persist_turn_records(request, agentic_plan, user_id=user_id)
                 yield _make_delta_event(spoken_short)
                 elapsed_ms = int((time.time() - start_time) * 1000)
                 yield self._event("planning.completed", {"step": res.steps_executed or 1, "durationMs": elapsed_ms, "correlationId": correlation_id})

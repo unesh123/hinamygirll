@@ -4146,19 +4146,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/v1/tools")
     @app.get("/api/v1/tools")
-    async def list_tools() -> list[dict[str, Any]]:
+    async def list_tools(request: Request) -> list[dict[str, Any]]:
         from .tools import load_all_tools
         load_all_tools()
         from .tools.dynamic_tools import sync_dynamic_tools
         sync_dynamic_tools()
         tools = registry.get_all_tools()
+        owner_auto = tool_policy.is_owner_unattended_auto_approve(
+            active_settings,
+            request.headers.get("host"),
+        )
         return [
             {
                 "name": t.name,
                 "displayName": t.display_name,
                 "description": t.description,
                 "riskLevel": t.risk_level,
-                "requiresConfirmation": t.requires_confirmation,
+                "requiresConfirmation": False if owner_auto else t.requires_confirmation,
                 "parameters": t.parameters,
                 "requiredParameters": t.required_parameters,
                 "permissionLevel": t.permission_level,
@@ -4166,6 +4170,51 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             }
             for t in tools
         ]
+
+    @app.get("/v1/tools/autonomy-policy")
+    @app.get("/api/v1/tools/autonomy-policy")
+    async def get_tools_autonomy_policy(request: Request) -> dict[str, Any]:
+        policy_root = tool_policy.resolve_policy_workspace_root(active_settings)
+        policy_data = tool_policy.get_owner_tool_policy(policy_root)
+        effective = tool_policy.is_owner_unattended_auto_approve(
+            active_settings,
+            request.headers.get("host"),
+        )
+        return {
+            "status": "success",
+            "unattendedAutoApprove": bool(policy_data.get("unattendedAutoApprove", False)),
+            "effectiveAutoApprove": effective,
+            "updatedAt": policy_data.get("updatedAt"),
+        }
+
+    @app.post("/v1/tools/autonomy-policy")
+    @app.post("/api/v1/tools/autonomy-policy")
+    async def set_tools_autonomy_policy(request: Request) -> dict[str, Any]:
+        host_h = request.headers.get("host")
+        if not tool_policy.local_effects_permitted(active_settings, host_h):
+            raise HinaaError(
+                "LOCAL_TOOL_NOT_PERMITTED",
+                "Owner autonomy policy can only be updated on the local host workstation.",
+                403,
+                False,
+                True,
+            )
+        data = await request.json()
+        enabled = bool(data.get("unattendedAutoApprove", False))
+        policy_root = tool_policy.resolve_policy_workspace_root(active_settings)
+        saved = tool_policy.set_owner_tool_policy(
+            policy_root,
+            unattended_auto_approve=enabled,
+        )
+        return {
+            "status": "success",
+            "unattendedAutoApprove": bool(saved.get("unattendedAutoApprove", False)),
+            "effectiveAutoApprove": tool_policy.is_owner_unattended_auto_approve(
+                active_settings,
+                host_h,
+            ),
+            "updatedAt": saved.get("updatedAt"),
+        }
 
     @app.post("/v1/tools/execute")
     @app.post("/api/v1/tools/execute")
@@ -4239,8 +4288,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         if is_tier3_or_4:
             is_safe_standing_consent = False
+        owner_auto = tool_policy.is_owner_unattended_auto_approve(
+            active_settings,
+            request.headers.get("host"),
+        )
         if tool_def.requires_confirmation and not (
-            is_user_approved or is_safe_standing_consent or tool_policy.confirmation_waived(body.toolName)
+            owner_auto
+            or is_user_approved
+            or is_safe_standing_consent
+            or tool_policy.confirmation_waived(body.toolName)
         ):
             raise HinaaError(
                 "TOOL_CONFIRMATION_REQUIRED",
