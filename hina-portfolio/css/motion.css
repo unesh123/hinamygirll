@@ -1,0 +1,61 @@
+/* ============================================================
+   HINA — motion: reveal states, split text, scroll choreography
+   ============================================================ */
+
+/* generic reveal */
+[data-reveal]{
+  opacity:0;transform:translateY(26px);
+  transition:opacity 1s var(--ease),transform 1.1s var(--ease);
+}
+[data-reveal].is-in{opacity:1;transform:none}
+
+/* hero intro choreography (driven by .is-ready on body) */
+.hero__eyebrow{opacity:0;transform:translateY(14px);transition:opacity 1s var(--ease) .1s,transform 1s var(--ease) .1s}
+.hero__sub{opacity:0;transform:translateY(18px);transition:opacity 1.1s var(--ease) .55s,transform 1.1s var(--ease) .55s}
+.hero__actions{opacity:0;transform:translateY(18px);transition:opacity 1.1s var(--ease) .7s,transform 1.1s var(--ease) .7s}
+.hero__foot{opacity:0;transition:opacity 1.2s var(--ease) .9s}
+.hero__meta{opacity:0;transition:opacity 1.2s var(--ease) .8s}
+body.is-ready .hero__eyebrow,
+body.is-ready .hero__sub,
+body.is-ready .hero__actions,
+body.is-ready .hero__foot,
+body.is-ready .hero__meta{opacity:1;transform:none}
+body.is-ready .hero__meta--left{transform:translateY(-50%) rotate(180deg)}
+body.is-ready .hero__meta--right{transform:translateY(-50%)}
+
+body.is-ready .hero__word .ch{
+  transform:translateY(0) rotate(0deg);
+  transition:transform 1.35s var(--ease);
+}
+body.is-ready .hero__rule{transform:scaleX(1);transition:transform 1.5s var(--ease) .35s}
+
+/* nav entrance */
+.nav{opacity:0;transform:translateY(-14px);transition:opacity 1s var(--ease) .2s,transform 1s var(--ease) .2s,padding .5s var(--ease),background .5s,backdrop-filter .5s,border-color .5s}
+body.is-ready .nav{opacity:1;transform:none}
+
+/* marquee pause on hover */
+.marquee:hover .marquee__track{animation-play-state:paused}
+
+/* card tilt smoothing */
+.card{transition:border-color .5s,background .5s,transform .7s var(--ease)}
+.card.is-tilting{transition:border-color .5s,background .5s,transform .12s linear}
+
+/* magnetic buttons */
+[data-magnetic]{transition:transform .45s var(--ease),background .4s,color .4s,border-color .4s}
+[data-magnetic].is-pulling{transition:transform .12s linear,background .4s,color .4s,border-color .4s}
+
+/* scroll progress hairline */
+.progress{
+  position:fixed;top:0;left:0;height:2px;width:0;z-index:70;
+  background:linear-gradient(90deg,var(--gold),#f6e6c2);
+  box-shadow:0 0 12px rgba(216,178,106,.6);
+  transition:width .12s linear;
+}
+
+/* section fade for reduced motion users */
+@media (prefers-reduced-motion:reduce){
+  [data-reveal],.hero__eyebrow,.hero__sub,.hero__actions,.hero__foot,.hero__meta,.nav{opacity:1!important;transform:none!important}
+  .hero__word .ch{transform:none!important}
+  .hero__rule{transform:scaleX(1)!important}
+  .statement__text .ln>span,.contact__title .ln>span{transform:none!important}
+}

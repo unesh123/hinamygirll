@@ -116,6 +116,9 @@ class IntentRouter:
         is_large_context = len(value) > _LONG_INPUT_CHARS
         negated = _NEGATION_RE.search(value) is not None and not is_large_context
 
+        if self._looks_like_capability_inquiry(lower):
+            return self._chat_decision(value, negated=False, is_large_context=is_large_context)
+
         # Explicit multi-step orchestration wins first: the user asked for a
         # coordinated run, not a single tool.
         if not negated and self._looks_like_plan(lower):
@@ -160,6 +163,19 @@ class IntentRouter:
         )
 
     # ── route detectors ────────────────────────────────────────────────
+
+    def _looks_like_capability_inquiry(self, lower: str) -> bool:
+        return bool(
+            re.search(
+                r"^\s*(?:(?:hey\s+)?hinaa?[\s,]+|(?:so|well|and|okay|ok)[\s,]+)*(?:"
+                r"what\s+(?:kind|kinds|type|types|sort|sorts|format|formats|features?|tools?)(?:\s+of\s+[a-z0-9_\s/-]{1,35})?\s+(?:can|could|do|are)\s+you\b"
+                r"|(?!.*\bfor\s+me\b)(?:can|could|do|are|will)\s+you\s+(?:also\s+|really\s+|actually\s+|even\s+)?(?:able\s+to\s+|capable\s+of\s+)?(?:generate|make|create|crete|cretae|build|duild|buld|prepare|support|do|render|animate|edit|edti|design|produce|export)?\s*(?:a\s+|an\s+|some\s+|high(?:ly)?\s+)?(?:(?:kinetic|typography(?:[- ]based)?|motion|2d|3d|anime|cinematic|video|advance(?:d)?|clean|clen|modern|complex|multi[- ]?page)\s+)*(?:pdfs?|docx?|documents?|reports?|decks?|slides?|presentations?|spreadsheets?|excels?|sheets?|images?|pictures?|videos?|animations?|reels?|edits?|typography|motion\s+graphics|cinematics?|posters?|designs?|websites?|websit\w*|sites?|apps?|files?)(?:\s+like\s+(?:how\s+)?(?:antigravity|claude|cursor|chatgpt)[^?]*)?\s*[?]?\s*$"
+                r"|(?:what\s+(?:are|is)\s+(?:your|their|hinaa?'s)|tell\s+me\s+about\s+your)\s+(?:actual\s+|real\s+|current\s+)?(?:capabilit\w*|capacit\w*|feature\w*|function\w*|skill\w*|tool\w*)"
+                r"|(?:no+[,\s.!]*)*(?:i\s+mean|i\s+meant|your\s+(?:actual|real|current))\s+(?:your\s+)?(?:actual\s+|real\s+|current\s+)?(?:capabilit\w*|capacit\w*|feature\w*|tools?|skills?)"
+                r")",
+                lower,
+            )
+        )
 
     def _looks_like_plan(self, lower: str) -> bool:
         has_two_actions = (

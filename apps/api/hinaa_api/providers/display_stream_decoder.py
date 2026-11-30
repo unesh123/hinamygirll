@@ -648,7 +648,7 @@ _DANGLING_CALL_CLOSE_PATTERN = re.compile(
 # goes; an answer that discusses this markup inside a fenced example keeps it.
 _FENCED_CALL_PATTERN = re.compile(
     r"[ \t]*`{3,}(?:[^\S\n]*[A-Za-z0-9_-]*)?[ \t]*\r?\n?[ \t]*"
-    r"(?:(?:TOOL_REQUEST|tool|function|antml)[\w:.\-]*(?:[_.:\-][\w:.\-]+)*|\{\s*[\"'](?:tool|name|function)[\"']\s*:\s*[\"'][^\"']+[\"'])[\s\S]*?"
+    r"(?:(?:TOOL_REQUEST|tool_call|function_call|antml[_.:-]?(?:tool|function|invoke))[\w:.\-]*|(?:tool|function)[:=]\s*[A-Za-z0-9_.\-]+|\{\s*[\"'](?:tool|name|function)[\"']\s*:\s*[\"'][^\"']+[\"'])[\s\S]*?"
     r"[ \t]*(?:\r?\n[ \t]*)?`{3,}[ \t]*\r?\n?",
     re.IGNORECASE,
 )
@@ -656,7 +656,7 @@ _FENCED_CALL_PATTERN = re.compile(
 # to the end of the answer: a fence that opens with a tool request and carries on.
 _UNCLOSED_FENCED_CALL_PATTERN = re.compile(
     r"[ \t]*`{3,}(?:[^\S\n]*[A-Za-z0-9_-]*)?[ \t]*\r?\n?[ \t]*"
-    r"(?:(?:TOOL_REQUEST|tool|function|antml)[\w:.\-]*(?:[_.:\-][\w:.\-]+)*|\{\s*[\"'](?:tool|name|function)[\"']\s*:\s*[\"'][^\"']+[\"'])[\s\S]*"
+    r"(?:(?:TOOL_REQUEST|tool_call|function_call|antml[_.:-]?(?:tool|function|invoke))[\w:.\-]*|(?:tool|function)[:=]\s*[A-Za-z0-9_.\-]+|\{\s*[\"'](?:tool|name|function)[\"']\s*:\s*[\"'][^\"']+[\"'])[\s\S]*"
     r"[ \t]*\Z",
     re.IGNORECASE,
 )

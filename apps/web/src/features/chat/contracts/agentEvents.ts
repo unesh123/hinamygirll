@@ -1,4 +1,25 @@
+import { z } from "zod";
 import type { ActivityStep } from "../components/AgentActivityCard";
+
+export const AGENT_EVENT_PROTOCOL_VERSION = "2026.11";
+
+export const RawAgentEventEnvelopeSchema = z
+  .object({
+    type: z.string().min(1).max(80).optional(),
+    event_type: z.string().min(1).max(80).optional(),
+    sequence: z.number().int().nonnegative().optional(),
+    sequenceId: z.number().int().nonnegative().optional(),
+  })
+  .passthrough()
+  .refine((val) => Boolean(val.type || val.event_type), {
+    message: "Event envelope requires type or event_type",
+  });
+
+export function parseAgentEventEnvelope(raw: unknown): Record<string, unknown> | null {
+  const parsed = RawAgentEventEnvelopeSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  return parsed.data;
+}
 
 export type ToolStatus = ActivityStep["status"];
 export type ActivityLane = "reasoning" | "research" | "files" | "media" | "system";
@@ -81,6 +102,14 @@ export type AgentEvent =
       scope?: string;
     }
   | {
+      type: "render.progress" | "render_progress";
+      shot: string;
+      pct: number;
+      thumb?: string;
+      toolName?: string;
+      step?: number;
+    }
+  | {
       type: "artifact.ready";
       step?: number;
       artifact: Record<string, unknown>;
@@ -100,6 +129,13 @@ export interface RichActivityStep extends ActivityStep {
   finishedAt?: number;
 }
 
+export interface RenderProgressItem {
+  shot: string;
+  pct: number;
+  thumb?: string;
+  toolName?: string;
+}
+
 export interface AgentTurnState {
   phase: AgentTurnPhase;
   runId: string | null;
@@ -107,6 +143,7 @@ export interface AgentTurnState {
   thought: string;
   thoughtSummary: string | null;
   steps: RichActivityStep[];
+  renders: RenderProgressItem[];
   artifacts: TurnArtifact[];
   pendingApproval: PendingToolApproval | null;
   streamedText: string;
@@ -124,6 +161,7 @@ export function createInitialAgentTurnState(): AgentTurnState {
     thought: "",
     thoughtSummary: null,
     steps: [],
+    renders: [],
     artifacts: [],
     pendingApproval: null,
     streamedText: "",
@@ -310,6 +348,22 @@ export function reduceAgentTurnEvent(
       };
     }
 
+    case "render.progress":
+    case "render_progress": {
+      const shot = String(payload.shot ?? payload.toolName ?? "render");
+      const pct = Math.max(0, Math.min(1, Number(payload.pct ?? 0)));
+      const thumb = typeof payload.thumb === "string" && payload.thumb.trim() ? payload.thumb.trim() : undefined;
+      const toolName = typeof payload.toolName === "string" ? payload.toolName : undefined;
+      const idx = state.renders.findIndex((r) => r.shot === shot);
+      const nextItem: RenderProgressItem = { shot, pct, ...(thumb ? { thumb } : {}), ...(toolName ? { toolName } : {}) };
+      const renders = idx >= 0 ? state.renders.map((r, i) => (i === idx ? nextItem : r)) : [...state.renders, nextItem];
+      return {
+        ...state,
+        phase: "executing",
+        renders,
+      };
+    }
+
     case "artifact.ready": {
       const rawArt = payload.artifact && typeof payload.artifact === "object"
         ? (payload.artifact as Record<string, unknown>)
@@ -393,6 +447,50 @@ export function reduceAgentTurnEvent(
         phase: "error",
         error: String(payload.message ?? payload.summary ?? payload.error ?? "Execution error"),
         finishedAt: now,
+      };
+    }
+
+    case "codex.message": {
+      const msg = typeof payload.text === "string" ? payload.text : "";
+      if (!msg) return state;
+      const prefix = state.streamedText && !state.streamedText.endsWith("\n") ? "\n" : "";
+      return {
+        ...state,
+        phase: "streaming",
+        streamedText: `${state.streamedText}${prefix}${msg}`,
+      };
+    }
+
+    case "codex.event": {
+      const evKind = typeof payload.event === "string" ? payload.event : "event";
+      // Never forward private reasoning or raw paths; show coarse stage only.
+      if (evKind.includes("reasoning") || evKind.includes("command") || evKind.includes("path")) {
+        return state;
+      }
+      return {
+        ...state,
+        phase: "executing",
+      };
+    }
+
+    case "codex.result": {
+      const ok = Boolean(payload.success);
+      return {
+        ...state,
+        phase: ok ? "done" : "error",
+        error: ok ? state.error : "Codex read-only review failed.",
+        finishedAt: now,
+      };
+    }
+
+    case "telemetry.trace": {
+      const usageObj =
+        payload.usage && typeof payload.usage === "object"
+          ? (payload.usage as Record<string, number>)
+          : state.usage;
+      return {
+        ...state,
+        usage: usageObj,
       };
     }
 

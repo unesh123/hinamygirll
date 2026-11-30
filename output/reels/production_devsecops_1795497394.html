@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1.0">
+<title>Cyberpunk Redline - Production DevSecOps</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700;900&family=JetBrains+Mono:wght@500;800&family=Inter:wght@800;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1080px; height: 1920px; background: #080205; color: #ffffff;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; position: relative; user-select: none;
+  }
+  #canvas-bg { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 1; pointer-events: none; }
+  .vignette { position: absolute; inset: 0; background: radial-gradient(circle at center, transparent 30%, rgba(4, 5, 8, 0.9) 85%); z-index: 2; pointer-events: none; }
+  .scanlines { position: absolute; inset: 0; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03)); background-size: 100% 4px, 6px 100%; z-index: 3; pointer-events: none; opacity: 0.7; }
+  .progress-bar-container { position: absolute; top: 0; left: 0; width: 100%; height: 8px; background: rgba(255, 255, 255, 0.1); z-index: 50; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ff0044, #00ffff, #ffea00); box-shadow: 0 0 20px #ff0044; animation: progressFill 14s linear forwards; }
+  @keyframes progressFill { 0% { width: 0%; } 100% { width: 100%; } }
+  .reticle { position: absolute; width: 30px; height: 30px; border: 2px solid #ff0044; opacity: 0.5; z-index: 15; }
+  .reticle-tl { top: 40px; left: 40px; border-right: none; border-bottom: none; }
+  .reticle-tr { top: 40px; right: 40px; border-left: none; border-bottom: none; }
+  .reticle-bl { bottom: 40px; left: 40px; border-right: none; border-top: none; }
+  .reticle-br { bottom: 40px; right: 40px; border-left: none; border-top: none; }
+  .hud-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; font-family: 'JetBrains Mono', monospace; font-size: 18px; letter-spacing: 3px; color: rgba(255, 255, 255, 0.5); padding: 60px 50px; display: flex; flex-direction: column; justify-content: space-between; }
+  .hud-top { display: flex; justify-content: space-between; align-items: center; }
+  .rec-badge { display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 800; }
+  .rec-dot { width: 16px; height: 16px; background: #ff2222; border-radius: 50%; box-shadow: 0 0 15px #ff0000; animation: blink 1s infinite alternate; }
+  @keyframes blink { 0% { opacity: 0.2; } 100% { opacity: 1; } }
+  .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 25px; }
+  .stage { position: absolute; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: center; }
+  .scene { position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 80px 60px; opacity: 0; pointer-events: none; }
+  .scene-1 { animation: s1 3.5s forwards 0.2s; }
+  .scene-2 { animation: s2 3.5s forwards 3.7s; }
+  .scene-3 { animation: s3 3.5s forwards 7.2s; }
+  .scene-4 { animation: s4 3.5s forwards 10.7s; }
+  @keyframes s1 { 0% { opacity: 0; transform: scale(0.9); } 8% { opacity: 1; transform: scale(1); } 88% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1) translateY(-30px); } }
+  @keyframes s2 { 0% { opacity: 0; transform: scale(0.88); } 8% { opacity: 1; transform: scale(1); } 88% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12) rotate(-1deg); } }
+  @keyframes s3 { 0% { opacity: 0; transform: scale(0.92); } 8% { opacity: 1; transform: scale(1); } 88% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); filter: blur(10px); } }
+  @keyframes s4 { 0% { opacity: 0; transform: scale(0.9); } 10% { opacity: 1; transform: scale(1); } 100% { opacity: 1; transform: scale(1); } }
+  .tagline { font-family: 'JetBrains Mono', monospace; font-size: 22px; letter-spacing: 10px; text-transform: uppercase; color: #ff0044; margin-bottom: 25px; background: rgba(0, 240, 255, 0.1); padding: 10px 24px; border-left: 4px solid #ff0044; }
+  .huge-title { font-family: 'Inter', sans-serif; font-size: 110px; font-weight: 900; line-height: 0.9; letter-spacing: -6px; text-transform: uppercase; text-align: center; }
+  .impact-word { display: inline-block; animation: slam 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+  @keyframes slam { 0% { transform: scale(2.2) translateY(-60px); opacity: 0; filter: blur(20px); } 100% { transform: scale(1) translateY(0); opacity: 1; filter: blur(0); } }
+  .highlight-box { background: #ff0044; color: #000; padding: 14px 40px; display: inline-block; box-shadow: 0 0 60px #ff0044; transform: rotate(-1.5deg); margin-top: 25px; }
+  .highlight-box-accent { background: #ffea00; color: #000; padding: 14px 40px; display: inline-block; box-shadow: 0 0 60px #ffea00; margin-top: 25px; }
+  .strikethrough { position: relative; display: inline-block; }
+  .strikethrough::after { content: ''; position: absolute; left: -5%; top: 50%; width: 110%; height: 12px; background: #00ffff; box-shadow: 0 0 20px #00ffff; transform: rotate(-6deg); animation: strike 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.4s; transform-origin: left; scale: 0 1; }
+  @keyframes strike { to { scale: 1 1; } }
+  .metric-card { background: rgba(255, 255, 255, 0.04); border: 2px solid #ff0044; border-radius: 20px; padding: 60px 50px; text-align: center; backdrop-filter: blur(20px); box-shadow: 0 0 80px rgba(255, 0, 68, 0.5); width: 90%; margin: 40px 0; }
+  .number-huge { font-family: 'Space Grotesk', sans-serif; font-size: 140px; font-weight: 900; color: #ffea00; text-shadow: 0 0 40px #ffea00; line-height: 1; letter-spacing: -6px; }
+  .brand-pill { display: flex; align-items: center; gap: 16px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); padding: 16px 36px; border-radius: 100px; margin-top: 40px; font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 700; color: #fff; }
+  .brand-logo-dot { width: 18px; height: 18px; border-radius: 50%; background: #ff0044; box-shadow: 0 0 20px #ff0044; }
+  .code-waterfall { position: absolute; inset: 0; font-family: 'JetBrains Mono', monospace; font-size: 20px; line-height: 1.6; color: rgba(0, 240, 255, 0.15); white-space: pre; z-index: 2; overflow: hidden; pointer-events: none; transform: perspective(600px) rotateX(15deg); mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 90%); }
+</style>
+</head>
+<body>
+  <div class="progress-bar-container"><div class="progress-bar"></div></div>
+  <div class="reticle reticle-tl"></div><div class="reticle reticle-tr"></div>
+  <div class="reticle reticle-bl"></div><div class="reticle reticle-br"></div>
+  <div class="scanlines"></div><div class="vignette"></div>
+  <canvas id="canvas-bg"></canvas>
+  <div class="hud-layer">
+    <div class="hud-top">
+      <div class="rec-badge"><div class="rec-dot"></div><span>REC ● 4K 60FPS</span></div>
+      <div>[ 9:16 JARVIS ]</div>
+      <div id="timecode">00:00:00</div>
+    </div>
+    <div class="hud-bottom">
+      <div>HINA JARVIS ENGINE // V8.0</div>
+      <div>TOPIC: PRODUCTION DEVSECOPS</div>
+      <div>RENDER: 60FPS</div>
+    </div>
+  </div>
+  <div class="code-waterfall">
+import torch
+import torch.nn as nn
+
+class KineticEngine(nn.Module):
+    def __init__(self, fps=60, resolution=(1080, 1920)):
+        super().__init__()
+        self.stream = SwiGLU(4096, 16384)
+        self.render = PlaywrightChromiumH264()
+  </div>
+  <div class="stage">
+    <div class="scene scene-1">
+      <div class="tagline">CYBER // REDLINE</div>
+      <h1 class="huge-title">
+        <span class="impact-word" style="animation-delay: 0.1s;">SYSTEM</span><br>
+        <span class="impact-word" style="animation-delay: 0.3s; color: rgba(255,255,255,0.7);">BREACH AT</span><br>
+        <div class="highlight-box">DevSecOps</div>
+      </h1>
+    </div>
+    <div class="scene scene-2">
+      <div class="tagline" style="color: #00ffff; border-color: #00ffff;">DECONSTRUCTION</div>
+      <h1 class="huge-title">
+        <span class="strikethrough impact-word" style="animation-delay: 0.1s; color: #888;">FIREWALLS.</span><br>
+        <span class="strikethrough impact-word" style="animation-delay: 0.3s; color: #888;">PASSWORDS.</span><br>
+        <div class="highlight-box-accent impact-word" style="animation-delay: 0.6s;">Continuous Pipeline Audit</div>
+      </h1>
+    </div>
+    <div class="scene scene-3">
+      <div class="tagline" style="color: #ffea00; border-color: #ffea00;">OVERDRIVE</div>
+      <div class="metric-card">
+        <div class="number-huge">99.9%</div>
+        <div style="font-family: 'JetBrains Mono'; font-size: 26px; letter-spacing: 6px; color: #fff; margin-top: 10px;">LATENCY WINDOW</div>
+      </div>
+      <h1 class="huge-title" style="font-size: 85px;">Zero-Day Immunity</h1>
+    </div>
+    <div class="scene scene-4">
+      <div class="tagline">OUTRO</div>
+      <h1 class="huge-title" style="font-size: 96px; line-height: 1.05;">
+        <span>WE DO NOT ASK</span><br>
+        <span style="color: #00ffff;">PERMISSION.</span><br>
+        <div class="highlight-box" style="margin-top: 20px; font-size: 88px;">SECURE</div>
+      </h1>
+      <div class="brand-pill"><div class="brand-logo-dot"></div><span>@REDLINE.ROOT</span></div>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('canvas-bg');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 1080; canvas.height = 1920;
+    const durationSec = 14;
+    const waves = [
+      { y: 1920 * 0.75, length: 0.003, amplitude: 80, speed: 1.8, color: 'rgba(255, 0, 68, 0.5)' },
+      { y: 1920 * 0.82, length: 0.002, amplitude: 110, speed: 1.2, color: '#00ffff22' },
+    ];
+
+    window.__drawCanvasAt = function(t) {
+      ctx.fillStyle = '#080205';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      waves.forEach(w => {
+        ctx.fillStyle = w.color;
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+        for(let x=0; x<=canvas.width; x+=10) {
+          const y = w.y + Math.sin(x * w.length + t * w.speed) * w.amplitude;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+      });
+    };
+
+    window.__hinaSeek = function(t) {
+      const clamped = Math.max(0, Math.min(t, durationSec));
+      const pBar = document.querySelector('.progress-bar');
+      if (pBar) {
+        pBar.style.animation = 'none';
+        pBar.style.width = ((clamped / durationSec) * 100) + '%';
+      }
+      const tc = document.getElementById('timecode');
+      if (tc) {
+        const s = Math.floor(clamped);
+        const ms = Math.floor((clamped % 1) * 100);
+        tc.textContent = '00:00:' + String(s).padStart(2, '0') + '.' + String(ms).padStart(2, '0');
+      }
+
+      window.__drawCanvasAt(clamped);
+
+      const sceneDur = durationSec / 4;
+      const s1 = document.querySelector('.scene-1');
+      const s2 = document.querySelector('.scene-2');
+      const s3 = document.querySelector('.scene-3');
+      const s4 = document.querySelector('.scene-4');
+      const scenes = [s1, s2, s3, s4];
+
+      scenes.forEach((sc, idx) => {
+        if (!sc) return;
+        sc.style.animation = 'none';
+        const startT = idx * sceneDur;
+        const endT = (idx + 1) * sceneDur;
+        if (clamped >= startT && clamped < endT) {
+          const rel = (clamped - startT) / sceneDur;
+          let opacity = 1;
+          let scale = 1;
+          if (rel < 0.1) {
+            opacity = rel / 0.1;
+            scale = 0.9 + 0.1 * (rel / 0.1);
+          } else if (rel > 0.88 && idx < 3) {
+            opacity = (1 - rel) / 0.12;
+            scale = 1 + 0.1 * ((rel - 0.88) / 0.12);
+          }
+          sc.style.opacity = String(opacity);
+          sc.style.transform = `scale(${scale})`;
+          sc.style.pointerEvents = 'auto';
+        } else {
+          sc.style.opacity = '0';
+          sc.style.pointerEvents = 'none';
+        }
+      });
+    };
+
+    // Live preview fallback
+    let startTimestamp = null;
+    function loop(now) {
+      if (!startTimestamp) startTimestamp = now;
+      const elapsed = (now - startTimestamp) / 1000;
+      if (!window.__manualSeek) {
+        window.__drawCanvasAt(elapsed);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

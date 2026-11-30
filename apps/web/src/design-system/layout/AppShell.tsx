@@ -74,8 +74,9 @@ export function AppShell({
       data-theme={isDark ? "dark" : "light"}
       style={{
         display: "flex",
-        height: "100dvh",
-        width: "100vw",
+        height: "100%",
+        width: "100%",
+        minWidth: 0,
         overflow: "hidden",
         background: "transparent",
         color: "var(--text-primary)",

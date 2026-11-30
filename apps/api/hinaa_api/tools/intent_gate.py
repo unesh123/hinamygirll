@@ -146,7 +146,15 @@ META_FRAMING = re.compile(
 
 _CAPABILITY_INQUIRY = re.compile(
     r"""(?ix)
-    ^\s*(?:can|could|do|are|will)\s+you\s+(?:generate|make|create|build|prepare|support|do)?\s*(?:a\s+|me\s+)?(?:pdfs?|docx?|documents?|reports?|decks?|slides?|spreadsheets?|excels?|sheets?|images?|pictures?)\s*[?]?\s*$
+    ^\s*(?:can|could|do|are|will)\s+you\s+(?:generate|make|create|build|prepare|support|do|render|animate|edit|export)?\s*(?:a\s+|an\s+|me\s+)?(?:pdfs?|docx?|documents?|reports?|decks?|slides?|presentations?|spreadsheets?|excels?|sheets?|images?|pictures?|videos?|animations?|reels?|websites?|apps?|files?)\s*[?]?\s*$
+    | ^\s*(?:(?:hey\s+)?hinaa?[\s,]+)?what\s+(?:kind|kinds|type|types|sort|sorts|format|formats|features?|tools?|things?|media|files?|videos?|animations?|projects?|capabilit\w*|pipelines?|workflows?)(?:\s+(?:of|and|for|on|about|with)\s+[a-z0-9_\s,&/-]{1,65})?\s+(?:can|could|do|are)\s+you(?:\s+(?:actually|currently|even|really))?\s+(?:create|make|generate|build|render|animate|edit|support|do|offer|have|run|use)(?:\s+now|\s+currently|\s+today)?\s*,?\s*(?:hinaa?)?\s*[?]?\s*$
+    | ^\s*(?:(?:hey\s+)?hinaa?[\s,]+)?(?:what\s+(?:are|is)\s+(?:your|their|hinaa?'s)|tell\s+me\s+about\s+your|explain\s+your|list\s+your)\s+(?:actual\s+|real\s+|current\s+|built[- ]?in\s+)?(?:capabilit\w*|capacit\w*|feature\w*|function\w*|skill\w*|tool\w*|abilit\w*)\s*,?\s*(?:hinaa?)?\s*[?]?\s*$
+    | ^\s*(?:no+[,\s.!]*)*(?:i\s+mean|i\s+meant|your\s+(?:actual|real|current)|not\s+those|no\s+your)\s+(?:your\s+)?(?:actual\s+|real\s+|current\s+)?(?:capabilit\w*|capacit\w*|feature\w*|tools?|skills?|functions?)[.!?,\s]*$
+    """
+)
+_EDITKIT_ASK = re.compile(
+    r"""(?ix)
+    \b(?:editkit|multi[- ]?shot\s+(?:video|reel|edit)|beat[- ]?(?:sync(?:ed)?|locked)\s+(?:edit|cut|montage)|assemble\s+(?:the\s+)?(?:clips|shots)|timeline[- ]?json)\b
     """
 )
 
@@ -807,6 +815,11 @@ def _extract_code_animation_params(raw: str) -> dict[str, Any]:
         if re.search(rf"\b{pal_name}\b", lowered):
             palette = pal_name
             break
+    audio_preset = "auto"
+    if re.search(r"(?i)\b(?:no\s+beat|not\s+(?:that\s+)?[\w-]*beat|piano|melodic|lofi|emotional|romantic|anime|2d\s+animat\w*|dreamy|soft)\b", lowered):
+        audio_preset = "melodic_piano"
+    elif re.search(r"(?i)\b(?:strings|orchestral|symphon|film\s+score|cinematic)\b", lowered):
+        audio_preset = "cinematic_strings"
     out: dict[str, Any] = {
         "title": raw[:120].strip(),
         "subtitle": "Playwright + FFmpeg Code Studio",
@@ -817,6 +830,7 @@ def _extract_code_animation_params(raw: str) -> dict[str, Any]:
         "width": int(base["width"]),
         "height": int(base["height"]),
         "preview": preview,
+        "audio_preset": audio_preset,
     }
     if palette:
         out["palette"] = palette
@@ -913,6 +927,8 @@ def _sanction_single(
         return sanction
 
     lowered = raw.casefold()
+    if _CAPABILITY_INQUIRY.search(lowered):
+        return sanction
     if re.search(r"\b(?:read|check|show|summari[sz]e)\s+(?:me\s+)?(?:my\s+|the\s+)?(?:outlook\s+)?(?:inbox|e-?mails?|mail)\b", lowered) and not META_FRAMING.search(lowered) and not _CAPABILITY_INQUIRY.search(lowered):
         sanction.allowed.add("read_outlook")
         sanction.parameters["read_outlook"] = {"limit": 10}
@@ -970,11 +986,6 @@ def _sanction_single(
             }
         return sanction
 
-    if _HTML_ANIME.search(lowered) and not META_FRAMING.search(lowered):
-        sanction.allowed.add("html_anime_generate")
-        sanction.parameters["html_anime_generate"] = {"logline": raw}
-        return sanction
-
     if (
         _CODE_ANIMATION_ASK.search(lowered)
         and not re.search(r"(?i)\b(?:bridal|gold\s+sparkle)\b", lowered)
@@ -984,6 +995,34 @@ def _sanction_single(
     ):
         sanction.allowed.add("render_code_animation")
         sanction.parameters["render_code_animation"] = _extract_code_animation_params(raw)
+        if _EDITKIT_ASK.search(lowered):
+            sanction.allowed.update({
+                "editkit_probe",
+                "editkit_analyze",
+                "editkit_validate_timeline",
+                "editkit_render",
+                "editkit_qc",
+            })
+        return sanction
+
+    if _HTML_ANIME.search(lowered) and not META_FRAMING.search(lowered):
+        sanction.allowed.add("html_anime_generate")
+        sanction.parameters["html_anime_generate"] = {"logline": raw}
+        return sanction
+
+    if (
+        _EDITKIT_ASK.search(lowered)
+        and not META_FRAMING.search(lowered)
+        and not _CAPABILITY_INQUIRY.search(lowered)
+    ):
+        sanction.allowed.update({
+            "editkit_probe",
+            "editkit_analyze",
+            "editkit_validate_timeline",
+            "editkit_render",
+            "editkit_qc",
+        })
+        sanction.parameters["editkit_render"] = _extract_code_animation_params(raw)
         return sanction
 
     if (

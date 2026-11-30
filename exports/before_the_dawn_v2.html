@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Before the Dawn - Sakuga Study v2.2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #090b10;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #f6f3ee;
+  }
+  #stage {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1920px;
+    height: 1080px;
+    transform: translate(-50%, -50%);
+    transform-origin: center center;
+    background: #0d1220;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg viewBox="0 0 1920 1080" id="svgCanvas">
+    <defs>
+      <!-- Gradients -->
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#162456"/>
+        <stop offset="50%" stop-color="#2c121e"/>
+        <stop offset="100%" stop-color="#0e1322"/>
+      </linearGradient>
+      <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+        <stop offset="35%" stop-color="#38bdf8" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#101628" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="slashGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+        <stop offset="40%" stop-color="#f43f5e" stop-opacity="1"/>
+        <stop offset="80%" stop-color="#ffffff" stop-opacity="1"/>
+        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="bladeGlow" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="50%" stop-color="#38bdf8"/>
+        <stop offset="100%" stop-color="#f43f5e"/>
+      </linearGradient>
+
+      <!-- FIXED CLIPPATH FOR SHOT 4: x="-200" width="2320" to prevent left-side clipping of "BEFORE" -->
+      <clipPath id="titleMask">
+        <rect id="maskRect" x="-200" y="-200" width="2320" height="440" />
+      </clipPath>
+
+      <!-- Filters -->
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="10" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+      </filter>
+      <filter id="intenseGlow" x="-100%" y="-100%" width="300%" height="300%">
+        <feGaussianBlur stdDeviation="20" result="blur1"/>
+        <feGaussianBlur stdDeviation="40" result="blur2"/>
+        <feMerge>
+          <feMergeNode in="blur2"/>
+          <feMergeNode in="blur1"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+
+    <!-- Background Sky -->
+    <rect width="1920" height="1080" fill="url(#skyGrad)"/>
+
+    <!-- Stars -->
+    <g id="starField" fill="#e2e8f0" opacity="0.8">
+      <circle cx="250" cy="180" r="1.5"/><circle cx="500" cy="110" r="2"/><circle cx="820" cy="220" r="1.5"/>
+      <circle cx="1150" cy="140" r="2"/><circle cx="1400" cy="260" r="1"/><circle cx="1800" cy="120" r="2"/>
+      <circle cx="350" cy="380" r="1"/><circle cx="950" cy="320" r="2"/><circle cx="1650" cy="300" r="1.5"/>
+    </g>
+
+    <!-- Moon -->
+    <g id="moonGroup" transform="translate(1500, 220)">
+      <circle cx="0" cy="0" r="140" fill="url(#moonGlow)"/>
+      <circle cx="0" cy="0" r="75" fill="#e0f2fe"/>
+      <circle cx="-20" cy="-15" r="60" fill="#1e1b4b" opacity="0.12"/>
+    </g>
+
+    <!-- Parallax City Silhouette Layer 1 (Far) -->
+    <g id="cityFar" fill="#110d18" opacity="0.8">
+      <rect x="0" y="550" width="1920" height="530"/>
+      <path d="M0,550 L120,410 L200,410 L300,550 L480,360 L620,550 L820,430 L980,550 L1180,320 L1320,550 L1520,380 L1720,550 L1870,440 L1920,550 Z"/>
+    </g>
+
+    <!-- Parallax City Silhouette Layer 2 (Mid) with Windows -->
+    <g id="cityMid" fill="#0d111a">
+      <path d="M0,620 L160,490 L270,490 L370,620 L520,460 L680,620 L880,500 L1020,620 L1220,420 L1380,620 L1580,470 L1780,620 L1920,530 L1920,1080 L0,1080 Z"/>
+      <!-- Window Lights -->
+      <g fill="#fbbf24" opacity="0.7">
+        <rect x="190" y="530" width="10" height="15"/><rect x="215" y="530" width="10" height="15"/><rect x="190" y="560" width="10" height="15"/>
+        <rect x="550" y="500" width="12" height="18"/><rect x="575" y="500" width="12" height="18"/>
+        <rect x="1250" y="460" width="14" height="20"/><rect x="1280" y="460" width="14" height="20"/><rect x="1310" y="460" width="14" height="20"/>
+        <rect x="1610" y="510" width="10" height="15"/><rect x="1635" y="510" width="10" height="15"/>
+      </g>
+    </g>
+
+    <!-- ==================== SHOT 1: ROOFTOP SILHOUETTES (0.0s - 3.0s) ==================== -->
+    <g id="shot1Group">
+      <!-- Rooftop Deck Foreground -->
+      <polygon points="0,820 1920,820 1920,1080 0,1080" fill="#090d16"/>
+      <!-- Rooftop Railing & AC Units -->
+      <path d="M0,820 L1920,820" stroke="#38bdf8" stroke-width="3" opacity="0.5"/>
+      <rect x="280" y="740" width="140" height="80" fill="#110d18"/>
+      <rect x="300" y="760" width="35" height="45" fill="#2d1320" stroke="#38bdf8" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="1550" cy="700" r="50" fill="#110d18"/>
+      <line x1="1680" y1="820" x2="1680" y2="420" stroke="#110d18" stroke-width="5"/>
+      <line x1="1660" y1="460" x2="1700" y2="460" stroke="#110d18" stroke-width="3"/>
+
+      <!-- DETAILED ANIME CHARACTERS (SOLID FILLED SILHOUETTES WITH COATS & HAIR) -->
+      <!-- Hero Figure (#hero) -->
+      <g id="heroSil" transform="translate(680, 0)">
+        <path d="M100,820 L70,660 L100,580 L140,590 L130,820 Z" fill="#1b1724" stroke="#e2e8f0" stroke-width="2"/>
+        <path d="M130,590 C180,570 230,590 270,620" stroke="#1b1724" stroke-width="14" stroke-linecap="round" fill="none"/>
+        <path d="M70,660 C60,630 80,600 110,600 C130,600 145,615 140,660 Z" fill="#1b1724"/>
+        <path d="M90,600 C80,560 100,530 125,535 C145,540 155,565 145,600 Z" fill="#1b1724"/>
+        <path d="M145,565 C190,550 230,570 260,600" stroke="#1b1724" stroke-width="8" stroke-linecap="round" fill="none"/>
+      </g>
+
+      <!-- Katana Girl Figure (#katanaGirl) -->
+      <g id="katanaGirlSil" transform="translate(850, 0)">
+        <path d="M100,820 L80,670 L110,590 L140,600 L130,820 Z" fill="#1b1724" stroke="#e2e8f0" stroke-width="2"/>
+        <path d="M100,600 C90,560 110,535 135,540 C155,545 160,570 150,600 Z" fill="#1b1724"/>
+        <path d="M150,575 C200,565 240,590 270,630" stroke="#1b1724" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <line x1="115" y1="690" x2="160" y2="730" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+      </g>
+
+      <!-- LEFT-ALIGNED CHAPTER TITLE (Clear of Moon) -->
+      <g id="shot1Title" transform="translate(140, 200)">
+        <rect x="0" y="0" width="5" height="100" fill="#f43f5e"/>
+        <text x="35" y="40" font-size="30" font-weight="800" fill="#38bdf8" letter-spacing="4">CHAPTER I · THE ROOFTOP</text>
+        <text x="35" y="90" font-size="64" font-weight="900" fill="#f6f3ee" letter-spacing="2">BEFORE THE DAWN</text>
+      </g>
+    </g>
+
+    <!-- ==================== SHOT 2: SAKUGA DASH & DIAGONAL SLASH (3.0s - 6.5s) ==================== -->
+    <g id="shot2Group">
+      <polygon points="0,1080 1920,1080 1350,480 570,480" fill="#090d16"/>
+      <g stroke="#38bdf8" stroke-width="2" opacity="0.35">
+        <line x1="960" y1="480" x2="0" y2="1080"/><line x1="960" y1="480" x2="320" y2="1080"/><line x1="960" y1="480" x2="720" y2="1080"/>
+        <line x1="960" y1="480" x2="1200" y2="1080"/><line x1="960" y1="480" x2="1600" y2="1080"/><line x1="960" y1="480" x2="1920" y2="1080"/>
+        <line x1="420" y1="600" x2="1500" y2="600"/><line x1="280" y1="730" x2="1640" y2="730"/><line x1="140" y1="880" x2="1780" y2="880"/>
+      </g>
+      <g stroke="#38bdf8" stroke-width="2" opacity="0.5">
+        <line x1="120" y1="120" x2="520" y2="380"/><line x1="1800" y1="140" x2="1400" y2="400"/><line x1="80" y1="580" x2="420" y2="680"/>
+      </g>
+
+      <g id="petals" fill="#f43f5e" opacity="0.85">
+        <ellipse cx="450" cy="280" rx="14" ry="7" transform="rotate(-25 450 280)"/>
+        <ellipse cx="780" cy="420" rx="12" ry="6" transform="rotate(40 780 420)"/>
+        <ellipse cx="1250" cy="320" rx="16" ry="8" transform="rotate(-20 1250 320)"/>
+        <ellipse cx="1480" cy="520" rx="13" ry="6" transform="rotate(30 1480 520)"/>
+      </g>
+
+      <g id="runner" transform="translate(820, 500)">
+        <path d="M130,170 L240,230 L200,320 L60,250 Z" fill="#1b1724" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M60,210 C20,190 -20,170 -50,150" stroke="#f43f5e" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M150,190 L230,150 L300,120" stroke="#fbcfe8" stroke-width="16" stroke-linecap="round" fill="none"/>
+        <path d="M160,205 L240,165 L310,135" stroke="#1b1724" stroke-width="14" stroke-linecap="round" fill="none"/>
+        <line x1="300" y1="120" x2="700" y2="-100" stroke="url(#bladeGlow)" stroke-width="7" stroke-linecap="round" filter="url(#intenseGlow)"/>
+        <path d="M130,140 C120,95 145,65 180,72 C205,78 220,110 205,140 Z" fill="#1b1724"/>
+        <path d="M140,70 C120,40 90,25 60,15" stroke="#1b1724" stroke-width="9" stroke-linecap="round" fill="none"/>
+        <line x1="160" y1="100" x2="190" y2="95" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" filter="url(#glow)"/>
+        <path d="M100,270 L30,370 L-20,440" stroke="#1b1724" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M140,290 L230,380 L300,450" stroke="#1b1724" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </g>
+
+      <g id="slashSmear" filter="url(#intenseGlow)">
+        <path d="M180,920 C580,620 1120,220 1780,100" stroke="url(#slashGrad)" stroke-width="40" stroke-linecap="round" fill="none"/>
+        <path d="M280,970 C680,670 1220,270 1880,130" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" fill="none" opacity="0.95"/>
+        <circle cx="1150" cy="340" r="90" fill="#ffffff" filter="url(#intenseGlow)"/>
+        <circle cx="1150" cy="340" r="180" fill="#38bdf8" filter="url(#intenseGlow)" opacity="0.6"/>
+        <polygon points="1150,170 1185,305 1320,340 1185,375 1150,510 1115,375 980,340 1115,305" fill="#f43f5e"/>
+      </g>
+    </g>
+
+    <!-- ==================== SHOT 3: DETERMINED ANIME CLOSE-UP BUST (6.5s - 9.5s) ==================== -->
+    <g id="shot3Group">
+      <rect width="1920" height="1080" fill="#0d1220"/>
+      <circle cx="1250" cy="300" r="600" fill="#1e293b" opacity="0.4" filter="url(#intenseGlow)"/>
+      <g fill="#38bdf8" opacity="0.5" filter="url(#glow)">
+        <circle cx="350" cy="750" r="40"/><circle cx="1550" cy="850" r="55"/><circle cx="280" cy="280" r="30"/>
+        <circle cx="1680" cy="320" r="45"/><circle cx="960" cy="980" r="70"/>
+      </g>
+
+      <g id="bust" transform="translate(960, 680)">
+        <path d="M-380,390 L-480,410 L-420,190 C-320,110 -160,90 0,90 C160,90 320,110 420,190 L480,410 L380,390 Z" fill="#1b1724"/>
+        <path d="M-240,170 L0,220 L240,170 L280,280 L0,320 L-280,280 Z" fill="#2d1320" stroke="#38bdf8" stroke-width="2.5"/>
+        <path d="M-100,110 L-90,-30 L90,-30 L100,110 Z" fill="#fbcfe8"/>
+        <path d="M-35,35 L0,55 L35,35" stroke="#110d18" stroke-width="3" fill="none" opacity="0.5"/>
+        <path d="M-190,-50 C-190,-240 -110,-310 0,-310 C110,-310 190,-240 190,-50 C190,90 120,220 0,220 C-120,220 -190,90 -190,-50 Z" fill="#fbcfe8"/>
+        <path d="M-130,130 C-70,190 70,190 130,130 C100,185 0,205 -130,130 Z" fill="#110d18" opacity="0.25"/>
+        <path d="M-210,-190 C-240,-90 -200,10 -260,90 C-210,40 -200,-30 -220,-110 Z" fill="#1b1724"/>
+        <path d="M200,-170 C250,-70 210,30 270,110 C220,50 210,-30 230,-110 Z" fill="#1b1724"/>
+        <path d="M-190,-270 C-110,-360 110,-360 190,-270 C150,-310 -50,-310 -190,-270 Z" fill="#1b1724"/>
+        <path d="M-200,-100 C-280,-30 -340,30 -380,90" stroke="#1b1724" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <path d="M210,-80 C290,-10 350,50 400,110" stroke="#1b1724" stroke-width="16" stroke-linecap="round" fill="none"/>
+
+        <g id="eyes">
+          <g transform="translate(-95, -25)">
+            <ellipse cx="0" cy="0" rx="36" ry="20" fill="#ffffff"/>
+            <path d="M-36,-14 C-12,-28 12,-28 36,-14 C12,-5 -12,-5 -36,-14 Z" fill="#1b1724" stroke="#1b1724" stroke-width="4.5"/>
+            <ellipse cx="0" cy="0" rx="20" ry="15" fill="#38bdf8"/>
+            <circle cx="0" cy="0" r="9" fill="#0d1220"/>
+            <circle cx="-7" cy="-6" r="4.5" fill="#ffffff" filter="url(#glow)"/>
+            <path d="M-42,-38 L36,-24" stroke="#1b1724" stroke-width="8" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(95, -25)">
+            <ellipse cx="0" cy="0" rx="36" ry="20" fill="#ffffff"/>
+            <path d="M-36,-14 C-12,-28 12,-28 36,-14 C12,-5 -12,-5 -36,-14 Z" fill="#1b1724" stroke="#1b1724" stroke-width="4.5"/>
+            <ellipse cx="0" cy="0" rx="20" ry="15" fill="#38bdf8"/>
+            <circle cx="0" cy="0" r="9" fill="#0d1220"/>
+            <circle cx="7" cy="-6" r="4.5" fill="#ffffff" filter="url(#glow)"/>
+            <path d="M-36,-24 L42,-38" stroke="#1b1724" stroke-width="8" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <path d="M0,15 L-7,55 L7,55 Z" fill="#110d18" opacity="0.3"/>
+        <line x1="-40" y1="120" x2="40" y2="120" stroke="#1b1724" stroke-width="6" stroke-linecap="round"/>
+        <line x1="-28" y1="129" x2="28" y2="129" stroke="#f43f5e" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+        <path d="M70,-160 C130,-90 150,20 130,130 C150,30 130,-70 70,-160 Z" fill="#38bdf8" opacity="0.4" filter="url(#glow)"/>
+      </g>
+    </g>
+
+    <!-- ==================== SHOT 4: FINAL TITLE REVEAL (9.5s - 12.0s) ==================== -->
+    <g id="shot4Group">
+      <rect width="1920" height="1080" fill="#0d1220"/>
+      <circle cx="960" cy="540" r="800" fill="#1e293b" opacity="0.45" filter="url(#intenseGlow)"/>
+
+      <!-- CENTERED TITLE GROUP WITH WIDE CLIPPATH -->
+      <g transform="translate(960, 540)">
+        <line x1="-600" y1="-80" x2="600" y2="-80" stroke="url(#bladeGlow)" stroke-width="3.5" filter="url(#intenseGlow)"/>
+
+        <g clip-path="url(#titleMask)">
+          <text id="mainTitle" x="0" y="0" font-size="115" font-weight="900" fill="#f6f3ee" text-anchor="middle" letter-spacing="10" filter="url(#glow)">BEFORE THE DAWN</text>
+          <text id="subTitle" x="0" y="85" font-size="32" font-weight="700" fill="#38bdf8" text-anchor="middle" letter-spacing="14">SAKUGA STUDY · TEST 01</text>
+        </g>
+
+        <line x1="-300" y1="150" x2="300" y2="150" stroke="#f43f5e" stroke-width="4.5"/>
+      </g>
+    </g>
+
+    <!-- ==================== CINEMA LETTERBOX BARS (2.39:1 - 115px top & bottom) ==================== -->
+    <g id="letterbox" fill="#000000">
+      <rect x="0" y="0" width="1920" height="115"/>
+      <rect x="0" y="965" width="1920" height="115"/>
+    </g>
+  </svg>
+</div>
+
+<script>
+  window.DURATION = 12.0;
+
+  window.setAnimationTime = function(t) {
+    t = Math.max(0, Math.min(window.DURATION, t));
+
+    const s1 = document.getElementById('shot1Group');
+    const s2 = document.getElementById('shot2Group');
+    const s3 = document.getElementById('shot3Group');
+    const s4 = document.getElementById('shot4Group');
+
+    if (t < 3.0) {
+      s1.style.opacity = '1'; s1.style.display = 'block';
+      s2.style.opacity = '0'; s2.style.display = 'none';
+      s3.style.opacity = '0'; s3.style.display = 'none';
+      s4.style.opacity = '0'; s4.style.display = 'none';
+
+      const hero = document.getElementById('heroSil');
+      const girl = document.getElementById('katanaGirlSil');
+      const breath = Math.sin(t * 3) * 3;
+      if (hero) hero.setAttribute('transform', `translate(680, ${breath})`);
+      if (girl) girl.setAttribute('transform', `translate(850, ${-breath})`);
+
+    } else if (t < 6.5) {
+      s1.style.opacity = '0'; s1.style.display = 'none';
+      s2.style.opacity = '1'; s2.style.display = 'block';
+      s3.style.opacity = '0'; s3.style.display = 'none';
+      s4.style.opacity = '0'; s4.style.display = 'none';
+
+      const localT = t - 3.0;
+      const progress = localT / 3.5;
+      const runner = document.getElementById('runner');
+      if (runner) {
+        const rx = 820 - progress * 220;
+        const ry = 500 - progress * 50;
+        const rscale = 1 + progress * 0.35;
+        runner.setAttribute('transform', `translate(${rx}, ${ry}) scale(${rscale})`);
+      }
+      const slash = document.getElementById('slashSmear');
+      if (slash) {
+        slash.style.opacity = Math.min(1, progress * 3);
+      }
+
+    } else if (t < 9.5) {
+      s1.style.opacity = '0'; s1.style.display = 'none';
+      s2.style.opacity = '0'; s2.style.display = 'none';
+      s3.style.opacity = '1'; s3.style.display = 'block';
+      s4.style.opacity = '0'; s4.style.display = 'none';
+
+      const localT = t - 6.5;
+      const bust = document.getElementById('bust');
+      if (bust) {
+        const sway = Math.sin(localT * 4) * 4;
+        bust.setAttribute('transform', `translate(960, ${680 + sway}) scale(${1 + localT * 0.025})`);
+      }
+
+    } else {
+      s1.style.opacity = '0'; s1.style.display = 'none';
+      s2.style.opacity = '0'; s2.style.display = 'none';
+      s3.style.opacity = '0'; s3.style.display = 'none';
+      s4.style.opacity = '1'; s4.style.display = 'block';
+
+      const localT = t - 9.5;
+      const progress = Math.min(1, localT / 1.5);
+      const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+
+      const maskRect = document.getElementById('maskRect');
+      if (maskRect) {
+        const currentHeight = ease * 440;
+        maskRect.setAttribute('height', currentHeight);
+      }
+
+      const mainTitle = document.getElementById('mainTitle');
+      const subTitle = document.getElementById('subTitle');
+      if (mainTitle) mainTitle.setAttribute('opacity', progress);
+      if (subTitle) subTitle.setAttribute('opacity', Math.max(0, (progress - 0.3) / 0.7));
+    }
+  };
+</script>
+</body>
+</html>

@@ -217,6 +217,27 @@ class AutopilotStore:
                 """)
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_events_tenant_seq ON autopilot_events(tenant_id, sequence)")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_events_job ON autopilot_events(job_id)")
+
+                # 8. Durable Wake-ups Table (P29)
+                conn.execute("""
+                CREATE TABLE IF NOT EXISTS wakeups (
+                    wakeup_id TEXT PRIMARY KEY,
+                    run_id TEXT NOT NULL,
+                    tenant_id TEXT NOT NULL,
+                    owner_user_id TEXT NOT NULL,
+                    delay_seconds INTEGER NOT NULL,
+                    fire_at_utc REAL NOT NULL,
+                    status TEXT NOT NULL,
+                    resume_goal TEXT NOT NULL,
+                    resume_payload_json TEXT NOT NULL,
+                    fired_job_id TEXT,
+                    created_at_utc REAL NOT NULL,
+                    updated_at_utc REAL NOT NULL,
+                    fired_at_utc REAL
+                )
+                """)
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_wakeups_run_status ON wakeups(tenant_id, run_id, status)")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_wakeups_due ON wakeups(status, fire_at_utc)")
         finally:
             if self._mem_conn is None:
                 conn.close()
@@ -1016,6 +1037,153 @@ class AutopilotStore:
                     timestamp_utc=r["timestamp_utc"],
                 ))
             return events
+        finally:
+            if self._mem_conn is None:
+                conn.close()
+
+    # -------------------------------------------------------------------------
+    # DURABLE WAKE-UPS (P29)
+    # -------------------------------------------------------------------------
+    @staticmethod
+    def _row_to_wakeup(r: sqlite3.Row) -> Dict[str, Any]:
+        return {
+            "wakeup_id": r["wakeup_id"],
+            "run_id": r["run_id"],
+            "tenant_id": r["tenant_id"],
+            "owner_user_id": r["owner_user_id"],
+            "delay_seconds": int(r["delay_seconds"]),
+            "fire_at_utc": float(r["fire_at_utc"]),
+            "status": r["status"],
+            "resume_goal": r["resume_goal"],
+            "resume_payload": json.loads(r["resume_payload_json"]) if r["resume_payload_json"] else {},
+            "fired_job_id": r["fired_job_id"],
+            "created_at_utc": float(r["created_at_utc"]),
+            "updated_at_utc": float(r["updated_at_utc"]),
+            "fired_at_utc": float(r["fired_at_utc"]) if r["fired_at_utc"] is not None else None,
+        }
+
+    def save_wakeup(self, wakeup: Dict[str, Any]) -> Dict[str, Any]:
+        conn = self._get_connection()
+        payload_json = json.dumps(wakeup.get("resume_payload") or {}, allow_nan=False, sort_keys=True)
+        try:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO wakeups (
+                        wakeup_id, run_id, tenant_id, owner_user_id, delay_seconds,
+                        fire_at_utc, status, resume_goal, resume_payload_json,
+                        fired_job_id, created_at_utc, updated_at_utc, fired_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(wakeup_id) DO UPDATE SET
+                        status = excluded.status,
+                        fired_job_id = excluded.fired_job_id,
+                        updated_at_utc = excluded.updated_at_utc,
+                        fired_at_utc = excluded.fired_at_utc
+                    """,
+                    (
+                        wakeup["wakeup_id"],
+                        wakeup["run_id"],
+                        wakeup["tenant_id"],
+                        wakeup["owner_user_id"],
+                        int(wakeup["delay_seconds"]),
+                        float(wakeup["fire_at_utc"]),
+                        wakeup["status"],
+                        wakeup["resume_goal"],
+                        payload_json,
+                        wakeup.get("fired_job_id"),
+                        float(wakeup["created_at_utc"]),
+                        float(wakeup["updated_at_utc"]),
+                        wakeup.get("fired_at_utc"),
+                    ),
+                )
+            return wakeup
+        finally:
+            if self._mem_conn is None:
+                conn.close()
+
+    def get_wakeup(self, wakeup_id: str) -> Optional[Dict[str, Any]]:
+        conn = self._get_connection()
+        try:
+            cur = conn.execute("SELECT * FROM wakeups WHERE wakeup_id = ?", (wakeup_id,))
+            row = cur.fetchone()
+            return self._row_to_wakeup(row) if row else None
+        finally:
+            if self._mem_conn is None:
+                conn.close()
+
+    def list_wakeups(
+        self,
+        tenant_id: str,
+        *,
+        run_id: Optional[str] = None,
+        status: Optional[str] = None,
+        limit: int = 100,
+    ) -> List[Dict[str, Any]]:
+        conn = self._get_connection()
+        try:
+            clauses = ["tenant_id = ?"]
+            args: List[Any] = [tenant_id]
+            if run_id is not None:
+                clauses.append("run_id = ?")
+                args.append(run_id)
+            if status is not None:
+                clauses.append("status = ?")
+                args.append(status)
+            sql = f"SELECT * FROM wakeups WHERE {' AND '.join(clauses)} ORDER BY fire_at_utc ASC LIMIT ?"
+            args.append(int(limit))
+            cur = conn.execute(sql, tuple(args))
+            return [self._row_to_wakeup(r) for r in cur.fetchall()]
+        finally:
+            if self._mem_conn is None:
+                conn.close()
+
+    def cancel_wakeup(self, wakeup_id: str, *, now_utc: Optional[float] = None) -> bool:
+        now = float(now_utc if now_utc is not None else time.time())
+        conn = self._get_connection()
+        try:
+            with conn:
+                cur = conn.execute(
+                    "UPDATE wakeups SET status = 'CANCELLED', updated_at_utc = ? WHERE wakeup_id = ? AND status = 'PENDING'",
+                    (now, wakeup_id),
+                )
+                return cur.rowcount > 0
+        finally:
+            if self._mem_conn is None:
+                conn.close()
+
+    def claim_due_wakeups(self, now_utc: float) -> List[Dict[str, Any]]:
+        """Atomically claim all due PENDING wake-ups -> TRIGGERING so crashes never double-fire."""
+        conn = self._get_connection()
+        claimed: List[Dict[str, Any]] = []
+        try:
+            with conn:
+                cur = conn.execute(
+                    "SELECT * FROM wakeups WHERE status = 'PENDING' AND fire_at_utc <= ? ORDER BY fire_at_utc ASC",
+                    (float(now_utc),),
+                )
+                rows = cur.fetchall()
+                for row in rows:
+                    upd = conn.execute(
+                        "UPDATE wakeups SET status = 'TRIGGERING', updated_at_utc = ? WHERE wakeup_id = ? AND status = 'PENDING'",
+                        (float(now_utc), row["wakeup_id"]),
+                    )
+                    if upd.rowcount == 1:
+                        item = self._row_to_wakeup(row)
+                        item["status"] = "TRIGGERING"
+                        claimed.append(item)
+            return claimed
+        finally:
+            if self._mem_conn is None:
+                conn.close()
+
+    def mark_wakeup_fired(self, wakeup_id: str, job_id: str, now_utc: float) -> None:
+        conn = self._get_connection()
+        try:
+            with conn:
+                conn.execute(
+                    "UPDATE wakeups SET status = 'FIRED', fired_job_id = ?, fired_at_utc = ?, updated_at_utc = ? WHERE wakeup_id = ?",
+                    (job_id, float(now_utc), float(now_utc), wakeup_id),
+                )
         finally:
             if self._mem_conn is None:
                 conn.close()

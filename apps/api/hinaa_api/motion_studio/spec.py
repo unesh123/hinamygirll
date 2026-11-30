@@ -228,6 +228,8 @@ class MotionComposition(MotionModel):
     fps: int = Field(30, ge=1, le=60)
     scenes: list[MotionScene] = Field(min_length=1, max_length=40)
     accents: list[float] = Field(default_factory=list, max_length=1500)
+    beat_cuts: list[float] = Field(default_factory=list, max_length=200)
+    alignment_mode: str | None = Field(None, max_length=64)
     safe_margin: float = Field(0.075, ge=0, le=0.25)
 
     @property

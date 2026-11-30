@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HINA Consolidation E2E Showcase · Share Preview</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; background: #090d16; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.5; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid #1e293b; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.75rem); color: #f8fafc; }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; color: #e2e8f0; }
+    .meta { font-size: 0.85rem; color: #cbd5e1; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: #4f46e5; color: #ffffff; text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+    .pill-btn.secondary { background: #1e293b; border: 1px solid #475569; color: #f8fafc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; overflow: hidden; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #e2e8f0; }
+    th { color: #cbd5e1; background: #111827; }
+    .btn-link { color: #38bdf8; font-weight: 600; text-decoration: none; }
+    code { color: #a5f3fc; font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>HINA Consolidation E2E Showcase</h1>
+        <div class="meta">Export ID: <code>exp_hina_p31_e2e_90c52512</code> · 4 bundled artifact(s)</div>
+      </div>
+      <div class="actions">
+        <a class="pill-btn" href="/api/exports/exp_hina_p31_e2e_90c52512/download" download>Download Self-Contained ZIP</a>
+        <div class='actions'><a class='pill-btn' href='/api/exports/exp_hina_p31_e2e_90c52512/files/hina_p22_p31_e2e_run.html' target='_blank' rel='noopener'>Print HTML Report</a><a class='pill-btn' href='/api/exports/exp_hina_p31_e2e_90c52512/files/hina_p22_p31_e2e_run.pdf' target='_blank' rel='noopener'>A4 PDF Report</a></div>
+      </div>
+    </header>
+    <div class="grid">
+      <section class='card'><h2>Interactive Site Preview</h2><iframe title='Site Preview' src='/api/exports/exp_hina_p31_e2e_90c52512/files/index.html' style='width:100%;height:380px;border:1px solid #334155;border-radius:10px;background:#0f172a;'></iframe></section>
+      <section class='card'><h2>Rendered Video</h2><video controls playsinline preload='metadata' style='width:100%;max-height:420px;border-radius:10px;background:#020617;' src='/api/exports/exp_hina_p31_e2e_90c52512/files/hina_p31_e2e_15s.mp4'></video></section>
+    </div>
+    <section class="card">
+      <h2>SHA-256 Verified Artifact Manifest</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Size</th><th>SHA-256</th><th>Action</th></tr></thead>
+          <tbody><tr><td><code>index.html</code></td><td>787 B</td><td><code>261797322ada90f1...</code></td><td><a class='btn-link' href='/api/exports/exp_hina_p31_e2e_90c52512/files/index.html' target='_blank' rel='noopener'>Open</a></td></tr><tr><td><code>hina_p31_e2e_15s.mp4</code></td><td>392,076 B</td><td><code>cb38931380c9dce4...</code></td><td><a class='btn-link' href='/api/exports/exp_hina_p31_e2e_90c52512/files/hina_p31_e2e_15s.mp4' target='_blank' rel='noopener'>Open</a></td></tr><tr><td><code>hina_p22_p31_e2e_run.html</code></td><td>8,410 B</td><td><code>08c17d7c980d1e6c...</code></td><td><a class='btn-link' href='/api/exports/exp_hina_p31_e2e_90c52512/files/hina_p22_p31_e2e_run.html' target='_blank' rel='noopener'>Open</a></td></tr><tr><td><code>hina_p22_p31_e2e_run.pdf</code></td><td>78,870 B</td><td><code>4bc79b667dbf8dce...</code></td><td><a class='btn-link' href='/api/exports/exp_hina_p31_e2e_90c52512/files/hina_p22_p31_e2e_run.pdf' target='_blank' rel='noopener'>Open</a></td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

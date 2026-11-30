@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HINA // Cyber Arena 3D — Playable Experience</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html { width: 100vw; height: 100vh; overflow: hidden; background: #050508; font-family: ui-monospace, monospace; color: #00f0ff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  
+  .hud {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    display: grid;
+    grid-template-rows: 70px 1fr 60px;
+    padding: 24px;
+    z-index: 10;
+  }
+  .hud__top { display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 20px; font-weight: 800; letter-spacing: 4px; color: #fff; text-shadow: 0 0 12px rgba(0,240,255,0.8); }
+  .logo span { color: #ff007f; }
+  .stats { display: flex; gap: 24px; font-size: 13px; color: #8892b0; }
+  .stats b { color: #00f0ff; }
+  
+  .hud__center { display: flex; align-items: center; justify-content: center; position: relative; }
+  .crosshair { width: 24px; height: 24px; border: 2px solid rgba(0,240,255,0.4); border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: transform 0.1s; }
+  .crosshair::before { content: ''; width: 4px; height: 4px; background: #ff007f; border-radius: 50%; box-shadow: 0 0 8px #ff007f; }
+  
+  .hud__bot { display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; color: #8892b0; }
+  .controls-hint { background: rgba(10,10,18,0.8); border: 1px solid rgba(0,240,255,0.3); padding: 10px 16px; border-radius: 4px; backdrop-filter: blur(8px); pointer-events: auto; }
+  .controls-hint b { color: #fff; }
+
+  .overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(5,5,8,0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    transition: opacity 0.5s;
+    backdrop-filter: blur(12px);
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h1 { font-size: 48px; font-weight: 900; color: #fff; letter-spacing: 8px; margin-bottom: 12px; text-shadow: 0 0 20px rgba(0,240,255,0.6); }
+  .overlay p { font-size: 14px; color: #8892b0; margin-bottom: 32px; letter-spacing: 2px; text-transform: uppercase; }
+  .btn {
+    background: linear-gradient(135deg, #00f0ff, #ff007f);
+    border: none;
+    color: #fff;
+    padding: 16px 40px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    cursor: pointer;
+    border-radius: 4px;
+    box-shadow: 0 0 30px rgba(0,240,255,0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn:hover { transform: scale(1.05); box-shadow: 0 0 40px rgba(255,0,127,0.8); }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay">
+  <h1>HINA CYBER ARENA</h1>
+  <p>Real-Time 3D Character &amp; Neon Vehicle Simulator</p>
+  <button class="btn" id="startBtn">ENTER SIMULATION</button>
+</div>
+
+<div class="hud">
+  <div class="hud__top">
+    <div class="logo">HINA<span>.3D</span></div>
+    <div class="stats">
+      <div>FPS: <b id="fps">60</b></div>
+      <div>SCORE: <b id="score">0000</b></div>
+      <div>SYNC: <b style="color:#00ff66">100%</b></div>
+    </div>
+  </div>
+  <div class="hud__center">
+    <div class="crosshair" id="crosshair"></div>
+  </div>
+  <div class="hud__bot">
+    <div class="controls-hint">
+      <b>WASD</b> Move &bull; <b>MOUSE</b> Look &bull; <b>SPACE</b> Jump / Boost &bull; <b>CLICK</b> Pulse Shot
+    </div>
+    <div>SECURE // SECTOR 04</div>
+  </div>
+</div>
+
+<canvas id="scene"></canvas>
+
+<script>
+/* Zero-dependency Vanilla WebGL / Canvas 3D Character & Arena Engine */
+(function() {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  let width = canvas.width = window.innerWidth;
+  let height = canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+
+  let running = false;
+  let score = 0;
+  let frameCount = 0;
+  let lastTime = performance.now();
+  let fps = 60;
+
+  // Camera & Player state
+  const player = {
+    x: 0, y: 2.5, z: 0,
+    vx: 0, vy: 0, vz: 0,
+    pitch: 0, yaw: 0,
+    speed: 0.15
+  };
+
+  const keys = {};
+  window.addEventListener('keydown', e => { keys[e.code] = true; });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  let mouseLocked = false;
+  canvas.addEventListener('click', () => {
+    if (running) {
+      canvas.requestPointerLock();
+    }
+  });
+
+  document.addEventListener('pointerlockchange', () => {
+    mouseLocked = document.pointerLockElement === canvas;
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (mouseLocked && running) {
+      player.yaw += e.movementX * 0.003;
+      player.pitch -= e.movementY * 0.003;
+      player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch));
+    }
+  });
+
+  // Cyberpunk 3D Character Avatar & Orbs
+  const entities = [];
+  for (let i = 0; i < 25; i++) {
+    entities.push({
+      x: (Math.random() - 0.5) * 80,
+      y: Math.random() * 6 + 1,
+      z: (Math.random() - 0.5) * 80,
+      radius: Math.random() * 1.5 + 0.8,
+      color: Math.random() > 0.5 ? '#00f0ff' : '#ff007f',
+      pulse: Math.random() * Math.PI
+    });
+  }
+
+  // Particles
+  const particles = [];
+  for(let i=0; i<150; i++) {
+    particles.push({
+      x: (Math.random() - 0.5) * 120,
+      y: Math.random() * 20,
+      z: (Math.random() - 0.5) * 120,
+      vy: Math.random() * 0.05 + 0.02
+    });
+  }
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    document.getElementById('overlay').classList.add('hidden');
+    running = true;
+    canvas.requestPointerLock();
+  });
+
+  function project(x, y, z) {
+    // Translate relative to player
+    const dx = x - player.x;
+    const dy = y - player.y;
+    const dz = z - player.z;
+
+    // Rotate around Y (yaw)
+    const cosY = Math.cos(-player.yaw);
+    const sinY = Math.sin(-player.yaw);
+    const x1 = dx * cosY - dz * sinY;
+    const z1 = dx * sinY + dz * cosY;
+
+    // Rotate around X (pitch)
+    const cosP = Math.cos(-player.pitch);
+    const sinP = Math.sin(-player.pitch);
+    const y2 = dy * cosP - z1 * sinP;
+    const z2 = dy * sinP + z1 * cosP;
+
+    if (z2 <= 0.1) return null;
+
+    const fov = width * 0.8;
+    const px = width / 2 + (x1 / z2) * fov;
+    const py = height / 2 - (y2 / z2) * fov;
+    return { x: px, y: py, scale: fov / z2, z: z2 };
+  }
+
+  function loop(now) {
+    if (!running) {
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    // FPS calculation
+    frameCount++;
+    if (now - lastTime >= 1000) {
+      fps = Math.round((frameCount * 1000) / (now - lastTime));
+      document.getElementById('fps').textContent = fps;
+      frameCount = 0;
+      lastTime = now;
+    }
+
+    // Player movement
+    let moveForward = 0;
+    let moveRight = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1;
+    if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) moveRight += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) moveRight -= 1;
+
+    const cosY = Math.cos(player.yaw);
+    const sinY = Math.sin(player.yaw);
+    player.x += (cosY * moveForward + sinY * moveRight) * player.speed;
+    player.z += (sinY * moveForward - cosY * moveRight) * player.speed;
+
+    if (keys['Space']) {
+      score += 1;
+      document.getElementById('score').textContent = String(score).padStart(4, '0');
+    }
+
+    // Clear screen
+    ctx.fillStyle = '#050508';
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw Perspective Grid Floor
+    ctx.lineWidth = 1;
+    for (let x = -50; x <= 50; x += 4) {
+      const p1 = project(x, 0, -50);
+      const p2 = project(x, 0, 50);
+      if (p1 && p2) {
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.15)';
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+    }
+    for (let z = -50; z <= 50; z += 4) {
+      const p1 = project(-50, 0, z);
+      const p2 = project(50, 0, z);
+      if (p1 && p2) {
+        ctx.strokeStyle = 'rgba(255, 0, 127, 0.15)';
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+    }
+
+    // Draw floating particles
+    particles.forEach(pt => {
+      pt.y -= pt.vy;
+      if (pt.y < 0) pt.y = 20;
+      const pr = project(pt.x, pt.y, pt.z);
+      if (pr) {
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.6)';
+        ctx.fillRect(pr.x, pr.y, Math.max(1, 2 * pr.scale * 0.05), Math.max(1, 2 * pr.scale * 0.05));
+      }
+    });
+
+    // Draw Entities / 3D Cyber Avatars
+    entities.forEach(ent => {
+      ent.pulse += 0.05;
+      const pr = project(ent.x, ent.y + Math.sin(ent.pulse) * 0.3, ent.z);
+      if (pr) {
+        const r = ent.radius * pr.scale;
+        if (r > 0) {
+          const grad = ctx.createRadialGradient(pr.x, pr.y, 0, pr.x, pr.y, r);
+          grad.addColorStop(0, ent.color);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Inner core
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, Math.max(1, r * 0.2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    });
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -40,7 +40,7 @@ class CreativeAssetManager:
         if safe_tenant != tenant_id or safe_asset != asset_id or ".." in tenant_id or ".." in asset_id:
             return None
         p = (self.storage_root / safe_tenant / f"{safe_asset}.meta.json").resolve()
-        if not str(p).startswith(str(self.storage_root.resolve())):
+        if not p.is_relative_to(self.storage_root.resolve()):
             return None
         return p
 
@@ -219,7 +219,7 @@ class CreativeAssetManager:
         disk_filename = f"{asset_id}_{meta.filename}"
         p = (tenant_dir / disk_filename).resolve()
         # Path containment assertion
-        if not str(p).startswith(str(self.storage_root.resolve())):
+        if not p.is_relative_to(self.storage_root.resolve()):
             raise PermissionError("Path traversal boundary violation detected.")
         if not p.exists():
             return None

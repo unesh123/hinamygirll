@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Loader2, CheckCircle2, XCircle, StopCircle, Sparkles, Wrench, FileSearch, Globe } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Loader2, CheckCircle2, XCircle, StopCircle, Sparkles, Wrench, Globe, Film } from "lucide-react";
 import { ActivityFeedV2 } from "./ActivityFeedV2";
 
 export interface ActivityStep {
@@ -12,11 +13,19 @@ export interface ActivityStep {
   totalSteps?: number;
 }
 
+export interface RenderProgressInfo {
+  shot: string;
+  pct: number;
+  thumb?: string;
+  toolName?: string;
+}
+
 export interface AgentActivityCardProps {
   isActive: boolean;
   steps: ActivityStep[];
   runId?: string;
   currentAction?: string;
+  renderProgress?: RenderProgressInfo | null;
   onCancel?: () => void;
   onResume?: () => void;
   onConfirm?: () => void;
@@ -29,6 +38,7 @@ export function AgentActivityCard({
   steps,
   runId,
   currentAction = "Thinking & Planning...",
+  renderProgress = null,
   onCancel,
   onResume,
   onConfirm,
@@ -95,21 +105,24 @@ export function AgentActivityCard({
   );
 
   return (
-    <div
+    <motion.div
       data-testid="agent-activity-card"
+      className="hina-glass hina-gradient-border"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
       style={{
         position: "relative",
         overflow: "hidden",
-        background: "linear-gradient(135deg, rgba(248, 250, 252, 0.96), rgba(241, 245, 249, 0.94))",
-        border: "1px solid rgba(99, 102, 241, 0.25)",
-        borderRadius: 14,
-        padding: "10px 14px",
+        background: "var(--bg-glass, rgba(14, 17, 26, 0.82))",
+        border: "1px solid var(--border-subtle, rgba(184, 242, 255, 0.22))",
+        borderRadius: 16,
+        padding: "11px 14px",
         marginBottom: 12,
         boxShadow: isActive
-          ? "0 8px 24px -4px rgba(99, 102, 241, 0.12), 0 2px 8px -2px rgba(0, 0, 0, 0.04)"
-          : "0 4px 12px -2px rgba(0, 0, 0, 0.05)",
-        backdropFilter: "blur(12px)",
-        transition: "all 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
+          ? "0 12px 32px -8px rgba(139, 123, 255, 0.22)"
+          : "0 4px 16px -4px rgba(0, 0, 0, 0.1)",
+        transition: "box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
       }}
     >
       {/* Dynamic top progress glow bar */}
@@ -169,19 +182,19 @@ export function AgentActivityCard({
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: 3,
+                    gap: 4,
                     fontSize: 9,
                     fontWeight: 700,
                     textTransform: "uppercase",
                     letterSpacing: "0.05em",
-                    padding: "1px 6px",
+                    padding: "1px 7px",
                     borderRadius: 10,
-                    background: "rgba(99, 102, 241, 0.12)",
-                    color: "#6366f1",
+                    background: "rgba(184, 242, 255, 0.14)",
+                    color: "var(--accent-primary, #7c6bc4)",
                   }}
                 >
                   <Sparkles size={9} />
-                  Live
+                  <span className="thinking-shimmer-text">Live</span>
                 </span>
               )}
             </div>
@@ -297,66 +310,125 @@ export function AgentActivityCard({
         {steps.length > 1 ? (
           <ActivityFeedV2 steps={steps} orientation="stacked" />
         ) : (
+        <AnimatePresence initial={false}>
         <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
         {effectiveSteps.map((st) => {
           const isDone = st.status === "completed";
           const isFail = st.status === "failed";
           const isCancelled = st.status === "cancelled";
           const isPending = st.status === "pending";
+          const isRunning = st.status === "running";
           return (
-            <div
+            <motion.div
               key={st.id}
               data-testid={`activity-step-${st.id}`}
+              layout
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22 }}
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 7,
-                fontSize: 11,
-                padding: "2px 4px",
-                borderRadius: 6,
-                background: !isDone && !isFail && !isCancelled ? "rgba(99, 102, 241, 0.04)" : "transparent",
-                color: isDone ? "#059669" : isFail ? "#dc2626" : isCancelled ? "#64748b" : "#334155",
+                gap: 8,
+                fontSize: 11.5,
+                padding: "4px 6px",
+                borderRadius: 8,
+                background: isRunning ? "rgba(139, 123, 255, 0.08)" : "transparent",
+                color: isDone
+                  ? "var(--status-ok, #10b981)"
+                  : isFail
+                    ? "var(--status-err, #ef4444)"
+                    : isCancelled
+                      ? "var(--text-muted, #64748b)"
+                      : "var(--text-primary, inherit)",
               }}
             >
               {isDone ? (
-                <CheckCircle2 size={13} style={{ color: "#10b981", flexShrink: 0 }} />
+                <CheckCircle2 size={13} style={{ color: "var(--status-ok, #10b981)", flexShrink: 0 }} />
               ) : isFail ? (
-                <XCircle size={13} style={{ color: "#ef4444", flexShrink: 0 }} />
+                <XCircle size={13} style={{ color: "var(--status-err, #ef4444)", flexShrink: 0 }} />
               ) : isCancelled ? (
-                <StopCircle size={13} style={{ color: "#64748b", flexShrink: 0 }} />
+                <StopCircle size={13} style={{ color: "var(--text-muted, #64748b)", flexShrink: 0 }} />
               ) : isPending ? (
-                <Wrench size={13} style={{ color: "#a855f7", flexShrink: 0 }} />
+                <Wrench size={13} style={{ color: "var(--accent-secondary, #a855f7)", flexShrink: 0 }} />
               ) : st.id.includes("search") || st.title.toLowerCase().includes("search") ? (
                 <Globe
                   size={13}
                   className="animate-spin"
-                  style={{ color: "#0ea5e9", flexShrink: 0, animationDuration: "2.5s" }}
+                  style={{ color: "#38bdf8", flexShrink: 0, animationDuration: "2.5s" }}
                 />
               ) : (
-                <Loader2
-                  size={13}
-                  className="animate-spin"
-                  style={{ color: "#6366f1", flexShrink: 0, animationDuration: "1s" }}
-                />
+                <span className="relative flex h-2.5 w-2.5 flex-shrink-0" aria-hidden="true">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-65" style={{ background: "var(--accent-primary, #6366f1)" }} />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5" style={{ background: "var(--accent-ice, #6366f1)" }} />
+                </span>
               )}
               <span style={{ fontWeight: isDone ? 600 : 700 }}>{st.title}</span>
               {st.message && (
                 <span
                   style={{
-                    color: isDone ? "#10b981" : isFail ? "#ef4444" : "#64748b",
-                    fontSize: 10,
+                    color: isDone ? "var(--status-ok, #10b981)" : isFail ? "var(--status-err, #ef4444)" : "var(--text-muted, #64748b)",
+                    fontSize: 10.5,
                     fontWeight: 500,
+                    marginLeft: "auto",
+                    maxWidth: "46%",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   — {st.message}
                 </span>
               )}
-            </div>
+            </motion.div>
           );
         })}
         </div>
+        </AnimatePresence>
         )}
       </div>
-    </div>
+
+      {renderProgress && (
+        <motion.div
+          data-testid="render-progress-card"
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          style={{
+            marginTop: 8,
+            borderRadius: 10,
+            overflow: "hidden",
+            border: "1px solid var(--border-subtle, rgba(184, 242, 255, 0.16))",
+            background: "rgba(184, 242, 255, 0.04)",
+          }}
+        >
+          {renderProgress.thumb && (
+            <img
+              src={renderProgress.thumb}
+              alt={renderProgress.shot}
+              style={{ width: "100%", maxHeight: 140, objectFit: "cover", opacity: 0.88, display: "block" }}
+            />
+          )}
+          <div style={{ padding: "7px 10px", display: "flex", alignItems: "center", gap: 10, fontSize: 11.5 }}>
+            <Film size={13} style={{ color: "var(--accent-primary, #8b7bff)", flexShrink: 0 }} />
+            <span style={{ fontWeight: 600, color: "var(--text-primary, inherit)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              Rendering {renderProgress.shot}
+            </span>
+            <div style={{ flex: 1, height: 5, borderRadius: 999, background: "rgba(148, 163, 184, 0.18)", overflow: "hidden" }}>
+              <div
+                style={{
+                  height: "100%",
+                  width: `${Math.round(Math.max(0, Math.min(1, renderProgress.pct)) * 100)}%`,
+                  background: "linear-gradient(90deg, var(--accent-ice, #b8f2ff), var(--accent-secondary, #8b7bff))",
+                  transition: "width 0.3s ease-out",
+                }}
+              />
+            </div>
+            <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 700, color: "var(--text-muted, #94a3b8)" }}>
+              {Math.round(Math.max(0, Math.min(1, renderProgress.pct)) * 100)}%
+            </span>
+          </div>
+        </motion.div>
+      )}
+    </motion.div>
   );
 }

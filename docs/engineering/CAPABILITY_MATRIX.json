@@ -1,0 +1,118 @@
+{
+  "audit_date": "2026-11-29T15:02:00+05:45",
+  "branch": "feat/hina-upstream-integration",
+  "base_commit": "414ad036d6b04a99bb825be7bde1248014da8921",
+  "totals": {
+    "backend_subpackages": 70,
+    "frontend_subdirectories": 14,
+    "fastapi_routes": 307,
+    "registered_tools": 216,
+    "database_migrations": 19,
+    "backend_test_files": 360,
+    "frontend_test_files": 319
+  },
+  "capabilities": [
+    {
+      "id": "web_app_shell",
+      "module": "apps/web/src/shell/{ShellLayout,ShellBar,Inspector}.tsx, apps/web/src/design-system/layout/AppShell.tsx, apps/web/src/shell/shell.css",
+      "status": "verified_operational",
+      "evidence": "Phase 3 responsive & layering fixes verified: ShellBar/More dropdown z-index raised above TopBarV6 (0 occluded items across all 8 menu links on 1440x900 desktop), Inspector flex-containment prevents composer overlap, Vite build (6428 modules), tsc -b (0 errors), oxlint (0 errors / 481 pre-existing warnings), Vitest (49 passed across 5 suites), and mobile 390x844 Playwright check (0 horizontal overflow, 0 console/page errors)."
+    },
+    {
+      "id": "database_migrations",
+      "module": "apps/api/hinaa_api/persistence/{db,migrations,orm}.py",
+      "status": "verified_operational",
+      "evidence": "19 migrations (0001-0019) applied on SQLite WAL with 49 tables; PostgreSQL psycopg driver configured for production."
+    },
+    {
+      "id": "auth_tenant_boundaries",
+      "module": "apps/api/hinaa_api/persistence/auth.py",
+      "status": "verified_operational",
+      "evidence": "Clerk JWT + API key + loopback dev guard verified via test_auth_safety.py, test_auth_tenant_boundaries.py, test_clerk_auth.py, test_upstream_integration.py."
+    },
+    {
+      "id": "provider_gateway_layer",
+      "module": "apps/api/hinaa_api/providers/{gemini,openai_llm,openai_responses,agent_router,anthropic_direct,local,edge_tts_provider}.py",
+      "status": "verified_operational_multi_provider",
+      "evidence": "Gemini, xkiro (openai/gpt-5.6-sol), coarena (deepseek-v4-1-flash-1017), toptools, and cantrust verified live 200 OK; seekai model-swap honesty preserved in observed_model telemetry; openai-responses implemented & unit-tested; GET /v1/providers/capabilities live (officialOpenAiRequired: false); EdgeNeuralTTSProvider hardened with 3 retries + Windows SAPI fallback."
+    },
+    {
+      "id": "agent_runtime_b",
+      "module": "apps/api/hinaa_api/agent/{live_agentic_service,agentic_runner,compaction}.py",
+      "status": "implemented_unverified_e2e_with_live_tool_loop",
+      "evidence": "Supports native tool_calls, .hina/agentic_runs/ JSON persistence, trace JSONL, compaction."
+    },
+    {
+      "id": "agent_runtime_a_loop",
+      "module": "apps/api/hinaa_api/harness/{agent_step,loop_engine,loop_events,tool_surface}.py",
+      "status": "implemented_partially_redundant",
+      "evidence": "191 tools via tool_surface + LoopEventBus SSE; separate execution loop from agentic_runner.py."
+    },
+    {
+      "id": "coding_agent_and_project_engine",
+      "module": "apps/api/hinaa_api/agent/coding_agent.py, apps/api/hinaa_api/coding/project_engine.py",
+      "status": "verified_security_remediated",
+      "evidence": "Phase 2 remediation: replaced str.startswith() prefix checks with canonical Path.is_relative_to() workspace containment; verified via test_security_integration_boundaries.py and test_auth_safety.py."
+    },
+    {
+      "id": "codex_specialist_readonly",
+      "module": "apps/api/hinaa_api/integrations/codex_specialist.py, tools/codex_review_tool.py, routers/upstream_router.py",
+      "status": "verified_operational_unit_and_cli_resolution",
+      "evidence": "codex-cli 0.153.4 resolved via shutil.which on Windows (.CMD), RunLedger receipts, secret-free checkout verification, tenant quota tracking."
+    },
+    {
+      "id": "memory_system",
+      "module": "apps/api/hinaa_api/persistence/memory_service.py, apps/api/hinaa_api/memory/, apps/api/hinaa_api/memory_v2/",
+      "status": "partially_implemented_duplicated",
+      "evidence": "4 overlapping implementations (persistence/memory_service, persistence/advanced_memory, memory/, and in-memory-only memory_v2). Needs consolidation onto DB-backed partitions and pgvector option."
+    },
+    {
+      "id": "artifacts_and_documents",
+      "module": "apps/api/hinaa_api/artifacts/{service,document_ast,packager}.py, exporters/{pdf,docx,xlsx,pptx,markdown_html}_exporter.py",
+      "status": "verified_security_remediated",
+      "evidence": "Phase 2 remediation: packager.py safe_extract hardened with Path.is_relative_to() containment against sibling path escapes and archive zip-slip; markdown.ts collapses hina-diagnostics/diff blocks inside escapeHtml()-safe <details> containers."
+    },
+    {
+      "id": "creative_assets_and_motion",
+      "module": "apps/api/hinaa_api/creative/, apps/api/hinaa_api/motion_studio/, apps/api/hinaa_api/tools/{code_animation_tool,editkit_tools}.py",
+      "status": "verified_operational",
+      "evidence": "Phase 2-3 remediation: creative/assets/manager.py hardened with Path.is_relative_to(); code_animation_tool supports 90s cap, HTML-declared DURATION preservation, and 1080x1920 portrait viewports; GenericResultRenderer renders VideoArtifact inline for render_code_animation and editkit_render."
+    },
+    {
+      "id": "librechat_workspace_isolation",
+      "module": "apps/web/src/features/integrations/{LibreChatWorkspaceCard,librechatLink}.*",
+      "status": "verified_operational_isolated_link",
+      "evidence": "Sanitized external-tab card rendered in Inspector Integrations tab in live Playwright run; full native assistant-ui/LibreChat UX patterns queued in Phase 3."
+    },
+    {
+      "id": "avatar_and_voice",
+      "module": "apps/web/src/three/, @pixiv/three-vrm, apps/api/hinaa_api/voice/, elevenlabs, deepgram, vmc_bridge",
+      "status": "implemented_voice_providers_configured",
+      "evidence": "3D VRM avatar canvas live; VMC bridge UDP 39539 started; live voice streaming not yet end-to-end audio tested."
+    },
+    {
+      "id": "desktop_app_electron",
+      "module": "apps/desktop/src/{main,preload}.cjs",
+      "status": "implemented_needs_hardening",
+      "evidence": "Electron host with local HTTP server and fail-over proxy to hinaa-workspace.vercel.app; needs local backend health guard before cloud fallback."
+    },
+    {
+      "id": "durable_workflows",
+      "module": "apps/api/hinaa_api/durable/runtime.py, autopilot/, run_ledger.py",
+      "status": "implemented_unverified_restart_benchmark",
+      "evidence": "Hash-chained DurableEvent + file checkpoints (.hina/checkpoints) and RunLedger receipts present; crash-recovery benchmark queued in Phase 6/9."
+    },
+    {
+      "id": "editkit_motion_pipeline",
+      "module": "apps/api/hinaa_api/motion_studio/editkit_engine.py, apps/api/hinaa_api/tools/editkit_tools.py",
+      "status": "verified_operational",
+      "evidence": "Hardened EditKit engine registered across 5 tools (editkit_probe, editkit_analyze, editkit_validate_timeline, editkit_render, editkit_qc) with workspace/asset:// containment, ASS Devanagari zero-letter-spacing shaping fix, and independent pixel/loudness QC; verified via test_editkit_engine.py and 14.96s 1080x1920 24fps showcase (-15.10 LUFS, 7/7 verified cuts, qc_pass: true)."
+    },
+    {
+      "id": "identity_and_correction_routing",
+      "module": "apps/api/hinaa_api/services.py, dialogue_state.py, intent_router.py, intent_gate.py, tools/intent_gate.py",
+      "status": "verified_operational",
+      "evidence": "Self-identity and capability inquiries suppress web pre-search and tool triggers; user corrections invalidate poisoned dialogue_state tool_result_sets and active_topic; verified via test_identity_and_correction_routing.py and intent suites."
+    }
+  ]
+}

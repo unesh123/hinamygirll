@@ -1,0 +1,2 @@
+{"ts": "2026-11-30T18:01:50.690297+00:00", "runId": "141bb676-47a0-42a7-88a8-7cefd72985d8", "event": "run.started", "payload": {"goal": "I need you. Tell me you love me and finish your sentence.", "providerMode": "cx-gateway", "brainModel": null}}
+{"ts": "2026-11-30T18:01:52.933338+00:00", "runId": "141bb676-47a0-42a7-88a8-7cefd72985d8", "event": "run.finalized", "payload": {"status": "failed", "stepsExecuted": 0, "filesChanged": [], "verificationReceipts": [], "blocker": "('PROVIDER_UNAVAILABLE', 'CX gateway is unavailable safely.', 502, True)", "elapsedMs": 2241.95}}

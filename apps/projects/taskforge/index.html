@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskForge - Autonomous Task Management</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="logo-icon">⚡</div>
+        <div>
+          <h1>TaskForge</h1>
+          <span class="subtitle">Autonomous Task Management Engine</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="export-csv-btn" class="btn-secondary" title="Export all tasks as CSV">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+        <span class="badge status-badge">● Engine Online</span>
+      </div>
+    </header>
+
+    <!-- Dashboard Statistics (Responsive 4-Grid) -->
+    <section class="dashboard-grid">
+      <div class="stat-card">
+        <div class="stat-title">Total Tasks</div>
+        <div class="stat-value" id="total-count">0</div>
+      </div>
+      <div class="stat-card stat-pending">
+        <div class="stat-title">Pending</div>
+        <div class="stat-value" id="pending-count">0</div>
+      </div>
+      <div class="stat-card stat-completed">
+        <div class="stat-title">Completed</div>
+        <div class="stat-value" id="completed-count">0</div>
+      </div>
+      <div class="stat-card stat-overdue">
+        <div class="stat-title">Overdue</div>
+        <div class="stat-value" id="overdue-count">0</div>
+      </div>
+    </section>
+
+    <!-- Main Content Layout -->
+    <div class="content-grid">
+      <!-- Sidebar / Project Filters -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>Projects</h2>
+        </div>
+        <div class="project-tabs" id="project-tabs-container">
+          <button class="tab-btn active" data-project="All">⚡ All Projects</button>
+        </div>
+        <form id="add-project-form" class="add-project-form">
+          <input type="text" id="new-project-input" placeholder="+ New Project" required>
+          <button type="submit" class="btn-small">Add</button>
+        </form>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="workspace">
+        <!-- Task Creation Card -->
+        <div class="card form-card">
+          <h3>Create New Task</h3>
+          <form id="create-task-form" class="task-form">
+            <div class="form-row">
+              <div class="form-group flex-grow">
+                <label for="task-title-input">Title</label>
+                <input type="text" id="task-title-input" placeholder="What needs to be done?" required>
+              </div>
+            </div>
+            <div class="form-row-multi">
+              <div class="form-group">
+                <label for="task-priority-select">Priority</label>
+                <select id="task-priority-select">
+                  <option value="Low">Low Priority</option>
+                  <option value="Medium" selected>Medium Priority</option>
+                  <option value="High">High Priority</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="task-project-select">Project</label>
+                <select id="task-project-select">
+                  <!-- Dynamically populated -->
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="task-due-date-input">Due Date</label>
+                <input type="date" id="task-due-date-input">
+              </div>
+              <div class="form-group btn-align">
+                <button type="submit" id="add-task-btn" class="btn-primary">+ Add Task</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Task List Section with Search & Multi-Filters -->
+        <div class="card list-card">
+          <div class="list-header">
+            <div class="list-title-area">
+              <h3 id="current-view-title">All Tasks</h3>
+              <div id="loading-spinner" class="spinner hidden" title="Syncing..."></div>
+            </div>
+
+            <!-- Search and Priority Filter Bar -->
+            <div class="search-filter-bar">
+              <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="task-search-input" placeholder="Search tasks by title...">
+                <button id="clear-search-btn" class="clear-search-btn hidden" title="Clear search">✕</button>
+              </div>
+              <div class="priority-filter-box">
+                <select id="filter-priority-select" title="Filter by priority">
+                  <option value="All">All Priorities</option>
+                  <option value="High">High Priority</option>
+                  <option value="Medium">Medium Priority</option>
+                  <option value="Low">Low Priority</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Status Filter Chips -->
+            <div class="list-filters">
+              <button class="filter-chip active" data-status="all">All</button>
+              <button class="filter-chip" data-status="active">Active</button>
+              <button class="filter-chip" data-status="completed">Completed</button>
+              <button class="filter-chip chip-overdue" data-status="overdue">⚠️ Overdue</button>
+            </div>
+          </div>
+
+          <!-- Dynamic Task List -->
+          <ul id="task-list" class="task-list">
+            <!-- Tasks Render Here -->
+          </ul>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

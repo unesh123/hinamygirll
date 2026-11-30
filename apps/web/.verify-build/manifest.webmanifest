@@ -1,0 +1,1 @@
+{"name":"HINAA Voice Companion","short_name":"HINAA","description":"Phase 3 realtime companion with offline mock and REST fallback","start_url":"/","display":"standalone","background_color":"#120f1f","theme_color":"#120f1f","lang":"en","scope":"/","orientation":"any","icons":[{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}

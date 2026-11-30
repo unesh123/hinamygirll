@@ -137,23 +137,23 @@
 .dark {
   color-scheme: dark;
 
-  --bg-canvas: #000000;
-  --bg-subtle: #08090b;
-  --bg-surface: rgba(255, 255, 255, 0.05);
-  --bg-surface-raised: rgba(255, 255, 255, 0.08);
-  --bg-surface-hover: rgba(255, 255, 255, 0.12);
-  --bg-surface-active: rgba(255, 255, 255, 0.16);
+  --bg-canvas: #090d16;
+  --bg-subtle: #0d121f;
+  --bg-surface: rgba(15, 23, 42, 0.62);
+  --bg-surface-raised: rgba(30, 41, 59, 0.72);
+  --bg-surface-hover: rgba(51, 65, 85, 0.56);
+  --bg-surface-active: rgba(71, 85, 105, 0.65);
 
-  --bg-primary: #000000;
-  --bg-secondary: #08090b;
-  --bg-tertiary: #101216;
-  --bg-elevated: rgba(255, 255, 255, 0.06);
-  --bg-muted: #08090b;
-  --bg-glass: rgba(0, 0, 0, 0.78);
+  --bg-primary: #090d16;
+  --bg-secondary: #0d121f;
+  --bg-tertiary: #131b2e;
+  --bg-elevated: rgba(30, 41, 59, 0.66);
+  --bg-muted: #0d121f;
+  --bg-glass: rgba(9, 13, 22, 0.86);
 
-  --text-primary: #ffffff;
-  --text-secondary: rgba(255, 255, 255, 0.7);
-  --text-tertiary: #426188;
+  --text-primary: #f8fafc;
+  --text-secondary: rgba(226, 232, 240, 0.78);
+  --text-tertiary: #94a3b8;
   --text-disabled: rgba(255, 255, 255, 0.35);
   --text-inverse: #000000;
   --text-on-accent: #ffffff;

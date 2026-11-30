@@ -456,7 +456,7 @@ def build_capability_registry(settings: Settings) -> CapabilitiesRegistry:
     for model_id in settings.cx_allowed_models:
         add_brain(model_id, "cx-gateway", has_cx, vision=True)
     add_brain(settings.groq_model, "groq", settings.groq_configured)
-    has_xkiro = bool(settings.active_xkiro_key and settings.active_xkiro_key.get_secret_value())
+    has_xkiro = bool(settings.xkiro_configured)
     _xkiro_maintenance_or_quota = frozenset({
         "deepseek/deepseek-v4.1-flash",
         "deepseek/deepseek-v4-flash-0731",
@@ -487,8 +487,8 @@ def build_capability_registry(settings: Settings) -> CapabilitiesRegistry:
     for model_id in getattr(settings, "cantrust_allowed_models", []):
         if model_id != "*":
             add_brain(model_id, "cantrustai", has_cantrust, vision=False)
-    has_coarena = bool(getattr(settings, "coarena_configured", False))
-    _coarena_free = frozenset({"deepseek-v4-1-flash-1017", "gemini-3-8-flash", "gpt-6-luna"})
+    has_coarena = bool(settings.coarena_configured)
+    _coarena_free = frozenset({"deepseek-v4-1-flash-1017", "gemini-3-8-flash"})
     for model_id in getattr(settings, "coarena_allowed_models", []):
         if model_id != "*":
             if has_coarena and model_id not in _coarena_free and model_id not in known_ids:
@@ -503,7 +503,7 @@ def build_capability_registry(settings: Settings) -> CapabilitiesRegistry:
                         vision=True,
                         document=True,
                         availability="degraded",
-                        description="Paid Coarena tier required; free tier supports deepseek-v4-1-flash-1017, gemini-3-8-flash, and gpt-6-luna.",
+                        description="Paid Coarena tier required; use XKiro openai/gpt-6.2-sol or configured primary brain.",
                     )
                 )
                 known_ids.add(model_id)
@@ -547,7 +547,7 @@ def build_capability_registry(settings: Settings) -> CapabilitiesRegistry:
         default_brain = settings.active_agent_router_model
     elif effective_mode == "qwen":
         default_brain = settings.qwen_model
-    elif effective_mode == "openai":
+    elif effective_mode in {"openai", "openai-responses"}:
         default_brain = settings.active_openai_model
     elif effective_mode == "claude":
         default_brain = settings.active_claude_model
@@ -598,6 +598,7 @@ _IMAGE_CAPABLE_ADAPTERS = frozenset(
         "gemini",
         "claude",
         "openai",
+        "openai-responses",
         "custom",
         "qwen",
         "cx-gateway",

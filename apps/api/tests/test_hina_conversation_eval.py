@@ -211,3 +211,152 @@ def test_github_list_and_switch_repos_in_conversation(monkeypatch, tmp_path) -> 
     ]
     with pytest.raises(Exception):
         set_active_repos(["not-a-repo"])
+
+
+@pytest.mark.asyncio
+async def test_one_brain_eval_questions_build_and_followup_contract(monkeypatch, tmp_path) -> None:
+    """Eval cases required by user bug report:
+    1) 'explain how to sync text to beats with code' -> text+code, 0 files built, 0 Completed banner
+    2) 'explain how photosynthesis works' -> plain text, 0 tools, even with agenticMode=True (Goal Mode)
+    3) 'build a beat sync demo' -> builds beat-sync-demo.html
+    4) follow-up 'how does it work?' -> explains existing build without rebuilding
+    5) reading+verifying without writing never claims Built/Modified files
+    """
+    from hinaa_api.agent.live_agentic_service import format_agentic_markdown
+    from hinaa_api.config import get_settings
+    from hinaa_api.models import TurnRequest
+    from hinaa_api.services import ConversationService
+    import hinaa_api.agent.live_agentic_service as las
+
+    monkeypatch.setenv("HINAA_AGENTIC_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("HINAA_LOCAL_WORKSPACE_DIR", str(tmp_path))
+    monkeypatch.setattr(las, "_STORE_SINGLETON", None)
+    service = ConversationService(get_settings())
+
+    seen_tool_choices: list[Any] = []
+    seen_tools_names: list[list[str]] = []
+
+    class _EvalLLM:
+        model = "openai/gpt-6.2-sol"
+
+        async def complete_raw_agentic(self, **kw):
+            seen_tool_choices.append(kw.get("tool_choice"))
+            schemas = kw.get("tool_schemas") or []
+            seen_tools_names.append([s["function"]["name"] for s in schemas])
+            assert "design_website" not in seen_tools_names[-1]
+            msgs = kw.get("messages") or []
+            user_txt = ""
+            for m in msgs:
+                if m.get("role") == "user":
+                    user_txt = str(m.get("content") or "")
+            has_tool_res = "TOOL_RESULT" in user_txt
+            current_block = user_txt.split("[Prior conversation context", 1)[0].lower()
+            if "sync text to beats with code" in current_block or "sync text animations to music beats with code" in current_block:
+                return (
+                    "Use an audio onset/beat timestamp array and lerp typography keyframes per frame:\n\n"
+                    "```js\nfunction textScaleAt(t, beats) {\n  const hit = beats.findLast((b) => t >= b) ?? 0;\n  return 1 + Math.max(0, 1 - (t - hit) * 4) * 0.35;\n}\n```"
+                )
+            if "photosynthesis" in current_block:
+                return "Photosynthesis converts light energy, water, and CO2 into glucose and oxygen in chloroplasts."
+            if "how does it work?" in current_block:
+                return "The beat-sync demo schedules requestAnimationFrame against the Web Audio clock and eases typography scale on each beat."
+            if "build a beat sync demo" in current_block and not has_tool_res:
+                return json.dumps({
+                    "action": "call_tool",
+                    "tool": "workspace_write_file",
+                    "arguments": {
+                        "file_path": "beat-sync-demo.html",
+                        "content": "<!doctype html><html><body><h1>Beat Sync Demo</h1></body></html>",
+                    },
+                    "rationale": "Write the requested beat sync demo file.",
+                })
+            if "build a beat sync demo" in current_block and has_tool_res:
+                return json.dumps({
+                    "action": "final",
+                    "summary": "Created `beat-sync-demo.html` with beat-driven heading animation.",
+                })
+            return json.dumps({"action": "final", "summary": "Answered directly."})
+
+    monkeypatch.setattr(
+        service.router,
+        "llm",
+        lambda *_a, **_kw: _EvalLLM(),
+    )
+
+    async def _run_turn(text: str, *, goal_mode: bool | None = None, history: list[dict[str, str]] | None = None):
+        req = TurnRequest(
+            sessionId="eval-one-brain",
+            text=text,
+            providerMode="xkiro",
+            brainModel="openai/gpt-6.2-sol",
+            agenticMode=goal_mode,
+            history=history,
+        )
+        events = [
+            json.loads(line)
+            async for chunk in service.stream_turn(req, f"corr-eval-{abs(hash((text, goal_mode))) & 0xffff}", user_id="u-eval")
+            for line in chunk.decode("utf-8").splitlines()
+            if line.strip()
+        ]
+        plan_ev = next(e for e in events if e.get("type") == "plan")
+        done_ev = next(e for e in events if e.get("type") == "run.completed")
+        return [e.get("type") for e in events], plan_ev["plan"]["displayText"], done_ev
+
+    # 1. Code-explanation question (with Goal Mode ON): full tools passed, 0 tools invoked, verbatim answer
+    t1, txt1, d1 = await _run_turn("explain how to sync text to beats with code", goal_mode=True)
+    assert "agent.step.started" not in t1
+    assert "tool.started" not in t1
+    assert d1.get("filesChanged") == []
+    assert "**Completed** —" not in txt1
+    assert "Website Foundry" not in txt1
+    assert "```js" in txt1
+
+    # 2. General science question in Goal Mode: plain text, zero tools
+    t2, txt2, d2 = await _run_turn("explain how photosynthesis works", goal_mode=True)
+    assert "agent.step.started" not in t2
+    assert d2.get("stepsExecuted") == 0
+    assert d2.get("filesChanged") == []
+    assert "chloroplasts" in txt2
+    assert "Executed Steps" not in txt2
+
+    # 3. Actual build prompt: model chooses workspace_write_file
+    t3, txt3, d3 = await _run_turn("build a beat sync demo", goal_mode=True)
+    assert "agent.step.started" in t3
+    assert "tool.started" in t3
+    assert "beat-sync-demo.html" in (d3.get("filesChanged") or [])
+    assert (tmp_path / "beat-sync-demo.html").is_file()
+    assert not txt3.startswith("**Completed** —")
+
+    # 4. Follow-up question after build: explains, does NOT rebuild
+    mtime_before = (tmp_path / "beat-sync-demo.html").stat().st_mtime_ns
+    t4, txt4, d4 = await _run_turn(
+        "how does it work?",
+        goal_mode=True,
+        history=[
+            {"role": "user", "content": "build a beat sync demo"},
+            {"role": "assistant", "content": f"{txt3}\n[Turn artifacts/tools: files: beat-sync-demo.html]"},
+        ],
+    )
+    assert "agent.step.started" not in t4
+    assert d4.get("filesChanged") == []
+    assert (tmp_path / "beat-sync-demo.html").stat().st_mtime_ns == mtime_before
+    assert "requestAnimationFrame" in txt4
+
+    # All calls had full curated tool list and never forced tool_choice="required" on step 1
+    assert all(tc is None for tc in seen_tool_choices)
+    assert all("workspace_write_file" in names and "render_code_animation" in names for names in seen_tools_names)
+
+    # 5. Read-only run formatting never claims files were modified/built
+    from hinaa_api.agent.agentic_runner import AgenticRunResult, AgenticStepRecord
+
+    read_only = AgenticRunResult(
+        run_id="ro-1",
+        status="completed",
+        summary="Checked beat-sync-demo.html structure without modifying files.",
+        steps=[AgenticStepRecord(step=1, action="call_tool", tool="workspace_read_file", status="completed", duration_ms=15)],
+        files_changed=[],
+    )
+    ro_md = format_agentic_markdown(read_only)
+    assert "**Files Modified" not in ro_md
+    assert "Files Modified: none (read/check only)" in ro_md
+    assert "**Completed** —" not in ro_md

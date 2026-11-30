@@ -1,0 +1,14 @@
+Filename: tiktok_whygeez_o9_7699853486208404788.mp4
+Kind: video
+MimeType: video/mp4
+AssetId: asset_9af387eb928e
+
+Video Frame-by-Frame Inspection (576x576, h264, 28.24 FPS, duration 14.77s):
+- Audio stream: aac
+- Window inspected: 00:00.00 -> 00:14.77 (6 frames extracted)
+  - Frame #1 @ 00:00.00 (approx frame #0)
+  - Frame #2 @ 00:02.95 (approx frame #83)
+  - Frame #3 @ 00:05.91 (approx frame #167)
+  - Frame #4 @ 00:08.86 (approx frame #250)
+  - Frame #5 @ 00:11.82 (approx frame #334)
+  - Frame #6 @ 00:14.73 (approx frame #416)

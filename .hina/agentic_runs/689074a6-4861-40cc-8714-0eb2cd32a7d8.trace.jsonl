@@ -1,0 +1,3 @@
+{"ts": "2026-11-30T17:23:42.935470+00:00", "runId": "689074a6-4861-40cc-8714-0eb2cd32a7d8", "event": "run.started", "payload": {"goal": "Can you build websites?", "providerMode": "xkiro", "brainModel": "openai/gpt-6.2-sol"}}
+{"ts": "2026-11-30T17:24:06.135551+00:00", "runId": "689074a6-4861-40cc-8714-0eb2cd32a7d8", "event": "planner.response", "payload": {"step": 1, "provider": "xkiro", "model": "openai/gpt-6.2-sol", "nativeTools": true, "toolChoice": "auto"}}
+{"ts": "2026-11-30T17:24:06.137006+00:00", "runId": "689074a6-4861-40cc-8714-0eb2cd32a7d8", "event": "run.finalized", "payload": {"status": "completed", "stepsExecuted": 0, "filesChanged": [], "verificationReceipts": [], "blocker": null, "elapsedMs": 23200.68}}

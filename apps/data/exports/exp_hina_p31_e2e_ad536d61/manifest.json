@@ -1,0 +1,32 @@
+{
+  "export_id": "exp_hina_p31_e2e_ad536d61",
+  "ts": "2026-11-28T19:48:09.978542+00:00",
+  "task_id": "e2e_p31_run",
+  "title": "HINA Consolidation E2E Showcase",
+  "entries": [
+    {
+      "arcname": "index.html",
+      "sha256": "261797322ada90f1f1b713f73b25c1df11d10c8e24d8a6e88e87479802ae887f",
+      "bytes": 787,
+      "mime_type": "text/html"
+    },
+    {
+      "arcname": "hina_p31_e2e_15s.mp4",
+      "sha256": "cb38931380c9dce4fe9d3c8fccd2eb41674348840bd52e6ce94b5335d0157f1b",
+      "bytes": 392076,
+      "mime_type": "video/mp4"
+    },
+    {
+      "arcname": "hina_p22_p31_e2e_run.html",
+      "sha256": "08c17d7c980d1e6ca8aa25c63eb985d871e68c086b952fe6da777082740df28a",
+      "bytes": 8410,
+      "mime_type": "text/html"
+    },
+    {
+      "arcname": "hina_p22_p31_e2e_run.pdf",
+      "sha256": "ba181ef98feb954e5d534be8008c7c223b08fdf33e2d441bf345829024c08a4a",
+      "bytes": 78870,
+      "mime_type": "application/pdf"
+    }
+  ]
+}

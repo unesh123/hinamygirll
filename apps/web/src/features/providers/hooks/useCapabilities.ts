@@ -132,66 +132,89 @@ function normalizeCapabilities(raw: unknown): RuntimeCapabilities {
   };
 }
 
+let _sharedCache: { data: RuntimeCapabilities; fetchedAt: number } | null = null;
+let _sharedInFlight: Promise<RuntimeCapabilities> | null = null;
+const SHARED_CAP_TTL_MS = 12_000;
+
 export function useCapabilities() {
-  const [capabilities, setCapabilities] = useState<RuntimeCapabilities>(DEFAULT_CAPABILITIES);
-  const [loading, setLoading] = useState(true);
+  const isTestEnv = typeof import.meta !== "undefined" && import.meta.env?.MODE === "test";
+  const freshCached = !isTestEnv && _sharedCache && Date.now() - _sharedCache.fetchedAt < SHARED_CAP_TTL_MS ? _sharedCache.data : null;
+  const [capabilities, setCapabilities] = useState<RuntimeCapabilities>(() => freshCached ?? DEFAULT_CAPABILITIES);
+  const [loading, setLoading] = useState(() => !freshCached);
   const [error, setError] = useState<string | null>(null);
   const isFetchingRef = useRef(false);
   const backoffRef = useRef(1500);
 
-  const fetchCapabilities = useCallback(async () => {
+  const fetchCapabilities = useCallback(async (force = false) => {
+    if (!isTestEnv && !force && _sharedCache && Date.now() - _sharedCache.fetchedAt < SHARED_CAP_TTL_MS) {
+      setCapabilities(_sharedCache.data);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
     try {
-      const apiBase = import.meta.env.VITE_HINAA_API_BASE_URL
-        ? String(import.meta.env.VITE_HINAA_API_BASE_URL).replace(/\/+$/, "")
-        : "";
+      const executeFetch = async (): Promise<RuntimeCapabilities> => {
+        const apiBase = import.meta.env.VITE_HINAA_API_BASE_URL
+          ? String(import.meta.env.VITE_HINAA_API_BASE_URL).replace(/\/+$/, "")
+          : "";
 
-      const rawCandidates = [
-        apiBase ? `${apiBase}/api/capabilities` : "",
-        apiBase ? `${apiBase}/capabilities` : "",
-        apiBase ? `${apiBase}/api/v1/capabilities` : "",
-        apiBase ? `${apiBase}/v1/capabilities` : "",
-        "/api/capabilities",
-        "/capabilities",
-        "/api/v1/capabilities",
-        "/v1/capabilities",
-        "http://127.0.0.1:8000/api/capabilities",
-        "http://127.0.0.1:8000/api/v1/capabilities",
-        "http://localhost:8000/api/capabilities",
-        "http://localhost:8000/api/v1/capabilities",
-      ];
-      const candidateUrls = Array.from(new Set(rawCandidates.filter(Boolean)));
+        const rawCandidates = isTestEnv
+          ? [
+              apiBase ? `${apiBase}/api/capabilities` : "",
+              "/api/capabilities",
+              "/capabilities",
+              "/api/v1/capabilities",
+              "http://127.0.0.1:8000/api/capabilities",
+            ]
+          : [
+              apiBase ? `${apiBase}/api/capabilities` : "",
+              "/api/capabilities",
+              "http://127.0.0.1:8000/api/capabilities",
+            ];
+        const candidateUrls = Array.from(new Set(rawCandidates.filter(Boolean)));
 
-      let data: any = null;
-      let lastErr: Error | null = null;
+        let data: any = null;
+        let lastErr: Error | null = null;
 
-      for (const targetUrl of candidateUrls) {
-        try {
-          const res = await fetch(targetUrl, {
-            signal: AbortSignal.timeout(4000),
-            headers: {
-              "bypass-tunnel-reminder": "true",
-            },
-          });
-          if (res.ok) {
-            data = await res.json();
-            break;
-          } else {
-            lastErr = new Error(`Failed to load capabilities (${res.status})`);
+        for (const targetUrl of candidateUrls) {
+          try {
+            const res = await fetch(targetUrl, {
+              signal: AbortSignal.timeout(8000),
+              headers: {
+                "bypass-tunnel-reminder": "true",
+              },
+            });
+            if (res.ok) {
+              data = await res.json();
+              break;
+            } else {
+              lastErr = new Error(`Failed to load capabilities (${res.status})`);
+            }
+          } catch (fetchErr: any) {
+            lastErr = fetchErr instanceof Error ? fetchErr : new Error(String(fetchErr));
           }
-        } catch (fetchErr: any) {
-          lastErr = fetchErr;
         }
-      }
 
-      if (data) {
-        setCapabilities(normalizeCapabilities(data));
-        setError(null);
-        backoffRef.current = 1500; // Reset backoff on success
-      } else {
-        throw lastErr || new Error("Failed to load capabilities from all candidates");
+        if (!data) {
+          throw lastErr || new Error("Failed to load capabilities from all candidates");
+        }
+        return normalizeCapabilities(data);
+      };
+
+      const normalized = isTestEnv
+        ? await executeFetch()
+        : await (_sharedInFlight ??= executeFetch().finally(() => {
+            _sharedInFlight = null;
+          }));
+
+      if (!isTestEnv) {
+        _sharedCache = { data: normalized, fetchedAt: Date.now() };
       }
+      setCapabilities(normalized);
+      setError(null);
+      backoffRef.current = 1500;
     } catch (err: any) {
       console.warn("Capability discovery fallback to cached defaults:", err?.message || err);
       setCapabilities((previous) => ({
@@ -199,29 +222,29 @@ export function useCapabilities() {
         runtime: { ...previous.runtime, backendConnected: false },
       }));
       setError(err?.message || "Failed to discover capabilities");
-      backoffRef.current = Math.min(backoffRef.current * 1.5, 12000); // Exponential backoff up to 12s
+      backoffRef.current = Math.min(backoffRef.current * 1.5, 12000);
     } finally {
       setLoading(false);
       isFetchingRef.current = false;
     }
-  }, []);
+  }, [isTestEnv]);
 
   // Initial fetch and self-healing polling loop
   useEffect(() => {
-    fetchCapabilities();
+    void fetchCapabilities();
 
     // Auto-retry with backoff if backend is disconnected, or poll periodically (45s) when healthy
     let timer: ReturnType<typeof setTimeout>;
     const scheduleNext = () => {
       const intervalMs = capabilities.runtime.backendConnected ? 45000 : backoffRef.current;
       timer = setTimeout(() => {
-        fetchCapabilities().finally(scheduleNext);
+        void fetchCapabilities(true).finally(scheduleNext);
       }, intervalMs);
     };
     scheduleNext();
 
     const handleFocusOrOnline = () => {
-      fetchCapabilities();
+      void fetchCapabilities(true);
     };
 
     window.addEventListener("focus", handleFocusOrOnline);
@@ -241,6 +264,6 @@ export function useCapabilities() {
     runtime: capabilities.runtime,
     loading,
     error,
-    refetch: fetchCapabilities,
+    refetch: () => fetchCapabilities(true),
   };
 }

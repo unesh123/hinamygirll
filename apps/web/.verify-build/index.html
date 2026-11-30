@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b0710" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="HINAA — Your intelligent AI workspace. Voice, text, research, and tools."
+    />
+    <title>HINAA — AI Workspace</title>
+
+    <!-- HINAA typography: Space Grotesk carries the technical display voice,
+         Outfit the warm companion body, JetBrains Mono the telemetry. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@400;500;600;700&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!--
+      Theme sync: applies the saved theme before first paint to prevent flash.
+      Reads hinaa_settings_v1 from localStorage; falls back to system preference.
+    -->
+    <script>
+      (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem("hinaa_settings_v1") || "{}");
+          var theme = (s.appearance && s.appearance.theme) || "light";
+          if (theme === "dark") {
+            document.documentElement.setAttribute("data-theme", "dark");
+          } else {
+            document.documentElement.setAttribute("data-theme", "light");
+          }
+        } catch (_) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-BX181Kib.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-aKtaBQYM.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-auth-DqeXIPgk.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-common-CopNNmj-.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-CnLRm44h.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CBLQpyL2.js">
+    <link rel="modulepreload" crossorigin href="/assets/hinaaIdentity-C8RVOmsm.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-markdown-KDSPNw1M.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-elkjs-V0H3F6Jv.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-mermaid-CKOaAWe7.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-three-C8RBwxhd.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-three-Dt23JAG9.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-vrm-BIfUhk0j.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-BcCztpFo.css">
+    <link rel="stylesheet" crossorigin href="/assets/vendor-katex-Bv5fr4tV.css">
+  <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

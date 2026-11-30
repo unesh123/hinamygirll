@@ -1,0 +1,11 @@
+{"ts": "2026-11-30T16:32:22.201688+00:00", "runId": "corr-b-21322", "event": "run.started", "payload": {"goal": "edit the whole site hero section and show me the preview", "providerMode": "mock", "brainModel": null}}
+{"ts": "2026-11-30T16:32:22.202433+00:00", "runId": "corr-b-21322", "event": "agentic.started", "payload": {"runId": "corr-b-21322", "goal": "edit the whole site hero section and show me the preview", "maxSteps": 16}}
+{"ts": "2026-11-30T16:32:22.203029+00:00", "runId": "corr-b-21322", "event": "agent.step.started", "payload": {"runId": "corr-b-21322", "step": 1, "maxSteps": 16}}
+{"ts": "2026-11-30T16:32:22.203720+00:00", "runId": "corr-b-21322", "event": "thought.delta", "payload": {"runId": "corr-b-21322", "step": 1, "text": "Discover workspace Python files in mock mode."}}
+{"ts": "2026-11-30T16:32:22.203983+00:00", "runId": "corr-b-21322", "event": "thought.done", "payload": {"runId": "corr-b-21322", "step": 1, "summary": "Discover workspace Python files in mock mode."}}
+{"ts": "2026-11-30T16:32:22.204541+00:00", "runId": "corr-b-21322", "event": "tool.started", "payload": {"runId": "corr-b-21322", "step": 1, "toolName": "workspace_glob", "arguments": {"pattern": "*.py", "max_results": 10}, "label": "Finding files", "target": "*.py", "lane": "files"}}
+{"ts": "2026-11-30T16:32:22.205894+00:00", "runId": "corr-b-21322", "event": "tool.completed", "payload": {"runId": "corr-b-21322", "step": 1, "toolName": "workspace_glob", "durationMs": 1.11, "status": "success", "label": "Finding files", "target": "*.py", "lane": "files"}}
+{"ts": "2026-11-30T16:32:22.206167+00:00", "runId": "corr-b-21322", "event": "agent.step.completed", "payload": {"runId": "corr-b-21322", "step": 1, "maxSteps": 16}}
+{"ts": "2026-11-30T16:32:22.206365+00:00", "runId": "corr-b-21322", "event": "agent.step.started", "payload": {"runId": "corr-b-21322", "step": 2, "maxSteps": 16}}
+{"ts": "2026-11-30T16:32:22.206799+00:00", "runId": "corr-b-21322", "event": "agentic.completed", "payload": {"runId": "corr-b-21322", "steps": 1, "artifacts": 0, "verifications": 0}}
+{"ts": "2026-11-30T16:32:22.207073+00:00", "runId": "corr-b-21322", "event": "run.finalized", "payload": {"status": "completed", "stepsExecuted": 1, "filesChanged": [], "verificationReceipts": [], "blocker": null, "elapsedMs": 4.79}}

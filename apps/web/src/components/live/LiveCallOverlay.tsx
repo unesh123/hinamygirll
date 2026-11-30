@@ -15,6 +15,7 @@ export function LiveCallOverlay({ onClose, autoConnect = false }: LiveCallOverla
   useEffect(() => {
     if (autoConnect) {
       live.connect();
+      void live.startMic();
     }
     return () => live.disconnect();
   }, [autoConnect]);
@@ -94,7 +95,7 @@ export function LiveCallOverlay({ onClose, autoConnect = false }: LiveCallOverla
       >
         <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 600 }}>
           <Radio size={14} style={{ color: "var(--accent-primary, var(--ds-accent))" }} />
-          <span>Hinaa Live Voice</span>
+          <span>Hina · Muse Live Call</span>
           <span
             data-testid="live-state-pill"
             style={{
@@ -147,13 +148,25 @@ export function LiveCallOverlay({ onClose, autoConnect = false }: LiveCallOverla
       </header>
 
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, textAlign: "center", maxWidth: 480 }}>
-        <div
+        <button
+          type="button"
           data-testid="live-breathing-orb"
-          aria-hidden="true"
+          aria-label={live.callState === "speaking" ? "Tap to interrupt Hina" : "Tap to toggle microphone"}
+          onClick={() => {
+            if (live.callState === "speaking") {
+              live.bargeIn();
+            } else if (live.micActive) {
+              live.stopMic();
+            } else {
+              void live.startMic();
+            }
+          }}
           style={{
             width: 112,
             height: 112,
             borderRadius: "9999px",
+            border: "none",
+            cursor: "pointer",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -164,7 +177,7 @@ export function LiveCallOverlay({ onClose, autoConnect = false }: LiveCallOverla
           }}
         >
           <Volume2 size={32} color="#ffffff" />
-        </div>
+        </button>
 
         <div style={{ minHeight: 48, fontSize: 14 }} aria-live="polite">
           {live.partialCaption ? (

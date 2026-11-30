@@ -6,6 +6,7 @@ import ShellApp from "./shell/ShellApp";
 import { installStaleBuildRecovery } from "./lib/staleBuildRecovery";
 import { installLocalIdentityFetch } from "./lib/hinaaIdentity";
 import { ClerkSessionGate } from "./features/auth/ClerkSessionGate";
+import { RouteErrorBoundary } from "./shell/RouteErrorBoundary";
 // Aurora Veil must arrive after App.css (and its imports) so the elevation
 // layer refines every surface without fighting the base stylesheet.
 import "./app/styles/aurora.css";
@@ -41,14 +42,16 @@ if (!(authMode === "clerk" && PUBLISHABLE_KEY)) installLocalIdentityFetch(String
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {authMode === "clerk" && PUBLISHABLE_KEY ? (
-      <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/"
-        localization={{ signIn: { start: { title: "Sign in to Hina", subtitle: "Continue with your existing owner account." } } }}
-        appearance={{ elements: { footerAction: { display: "none" } } }}>
-        <ClerkSessionGate />
-      </ClerkProvider>
-    ) : (
-      <ShellApp />
-    )}
+    <RouteErrorBoundary resetKey="root">
+      {authMode === "clerk" && PUBLISHABLE_KEY ? (
+        <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/"
+          localization={{ signIn: { start: { title: "Sign in to Hina", subtitle: "Continue with your existing owner account." } } }}
+          appearance={{ elements: { footerAction: { display: "none" } } }}>
+          <ClerkSessionGate />
+        </ClerkProvider>
+      ) : (
+        <ShellApp />
+      )}
+    </RouteErrorBoundary>
   </StrictMode>,
 );

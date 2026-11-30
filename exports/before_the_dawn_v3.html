@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Before The Dawn v5 - Final Sakuga Masterpiece</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020617;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      width: 1920px;
+      height: 1080px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      transform-origin: center center;
+      background: #020617;
+    }
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <svg id="canvas" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Rich Gradients -->
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#020617" />
+          <stop offset="45%" stop-color="#0f172a" />
+          <stop offset="80%" stop-color="#1e1b4b" />
+          <stop offset="100%" stop-color="#311026" />
+        </linearGradient>
+
+        <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
+          <stop offset="35%" stop-color="#38bdf8" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+        </radialGradient>
+
+        <linearGradient id="slashGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#fb7185" stop-opacity="0"/>
+          <stop offset="40%" stop-color="#f43f5e" stop-opacity="1"/>
+          <stop offset="100%" stop-color="#38bdf8" stop-opacity="1"/>
+        </linearGradient>
+
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="16" result="coloredBlur"/>
+          <feMerge>
+            <feMergeNode in="coloredBlur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+
+        <filter id="subGlow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="6" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+
+      <!-- ATMOSPHERIC BACKGROUND -->
+      <g id="bgLayer">
+        <rect width="1920" height="1080" fill="url(#skyGrad)"/>
+        
+        <!-- Large Moon with radial glow -->
+        <circle cx="1500" cy="250" r="140" fill="#f8fafc" opacity="0.98" filter="url(#glow)"/>
+        <circle cx="1500" cy="250" r="380" fill="url(#moonGlow)" opacity="0.55"/>
+
+        <!-- Atmospheric Dust Particles -->
+        <g id="dust" fill="#38bdf8" opacity="0.75">
+          <circle cx="250" cy="180" r="3" filter="url(#subGlow)"/>
+          <circle cx="700" cy="100" r="2.5" filter="url(#subGlow)"/>
+          <circle cx="1100" cy="220" r="3.5" filter="url(#subGlow)"/>
+          <circle cx="1600" cy="140" r="2.5" filter="url(#subGlow)"/>
+          <circle cx="450" cy="380" r="2"/>
+          <circle cx="850" cy="320" r="2.5"/>
+        </g>
+
+        <!-- Distant Tokyo City Skyline -->
+        <g id="city" fill="#060911">
+          <rect x="0" y="650" width="1920" height="430"/>
+          <path d="M0,650 L80,480 L140,480 L200,650 L290,410 L350,410 L410,650 L510,460 L570,460 L630,650 L760,340 L840,340 L910,650 L1030,380 L1110,380 L1180,650 L1310,310 L1390,310 L1460,650 L1590,440 L1660,440 L1730,650 L1840,380 L1920,380 L1920,650 Z"/>
+        </g>
+
+        <!-- Practical Window Lights -->
+        <g id="windows" opacity="0.9">
+          <rect x="305" y="435" width="12" height="18" fill="#fde047"/>
+          <rect x="325" y="455" width="12" height="18" fill="#38bdf8"/>
+          <rect x="780" y="360" width="14" height="22" fill="#fde047"/>
+          <rect x="810" y="390" width="14" height="22" fill="#38bdf8"/>
+          <rect x="1340" y="340" width="16" height="24" fill="#38bdf8"/>
+          <rect x="1370" y="370" width="16" height="24" fill="#fde047"/>
+          <rect x="1860" y="410" width="12" height="20" fill="#fde047"/>
+        </g>
+      </g>
+
+      <!-- SHOT 1: ROOFTOP CHARACTERS (Cinematic Human Proportions, Trenchcoats, Spiky Hair, Ponytail, Scabbard) -->
+      <g id="shot1Group">
+        <!-- Rooftop Ledge with Detailed Parapet & Brick Texture -->
+        <path d="M-100,820 L2020,820 L2020,1100 L-100,1100 Z" fill="#03050a"/>
+        <path d="M-100,812 L2020,812" stroke="#38bdf8" stroke-width="6" opacity="0.9" filter="url(#glow)"/>
+        <rect x="0" y="860" width="1920" height="220" fill="#020306"/>
+        
+        <!-- Brick Partition Lines -->
+        <g stroke="#1e293b" stroke-width="2" opacity="0.7">
+          <line x1="150" y1="820" x2="150" y2="890"/>
+          <line x1="400" y1="820" x2="400" y2="890"/>
+          <line x1="650" y1="820" x2="650" y2="890"/>
+          <line x1="900" y1="820" x2="900" y2="890"/>
+          <line x1="1150" y1="820" x2="1150" y2="890"/>
+          <line x1="1400" y1="820" x2="1400" y2="890"/>
+          <line x1="1650" y1="820" x2="1650" y2="890"/>
+          <line x1="1900" y1="820" x2="1900" y2="890"/>
+        </g>
+
+        <!-- Hero (#hero): Broad shoulders, long trenchcoat coattails, standing boots, distinct spiky hair -->
+        <g id="hero" transform="translate(550, 460)">
+          <!-- Long Trenchcoat Coattails -->
+          <path d="M-60,180 L-110,360 L-35,360 L0,230 L40,360 L115,360 L60,180 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+          <!-- Torso & Lapels -->
+          <path d="M-45,50 L45,50 L60,190 L-60,190 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M-45,50 L0,130 L45,50" fill="none" stroke="#f8fafc" stroke-width="3"/>
+          <!-- Illustrated Head & Sharp Jawline -->
+          <path d="M-32,5 C-35,-30 -12,-55 0,-62 C12,-55 35,-30 32,5 C30,35 18,55 0,60 C-18,55 -30,35 -32,5 Z" fill="#fcd34d" stroke="#38bdf8" stroke-width="2"/>
+          <!-- Spiky Crown Silhouette & Rim Light -->
+          <path d="M-38,-10 L-60,-45 L-25,-55 L0,-80 L28,-55 L62,-45 L38,-10 Z" fill="#090d16" stroke="#38bdf8" stroke-width="4"/>
+          <path d="M0,-80 L28,-55 L62,-45" fill="none" stroke="#38bdf8" stroke-width="5" filter="url(#glow)"/>
+          <!-- Standing Boots -->
+          <path d="M-35,360 L-35,440 L-5,440 L-5,360" fill="#020306"/>
+          <path d="M5,360 L5,440 L35,440 L35,360" fill="#020306"/>
+        </g>
+
+        <!-- KatanaGirl (#katanaGirl): High flowing ponytail, sheathed katana scabbard, trenchcoat, standing boots -->
+        <g id="katanaGirl" transform="translate(1350, 440)">
+          <!-- Sheathed Katana Scabbard angled behind -->
+          <line x1="30" y1="40" x2="100" y2="340" stroke="#f8fafc" stroke-width="10" stroke-linecap="round"/>
+          <line x1="30" y1="40" x2="100" y2="340" stroke="#38bdf8" stroke-width="4"/>
+          
+          <!-- Flowing Trenchcoat -->
+          <path d="M-40,160 L-70,380 L-15,380 L15,220 L55,380 L100,340 L50,160 Z" fill="#18181b" stroke="#f43f5e" stroke-width="3"/>
+          <path d="M-40,50 L40,50 L50,170 L-50,170 Z" fill="#27272a" stroke="#f43f5e" stroke-width="3"/>
+          
+          <!-- Illustrated Head & High Flowing Ponytail -->
+          <path d="M-28,10 C-32,-25 -12,-45 0,-50 C12,-45 32,-25 28,10 C25,38 15,50 0,55 C-15,50 -25,38 -28,10 Z" fill="#fcd34d" stroke="#f43f5e" stroke-width="2"/>
+          <!-- Ponytail Sweeping Up & Left -->
+          <path d="M-25,0 C-60,-10 -85,-35 -115,-65 C-95,-15 -65,25 -30,35 Z" fill="#18181b" stroke="#f43f5e" stroke-width="3"/>
+          <path d="M-12,-45 L12,-50" fill="none" stroke="#f43f5e" stroke-width="3"/>
+          
+          <!-- Boots -->
+          <path d="M-30,380 L-30,460 L0,460 L0,380" fill="#020306"/>
+          <path d="M10,380 L10,460 L40,460 L40,380" fill="#020306"/>
+        </g>
+      </g>
+
+      <!-- SHOT 2: SAKUGA ACTION FIGURE (Dynamic Warrior Silhouette, Gripping Blade, Slash Flare) -->
+      <g id="shot2Group" opacity="0">
+        <g id="runner" transform="translate(960, 540)">
+          <!-- Trailing Haori Coat -->
+          <path d="M60,-70 C120,-45 200,-10 270,40 C190,85 110,110 35,130 Z" fill="#f43f5e" opacity="0.95"/>
+          
+          <!-- Spiky Hair & Head -->
+          <path d="M-28, -65 C-32,-95 -12,-118 0,-125 C12,-118 32,-95 28,-65 C22,-38 12,-22 0,-20 C-12,-22 -22,-38 -28,-65 Z" fill="#fcd34d" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M-35,-80 L-65,-130 L-25,-120 L5,-150 L35,-120 L60,-90 L40,-55 Z" fill="#090d16" stroke="#38bdf8" stroke-width="3"/>
+
+          <!-- Forward-leaning Torso & Arm Grip -->
+          <path d="M-40,-40 L40,-55 L70,80 L-10,90 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M-10,-20 L130,-40 L140,-30 L-5,10 Z" fill="#f8fafc"/>
+          
+          <!-- Glowing Katana Blade -->
+          <line x1="130" y1="-40" x2="480" y2="-80" stroke="#38bdf8" stroke-width="10" filter="url(#glow)"/>
+          <line x1="130" y1="-40" x2="480" y2="-80" stroke="#ffffff" stroke-width="4"/>
+
+          <!-- Sculpted Legs & Kicking Boot -->
+          <path d="M-10,90 L-80,200 L-40,210 L5,120 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M35,80 L160,160 L175,135 L60,50 Z" fill="#0f172a" stroke="#f43f5e" stroke-width="3"/>
+        </g>
+
+        <!-- Animated Slash Arcs -->
+        <g id="slashArcs" transform="translate(960, 540)">
+          <path d="M-400,-200 C-140,-320 140,-200 500,-100" fill="none" stroke="url(#slashGrad)" stroke-width="20" stroke-linecap="round" filter="url(#glow)"/>
+          <path d="M-350,-130 C70,-260 350,-130 580,-35" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+        </g>
+      </g>
+
+      <!-- SHOT 3: ANATOMICAL CLOSE-UP PORTRAIT (Gorgeous Anime Bangs ON TOP, Cel Shading, Cerulean Rim Light) -->
+      <g id="shot3Group" opacity="0">
+        <g transform="translate(960, 540)">
+          <!-- Background Accent Glow -->
+          <circle cx="0" cy="0" r="340" fill="#1e1b4b" opacity="0.8" filter="url(#glow)"/>
+
+          <!-- Head Base & Cel Shading -->
+          <path d="M-150,-140 C-150,140 -100,260 0,280 C100,260 150,140 150,-140 C150,-220 100,-280 0,-280 C-100,-280 -150,-220 -150,-140 Z" fill="#fcd34d" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M-150,-140 C-150,140 -100,260 0,280 C0,140 -40,-40 -150,-140 Z" fill="#d97706" opacity="0.9"/>
+
+          <!-- Sharp Anime Chin -->
+          <path d="M-60,210 L0,280 L60,210" fill="none" stroke="#38bdf8" stroke-width="4"/>
+
+          <!-- Expressive Eyes -->
+          <!-- Left Eye -->
+          <g transform="translate(-65, -20)">
+            <ellipse cx="0" cy="0" rx="36" ry="20" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+            <ellipse cx="0" cy="2" rx="20" ry="14" fill="#0284c7"/>
+            <circle cx="6" cy="-3" r="6" fill="#ffffff"/>
+            <path d="M-36,-18 C-14,-32 18,-26 36,-18" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+            <path d="M-40,-38 C-14,-50 18,-45 40,-32" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" filter="url(#glow)"/>
+          </g>
+
+          <!-- Right Eye -->
+          <g transform="translate(65, -20)">
+            <ellipse cx="0" cy="0" rx="36" ry="20" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+            <ellipse cx="0" cy="2" rx="20" ry="14" fill="#0284c7"/>
+            <circle cx="6" cy="-3" r="6" fill="#ffffff"/>
+            <path d="M-36,-18 C-14,-26 18,-32 36,-18" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+            <path d="M-40,-32 C-14,-45 18,-50 40,-38" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" filter="url(#glow)"/>
+          </g>
+
+          <!-- Nose & Serious Lips -->
+          <path d="M0,65 L-6,100 L6,100" fill="none" stroke="#b45309" stroke-width="4" stroke-linecap="round"/>
+          <line x1="-30" y1="150" x2="30" y2="150" stroke="#9a3412" stroke-width="6" stroke-linecap="round"/>
+
+          <!-- CRITICAL FIX: THICK FOREGROUND ANIME BANGS & CROWN ON TOP OF FOREHEAD -->
+          <g id="foregroundBangs">
+            <path d="M-160,-150 C-160,-300 160,-300 160,-150 C160,-120 130,-65 110,-20 L75,-85 L25,-40 L0,-110 L-25,-40 L-75,-85 L-110,-20 Z" fill="#060911" stroke="#38bdf8" stroke-width="5"/>
+            <path d="M-60,-200 C-50,-140 -30,-75 0,-10 C30,-75 50,-140 60,-200 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+            <path d="M-100,-180 C-80,-120 -50,-55 -30,10" fill="none" stroke="#38bdf8" stroke-width="4"/>
+            <path d="M100,-180 C80,-120 50,-55 30,10" fill="none" stroke="#38bdf8" stroke-width="4"/>
+            <!-- Bright Cerulean Rim-Light Highlights -->
+            <path d="M-160,-150 C-160,-300 160,-300 160,-150" fill="none" stroke="#38bdf8" stroke-width="7" filter="url(#glow)"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- SHOT 4: TITLE REVEAL (Clean Layout, Zero Clipping, 100% Visible Text, Glowing Katana Underline) -->
+      <g id="shot4Group" opacity="0">
+        <g transform="translate(960, 540)">
+          <!-- Radial Backdrop Glow -->
+          <circle cx="0" cy="0" r="600" fill="#0284c7" opacity="0.25" filter="url(#glow)"/>
+
+          <!-- Glowing Katana Hairline Underline -->
+          <line x1="-600" y1="130" x2="600" y2="130" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" filter="url(#glow)"/>
+          <line x1="-400" y1="130" x2="400" y2="130" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+
+          <!-- Main Title: BEFORE THE DAWN (Fully visible, left-aligned correctly) -->
+          <text x="0" y="30" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="112" fill="#f8fafc" text-anchor="middle" letter-spacing="12" filter="url(#subGlow)">BEFORE THE DAWN</text>
+
+          <!-- Subtitle: SAKUGA STUDY · TEST 03 -->
+          <text x="0" y="230" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="36" fill="#38bdf8" text-anchor="middle" letter-spacing="16">SAKUGA STUDY · TEST 03</text>
+        </g>
+      </g>
+
+    </svg>
+  </div>
+
+  <script>
+    // Animation controller for 12.0 seconds timeline at 30fps
+    let currentTime = 0;
+    const DURATION = 12.0;
+
+    window.setAnimationTime = function(t) {
+      currentTime = Math.max(0, Math.min(DURATION, t));
+      
+      const shot1 = document.getElementById('shot1Group');
+      const shot2 = document.getElementById('shot2Group');
+      const shot3 = document.getElementById('shot3Group');
+      const shot4 = document.getElementById('shot4Group');
+      const runner = document.getElementById('runner');
+      const slashArcs = document.getElementById('slashArcs');
+
+      // Reset opacities
+      shot1.setAttribute('opacity', '0');
+      shot2.setAttribute('opacity', '0');
+      shot3.setAttribute('opacity', '0');
+      shot4.setAttribute('opacity', '0');
+
+      if (t < 3.0) {
+        // SHOT 1: Rooftop Setup (0s - 3.0s) - Distinct Camera Push In
+        shot1.setAttribute('opacity', '1');
+        const p = t / 3.0;
+        shot1.setAttribute('transform', `scale(${1 + p * 0.08}) translate(${-p * 30}, ${-p * 15})`);
+      } 
+      else if (t < 6.0) {
+        // SHOT 2: Sakuga Action Slash (3.0s - 6.0s) - Dynamic Motion Track
+        shot2.setAttribute('opacity', '1');
+        const p = (t - 3.0) / 3.0;
+        runner.setAttribute('transform', `translate(${960 + (p - 0.5) * 180}, ${540 + Math.sin(p * Math.PI) * -40}) scale(${1 + p * 0.12})`);
+        slashArcs.setAttribute('transform', `translate(${960}, ${540}) scale(${0.75 + p * 0.45}) rotate(${p * 20})`);
+      } 
+      else if (t < 9.0) {
+        // SHOT 3: Anatomical Close-Up Portrait (6.0s - 9.0s) - Dramatic Push In on Face
+        shot3.setAttribute('opacity', '1');
+        const p = (t - 6.0) / 3.0;
+        const portraitGroup = shot3.querySelector('g');
+        portraitGroup.setAttribute('transform', `translate(960, 540) scale(${1.15 + p * 0.2})`);
+      } 
+      else {
+        // SHOT 4: Title Reveal (9.0s - 12.0s) - Smooth Upward Float & Opacity Reveal
+        shot4.setAttribute('opacity', '1');
+        const p = (t - 9.0) / 3.0;
+        const titleGroup = shot4.querySelector('g');
+        titleGroup.setAttribute('transform', `translate(960, ${540 + (1 - p) * 50}) scale(${0.92 + p * 0.08})`);
+      }
+    };
+
+    // Auto-advance for standalone browser preview
+    let startTime = performance.now();
+    function loop(now) {
+      const elapsed = ((now - startTime) / 1000) % DURATION;
+      window.setAnimationTime(elapsed);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

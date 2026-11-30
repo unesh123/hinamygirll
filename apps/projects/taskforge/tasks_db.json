@@ -1,0 +1,57 @@
+{
+  "projects": [
+    "General",
+    "Work",
+    "Personal"
+  ],
+  "tasks": [
+    {
+      "id": "1",
+      "title": "Explore TaskForge Features",
+      "priority": "High",
+      "project": "General",
+      "completed": false,
+      "due_date": ""
+    },
+    {
+      "id": "2",
+      "title": "Create your first custom task",
+      "priority": "Medium",
+      "project": "General",
+      "completed": false,
+      "due_date": ""
+    },
+    {
+      "id": "743f7196",
+      "title": "Ship Cursor-grade HINA autonomous loop",
+      "priority": "High",
+      "project": "General",
+      "completed": false,
+      "due_date": ""
+    },
+    {
+      "id": "8261411f",
+      "title": "Audit security CVE vulnerabilities",
+      "priority": "High",
+      "project": "General",
+      "due_date": "2026-01-01",
+      "completed": false
+    },
+    {
+      "id": "9e959be0",
+      "title": "Deploy autonomous agent cluster to production",
+      "priority": "Medium",
+      "project": "General",
+      "due_date": "2026-12-31",
+      "completed": false
+    },
+    {
+      "id": "fdf6c0ec",
+      "title": "HINA REAL DESKTOP TEST",
+      "priority": "Medium",
+      "project": "General",
+      "due_date": "",
+      "completed": false
+    }
+  ]
+}

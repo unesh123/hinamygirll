@@ -17,6 +17,7 @@ import logging
 import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from ..repository.models import RepositoryMap, Symbol
@@ -79,7 +80,7 @@ def apply_code_patch(
     norm_root = os.path.realpath(os.path.abspath(root_path))
     full_path = os.path.realpath(os.path.abspath(os.path.join(norm_root, patch.file_path)))
 
-    if not full_path.startswith(norm_root):
+    if not Path(full_path).is_relative_to(Path(norm_root)):
         return PatchResult(
             success=False,
             file_path=patch.file_path,

@@ -34,13 +34,27 @@ export const HinaBrainThinking: React.FC<HinaBrainThinkingProps> = memo(
   }) => {
     const hasContent = Boolean((thought && thought.trim().length > 0) || sources.length > 0);
     const [isExpanded, setIsExpanded] = useState<boolean>(defaultExpanded || isLive);
+    const [liveElapsedMs, setLiveElapsedMs] = useState<number>(0);
     useEffect(() => { setIsExpanded(isLive || defaultExpanded); }, [isLive, defaultExpanded]);
+    useEffect(() => {
+      if (!isLive) {
+        setLiveElapsedMs(0);
+        return;
+      }
+      const startedAt = Date.now();
+      const id = window.setInterval(() => {
+        setLiveElapsedMs(Math.max(0, Date.now() - startedAt));
+      }, 100);
+      return () => window.clearInterval(id);
+    }, [isLive]);
     if (!isLive && !hasContent) return null;
 
-    // Format duration string if latencyMs is present
+    // Format duration string if latencyMs is present (or live running wall clock)
     const durationLabel = latencyMs
       ? `${(latencyMs / 1000).toFixed(1)}s`
-      : null;
+      : isLive
+        ? `${(liveElapsedMs / 1000).toFixed(1)}s`
+        : null;
 
     const sourcesCount = sources.length;
     const currentStageText = isSearching
@@ -48,20 +62,23 @@ export const HinaBrainThinking: React.FC<HinaBrainThinkingProps> = memo(
       : "Preparing your response…";
 
     return (
-      <div
-        className="hina-brain-thinking"
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className={`hina-brain-thinking hina-glass ${isLive ? "hina-gradient-border" : ""}`}
         style={{
           margin: "6px 0 12px 0",
-          borderRadius: 12,
+          borderRadius: 14,
           background: isLive
-            ? "linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(99, 102, 241, 0.08))"
-            : "var(--surface-card, #ffffff)",
+            ? "linear-gradient(135deg, rgba(184, 242, 255, 0.08), rgba(139, 123, 255, 0.08))"
+            : "var(--bg-glass, var(--surface-card, rgba(255,255,255,0.88)))",
           border: isLive
-            ? "1px solid var(--border-accent, rgba(236, 72, 153, 0.4))"
+            ? "1px solid rgba(184, 242, 255, 0.28)"
             : "1px solid var(--border-subtle, rgba(0, 0, 0, 0.1))",
           boxShadow: isLive
-            ? "0 2px 14px -2px rgba(236, 72, 153, 0.25)"
-            : "0 1px 3px rgba(0, 0, 0, 0.05)",
+            ? "0 8px 28px -6px rgba(139, 123, 255, 0.22)"
+            : "0 2px 10px rgba(0, 0, 0, 0.06)",
           overflow: "hidden",
           transition: "all 0.25s ease",
         }}
@@ -112,11 +129,12 @@ export const HinaBrainThinking: React.FC<HinaBrainThinkingProps> = memo(
 
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
               <span
+                className={isLive ? "thinking-shimmer-text" : undefined}
                 style={{
                   fontSize: 12,
                   fontWeight: 650,
                   letterSpacing: "0.01em",
-                  color: isLive ? "#db2777" : "var(--text-primary, #1e191d)",
+                  color: isLive ? undefined : "var(--text-primary, inherit)",
                 }}
               >
                 {isSearching
@@ -127,18 +145,18 @@ export const HinaBrainThinking: React.FC<HinaBrainThinkingProps> = memo(
               </span>
 
               {/* Status Pills */}
-              {!isLive && (
+              {(durationLabel || sourcesCount > 0) && (
                 <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                  {sourcesCount > 0 && (
+                  {!isLive && sourcesCount > 0 && (
                     <span
                       style={{
                         fontSize: 10,
                         fontWeight: 600,
                         padding: "1px 6px",
                         borderRadius: 10,
-                        background: "rgba(236, 72, 153, 0.12)",
-                        color: "#db2777",
-                        border: "1px solid rgba(236, 72, 153, 0.25)",
+                        background: "rgba(139, 123, 255, 0.14)",
+                        color: "var(--accent-primary, #7c6bc4)",
+                        border: "1px solid rgba(139, 123, 255, 0.25)",
                       }}
                     >
                       {sourcesCount} {sourcesCount === 1 ? "source" : "sources"} integrated
@@ -146,13 +164,15 @@ export const HinaBrainThinking: React.FC<HinaBrainThinkingProps> = memo(
                   )}
                   {durationLabel && (
                     <span
+                      data-testid="thinking-timer-badge"
                       style={{
                         fontSize: 10,
                         padding: "1px 6px",
                         borderRadius: 10,
-                        background: "var(--surface-subtle, rgba(0, 0, 0, 0.05))",
-                        color: "var(--text-secondary, #64748b)",
-                        border: "1px solid var(--border-subtle, rgba(0, 0, 0, 0.06))",
+                        fontVariantNumeric: "tabular-nums",
+                        background: "var(--surface-subtle, rgba(128, 128, 148, 0.12))",
+                        color: "var(--text-muted, #64748b)",
+                        border: "1px solid var(--border-subtle, rgba(128, 128, 148, 0.18))",
                       }}
                     >
                       {durationLabel}
@@ -312,16 +332,16 @@ export const HinaBrainThinking: React.FC<HinaBrainThinkingProps> = memo(
                   style={{
                     fontSize: 12,
                     lineHeight: 1.6,
-                    color: "var(--text-secondary, #334155)",
-                    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+                    color: "var(--text-secondary, inherit)",
+                    fontFamily: "var(--font-sans, inherit)",
                     whiteSpace: "pre-wrap",
                     wordBreak: "break-word",
                     maxHeight: 280,
                     overflowY: "auto",
                     padding: "8px 12px",
-                    borderRadius: 6,
-                    background: "var(--surface-subtle, rgba(0, 0, 0, 0.02))",
-                    border: "1px solid var(--border-subtle, rgba(0, 0, 0, 0.06))",
+                    borderRadius: 8,
+                    background: "var(--surface-subtle, rgba(128, 128, 148, 0.06))",
+                    border: "1px solid var(--border-subtle, rgba(128, 128, 148, 0.14))",
                   }}
                 >
                   {thought}
@@ -331,7 +351,7 @@ export const HinaBrainThinking: React.FC<HinaBrainThinkingProps> = memo(
                         display: "inline-block",
                         width: 6,
                         height: 13,
-                        background: "#ec4899",
+                        background: "var(--accent-ice, #b8f2ff)",
                         marginLeft: 4,
                         verticalAlign: "middle",
                         borderRadius: 1,
@@ -347,20 +367,20 @@ export const HinaBrainThinking: React.FC<HinaBrainThinkingProps> = memo(
                   style={{
                     fontSize: 12,
                     fontWeight: 500,
-                    color: "var(--text-secondary, #475569)",
+                    color: "var(--text-muted, #64748b)",
                     display: "flex",
                     alignItems: "center",
                     gap: 12,
                     padding: "8px 6px",
-                    background: "rgba(236, 72, 153, 0.04)",
+                    background: "rgba(139, 123, 255, 0.06)",
                     borderRadius: 8,
-                    border: "1px solid rgba(236, 72, 153, 0.12)",
+                    border: "1px solid rgba(184, 242, 255, 0.16)",
                   }}
                 >
-                  <GyroOrbLoader size={32} color="#ec4899" />
+                  <GyroOrbLoader size={32} color="var(--accent-primary, #8b7bff)" />
                   <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                    <span role="status" style={{ fontSize: 13, fontWeight: 650, color: "var(--text-primary)" }}>{isSearching ? "Searching external sources…" : currentStageText}</span>
-                    <span style={{ fontSize: 10, color: "var(--text-tertiary, #64748b)" }}>
+                    <span role="status" style={{ fontSize: 13, fontWeight: 650, color: "var(--text-primary, inherit)" }}>{isSearching ? "Searching external sources…" : currentStageText}</span>
+                    <span style={{ fontSize: 10, color: "var(--text-muted, #64748b)" }}>
                       {isSearching ? "Gathering search results" : "Waiting for the model response"}
                     </span>
                   </div>
@@ -369,7 +389,7 @@ export const HinaBrainThinking: React.FC<HinaBrainThinkingProps> = memo(
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </motion.div>
     );
   }
 );

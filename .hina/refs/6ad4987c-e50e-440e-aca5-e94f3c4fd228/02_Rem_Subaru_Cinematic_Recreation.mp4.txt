@@ -1,0 +1,14 @@
+Filename: Rem_Subaru_Cinematic_Recreation.mp4
+Kind: video
+MimeType: video/mp4
+AssetId: asset_59cdb5b0eaa2
+
+Video Frame-by-Frame Inspection (1920x1080, h264, 60.0 FPS, duration 33.27s):
+- Audio stream: aac
+- Window inspected: 00:00.00 -> 00:33.27 (6 frames extracted)
+  - Frame #1 @ 00:00.00 (approx frame #0)
+  - Frame #2 @ 00:06.65 (approx frame #399)
+  - Frame #3 @ 00:13.31 (approx frame #798)
+  - Frame #4 @ 00:19.96 (approx frame #1198)
+  - Frame #5 @ 00:26.62 (approx frame #1597)
+  - Frame #6 @ 00:33.23 (approx frame #1994)

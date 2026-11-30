@@ -163,6 +163,9 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const lastSendTimestampRef = useRef<number>(0);
   const [selectedRole, setSelectedRole] = useState<AttachmentRole>("style_reference");
   const [showRoleMenu, setShowRoleMenu] = useState(false);
   const [showPlusMenu, setShowPlusMenu] = useState(false);
@@ -191,10 +194,13 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
 
   const voiceTyping = useVoiceTyping({
     onTranscript: useCallback((text: string, isFinal: boolean) => {
-      if (isFinal) {
-        onChange(value ? `${value.trim()} ${text}` : text);
+      if (isFinal && text.trim()) {
+        const cur = valueRef.current;
+        const next = cur ? `${cur.trim()} ${text.trim()}` : text.trim();
+        valueRef.current = next;
+        onChange(next);
       }
-    }, [value, onChange]),
+    }, [onChange]),
   });
 
   // Footer status is measured, never asserted. `configured` only proves a
@@ -209,6 +215,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
   const measuredBrains = pickableBrains.filter((p) => p.health !== undefined);
   const liveBrains = measuredBrains.filter((p) => p.health === "healthy").length;
   const untestedBrains = measuredBrains.filter((p) => p.health === "untested").length;
+  const failedBrains = measuredBrains.filter((p) => p.health === "unavailable" || p.health === "degraded").length;
   const readyModels = discoveredModels.filter((m) => m.configured).length;
   const contextCount = contextChips.length + (attachedImage ? 1 : 0) + extraImages.length + attachedDocuments.length;
   const statusTone = !backendConnected
@@ -220,20 +227,20 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
             dot: "#10b981",
             label: `${liveBrains} brain${liveBrains === 1 ? "" : "s"} live · ${readyModels} models`,
           }
-        : measuredBrains.length === 0
+        : (untestedBrains === 0 && failedBrains > 0)
           ? {
-              // No health data at all: say "unverified", never green and never red.
-              dot: "#64748b",
-              label: `${pickableBrains.length} configured · health unverified`,
+              dot: "#ef4444",
+              label: `${failedBrains} brain${failedBrains === 1 ? "" : "s"} unreachable`,
             }
-          : untestedBrains === measuredBrains.length
+          : measuredBrains.length === 0
             ? {
+                // No health data at all: say "unverified", never green and never red.
                 dot: "#64748b",
-                label: `${untestedBrains} configured · no live call yet`,
+                label: `${pickableBrains.length} configured · health unverified`,
               }
             : {
-                dot: "#ef4444",
-                label: `${measuredBrains.length - untestedBrains} brains failed their last call`,
+                dot: "#64748b",
+                label: `${untestedBrains || pickableBrains.length} configured · ready`,
               };
 
   // Auto-grow textarea up to 6 lines (~144px)
@@ -280,11 +287,21 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
       onEscDismiss?.();
     }
     if (e.key === "Enter" && !e.shiftKey) {
+      if (e.repeat) {
+        e.preventDefault();
+        return;
+      }
+      const now = Date.now();
+      if (now - lastSendTimestampRef.current < 350) {
+        e.preventDefault();
+        return;
+      }
       if (typeof window !== "undefined" && typeof (window as any).__hinaaUnlockAudio === "function") {
         try { (window as any).__hinaaUnlockAudio(); } catch {}
       }
       e.preventDefault();
       if (value.trim() || attachedImage || extraImages.length > 0 || attachedDocuments.length > 0) {
+        lastSendTimestampRef.current = now;
         playSendSound();
         if (isGenerating) {
           onStop?.();
@@ -324,7 +341,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
         }
         onSend({
           text: finalText,
-          mode: isGoalMode ? "goal" : actionMode,
+          mode: actionMode,
           intelligence: intelligenceLevel,
           attachmentRole: selectedRole,
           isGoalMode,
@@ -360,7 +377,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
         if (primaryOccupied) primaryOccupied.value = true;
         onImageAttach(dataUrl, selectedRole);
       } else {
-        setExtraImages((prev) => [...prev, dataUrl].slice(0, 7));
+        setExtraImages((prev) => [...prev, dataUrl].slice(0, 11));
       }
       return;
     }
@@ -465,7 +482,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
   };
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []).slice(0, 8);
+    const files = Array.from(e.target.files ?? []).slice(0, 12);
     if (files.length === 0) return;
     const primaryOccupied = { value: Boolean(attachedImage) };
     for (const file of files) {
@@ -489,7 +506,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
     e.preventDefault();
     setIsDragOver(false);
     if (disabled) return;
-    const files = Array.from(e.dataTransfer?.files ?? []).slice(0, 8);
+    const files = Array.from(e.dataTransfer?.files ?? []).slice(0, 12);
     const primaryOccupied = { value: Boolean(attachedImage) };
     for (const file of files) {
       await ingestFile(file, primaryOccupied);
@@ -497,23 +514,29 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    if (e.clipboardData && e.clipboardData.items) {
-      const items = e.clipboardData.items;
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type.startsWith("image/")) {
-          const file = items[i].getAsFile();
-          if (file) {
-            const reader = new FileReader();
-            reader.onload = () => {
-              if (typeof reader.result === "string") {
-                onImageAttach?.(reader.result, selectedRole);
-              }
-            };
-            reader.readAsDataURL(file);
-            e.preventDefault();
-            return;
-          }
+    if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
+      const files = Array.from(e.clipboardData.files).slice(0, 8);
+      e.preventDefault();
+      void (async () => {
+        const primaryOccupied = { value: Boolean(attachedImage) };
+        for (const f of files) {
+          await ingestFile(f, primaryOccupied);
         }
+      })();
+      return;
+    }
+    if (e.clipboardData && e.clipboardData.items) {
+      const items = Array.from(e.clipboardData.items).filter((it) => it.kind === "file");
+      if (items.length > 0) {
+        e.preventDefault();
+        void (async () => {
+          const primaryOccupied = { value: Boolean(attachedImage) };
+          for (const it of items.slice(0, 8)) {
+            const file = it.getAsFile();
+            if (file) await ingestFile(file, primaryOccupied);
+          }
+        })();
+        return;
       }
     }
 
@@ -571,8 +594,6 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
 
   const placeholderText = voiceTyping.isListening
     ? "Listening to voice dictation... speak into your microphone"
-    : isGoalMode
-    ? "Define your goal, constraints, and success criteria for Hina..."
     : actionMode === "research"
     ? "Ask a question to research with live web sources & citations..."
     : actionMode === "create"
@@ -590,6 +611,9 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
         display: "flex",
         flexDirection: "column",
         gap: 8,
+        width: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
         padding: "12px 14px",
         background: isDark ? "rgba(255, 255, 255, 0.05)" : "var(--surface-card, #ffffff)",
         border: isDragOver
@@ -889,7 +913,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
               onChange(actionText);
               setTimeout(() => {
                 onSend({
-                  mode: isGoalMode ? "goal" : actionMode,
+                  mode: actionMode,
                   intelligence: intelligenceLevel,
                   attachmentRole: selectedRole,
                   isGoalMode,
@@ -903,7 +927,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
       )}
 
       {/* ── Main Textarea ─────────────────────────────────────────────────── */}
-      {voiceTyping.isListening && (
+      {(voiceTyping.isListening || voiceTyping.error) && (
         <div
           data-testid="composer-voice-typing-banner"
           style={{
@@ -912,11 +936,14 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
             gap: 8,
             padding: "6px 10px",
             borderRadius: 8,
-            background: isDark ? "rgba(236, 72, 153, 0.15)" : "rgba(236, 72, 153, 0.08)",
-            border: isDark ? "1px solid rgba(236, 72, 153, 0.35)" : "1px solid rgba(236, 72, 153, 0.25)",
+            background: voiceTyping.error && !voiceTyping.isListening
+              ? "rgba(239, 68, 68, 0.12)"
+              : (isDark ? "rgba(236, 72, 153, 0.15)" : "rgba(236, 72, 153, 0.08)"),
+            border: voiceTyping.error && !voiceTyping.isListening
+              ? "1px solid rgba(239, 68, 68, 0.35)"
+              : (isDark ? "1px solid rgba(236, 72, 153, 0.35)" : "1px solid rgba(236, 72, 153, 0.25)"),
             fontSize: 12,
-            color: "#ec4899",
-            animation: "pulse 2s infinite ease-in-out",
+            color: voiceTyping.error && !voiceTyping.isListening ? "#ef4444" : "#ec4899",
           }}
         >
           <span
@@ -924,15 +951,16 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
               width: 8,
               height: 8,
               borderRadius: "50%",
-              background: "#ec4899",
-              boxShadow: "0 0 8px #ec4899",
+              background: voiceTyping.error && !voiceTyping.isListening ? "#ef4444" : "#ec4899",
               flexShrink: 0,
             }}
           />
-          <span style={{ fontWeight: 650, flexShrink: 0 }}>Voice Typing:</span>
+          <span style={{ fontWeight: 650, flexShrink: 0 }}>
+            {voiceTyping.isListening ? "Voice Typing:" : "Mic Notice:"}
+          </span>
           <span
             style={{
-              fontStyle: "italic",
+              fontStyle: voiceTyping.isListening ? "italic" : "normal",
               opacity: 0.95,
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -940,24 +968,26 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
               flex: 1,
             }}
           >
-            {voiceTyping.interimTranscript || "Listening... speak into your microphone"}
+            {voiceTyping.error || voiceTyping.interimTranscript || "Listening... speak into your microphone"}
           </span>
-          <button
-            type="button"
-            onClick={() => voiceTyping.stopListening()}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "#ec4899",
-              cursor: "pointer",
-              fontSize: 11,
-              fontWeight: 600,
-              textDecoration: "underline",
-              flexShrink: 0,
-            }}
-          >
-            Done
-          </button>
+          {voiceTyping.isListening && (
+            <button
+              type="button"
+              onClick={() => voiceTyping.stopListening()}
+              style={{
+                background: "transparent",
+                border: "none",
+                color: "#ec4899",
+                cursor: "pointer",
+                fontSize: 11,
+                fontWeight: 600,
+                textDecoration: "underline",
+                flexShrink: 0,
+              }}
+            >
+              Done
+            </button>
+          )}
         </div>
       )}
       <textarea
@@ -1006,7 +1036,8 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: compact ? 8 : 12,
+          gap: compact ? 8 : 10,
+          minWidth: 0,
           // Compact: one 40px line. Wrapping here cost the phone 141px of transcript.
           flexWrap: compact ? "nowrap" : "wrap",
           paddingTop: 8,
@@ -1019,6 +1050,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
             display: "flex",
             alignItems: "center",
             gap: 8,
+            flex: compact ? "1 1 0%" : "1 1 220px",
             // Stacking this cluster cost the phone a second toolbar row.
             flexWrap: compact ? "nowrap" : "wrap",
             minWidth: 0,
@@ -1163,23 +1195,23 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
                 {/* One attachment is real: the hidden input below accepts image/* and
                     the turn payload carries a single imageUrl. */}
                 {[
-                  { label: "Upload Image", icon: ImageIcon, action: () => {
+                  { label: "Attach Images (Multiple)", icon: ImageIcon, action: () => {
                     if (fileInputRef.current) {
                       fileInputRef.current.accept = "image/*";
                       fileInputRef.current.multiple = true;
                       fileInputRef.current.click();
                     }
                   }},
-                  { label: "Inspect Video Frames", icon: Sparkles, action: () => {
+                  { label: "Attach Video(s) — Frame Analysis", icon: Sparkles, action: () => {
                     if (fileInputRef.current) {
                       fileInputRef.current.accept = "video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v";
-                      fileInputRef.current.multiple = false;
+                      fileInputRef.current.multiple = true;
                       fileInputRef.current.click();
                     }
                   }},
-                  { label: "Upload Document / PDF", icon: FileText, action: () => {
+                  { label: "Attach PDF / Docs / Any Files", icon: FileText, action: () => {
                     if (fileInputRef.current) {
-                      fileInputRef.current.accept = ".pdf,.docx,.pptx,.xlsx,.zip,.md,.markdown,.mdx,.txt,.json,.csv,.tsv,.log,.yaml,.yml,.toml,.py,.js,.jsx,.ts,.tsx,.mjs,.html,.htm,.css,.scss,.sql,.go,.rs,.sh,.ps1,.xml";
+                      fileInputRef.current.accept = "*/*";
                       fileInputRef.current.multiple = true;
                       fileInputRef.current.click();
                     }
@@ -1464,7 +1496,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
         </div>
 
         {/* Right cluster of controls: Shortcuts + 🎙 Voice & ↑ Send */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           <div className="composer-v6__shortcuts" style={{ fontSize: 11, color: "#94a3b8" }}>
             <span>send ↵</span>
             <span>newline ⇧↵</span>
@@ -1542,10 +1574,10 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
             </button>
           ) : null}
 
-          {onVoiceToggle && voiceTyping.isSupported && (
+          {onVoiceToggle && voiceTyping.isSupported && !isVoiceActive && (
             <button
               type="button"
-              data-testid="composer-voice-typing-btn"
+              data-testid="composer-voice-dictate-btn"
               onClick={() => voiceTyping.toggleListening()}
               title={voiceTyping.isListening ? "Stop Dictation" : "Voice Dictation (Speech-to-Text into message)"}
               style={{
@@ -1596,10 +1628,13 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
                 }
               }}
               onClick={() => {
+                const now = Date.now();
+                if (now - lastSendTimestampRef.current < 350) return;
                 if (typeof window !== "undefined" && typeof (window as any).__hinaaUnlockAudio === "function") {
                   try { (window as any).__hinaaUnlockAudio(); } catch {}
                 }
                 if (value.trim() || attachedImage || extraImages.length > 0 || attachedDocuments.length > 0) {
+                  lastSendTimestampRef.current = now;
                   playSendSound();
                   const attachedMediaPayload = [
                     ...extraImages.map((url, idx) => ({
@@ -1635,7 +1670,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
                   if (isGenerating) onStop?.();
                   onSend({
                     text: finalInput,
-                    mode: isGoalMode ? "goal" : actionMode,
+                    mode: actionMode,
                     intelligence: intelligenceLevel,
                     attachmentRole: selectedRole,
                     isGoalMode,
@@ -1645,7 +1680,7 @@ export const ComposerV6: React.FC<ComposerV6Props> = ({
                 }
                 if (isGenerating) onStop?.();
                 onSend({
-                  mode: isGoalMode ? "goal" : actionMode,
+                  mode: actionMode,
                   intelligence: intelligenceLevel,
                   attachmentRole: selectedRole,
                   isGoalMode,

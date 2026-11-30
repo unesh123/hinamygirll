@@ -1,0 +1,80 @@
+{
+  "project": "HINA OS — PROJECT INFINITY",
+  "updated_at": "2026-11-29T14:44:00+05:45",
+  "branch": "feat/hina-upstream-integration",
+  "base_commit": "414ad036d6b04a99bb825be7bde1248014da8921",
+  "phases": {
+    "phase_0_recovery": "completed_verified",
+    "phase_1_forensic_audit": "completed_verified",
+    "phase_2_security_and_providers": "completed_verified",
+    "phase_3_creative_editkit_and_intent_hardening": "completed_verified"
+  },
+  "active_servers": {
+    "backend_api": "http://127.0.0.1:8000",
+    "frontend_web": "http://127.0.0.1:5173"
+  },
+  "live_verified_providers": [
+    {
+      "id": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "status": "healthy",
+      "native_tools": true
+    },
+    {
+      "id": "xkiro",
+      "model": "openai/gpt-5.6-sol",
+      "status": "healthy",
+      "native_tools": true
+    },
+    {
+      "id": "coarena",
+      "model": "deepseek-v4-1-flash-1017",
+      "status": "healthy",
+      "native_tools": true
+    },
+    {
+      "id": "toptools",
+      "model": "Top-Tools-Ai-Pro",
+      "status": "healthy",
+      "native_tools": true
+    },
+    {
+      "id": "cantrust",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "status": "healthy_text_json",
+      "native_tools": false
+    }
+  ],
+  "editkit_integration": {
+    "archive_sha256": "e76457c502db30292ca41d4345dd504165885d5c7674ab3f4fd3c421ce244b2a",
+    "unpacked_source": "../hina-upstream-sources/editkit",
+    "license_status": "No LICENSE file inside archive; private internal reference only",
+    "hardened_engine": "apps/api/hinaa_api/motion_studio/editkit_engine.py",
+    "registered_tools": [
+      "editkit_probe",
+      "editkit_analyze",
+      "editkit_validate_timeline",
+      "editkit_render",
+      "editkit_qc"
+    ],
+    "demo_15s_slice_verified": {
+      "asset_id": "asset-20ce11810e91",
+      "resolution": "1080x1920",
+      "fps": 24,
+      "duration_sec": 15.0,
+      "measured_duration_sec": 14.958,
+      "shots": 8,
+      "verified_cuts": "7/7",
+      "qc_pass": true,
+      "integrated_lufs": -15.1,
+      "true_peak_dbfs": -1.0,
+      "analysis_bpm": 120.2,
+      "voice_provider": "edge-tts:en-US-AnaNeural"
+    }
+  },
+  "known_preexisting_baseline_issues": [
+    "Full repo pytest baseline earlier showed 3 pre-existing failures outside our scope: /health/ready shadowed by platform_health_router returning 'HEALTHY' instead of 'ok' in test_api.py:22 and test_provider_timing.py:115, plus branch name assertion in test_c18_suite.py:1177.",
+    "Host file C:\\Users\\unesh\\.codex\\codex-models.json contains pre-existing invalid JSON; codex_specialist avoids collision via HINAA_CODEX_HOME isolation.",
+    "Commercial redistribution of EditKit upstream archive requires obtaining explicit author license confirmation."
+  ]
+}

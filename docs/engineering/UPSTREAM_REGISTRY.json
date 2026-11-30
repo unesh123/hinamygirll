@@ -1,0 +1,32 @@
+{
+  "hina_audited_commit": "6886133ad110cfd04cfd0b020c497d5e86b51175",
+  "hina_branch_base": "414ad036d6b04a99bb825be7bde1248014da8921",
+  "integration_branch": "feat/hina-upstream-integration",
+  "upstreams": [
+    {
+      "id": "codex",
+      "repo": "https://github.com/openai/codex.git",
+      "commit": "dfd76bb740dbe54d1e8015245d9758ba5debfad5",
+      "license": "Apache-2.0",
+      "local_checkout": "../hina-upstream-sources/codex",
+      "cli_detected": "codex-cli 0.153.4",
+      "integration_mode": "read_only_cli_adapter_and_app_server_protocol_evaluation",
+      "notes": "Mounted as opt-in read-only specialist (tools/codex_review_tool.py + integrations/codex_specialist.py) behind Tier-3 policy and explicit confirmation. 12 .snap test fixture files skipped checkout on Windows due to MAX_PATH unless core.longpaths=true."
+    },
+    {
+      "id": "librechat",
+      "repo": "https://github.com/LibreChat-AI/LibreChat.git",
+      "commit": "4700c44eb77c142b4f9f8b87476924f22890eb39",
+      "license": "MIT",
+      "local_checkout": "../hina-upstream-sources/librechat",
+      "integration_mode": "isolated_external_workspace_link",
+      "notes": "Preserves separate MongoDB/Meilisearch/rag_api Docker Compose stack; exposed in HINA UI strictly via sanitized user-controlled external link (no iframe, no shared credentials, no schema merge)."
+    },
+    {
+      "id": "openai-responses",
+      "repo": "https://developers.openai.com/api/docs/guides/streaming-responses",
+      "integration_mode": "opt_in_streaming_provider_adapter",
+      "notes": "Implemented in providers/openai_responses.py as OpenAIResponsesLLMProvider (`providerMode='openai-responses'`), explicit opt-in, no silent private memory export unless allowExternalMemory=true, no mock fallback."
+    }
+  ]
+}

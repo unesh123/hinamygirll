@@ -109,6 +109,7 @@ def create_live_router(service: Any | None = None) -> APIRouter:
         session_id = f"live_{int(time.time())}_{id(websocket) & 0xFFFF:04x}"
         selected_voice_engine = "thalia"
         tts_speaking = False
+        call_history: list[dict[str, str]] = []
 
         async def _send_json(payload: dict[str, Any]) -> None:
             await websocket.send_text(json.dumps(payload, ensure_ascii=False))
@@ -118,26 +119,24 @@ def create_live_router(service: Any | None = None) -> APIRouter:
             if service is None:
                 return f"Hey! I heard you loud and clear — {clean}"
             try:
-                settings = getattr(service, "settings", None)
-                preferred_mode = "auto"
-                if settings is not None:
-                    if getattr(settings, "gemini_configured", False):
-                        preferred_mode = "gemini"
-                    elif getattr(settings, "xkiro_configured", False):
-                        preferred_mode = "xkiro"
-                    elif getattr(settings, "claude_configured", False):
-                        preferred_mode = "claude"
                 req = TurnRequest(
                     sessionId=session_id,
                     text=clean,
                     companionId="hinaa",
-                    providerMode=preferred_mode,
-                    responseMode="conversation",
+                    providerMode="auto",
+                    responseMode="concise_voice",
                     voiceEngine=selected_voice_engine if selected_voice_engine != "browser" else None,
+                    history=list(call_history[-16:]) if call_history else None,
                 )
-                async with asyncio.timeout(12.0):
+                async with asyncio.timeout(14.0):
                     plan_res = await service.create_plan(req)
-                return plan_res.value.spokenText or plan_res.value.displayText
+                reply = (plan_res.value.spokenText or plan_res.value.displayText or "").strip()
+                if reply:
+                    call_history.append({"role": "user", "content": clean})
+                    call_history.append({"role": "assistant", "content": reply})
+                    if len(call_history) > 24:
+                        del call_history[:-24]
+                return reply or f"I'm right here with you — {clean}"
             except Exception as exc:
                 logger.warning("Live brain turn failed, using fast fallback: %s", exc)
                 return f"I caught that — {clean}"
@@ -192,18 +191,10 @@ def create_live_router(service: Any | None = None) -> APIRouter:
                 "voice": selected_voice_engine,
             })
 
-            tts.reset()
-            await tts.push_token(spoken)
-            await tts.finish()
             tts_speaking = True
-            audio_task = asyncio.create_task(
-                _synthesize_live_audio(spoken, service=service, voice_engine=selected_voice_engine)
+            audio_bytes, mime_type, provider_name = await _synthesize_live_audio(
+                spoken, service=service, voice_engine=selected_voice_engine
             )
-            async for audio_chunk in tts.stream_chunks():
-                if not tts_speaking:
-                    break
-                await websocket.send_bytes(audio_chunk.pcm)
-            audio_bytes, mime_type, provider_name = await audio_task
             if tts_speaking and audio_bytes:
                 await _send_json({
                     "type": "assistant.audio",

@@ -1,0 +1,41 @@
+{
+  "spec": {
+    "task_id": "t-durable-43",
+    "user_id": "default_user",
+    "tenant_id": "default_tenant",
+    "workspace_path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_b08_43_durable_terminal_s0\\sample_python_project",
+    "objective": "Durable state",
+    "max_repair_iterations": 3,
+    "timeout_seconds": 120.0,
+    "require_high_security": false,
+    "create_pr": false,
+    "repo": null,
+    "base_branch": "main",
+    "task_type": "feat",
+    "approval_token": null
+  },
+  "status": {
+    "task_id": "t-durable-43",
+    "user_id": "default_user",
+    "tenant_id": "default_tenant",
+    "state": "CANCELLED",
+    "workspace_path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_b08_43_durable_terminal_s0\\sample_python_project",
+    "objective": "Durable state",
+    "current_iteration": 0,
+    "max_repair_iterations": 3,
+    "backend_type": "WSL2_MICROVM",
+    "files_changed": [],
+    "step_results": [],
+    "diff_summary": "",
+    "artifacts": [],
+    "error": null,
+    "created_at": "2026-11-30T17:59:13.636249+00:00",
+    "completed_at": null,
+    "commit_sha": null,
+    "branch_name": null,
+    "pr_url": null,
+    "pr_number": null,
+    "verification_evidence": []
+  },
+  "artifacts": []
+}

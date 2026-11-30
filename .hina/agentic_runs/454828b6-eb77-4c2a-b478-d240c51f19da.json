@@ -1,0 +1,539 @@
+{
+  "run_id": "454828b6-eb77-4c2a-b478-d240c51f19da",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "Create a high-level advanced typography edit like how Claude can make.",
+  "provider_mode": "xkiro",
+  "brain_model": "openai/gpt-6.2-sol",
+  "allowed_tools": [
+    "hina_self_upgrade",
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "454828b6-eb77-4c2a-b478-d240c51f19da",
+    "status": "budget_exhausted",
+    "summary": "Stopped: wall-clock budget reached.",
+    "steps_executed": 4,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "HINAA — Signal in Motion",
+          "creative_brief": "Create a premium 9:16 kinetic typography edit, 12 seconds, emotionally intimate and futuristic without corporate filler. Visual language: deep obsidian black, electric violet and ice-white type, subtle grain, starfield dust, scanlines, chromatic aberration, perspective grid, glassy light streaks. Use only these words as on-screen copy: “STAY CLOSE” (opening whisper), “I’M HERE” (main hero), “WHEN THE WORLD GOES QUIET” (secondary line), “HINAA” (final signature). Treat typography as the protagonist: oversized condensed sans-serif, aggressive tracking changes, split-line reveals, per-glyph stagger, blur-to-sharp focus, scale punches on beats, masked wipes, diagonal slices, and one controlled 3D rotation. Compose 6 snappy scenes between 1.2 and 2.4 seconds with hard cuts and whip transitions; no empty black holds longer than 0.25 seconds. Add a bright chromatic flash on the main beat, thin kinetic rules, HUD corner marks, and a final violet bloom. Keep all text inside portrait safe margins and legible on mobile. End on a confident still frame for 0.8 seconds with HINAA centered and a tiny line reading “signal received”. High-end music-video typography, restrained, tactile, cinematic, not a template.",
+          "aspect": "9:16",
+          "palette": "violet",
+          "duration_seconds": 12.0,
+          "fps": 30,
+          "width": 1080,
+          "height": 1920,
+          "preview": true,
+          "audio_preset": "kinetic_pulse",
+          "normalize_audio": true
+        },
+        "status": "failed",
+        "duration_ms": 120001.79,
+        "observation": {
+          "status": "error",
+          "code": "TOOL_EXEC_FAILED",
+          "error": "Tool 'render_code_animation' timed out or aborted after 120s (reduce duration_seconds, resolution/fps, or heavy CSS/SVG filters)."
+        },
+        "error": "Tool 'render_code_animation' timed out or aborted after 120s (reduce duration_seconds, resolution/fps, or heavy CSS/SVG filters).",
+        "rationale": "Native tool call"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "HINAA — Signal in Motion Preview",
+          "creative_brief": "Premium 9:16 kinetic typography edit, 9 seconds, intimate futuristic mood. Deep obsidian black, electric violet, ice-white typography, subtle grain, starfield dust, scanlines, perspective grid, glass light streaks, restrained chromatic aberration. On-screen copy only: “STAY CLOSE”, “I’M HERE”, “WHEN THE WORLD GOES QUIET”, “HINAA”, and final tiny “signal received”. Typography is protagonist: oversized condensed sans, tracking shifts, split-line reveals, per-glyph stagger, blur-to-sharp focus, scale punches, masked wipes, diagonal slices, one controlled 3D rotation. Use 5 snappy scenes, hard cuts and whip transitions, no empty black holds. Bright chromatic flash on main beat, kinetic rules, HUD corners, final violet bloom. Keep portrait safe margins and mobile legibility. End with HINAA centered for 0.6 seconds. High-end music-video typography, tactile and cinematic, not a template.",
+          "aspect": "9:16",
+          "palette": "violet",
+          "duration_seconds": 9.0,
+          "fps": 20,
+          "width": 480,
+          "height": 854,
+          "preview": true,
+          "audio_preset": "kinetic_pulse",
+          "normalize_audio": true
+        },
+        "status": "completed",
+        "duration_ms": 20999.18,
+        "observation": {
+          "status": "success",
+          "stage": "preview_render",
+          "renderer": "hina_motion_studio_local",
+          "asset_id": "asset-b7812a651823",
+          "filename": "hinaa_signal_in_motion_preview_31690329.mp4",
+          "download_url": "/v1/creative/assets/asset-b7812a651823/download",
+          "url": "/v1/creative/assets/asset-b7812a651823/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-b7812a651823",
+            "download_url": "/v1/creative/assets/asset-b7812a651823/download",
+            "size_bytes": 653158,
+            "duration_sec": 9.0,
+            "resolution": "480x854",
+            "fps": 20.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.11,
+            "loudness": {
+              "integrated_lufs": -14.11,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.0,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 18.32,
+              "motion_delta": 2.53,
+              "consecutive_deltas": [
+                1.812,
+                2.039,
+                2.912
+              ],
+              "luma_mean": 16.79,
+              "clipped_black_pct": 0.01,
+              "warnings": []
+            },
+            "checksum_sha256": "28ed3ac3f51ba4e41760967465f904b53bd2a7de6751f0a9e8ff3f3646bd626e"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "hina_motion_studio_local",
+            "asset_id": "asset-b7812a651823",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-b7812a651823_hinaa_signal_in_motion_preview_31690329.mp4",
+            "download_url": "/v1/creative/assets/asset-b7812a651823/download",
+            "width": 480,
+            "height": 854,
+            "fps": 20.0,
+            "duration_s": 9.0,
+            "frame_count": 180,
+            "video_codec": "h264",
+            "size_bytes": 653158,
+            "sha256": "28ed3ac3f51ba4e41760967465f904b53bd2a7de6751f0a9e8ff3f3646bd626e",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 96000,
+              "source_kind": "preset",
+              "preset_name": "kinetic_pulse",
+              "loudness": {
+                "integrated_lufs": -14.11,
+                "true_peak_db": -1.0,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 20.62,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-27T19:01:13.140940+00:00"
+          },
+          "summary": "Rendered 480x854 H264 MP4; 9.00s (180 frames @ 20 fps); 653158 bytes; audio AAC 2ch (-14.11 LUFS); render time 20.62s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-b7812a651823_hinaa_signal_in_motion_preview_31690329.mp4.",
+          "started_at": "2026-11-27T19:00:52.144423+00:00",
+          "completed_at": "2026-11-27T19:01:13.140940+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-b7812a651823_hinaa_signal_in_motion_preview_31690329.mp4",
+          "source_project": {
+            "composition": "motion-projects\\556f32f2bc79\\composition.json",
+            "html": "motion-projects\\556f32f2bc79\\preview.html",
+            "analysis": "motion-projects\\556f32f2bc79\\analysis.json",
+            "receipt": "motion-projects\\556f32f2bc79\\receipt.json"
+          },
+          "analysis": {},
+          "external_video_api_calls": 0,
+          "limitations": "Local composition of supplied assets. Does not synthesize character acting or clone proprietary Katana models."
+        },
+        "error": null,
+        "rationale": "Native tool call"
+      },
+      {
+        "step": 3,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "HINAA — Signal in Motion Final",
+          "creative_brief": "FINAL RENDER — redesign aggressively from the weak storyboard. Create a premium 9:16 kinetic typography music-video edit, exactly 9 seconds, with dense purposeful motion graphics and large readable typography. Do NOT show scene labels, production notes, briefs, or tiny explanatory text. On-screen copy only, rendered huge and legible: “STAY CLOSE”, “I’M HERE”, “WHEN THE WORLD GOES QUIET”, “HINAA”, and final tiny-but-readable “signal received”. Typography must occupy 55–80% of the frame at key moments, never sit as a tiny centered caption. Use deep obsidian/violet atmospheric background but avoid empty black: layered luminous concentric rings, diagonal wireframe perspective grid, animated scanline bands, orbiting particles, violet and cyan light streaks, HUD brackets, thin kinetic rules, glass panels, dust and bokeh, chromatic edge flashes. 5 rapid scenes with cuts/whips around 1.3–2.0 seconds: 1) STAY CLOSE slams in from a diagonal masked slice with huge tracking compression and an orbit ring; 2) I’M HERE arrives as the hero with per-glyph stagger, scale punch and bright cyan-violet flash; 3) WHEN THE WORLD GOES QUIET split across three strong lines over a moving perspective grid, with controlled 3D tilt; 4) HINAA explodes into oversized center frame with rotating rings, scanlines and chromatic aberration; 5) HINAA resolves in a confident centered lockup with a violet bloom, kinetic rule and signal received. Maintain portrait safe margins, high contrast, clear hierarchy, snappy pacing, no blank holds longer than 0.1 seconds. High-end editorial title design, tactile, cinematic, visually rich, not a template. Avoid all corporate filler phrases and avoid the literal words “VIOLET // SCENE”.",
+          "aspect": "9:16",
+          "palette": "violet",
+          "duration_seconds": 9.0,
+          "fps": 30,
+          "width": 1080,
+          "height": 1920,
+          "preview": false,
+          "audio_preset": "kinetic_pulse",
+          "normalize_audio": true
+        },
+        "status": "completed",
+        "duration_ms": 106530.53,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "hina_motion_studio_local",
+          "asset_id": "asset-d998a1045666",
+          "filename": "hinaa_signal_in_motion_final_7cf1d456.mp4",
+          "download_url": "/v1/creative/assets/asset-d998a1045666/download",
+          "url": "/v1/creative/assets/asset-d998a1045666/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-d998a1045666",
+            "download_url": "/v1/creative/assets/asset-d998a1045666/download",
+            "size_bytes": 1248388,
+            "duration_sec": 9.0,
+            "resolution": "1080x1920",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.11,
+            "loudness": {
+              "integrated_lufs": -14.11,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.0,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 18.21,
+              "motion_delta": 1.17,
+              "consecutive_deltas": [
+                2.093,
+                1.602,
+                1.815
+              ],
+              "luma_mean": 16.66,
+              "clipped_black_pct": 0.0,
+              "warnings": []
+            },
+            "checksum_sha256": "e7381220dfbef6f09e7a1d094c13f4a3bd180e3719b3ced67b9fa306e8cdd2c9"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "hina_motion_studio_local",
+            "asset_id": "asset-d998a1045666",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-d998a1045666_hinaa_signal_in_motion_final_7cf1d456.mp4",
+            "download_url": "/v1/creative/assets/asset-d998a1045666/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 30.0,
+            "duration_s": 9.0,
+            "frame_count": 270,
+            "video_codec": "h264",
+            "size_bytes": 1248388,
+            "sha256": "e7381220dfbef6f09e7a1d094c13f4a3bd180e3719b3ced67b9fa306e8cdd2c9",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 96000,
+              "source_kind": "preset",
+              "preset_name": "kinetic_pulse",
+              "loudness": {
+                "integrated_lufs": -14.11,
+                "true_peak_db": -1.0,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 105.47,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-27T19:03:26.632056+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 9.00s (270 frames @ 30 fps); 1248388 bytes; audio AAC 2ch (-14.11 LUFS); render time 105.47s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-d998a1045666_hinaa_signal_in_motion_final_7cf1d456.mp4.",
+          "started_at": "2026-11-27T19:01:40.105573+00:00",
+          "completed_at": "2026-11-27T19:03:26.632056+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-d998a1045666_hinaa_signal_in_motion_final_7cf1d456.mp4",
+          "source_project": {
+            "composition": "motion-projects\\620beecb6d08\\composition.json",
+            "html": "motion-projects\\620beecb6d08\\preview.html",
+            "analysis": "motion-projects\\620beecb6d08\\analysis.json",
+            "receipt": "motion-projects\\620beecb6d08\\receipt.json"
+          },
+          "analysis": {},
+          "external_video_api_calls": 0,
+          "limitations": "Local composition of supplied assets. Does not synthesize character acting or clone proprietary Katana models."
+        },
+        "error": null,
+        "rationale": "Native tool call"
+      },
+      {
+        "step": 4,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "aspect": "9:16",
+          "title": "HINAA — Signal in Motion Final v2",
+          "width": 1080,
+          "height": 1920,
+          "palette": "violet",
+          "preview": false,
+          "audio_preset": "kinetic_pulse",
+          "duration_seconds": 9.0,
+          "normalize_audio": true,
+          "fps": 30,
+          "creative_brief": "High-end 9:16 kinetic typography music-video edit, exactly 9 seconds, dense motion graphics with massive readable typography (occupying 60-80% of frame). Absolutely NO scene labels, NO production instructions, NO tiny unreadable debug captions. Only these exact words on screen: 1) STAY CLOSE, 2) I'M HERE, 3) WHEN THE WORLD GOES QUIET, 4) HINAA, 5) signal received. Vibrant deep obsidian and rich violet atmosphere with layered luminous concentric rings, perspective floor grid, floating star dust, scanline overlays, neon cyan and electric purple light streaks, HUD corner brackets, and crisp chromatic aberration on beats. 5 rapid scenes with cuts and whip pans: 1) STAY CLOSE zooms and slams in with huge tracking; 2) I'M HERE explodes as the hero with per-glyph stagger and scale punch; 3) WHEN THE WORLD GOES QUIET spans across three bold stacked lines with 3D tilt; 4) HINAA fills the center with glowing rings and scanlines; 5) HINAA resolves with a violet bloom and tiny 'signal received' lockup. Fully optimized layout so text is gigantic, high contrast, and perfectly centered."
+        },
+        "status": "completed",
+        "duration_ms": 93091.23,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "hina_motion_studio_local",
+          "asset_id": "asset-6023d7a7a7d8",
+          "filename": "hinaa_signal_in_motion_final_v2_b76feba4.mp4",
+          "download_url": "/v1/creative/assets/asset-6023d7a7a7d8/download",
+          "url": "/v1/creative/assets/asset-6023d7a7a7d8/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-6023d7a7a7d8",
+            "download_url": "/v1/creative/assets/asset-6023d7a7a7d8/download",
+            "size_bytes": 1173980,
+            "duration_sec": 9.0,
+            "resolution": "1080x1920",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.11,
+            "loudness": {
+              "integrated_lufs": -14.11,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.0,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 18.21,
+              "motion_delta": 1.02,
+              "consecutive_deltas": [
+                1.822,
+                1.612,
+                1.893
+              ],
+              "luma_mean": 16.67,
+              "clipped_black_pct": 0.0,
+              "warnings": []
+            },
+            "checksum_sha256": "e58c3ccbb978f677f146e0a6edcf14d7b31a94bd7fc6a434afa97a422bde19ac"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "hina_motion_studio_local",
+            "asset_id": "asset-6023d7a7a7d8",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-6023d7a7a7d8_hinaa_signal_in_motion_final_v2_b76feba4.mp4",
+            "download_url": "/v1/creative/assets/asset-6023d7a7a7d8/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 30.0,
+            "duration_s": 9.0,
+            "frame_count": 270,
+            "video_codec": "h264",
+            "size_bytes": 1173980,
+            "sha256": "e58c3ccbb978f677f146e0a6edcf14d7b31a94bd7fc6a434afa97a422bde19ac",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 96000,
+              "source_kind": "preset",
+              "preset_name": "kinetic_pulse",
+              "loudness": {
+                "integrated_lufs": -14.11,
+                "true_peak_db": -1.0,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 92.39,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-27T19:05:40.456985+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 9.00s (270 frames @ 30 fps); 1173980 bytes; audio AAC 2ch (-14.11 LUFS); render time 92.39s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-6023d7a7a7d8_hinaa_signal_in_motion_final_v2_b76feba4.mp4.",
+          "started_at": "2026-11-27T19:04:07.368105+00:00",
+          "completed_at": "2026-11-27T19:05:40.456985+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-6023d7a7a7d8_hinaa_signal_in_motion_final_v2_b76feba4.mp4",
+          "source_project": {
+            "composition": "motion-projects\\da63c46d2bf4\\composition.json",
+            "html": "motion-projects\\da63c46d2bf4\\preview.html",
+            "analysis": "motion-projects\\da63c46d2bf4\\analysis.json",
+            "receipt": "motion-projects\\da63c46d2bf4\\receipt.json"
+          },
+          "analysis": {},
+          "external_video_api_calls": 0,
+          "limitations": "Local composition of supplied assets. Does not synthesize character acting or clone proprietary Katana models."
+        },
+        "error": null,
+        "rationale": "Native function call"
+      }
+    ],
+    "artifacts": [
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-b7812a651823",
+        "filename": "hinaa_signal_in_motion_preview_31690329.mp4",
+        "download_url": "/v1/creative/assets/asset-b7812a651823/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-b7812a651823_hinaa_signal_in_motion_preview_31690329.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-b7812a651823",
+          "download_url": "/v1/creative/assets/asset-b7812a651823/download",
+          "size_bytes": 653158,
+          "duration_sec": 9.0,
+          "resolution": "480x854",
+          "fps": 20.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.11,
+          "loudness": {
+            "integrated_lufs": -14.11,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.0,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 18.32,
+            "motion_delta": 2.53,
+            "consecutive_deltas": [
+              1.812,
+              2.039,
+              2.912
+            ],
+            "luma_mean": 16.79,
+            "clipped_black_pct": 0.01,
+            "warnings": []
+          },
+          "checksum_sha256": "28ed3ac3f51ba4e41760967465f904b53bd2a7de6751f0a9e8ff3f3646bd626e"
+        }
+      },
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-d998a1045666",
+        "filename": "hinaa_signal_in_motion_final_7cf1d456.mp4",
+        "download_url": "/v1/creative/assets/asset-d998a1045666/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-d998a1045666_hinaa_signal_in_motion_final_7cf1d456.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-d998a1045666",
+          "download_url": "/v1/creative/assets/asset-d998a1045666/download",
+          "size_bytes": 1248388,
+          "duration_sec": 9.0,
+          "resolution": "1080x1920",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.11,
+          "loudness": {
+            "integrated_lufs": -14.11,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.0,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 18.21,
+            "motion_delta": 1.17,
+            "consecutive_deltas": [
+              2.093,
+              1.602,
+              1.815
+            ],
+            "luma_mean": 16.66,
+            "clipped_black_pct": 0.0,
+            "warnings": []
+          },
+          "checksum_sha256": "e7381220dfbef6f09e7a1d094c13f4a3bd180e3719b3ced67b9fa306e8cdd2c9"
+        }
+      },
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-6023d7a7a7d8",
+        "filename": "hinaa_signal_in_motion_final_v2_b76feba4.mp4",
+        "download_url": "/v1/creative/assets/asset-6023d7a7a7d8/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-6023d7a7a7d8_hinaa_signal_in_motion_final_v2_b76feba4.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-6023d7a7a7d8",
+          "download_url": "/v1/creative/assets/asset-6023d7a7a7d8/download",
+          "size_bytes": 1173980,
+          "duration_sec": 9.0,
+          "resolution": "1080x1920",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.11,
+          "loudness": {
+            "integrated_lufs": -14.11,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.0,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 18.21,
+            "motion_delta": 1.02,
+            "consecutive_deltas": [
+              1.822,
+              1.612,
+              1.893
+            ],
+            "luma_mean": 16.67,
+            "clipped_black_pct": 0.0,
+            "warnings": []
+          },
+          "checksum_sha256": "e58c3ccbb978f677f146e0a6edcf14d7b31a94bd7fc6a434afa97a422bde19ac"
+        }
+      }
+    ],
+    "files_changed": [],
+    "verification_receipts": [],
+    "pending_approval": null,
+    "elapsed_ms": 446757.69,
+    "blocker": "WALL_CLOCK_BUDGET_EXHAUSTED"
+  }
+}

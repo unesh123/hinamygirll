@@ -318,7 +318,9 @@ export function useLiveCall(wsPath = "/ws/live") {
             if (res.isFinal) {
               setPartialCaption("");
               setFinalCaption(transcript);
+              stopAudioPlayback();
               if (wsRef.current?.readyState === WebSocket.OPEN) {
+                wsRef.current.send(JSON.stringify({ type: "barge_in" }));
                 wsRef.current.send(
                   JSON.stringify({ type: "audio.transcript", text: transcript, isFinal: true }),
                 );
@@ -348,7 +350,13 @@ export function useLiveCall(wsPath = "/ws/live") {
 
     if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
         streamRef.current = stream;
         const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (AudioCtx) {

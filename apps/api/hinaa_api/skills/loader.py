@@ -11,6 +11,7 @@ import os
 import re
 import threading
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -125,14 +126,17 @@ class SkillLoader:
             self._signature = signature
             return self._skills
 
-    def select(self, user_text: str, limit: int = MAX_SKILLS) -> list[RuntimeSkill]:
+    def select(self, user_text: str, limit: int = MAX_SKILLS, *, exclude: Iterable[str] = ()) -> list[RuntimeSkill]:
         skills = self.load()
         query = set(_tokens(user_text or ""))
         if not query or not skills:
             return []
+        excluded = set(exclude or ())
         total = len(skills)
         scored: list[tuple[float, str, RuntimeSkill]] = []
         for s in skills:
+            if s.name in excluded:
+                continue
             score, name_hit, desc_hits = 0.0, False, 0
             for term in query:
                 df = self._doc_freq.get(term)
@@ -158,12 +162,17 @@ def get_loader() -> SkillLoader:
     return _loader
 
 
-def skill_block_for_turn(user_text: str, *, loader: SkillLoader | None = None) -> str:
+def skill_block_for_turn(
+    user_text: str,
+    *,
+    loader: SkillLoader | None = None,
+    exclude: Iterable[str] = (),
+) -> str:
     """Prompt block with the top skill bodies for this turn, or "" when none apply."""
     if not enabled():
         return ""
     try:
-        picked = (loader or _loader).select(user_text)
+        picked = (loader or _loader).select(user_text, exclude=exclude)
     except Exception:
         return ""
     if not picked:

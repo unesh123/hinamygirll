@@ -11,9 +11,12 @@ import {
   PanelRight,
   PictureInPicture,
   Footprints,
+  Globe,
+  Orbit,
 } from "lucide-react";
 import type { PresenceMode } from "../../components/ui/AvatarPresence";
 import { LazyAvatarPresence as AvatarPresence } from "../../features/avatar/LazyAvatarPresence";
+import { HinaOrb, type HinaOrbMode } from "../../components/three/HinaOrb";
 import type { AvatarPresentation } from "../../features/avatar/avatarPresentation";
 import { AvatarModelPicker } from "../../features/avatar/AvatarModelPicker";
 import { AVATAR_REGISTRY } from "../../features/avatar/avatarRegistry";
@@ -49,6 +52,8 @@ export interface CompanionDockProps {
   isDark?: boolean;
   isWalking?: boolean;
   onToggleWalk?: () => void;
+  hasLivePreview?: boolean;
+  onShowLivePreview?: () => void;
 }
 
 export const CompanionDock: React.FC<CompanionDockProps> = React.memo(({
@@ -77,11 +82,43 @@ export const CompanionDock: React.FC<CompanionDockProps> = React.memo(({
   isDark = false,
   isWalking: propIsWalking,
   onToggleWalk,
+  hasLivePreview = false,
+  onShowLivePreview,
 }) => {
   const [showModelPicker, setShowModelPicker] = useState(false);
   const [dismissedSubtitle, setDismissedSubtitle] = useState(false);
   const [localIsWalking, setLocalIsWalking] = useState(false);
   const [showFloatingOverlay, setShowFloatingOverlay] = useState(false);
+  const [presenceVisual, setPresenceVisual] = useState<"avatar" | "orb">(() => {
+    try {
+      return typeof window !== "undefined" && window.localStorage?.getItem("hinaa_companion_visual") === "orb"
+        ? "orb"
+        : "avatar";
+    } catch {
+      return "avatar";
+    }
+  });
+  const togglePresenceVisual = () => {
+    setPresenceVisual((prev) => {
+      const next = prev === "orb" ? "avatar" : "orb";
+      try {
+        window.localStorage?.setItem("hinaa_companion_visual", next);
+      } catch {}
+      return next;
+    });
+  };
+  const orbMode: HinaOrbMode =
+    companionState === "speaking"
+      ? "speaking"
+      : companionState === "listening"
+        ? "listening"
+        : companionState === "thinking"
+          ? "thinking"
+          : companionState === "using_tool"
+            ? "working"
+            : companionState === "error"
+              ? "error"
+              : "idle";
   const modelPickerTriggerRef = useRef<HTMLButtonElement>(null);
 
   const isWalking = propIsWalking !== undefined ? propIsWalking : localIsWalking;
@@ -171,23 +208,29 @@ export const CompanionDock: React.FC<CompanionDockProps> = React.memo(({
         </div>
 
         <div style={{ flex: 1, position: "relative" }}>
-          <AvatarPresence
-            key={`presence-${avatarModel || "default"}`}
-            mode={isWalking ? "full" : avatarMode === "hidden" ? "portrait" : avatarMode}
-            state={companionState}
-            jawEnergy={typeof jawEnergy === "object" ? jawEnergy : undefined}
-            speakingRef={speakingRef}
-            visemeEvents={visemeEvents}
-            audioStartTimeRef={audioStartTimeRef}
-            speechBridge={speechBridge}
-            modelUrl={avatarModel}
-            presentation={avatarPresentation}
-            expressionText={streamingText || partialTranscript || lastAssistantText}
-            isWalking={isWalking}
-            onToggleWalk={onToggleWalk}
-            onModeChange={onChangeAvatarMode}
-            plan={plan}
-          />
+          {presenceVisual === "orb" ? (
+            <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#060608" }}>
+              <HinaOrb mode={orbMode} audioLevel={jawEnergy} size={150} />
+            </div>
+          ) : (
+            <AvatarPresence
+              key={`presence-${avatarModel || "default"}`}
+              mode={isWalking ? "full" : avatarMode === "hidden" ? "portrait" : avatarMode}
+              state={companionState}
+              jawEnergy={typeof jawEnergy === "object" ? jawEnergy : undefined}
+              speakingRef={speakingRef}
+              visemeEvents={visemeEvents}
+              audioStartTimeRef={audioStartTimeRef}
+              speechBridge={speechBridge}
+              modelUrl={avatarModel}
+              presentation={avatarPresentation}
+              expressionText={streamingText || partialTranscript || lastAssistantText}
+              isWalking={isWalking}
+              onToggleWalk={onToggleWalk}
+              onModeChange={onChangeAvatarMode}
+              plan={plan}
+            />
+          )}
         </div>
       </motion.div>
     );
@@ -233,7 +276,7 @@ export const CompanionDock: React.FC<CompanionDockProps> = React.memo(({
     panelStyle = {
       ...panelStyle,
       position: "relative",
-      width: 320,
+      width: 276,
       right: "0px",
       order: 1,
       height: "100%",
@@ -296,6 +339,32 @@ export const CompanionDock: React.FC<CompanionDockProps> = React.memo(({
             />
           </div>
 
+          {/* Reactive 3D Orb vs Avatar toggle */}
+          <button
+            type="button"
+            data-testid="toggle-3d-orb-btn"
+            aria-label={presenceVisual === "orb" ? "Switch to 3D Avatar" : "Switch to 3D Hina Orb"}
+            title={presenceVisual === "orb" ? "Switch to 3D Avatar" : "Switch to Reactive 3D Hina Orb"}
+            onClick={togglePresenceVisual}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              padding: "4px 8px",
+              borderRadius: "var(--radius-sm, 6px)",
+              border: presenceVisual === "orb" ? "1px solid rgba(184, 242, 255, 0.55)" : "1px solid var(--border-default)",
+              background: presenceVisual === "orb" ? "rgba(139, 123, 255, 0.2)" : "var(--bg-surface)",
+              color: presenceVisual === "orb" ? "#b8f2ff" : "var(--text-secondary)",
+              fontSize: "var(--text-xs)",
+              fontWeight: 600,
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+            }}
+          >
+            <Orbit size={12} />
+            <span>Orb</span>
+          </button>
+
           {/* Procedural Walk / Roam Toggle (Coco Gait) */}
           <button
             type="button"
@@ -324,6 +393,31 @@ export const CompanionDock: React.FC<CompanionDockProps> = React.memo(({
 
         {/* Dock and Close controls */}
         <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+          {hasLivePreview && onShowLivePreview && (
+            <button
+              type="button"
+              data-testid="switch-to-live-preview"
+              aria-label="Switch to Live Preview"
+              title="Switch to Live Site Preview"
+              onClick={onShowLivePreview}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "3px 7px",
+                borderRadius: 6,
+                border: "1px solid rgba(56, 189, 248, 0.35)",
+                background: "rgba(56, 189, 248, 0.12)",
+                color: isDark ? "#38bdf8" : "#0284c7",
+                fontSize: "0.68rem",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <Globe size={11} />
+              <span>Preview</span>
+            </button>
+          )}
           <button
             type="button"
             aria-label="Dock Left"
@@ -455,26 +549,66 @@ export const CompanionDock: React.FC<CompanionDockProps> = React.memo(({
           </motion.div>
         )}
 
-        <AvatarPresence
-          key={`presence-${avatarModel || "default"}`}
-          mode={isWalking ? "full" : avatarMode === "hidden" ? "portrait" : avatarMode}
-          state={companionState}
-          jawEnergy={typeof jawEnergy === "object" ? jawEnergy : undefined}
-          speakingRef={speakingRef}
-          visemeEvents={visemeEvents}
-          audioStartTimeRef={audioStartTimeRef}
-          speechBridge={speechBridge}
-          modelUrl={avatarModel}
-          presentation={avatarPresentation}
-          expressionText={streamingText || partialTranscript || lastAssistantText}
-          isWalking={isWalking}
-          onToggleWalk={onToggleWalk}
-          onModeChange={onChangeAvatarMode}
-          plan={plan}
-        />
+        {presenceVisual === "orb" ? (
+          <div
+            data-testid="companion-orb-stage"
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "radial-gradient(circle at 50% 45%, #111322 0%, #060608 75%)",
+              position: "relative",
+            }}
+          >
+            <div style={{ width: "100%", height: "calc(100% - 34px)" }}>
+              <HinaOrb mode={orbMode} audioLevel={jawEnergy} size={230} />
+            </div>
+            <div
+              style={{
+                paddingBottom: 10,
+                fontSize: 11,
+                fontWeight: 600,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                color: orbMode === "idle" ? "#8a8a93" : "#b8f2ff",
+              }}
+            >
+              {orbMode === "thinking"
+                ? "Thinking…"
+                : orbMode === "working"
+                  ? "Building…"
+                  : orbMode === "speaking"
+                    ? "Speaking"
+                    : orbMode === "listening"
+                      ? "Listening"
+                      : "Hina Orb · Ready"}
+            </div>
+          </div>
+        ) : (
+          <AvatarPresence
+            key={`presence-${avatarModel || "default"}`}
+            mode={isWalking ? "full" : avatarMode === "hidden" ? "portrait" : avatarMode}
+            state={companionState}
+            jawEnergy={typeof jawEnergy === "object" ? jawEnergy : undefined}
+            speakingRef={speakingRef}
+            visemeEvents={visemeEvents}
+            audioStartTimeRef={audioStartTimeRef}
+            speechBridge={speechBridge}
+            modelUrl={avatarModel}
+            presentation={avatarPresentation}
+            expressionText={streamingText || partialTranscript || lastAssistantText}
+            isWalking={isWalking}
+            onToggleWalk={onToggleWalk}
+            onModeChange={onChangeAvatarMode}
+            plan={plan}
+          />
+        )}
 
-        {/* Live speech feedback */}
-        {Boolean(streamingText || partialTranscript || (!isWalking && lastAssistantText)) && !dismissedSubtitle && (
+        {/* Live speech feedback (only shown when actively streaming/listening so 3D VRM stays unobstructed when idle) */}
+        {Boolean(streamingText || partialTranscript || isVoiceActive) && !dismissedSubtitle && (
           <motion.div
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}

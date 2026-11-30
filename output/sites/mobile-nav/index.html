@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>mobile-nav</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    body { margin: 0; overflow-x: hidden; background: #030712; color: #f9fafb; font-family: system-ui, sans-serif; }
+    #canvas-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative selection:bg-cyan-500 selection:text-black">
+  <div id="canvas-container"></div>
+  <header class="relative z-10 border-b border-gray-800/80 backdrop-blur-md px-6 py-4 flex justify-between items-center max-w-7xl mx-auto w-full">
+    <div class="font-extrabold text-xl tracking-wider text-cyan-400 flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span> MOBILE-NAV
+    </div>
+    <nav class="space-x-6 text-sm text-gray-400 font-medium">
+      <a href="#features" class="hover:text-cyan-300 transition-colors">Architecture</a>
+      <a href="#demo" class="hover:text-cyan-300 transition-colors">Showcase</a>
+    </nav>
+  </header>
+  <main class="relative z-10 max-w-5xl mx-auto px-6 py-28 text-center flex-1 flex flex-col justify-center items-center">
+    <span class="text-xs uppercase tracking-widest text-cyan-400 bg-cyan-950/60 border border-cyan-800 px-3 py-1 rounded-full mb-6 font-semibold">Autonomous Web Delivery</span>
+    <h1 class="text-6xl font-black tracking-tight text-white mb-6 leading-tight">Engineered with Precision & Depth.</h1>
+    <p class="text-lg text-gray-400 mb-10 max-w-2xl mx-auto leading-relaxed">Interactive 3D Website</p>
+    <div class="flex gap-4">
+      <button class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-black font-bold px-8 py-3.5 rounded-xl shadow-lg shadow-cyan-500/25 transition-all transform hover:-translate-y-0.5">Explore Systems</button>
+      <button class="border border-gray-700 hover:border-gray-500 text-gray-200 font-medium px-8 py-3.5 rounded-xl backdrop-blur-sm transition-all">Documentation</button>
+    </div>
+  </main>
+  <footer class="relative z-10 border-t border-gray-850 py-6 text-center text-xs text-gray-600">
+    &copy; 2026 mobile-nav. Generated autonomously by HINA OS.
+  </footer>
+  <script>
+    // Three.js ambient background particles
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    container.appendChild(renderer.domElement);
+    const geometry = new THREE.IcosahedronGeometry(2.5, 1);
+    const material = new THREE.MeshBasicMaterial({ color: 0x06b6d4, wireframe: true, transparent: true, opacity: 0.25 });
+    const sphere = new THREE.Mesh(geometry, material);
+    scene.add(sphere);
+    camera.position.z = 5;
+    function animate() {
+      requestAnimationFrame(animate);
+      sphere.rotation.x += 0.002;
+      sphere.rotation.y += 0.003;
+      renderer.render(scene, camera);
+    }
+    animate();
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

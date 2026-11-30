@@ -1,0 +1,2586 @@
+{
+  "subpackages": {
+    "agency": {
+      "fileCount": 4,
+      "imports": [
+        "runtime"
+      ]
+    },
+    "agent": {
+      "fileCount": 39,
+      "imports": [
+        "grounding",
+        "persistence",
+        "runtime",
+        "sandbox",
+        "tools"
+      ]
+    },
+    "agents": {
+      "fileCount": 18,
+      "imports": []
+    },
+    "artifacts": {
+      "fileCount": 17,
+      "imports": []
+    },
+    "astra": {
+      "fileCount": 13,
+      "imports": [
+        "runtime"
+      ]
+    },
+    "autonomy": {
+      "fileCount": 2,
+      "imports": []
+    },
+    "autopilot": {
+      "fileCount": 9,
+      "imports": [
+        "security"
+      ]
+    },
+    "brain": {
+      "fileCount": 3,
+      "imports": [
+        "tools"
+      ]
+    },
+    "browser": {
+      "fileCount": 13,
+      "imports": [
+        "runtime"
+      ]
+    },
+    "coding": {
+      "fileCount": 18,
+      "imports": [
+        "agent",
+        "harness",
+        "repository",
+        "runtime_paths",
+        "sandbox",
+        "workspaces"
+      ]
+    },
+    "cognitive": {
+      "fileCount": 27,
+      "imports": []
+    },
+    "college": {
+      "fileCount": 1,
+      "imports": []
+    },
+    "commands": {
+      "fileCount": 2,
+      "imports": []
+    },
+    "continuity": {
+      "fileCount": 6,
+      "imports": []
+    },
+    "convergence": {
+      "fileCount": 6,
+      "imports": [
+        "platform",
+        "security"
+      ]
+    },
+    "creative": {
+      "fileCount": 30,
+      "imports": [
+        "jobs",
+        "providers"
+      ]
+    },
+    "desktop": {
+      "fileCount": 1,
+      "imports": [
+        "harness",
+        "tools"
+      ]
+    },
+    "documents": {
+      "fileCount": 2,
+      "imports": []
+    },
+    "durable": {
+      "fileCount": 1,
+      "imports": []
+    },
+    "evals": {
+      "fileCount": 8,
+      "imports": []
+    },
+    "evaluation": {
+      "fileCount": 5,
+      "imports": []
+    },
+    "explanation": {
+      "fileCount": 11,
+      "imports": []
+    },
+    "fleet": {
+      "fileCount": 1,
+      "imports": []
+    },
+    "foundry": {
+      "fileCount": 4,
+      "imports": []
+    },
+    "generation": {
+      "fileCount": 4,
+      "imports": [
+        "prompts"
+      ]
+    },
+    "goals": {
+      "fileCount": 12,
+      "imports": []
+    },
+    "grounding": {
+      "fileCount": 2,
+      "imports": []
+    },
+    "harness": {
+      "fileCount": 24,
+      "imports": []
+    },
+    "identity": {
+      "fileCount": 5,
+      "imports": []
+    },
+    "integrations": {
+      "fileCount": 12,
+      "imports": [
+        "config",
+        "errors",
+        "runtime_paths"
+      ]
+    },
+    "integrations_hub": {
+      "fileCount": 8,
+      "imports": []
+    },
+    "intelligence": {
+      "fileCount": 10,
+      "imports": [
+        "identity"
+      ]
+    },
+    "jobs": {
+      "fileCount": 5,
+      "imports": []
+    },
+    "live": {
+      "fileCount": 14,
+      "imports": [
+        "tools"
+      ]
+    },
+    "media": {
+      "fileCount": 10,
+      "imports": [
+        "errors",
+        "tools"
+      ]
+    },
+    "memory": {
+      "fileCount": 12,
+      "imports": [
+        "repository"
+      ]
+    },
+    "memory_v2": {
+      "fileCount": 3,
+      "imports": []
+    },
+    "motion_studio": {
+      "fileCount": 9,
+      "imports": []
+    },
+    "multimodal": {
+      "fileCount": 6,
+      "imports": []
+    },
+    "neural_lab": {
+      "fileCount": 11,
+      "imports": [
+        "evaluation",
+        "training"
+      ]
+    },
+    "news": {
+      "fileCount": 10,
+      "imports": []
+    },
+    "ops": {
+      "fileCount": 9,
+      "imports": []
+    },
+    "orgs": {
+      "fileCount": 6,
+      "imports": []
+    },
+    "persistence": {
+      "fileCount": 12,
+      "imports": []
+    },
+    "personality": {
+      "fileCount": 3,
+      "imports": []
+    },
+    "platform": {
+      "fileCount": 11,
+      "imports": []
+    },
+    "productivity": {
+      "fileCount": 4,
+      "imports": []
+    },
+    "prompts": {
+      "fileCount": 19,
+      "imports": [
+        "models"
+      ]
+    },
+    "providers": {
+      "fileCount": 33,
+      "imports": [
+        "errors",
+        "generation",
+        "models",
+        "prompts"
+      ]
+    },
+    "rag": {
+      "fileCount": 7,
+      "imports": []
+    },
+    "repository": {
+      "fileCount": 6,
+      "imports": [
+        "agent"
+      ]
+    },
+    "research": {
+      "fileCount": 12,
+      "imports": [
+        "grounding",
+        "security"
+      ]
+    },
+    "response": {
+      "fileCount": 3,
+      "imports": [
+        "intelligence"
+      ]
+    },
+    "root": {
+      "fileCount": 33,
+      "imports": [
+        "agency",
+        "agent",
+        "agents",
+        "artifacts",
+        "astra",
+        "brain",
+        "browser",
+        "circuit_breaker",
+        "coding",
+        "cognitive",
+        "college",
+        "commands",
+        "config",
+        "continuity",
+        "convergence",
+        "creative",
+        "dialogue_state",
+        "documents",
+        "evals",
+        "explanation",
+        "goals",
+        "grounding",
+        "harness",
+        "integrations",
+        "integrations_hub",
+        "intelligence",
+        "jobs",
+        "live",
+        "media",
+        "memory",
+        "memory_v2",
+        "models",
+        "news",
+        "ops",
+        "orgs",
+        "persistence",
+        "personality",
+        "platform",
+        "productivity",
+        "prompts",
+        "providers",
+        "rag",
+        "research",
+        "response",
+        "routers",
+        "security",
+        "skills",
+        "social",
+        "society",
+        "telemetry",
+        "telephony",
+        "tools",
+        "voice"
+      ]
+    },
+    "routers": {
+      "fileCount": 26,
+      "imports": [
+        "fleet",
+        "harness"
+      ]
+    },
+    "runtime": {
+      "fileCount": 2,
+      "imports": []
+    },
+    "sandbox": {
+      "fileCount": 6,
+      "imports": []
+    },
+    "scraper": {
+      "fileCount": 2,
+      "imports": []
+    },
+    "security": {
+      "fileCount": 18,
+      "imports": [
+        "persistence"
+      ]
+    },
+    "skills": {
+      "fileCount": 7,
+      "imports": [
+        "tools"
+      ]
+    },
+    "social": {
+      "fileCount": 5,
+      "imports": []
+    },
+    "society": {
+      "fileCount": 4,
+      "imports": []
+    },
+    "telemetry": {
+      "fileCount": 3,
+      "imports": []
+    },
+    "telephony": {
+      "fileCount": 4,
+      "imports": []
+    },
+    "tools": {
+      "fileCount": 95,
+      "imports": [
+        "agent",
+        "artifacts",
+        "browser",
+        "config",
+        "creative",
+        "documents",
+        "errors",
+        "harness",
+        "integrations",
+        "models",
+        "motion_studio",
+        "persistence",
+        "run_ledger",
+        "runtime_paths"
+      ]
+    },
+    "training": {
+      "fileCount": 11,
+      "imports": []
+    },
+    "trendclip": {
+      "fileCount": 7,
+      "imports": []
+    },
+    "voice": {
+      "fileCount": 5,
+      "imports": []
+    },
+    "workspaces": {
+      "fileCount": 4,
+      "imports": []
+    }
+  },
+  "routeCount": 307,
+  "routes": [
+    {
+      "path": "/openapi.json",
+      "methods": [
+        "GET"
+      ],
+      "name": "openapi"
+    },
+    {
+      "path": "/docs",
+      "methods": [
+        "GET"
+      ],
+      "name": "swagger_ui_html"
+    },
+    {
+      "path": "/docs/oauth2-redirect",
+      "methods": [
+        "GET"
+      ],
+      "name": "swagger_ui_redirect"
+    },
+    {
+      "path": "/v1/speech/synthesis/stream",
+      "methods": [
+        "POST"
+      ],
+      "name": "synthesize_stream"
+    },
+    {
+      "path": "/api/v1/speech/synthesis/stream",
+      "methods": [
+        "POST"
+      ],
+      "name": "synthesize_stream"
+    },
+    {
+      "path": "/metrics",
+      "methods": [
+        "GET"
+      ],
+      "name": "prometheus_metrics"
+    },
+    {
+      "path": "/api/health",
+      "methods": [
+        "GET"
+      ],
+      "name": "liveness"
+    },
+    {
+      "path": "/health/live",
+      "methods": [
+        "GET"
+      ],
+      "name": "liveness"
+    },
+    {
+      "path": "/readiness",
+      "methods": [
+        "GET"
+      ],
+      "name": "readiness"
+    },
+    {
+      "path": "/api/readiness",
+      "methods": [
+        "GET"
+      ],
+      "name": "readiness"
+    },
+    {
+      "path": "/api/v1/readiness",
+      "methods": [
+        "GET"
+      ],
+      "name": "readiness"
+    },
+    {
+      "path": "/v1/readiness",
+      "methods": [
+        "GET"
+      ],
+      "name": "readiness"
+    },
+    {
+      "path": "/api/v1/auth/session",
+      "methods": [
+        "GET"
+      ],
+      "name": "authenticated_session"
+    },
+    {
+      "path": "/v1/auth/session",
+      "methods": [
+        "GET"
+      ],
+      "name": "authenticated_session"
+    },
+    {
+      "path": "/api/v1/assets",
+      "methods": [
+        "POST"
+      ],
+      "name": "upload_asset"
+    },
+    {
+      "path": "/v1/assets",
+      "methods": [
+        "POST"
+      ],
+      "name": "upload_asset"
+    },
+    {
+      "path": "/api/v1/assets/{asset_id}/file",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_asset_file"
+    },
+    {
+      "path": "/v1/assets/{asset_id}/file",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_asset_file"
+    },
+    {
+      "path": "/api/v1/documents/extract",
+      "methods": [
+        "POST"
+      ],
+      "name": "extract_document_file"
+    },
+    {
+      "path": "/v1/documents/extract",
+      "methods": [
+        "POST"
+      ],
+      "name": "extract_document_file"
+    },
+    {
+      "path": "/api/v1/media/inspect-video",
+      "methods": [
+        "POST"
+      ],
+      "name": "inspect_video_file"
+    },
+    {
+      "path": "/v1/media/inspect-video",
+      "methods": [
+        "POST"
+      ],
+      "name": "inspect_video_file"
+    },
+    {
+      "path": "/api/v1/conversations/{conversation_id}/assets/select",
+      "methods": [
+        "POST"
+      ],
+      "name": "select_conversation_asset"
+    },
+    {
+      "path": "/v1/conversations/{conversation_id}/assets/select",
+      "methods": [
+        "POST"
+      ],
+      "name": "select_conversation_asset"
+    },
+    {
+      "path": "/api/v1/conversations/{conversation_id}/assets/selection",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_conversation_asset_selection"
+    },
+    {
+      "path": "/v1/conversations/{conversation_id}/assets/selection",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_conversation_asset_selection"
+    },
+    {
+      "path": "/v1/creative/budget",
+      "methods": [
+        "GET"
+      ],
+      "name": "creative_budget_status"
+    },
+    {
+      "path": "/v1/creative/budget/snapshot",
+      "methods": [
+        "POST"
+      ],
+      "name": "update_creative_budget_snapshot"
+    },
+    {
+      "path": "/v1/creative/models",
+      "methods": [
+        "GET"
+      ],
+      "name": "creative_models"
+    },
+    {
+      "path": "/v1/creative/estimate",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_creative_estimate"
+    },
+    {
+      "path": "/v1/creative/estimate",
+      "methods": [
+        "POST"
+      ],
+      "name": "post_creative_estimate"
+    },
+    {
+      "path": "/api/v1/local-services/comfyui",
+      "methods": [
+        "GET"
+      ],
+      "name": "comfyui_status"
+    },
+    {
+      "path": "/v1/local-services/comfyui",
+      "methods": [
+        "GET"
+      ],
+      "name": "comfyui_status"
+    },
+    {
+      "path": "/api/v1/avatar-assets",
+      "methods": [
+        "GET"
+      ],
+      "name": "avatar_asset_inventory"
+    },
+    {
+      "path": "/v1/avatar-assets",
+      "methods": [
+        "GET"
+      ],
+      "name": "avatar_asset_inventory"
+    },
+    {
+      "path": "/api/v1/avatar-assets/import",
+      "methods": [
+        "POST"
+      ],
+      "name": "import_avatar_asset"
+    },
+    {
+      "path": "/v1/avatar-assets/import",
+      "methods": [
+        "POST"
+      ],
+      "name": "import_avatar_asset"
+    },
+    {
+      "path": "/api/v1/avatar-assets/{asset_id}/file",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_managed_avatar_asset"
+    },
+    {
+      "path": "/v1/avatar-assets/{asset_id}/file",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_managed_avatar_asset"
+    },
+    {
+      "path": "/api/v1/avatar-assets/{asset_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_managed_avatar_asset"
+    },
+    {
+      "path": "/v1/avatar-assets/{asset_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_managed_avatar_asset"
+    },
+    {
+      "path": "/v1/vmc/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "vmc_status"
+    },
+    {
+      "path": "/v1/vmc/test-signal",
+      "methods": [
+        "POST"
+      ],
+      "name": "vmc_test_signal"
+    },
+    {
+      "path": "/healthz",
+      "methods": [
+        "GET"
+      ],
+      "name": "process_liveness"
+    },
+    {
+      "path": "/health",
+      "methods": [
+        "GET"
+      ],
+      "name": "health_alias"
+    },
+    {
+      "path": "/readyz",
+      "methods": [
+        "GET"
+      ],
+      "name": "readiness"
+    },
+    {
+      "path": "/health/ready",
+      "methods": [
+        "GET"
+      ],
+      "name": "readiness"
+    },
+    {
+      "path": "/v1/diagnostics/context",
+      "methods": [
+        "GET"
+      ],
+      "name": "context_diagnostics"
+    },
+    {
+      "path": "/v1/diagnostics/voice",
+      "methods": [
+        "GET"
+      ],
+      "name": "voice_diagnostics"
+    },
+    {
+      "path": "/capabilities",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_capabilities"
+    },
+    {
+      "path": "/api/capabilities",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_capabilities"
+    },
+    {
+      "path": "/api/v1/capabilities",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_capabilities"
+    },
+    {
+      "path": "/v1/capabilities",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_capabilities"
+    },
+    {
+      "path": "/api/v1/providers",
+      "methods": [
+        "GET"
+      ],
+      "name": "provider_status"
+    },
+    {
+      "path": "/v1/providers",
+      "methods": [
+        "GET"
+      ],
+      "name": "provider_status"
+    },
+    {
+      "path": "/api/v1/providers/xkiro/models",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_xkiro_models"
+    },
+    {
+      "path": "/v1/providers/xkiro/models",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_xkiro_models"
+    },
+    {
+      "path": "/api/v1/commands",
+      "methods": [
+        "GET"
+      ],
+      "name": "command_registry"
+    },
+    {
+      "path": "/v1/commands",
+      "methods": [
+        "GET"
+      ],
+      "name": "command_registry"
+    },
+    {
+      "path": "/v1/voice-profiles",
+      "methods": [
+        "GET"
+      ],
+      "name": "voice_profiles"
+    },
+    {
+      "path": "/api/v1/realtime/ticket",
+      "methods": [
+        "POST"
+      ],
+      "name": "realtime_ticket"
+    },
+    {
+      "path": "/v1/realtime/ticket",
+      "methods": [
+        "POST"
+      ],
+      "name": "realtime_ticket"
+    },
+    {
+      "path": "/api/v1/realtime/url",
+      "methods": [
+        "GET"
+      ],
+      "name": "realtime_url"
+    },
+    {
+      "path": "/v1/realtime/url",
+      "methods": [
+        "GET"
+      ],
+      "name": "realtime_url"
+    },
+    {
+      "path": "/api/v1/speech/transcriptions",
+      "methods": [
+        "POST"
+      ],
+      "name": "transcribe"
+    },
+    {
+      "path": "/v1/speech/transcriptions",
+      "methods": [
+        "POST"
+      ],
+      "name": "transcribe"
+    },
+    {
+      "path": "/api/v1/tools/approve",
+      "methods": [
+        "POST"
+      ],
+      "name": "approve_tool"
+    },
+    {
+      "path": "/v1/tools/approve",
+      "methods": [
+        "POST"
+      ],
+      "name": "approve_tool"
+    },
+    {
+      "path": "/v1/image-studio/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "image_studio_status"
+    },
+    {
+      "path": "/api/v1/image-studio/config",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_image_studio_config"
+    },
+    {
+      "path": "/v1/image-studio/config",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_image_studio_config"
+    },
+    {
+      "path": "/api/v1/image-studio/config",
+      "methods": [
+        "POST"
+      ],
+      "name": "update_image_studio_config"
+    },
+    {
+      "path": "/v1/image-studio/config",
+      "methods": [
+        "POST"
+      ],
+      "name": "update_image_studio_config"
+    },
+    {
+      "path": "/v1/generated-images",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_generated_images"
+    },
+    {
+      "path": "/api/v1/generated-images/{image_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_generated_image"
+    },
+    {
+      "path": "/v1/generated-images/{image_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_generated_image"
+    },
+    {
+      "path": "/api/v1/generated-docs/{doc_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_generated_document"
+    },
+    {
+      "path": "/v1/generated-docs/{doc_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_generated_document"
+    },
+    {
+      "path": "/api/v1/generated-docs/{doc_id}/preview",
+      "methods": [
+        "GET"
+      ],
+      "name": "preview_generated_document"
+    },
+    {
+      "path": "/v1/generated-docs/{doc_id}/preview",
+      "methods": [
+        "GET"
+      ],
+      "name": "preview_generated_document"
+    },
+    {
+      "path": "/v1/workspace/identity",
+      "methods": [
+        "GET"
+      ],
+      "name": "workspace_identity"
+    },
+    {
+      "path": "/api/v1/tools/poll",
+      "methods": [
+        "GET"
+      ],
+      "name": "poll_tool"
+    },
+    {
+      "path": "/v1/tools/poll",
+      "methods": [
+        "GET"
+      ],
+      "name": "poll_tool"
+    },
+    {
+      "path": "/api/v1/tools",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_tools"
+    },
+    {
+      "path": "/v1/tools",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_tools"
+    },
+    {
+      "path": "/api/v1/tools/autonomy-policy",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_tools_autonomy_policy"
+    },
+    {
+      "path": "/v1/tools/autonomy-policy",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_tools_autonomy_policy"
+    },
+    {
+      "path": "/api/v1/tools/autonomy-policy",
+      "methods": [
+        "POST"
+      ],
+      "name": "set_tools_autonomy_policy"
+    },
+    {
+      "path": "/v1/tools/autonomy-policy",
+      "methods": [
+        "POST"
+      ],
+      "name": "set_tools_autonomy_policy"
+    },
+    {
+      "path": "/api/v1/tools/execute",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_tool"
+    },
+    {
+      "path": "/v1/tools/execute",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_tool"
+    },
+    {
+      "path": "/api/v1/terminal/execute",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_terminal_endpoint"
+    },
+    {
+      "path": "/v1/terminal/execute",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_terminal_endpoint"
+    },
+    {
+      "path": "/api/v1/rag/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "rag_status"
+    },
+    {
+      "path": "/v1/rag/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "rag_status"
+    },
+    {
+      "path": "/api/v1/rag/query",
+      "methods": [
+        "POST"
+      ],
+      "name": "rag_query"
+    },
+    {
+      "path": "/v1/rag/query",
+      "methods": [
+        "POST"
+      ],
+      "name": "rag_query"
+    },
+    {
+      "path": "/api/v1/rag/ingest",
+      "methods": [
+        "POST"
+      ],
+      "name": "rag_ingest_document"
+    },
+    {
+      "path": "/v1/rag/ingest",
+      "methods": [
+        "POST"
+      ],
+      "name": "rag_ingest_document"
+    },
+    {
+      "path": "/api/v1/rag/reindex-specs",
+      "methods": [
+        "POST"
+      ],
+      "name": "rag_reindex_specs"
+    },
+    {
+      "path": "/v1/rag/reindex-specs",
+      "methods": [
+        "POST"
+      ],
+      "name": "rag_reindex_specs"
+    },
+    {
+      "path": "/v1/projects",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_projects"
+    },
+    {
+      "path": "/v1/projects",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_project"
+    },
+    {
+      "path": "/v1/projects/{project_id}/plans",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_project_plan"
+    },
+    {
+      "path": "/v1/projects/{project_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_project"
+    },
+    {
+      "path": "/v1/projects/runs/{run_id}/events",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_run_events"
+    },
+    {
+      "path": "/v1/projects/runs/{run_id}/events",
+      "methods": [
+        "POST"
+      ],
+      "name": "append_run_event"
+    },
+    {
+      "path": "/v1/projects/{project_id}/tasks",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_project_task"
+    },
+    {
+      "path": "/v1/projects/{project_id}/code/files",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_code_files"
+    },
+    {
+      "path": "/v1/projects/{project_id}/code/files",
+      "methods": [
+        "POST"
+      ],
+      "name": "save_code_file"
+    },
+    {
+      "path": "/v1/projects/tasks/{task_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_project_task"
+    },
+    {
+      "path": "/v1/projects/{project_id}/runs",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_project_runs"
+    },
+    {
+      "path": "/v1/projects/{project_id}/runs",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_project_run"
+    },
+    {
+      "path": "/v1/projects/runs/{run_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_project_run"
+    },
+    {
+      "path": "/v1/agent/runs/{run_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_agent_run"
+    },
+    {
+      "path": "/v1/agent/runs/{run_id}/steps",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_agent_run_steps"
+    },
+    {
+      "path": "/v1/agent/runs/{run_id}/events",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_agent_run_events"
+    },
+    {
+      "path": "/api/v1/agent/runs/{run_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_agent_run"
+    },
+    {
+      "path": "/v1/agent/runs/{run_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_agent_run"
+    },
+    {
+      "path": "/v1/agent/runs/{run_id}/resume",
+      "methods": [
+        "POST"
+      ],
+      "name": "resume_agent_run"
+    },
+    {
+      "path": "/v1/agent/runs/{run_id}/recover",
+      "methods": [
+        "POST"
+      ],
+      "name": "recover_agent_run"
+    },
+    {
+      "path": "/v1/agent/runs/{run_id}/confirm",
+      "methods": [
+        "POST"
+      ],
+      "name": "confirm_agent_run"
+    },
+    {
+      "path": "/api/v1/agent/agentic-runs",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_agentic_run"
+    },
+    {
+      "path": "/v1/agent/agentic-runs",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_agentic_run"
+    },
+    {
+      "path": "/api/v1/agent/agentic-runs",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_agentic_runs"
+    },
+    {
+      "path": "/v1/agent/agentic-runs",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_agentic_runs"
+    },
+    {
+      "path": "/api/v1/agent/agentic-runs/{run_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_agentic_run"
+    },
+    {
+      "path": "/v1/agent/agentic-runs/{run_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_agentic_run"
+    },
+    {
+      "path": "/api/v1/agent/agentic-runs/{run_id}/trace",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_agentic_run_trace"
+    },
+    {
+      "path": "/v1/agent/agentic-runs/{run_id}/trace",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_agentic_run_trace"
+    },
+    {
+      "path": "/api/v1/agent/agentic-runs/{run_id}/approve",
+      "methods": [
+        "POST"
+      ],
+      "name": "approve_agentic_run"
+    },
+    {
+      "path": "/v1/agent/agentic-runs/{run_id}/approve",
+      "methods": [
+        "POST"
+      ],
+      "name": "approve_agentic_run"
+    },
+    {
+      "path": "/api/v1/agent/agentic-runs/{run_id}/steer",
+      "methods": [
+        "POST"
+      ],
+      "name": "steer_agentic_run_endpoint"
+    },
+    {
+      "path": "/v1/agent/agentic-runs/{run_id}/steer",
+      "methods": [
+        "POST"
+      ],
+      "name": "steer_agentic_run_endpoint"
+    },
+    {
+      "path": "/api/v1/agent/agentic-runs/{run_id}/stream",
+      "methods": [
+        "GET"
+      ],
+      "name": "stream_agentic_run"
+    },
+    {
+      "path": "/v1/agent/agentic-runs/{run_id}/stream",
+      "methods": [
+        "GET"
+      ],
+      "name": "stream_agentic_run"
+    },
+    {
+      "path": "/api/v1/agent/agentic-runs/{run_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_agentic_run"
+    },
+    {
+      "path": "/v1/agent/agentic-runs/{run_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_agentic_run"
+    },
+    {
+      "path": "/api/v1/cognitive/world-state",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_world_state"
+    },
+    {
+      "path": "/v1/cognitive/world-state",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_world_state"
+    },
+    {
+      "path": "/api/v1/cognitive/session-bootstrap",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_session_bootstrap"
+    },
+    {
+      "path": "/v1/cognitive/session-bootstrap",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_session_bootstrap"
+    },
+    {
+      "path": "/api/v1/cognitive/runs",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_cognitive_run"
+    },
+    {
+      "path": "/v1/cognitive/runs",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_cognitive_run"
+    },
+    {
+      "path": "/api/v1/cognitive/runs/{run_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_cognitive_run"
+    },
+    {
+      "path": "/v1/cognitive/runs/{run_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_cognitive_run"
+    },
+    {
+      "path": "/api/v1/enterprise/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "enterprise_status"
+    },
+    {
+      "path": "/v1/enterprise/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "enterprise_status"
+    },
+    {
+      "path": "/api/v1/enterprise/metrics",
+      "methods": [
+        "GET"
+      ],
+      "name": "enterprise_metrics"
+    },
+    {
+      "path": "/v1/enterprise/metrics",
+      "methods": [
+        "GET"
+      ],
+      "name": "enterprise_metrics"
+    },
+    {
+      "path": "/api/v1/enterprise/audit-trail",
+      "methods": [
+        "GET"
+      ],
+      "name": "enterprise_audit_trail"
+    },
+    {
+      "path": "/v1/enterprise/audit-trail",
+      "methods": [
+        "GET"
+      ],
+      "name": "enterprise_audit_trail"
+    },
+    {
+      "path": "/api/v1/enterprise/export-compliance",
+      "methods": [
+        "POST"
+      ],
+      "name": "enterprise_export_compliance"
+    },
+    {
+      "path": "/v1/enterprise/export-compliance",
+      "methods": [
+        "POST"
+      ],
+      "name": "enterprise_export_compliance"
+    },
+    {
+      "path": "/v1/projects/{project_id}/artifacts",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_project_artifact"
+    },
+    {
+      "path": "/api/v1/documents/pdf",
+      "methods": [
+        "POST"
+      ],
+      "name": "export_document_pdf"
+    },
+    {
+      "path": "/v1/documents/pdf",
+      "methods": [
+        "POST"
+      ],
+      "name": "export_document_pdf"
+    },
+    {
+      "path": "/api/v1/documents/pptx",
+      "methods": [
+        "POST"
+      ],
+      "name": "export_document_pptx"
+    },
+    {
+      "path": "/v1/documents/pptx",
+      "methods": [
+        "POST"
+      ],
+      "name": "export_document_pptx"
+    },
+    {
+      "path": "/api/v1/prodcamp/features",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_prodcamp_features"
+    },
+    {
+      "path": "/v1/prodcamp/features",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_prodcamp_features"
+    },
+    {
+      "path": "/api/v1/prodcamp/feedback",
+      "methods": [
+        "POST"
+      ],
+      "name": "post_prodcamp_feedback"
+    },
+    {
+      "path": "/v1/prodcamp/feedback",
+      "methods": [
+        "POST"
+      ],
+      "name": "post_prodcamp_feedback"
+    },
+    {
+      "path": "/api/v1/prodcamp/features",
+      "methods": [
+        "POST"
+      ],
+      "name": "post_prodcamp_feature"
+    },
+    {
+      "path": "/v1/prodcamp/features",
+      "methods": [
+        "POST"
+      ],
+      "name": "post_prodcamp_feature"
+    },
+    {
+      "path": "/api/v1/vision/observe",
+      "methods": [
+        "POST"
+      ],
+      "name": "observe_vision_frame"
+    },
+    {
+      "path": "/v1/vision/observe",
+      "methods": [
+        "POST"
+      ],
+      "name": "observe_vision_frame"
+    },
+    {
+      "path": "/api/v1/vision/react",
+      "methods": [
+        "POST"
+      ],
+      "name": "react_to_vision_frame"
+    },
+    {
+      "path": "/v1/vision/react",
+      "methods": [
+        "POST"
+      ],
+      "name": "react_to_vision_frame"
+    },
+    {
+      "path": "/api/v1/companion/briefing",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_companion_briefing"
+    },
+    {
+      "path": "/v1/companion/briefing",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_companion_briefing"
+    },
+    {
+      "path": "/api/v1/agents/swarm/execute",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_agent_swarm"
+    },
+    {
+      "path": "/v1/agents/swarm/execute",
+      "methods": [
+        "POST"
+      ],
+      "name": "execute_agent_swarm"
+    },
+    {
+      "path": "/v1/projects/artifacts/{artifact_id}/export",
+      "methods": [
+        "GET"
+      ],
+      "name": "export_project_artifact"
+    },
+    {
+      "path": "/v1/projects/{project_id}/files",
+      "methods": [
+        "POST"
+      ],
+      "name": "upload_project_file"
+    },
+    {
+      "path": "/v1/projects/files/{file_id}/analyze",
+      "methods": [
+        "POST"
+      ],
+      "name": "analyze_project_file"
+    },
+    {
+      "path": "/v1/projects/files/{file_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "download_project_file"
+    },
+    {
+      "path": "/v1/artifacts/lookup",
+      "methods": [
+        "GET"
+      ],
+      "name": "lookup_artifact"
+    },
+    {
+      "path": "/api/v1/conversations",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_conversations"
+    },
+    {
+      "path": "/v1/conversations",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_conversations"
+    },
+    {
+      "path": "/api/v1/conversations/{conversation_id}/messages",
+      "methods": [
+        "GET"
+      ],
+      "name": "conversation_messages"
+    },
+    {
+      "path": "/v1/conversations/{conversation_id}/messages",
+      "methods": [
+        "GET"
+      ],
+      "name": "conversation_messages"
+    },
+    {
+      "path": "/api/v1/conversations/{conversation_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "rename_conversation"
+    },
+    {
+      "path": "/v1/conversations/{conversation_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "rename_conversation"
+    },
+    {
+      "path": "/api/v1/conversations/{conversation_id}/working-context",
+      "methods": [
+        "GET"
+      ],
+      "name": "conversation_working_context"
+    },
+    {
+      "path": "/v1/conversations/{conversation_id}/working-context",
+      "methods": [
+        "GET"
+      ],
+      "name": "conversation_working_context"
+    },
+    {
+      "path": "/api/v1/conversations/{conversation_id}/resolve-reference",
+      "methods": [
+        "POST"
+      ],
+      "name": "resolve_conversation_reference"
+    },
+    {
+      "path": "/v1/conversations/{conversation_id}/resolve-reference",
+      "methods": [
+        "POST"
+      ],
+      "name": "resolve_conversation_reference"
+    },
+    {
+      "path": "/api/v1/reminders",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_reminders"
+    },
+    {
+      "path": "/v1/reminders",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_reminders"
+    },
+    {
+      "path": "/api/v1/reminders",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_reminder"
+    },
+    {
+      "path": "/v1/reminders",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_reminder"
+    },
+    {
+      "path": "/api/v1/reminders/{reminder_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_scheduled_reminder"
+    },
+    {
+      "path": "/v1/reminders/{reminder_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_scheduled_reminder"
+    },
+    {
+      "path": "/v1/training/candidates",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_training_candidates"
+    },
+    {
+      "path": "/v1/tasks",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_durable_task"
+    },
+    {
+      "path": "/v1/tasks",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_durable_tasks"
+    },
+    {
+      "path": "/v1/tasks/{task_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_durable_task"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/events",
+      "methods": [
+        "GET"
+      ],
+      "name": "task_events"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/checkpoints",
+      "methods": [
+        "GET"
+      ],
+      "name": "task_checkpoints"
+    },
+    {
+      "path": "/v1/tasks/resolve",
+      "methods": [
+        "POST"
+      ],
+      "name": "resolve_durable_task"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/continue",
+      "methods": [
+        "POST"
+      ],
+      "name": "continue_durable_task"
+    },
+    {
+      "path": "/v1/tasks/claim",
+      "methods": [
+        "POST"
+      ],
+      "name": "claim_durable_task"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/steps/{step_id}/complete",
+      "methods": [
+        "POST"
+      ],
+      "name": "complete_task_step"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/steps/{step_id}/complete-with-lease",
+      "methods": [
+        "POST"
+      ],
+      "name": "complete_task_step_with_lease"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/steps/{step_id}/fail",
+      "methods": [
+        "POST"
+      ],
+      "name": "fail_task_step"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/steer",
+      "methods": [
+        "POST"
+      ],
+      "name": "steer_durable_task"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_durable_task"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/pause",
+      "methods": [
+        "POST"
+      ],
+      "name": "pause_durable_task"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/resume",
+      "methods": [
+        "POST"
+      ],
+      "name": "resume_durable_task"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/side-effects",
+      "methods": [
+        "POST"
+      ],
+      "name": "plan_side_effect"
+    },
+    {
+      "path": "/v1/tasks/side-effects/{operation_id}/provider-accepted",
+      "methods": [
+        "POST"
+      ],
+      "name": "accept_side_effect"
+    },
+    {
+      "path": "/v1/tasks/{task_id}/rollback",
+      "methods": [
+        "POST"
+      ],
+      "name": "rollback_durable_task"
+    },
+    {
+      "path": "/v1/tasks/recover",
+      "methods": [
+        "POST"
+      ],
+      "name": "recover_durable_tasks"
+    },
+    {
+      "path": "/api/v1/conversations/turns:stream",
+      "methods": [
+        "POST"
+      ],
+      "name": "stream_turn"
+    },
+    {
+      "path": "/v1/conversations/turns:stream",
+      "methods": [
+        "POST"
+      ],
+      "name": "stream_turn"
+    },
+    {
+      "path": "/api/v1/astra/turns:stream",
+      "methods": [
+        "POST"
+      ],
+      "name": "stream_astra_turn"
+    },
+    {
+      "path": "/v1/astra/turns:stream",
+      "methods": [
+        "POST"
+      ],
+      "name": "stream_astra_turn"
+    },
+    {
+      "path": "/v1/sessions/{session_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "clear_session"
+    },
+    {
+      "path": "/v1/text/humanize",
+      "methods": [
+        "POST"
+      ],
+      "name": "text_humanize"
+    },
+    {
+      "path": "/api/v1/speech/synthesis/timed",
+      "methods": [
+        "POST"
+      ],
+      "name": "synthesize_timed"
+    },
+    {
+      "path": "/v1/speech/synthesis/timed",
+      "methods": [
+        "POST"
+      ],
+      "name": "synthesize_timed"
+    },
+    {
+      "path": "/api/v1/speech/synthesis",
+      "methods": [
+        "POST"
+      ],
+      "name": "synthesize"
+    },
+    {
+      "path": "/v1/speech/synthesis",
+      "methods": [
+        "POST"
+      ],
+      "name": "synthesize"
+    },
+    {
+      "path": "/api/v1/generated-docs",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_generated_documents"
+    },
+    {
+      "path": "/v1/generated-docs",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_generated_documents"
+    },
+    {
+      "path": "/v1/artifacts",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_artifacts"
+    },
+    {
+      "path": "/v1/college/students/register",
+      "methods": [
+        "POST"
+      ],
+      "name": "college_register_student"
+    },
+    {
+      "path": "/v1/college/students/{student_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "college_verify_student"
+    },
+    {
+      "path": "/v1/college/vault/resources",
+      "methods": [
+        "GET"
+      ],
+      "name": "college_list_resources"
+    },
+    {
+      "path": "/v1/college/admin/dashboard",
+      "methods": [
+        "GET"
+      ],
+      "name": "college_admin_dashboard"
+    },
+    {
+      "path": "/api/v1/audit/receipts",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_execution_receipts"
+    },
+    {
+      "path": "/api/v1/creative/budget",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_creative_budget_status_get"
+    },
+    {
+      "path": "/api/v1/creative/budget/snapshot",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_update_creative_budget_snapshot_post"
+    },
+    {
+      "path": "/api/v1/creative/models",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_creative_models_get"
+    },
+    {
+      "path": "/api/v1/creative/estimate",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_get_creative_estimate_get"
+    },
+    {
+      "path": "/api/v1/creative/estimate",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_post_creative_estimate_post"
+    },
+    {
+      "path": "/api/v1/vmc/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_vmc_status_get"
+    },
+    {
+      "path": "/api/v1/vmc/test-signal",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_vmc_test_signal_post"
+    },
+    {
+      "path": "/api/v1/diagnostics/context",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_context_diagnostics_get"
+    },
+    {
+      "path": "/api/v1/diagnostics/voice",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_voice_diagnostics_get"
+    },
+    {
+      "path": "/api/v1/voice-profiles",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_voice_profiles_get"
+    },
+    {
+      "path": "/api/v1/image-studio/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_image_studio_status_get"
+    },
+    {
+      "path": "/api/v1/generated-images",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_generated_images_get"
+    },
+    {
+      "path": "/api/v1/workspace/identity",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_workspace_identity_get"
+    },
+    {
+      "path": "/api/v1/projects",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_projects_get"
+    },
+    {
+      "path": "/api/v1/projects",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_create_project_post"
+    },
+    {
+      "path": "/api/v1/projects/{project_id}/plans",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_create_project_plan_post"
+    },
+    {
+      "path": "/api/v1/projects/{project_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_get_project_get"
+    },
+    {
+      "path": "/api/v1/projects/runs/{run_id}/events",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_run_events_get"
+    },
+    {
+      "path": "/api/v1/projects/runs/{run_id}/events",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_append_run_event_post"
+    },
+    {
+      "path": "/api/v1/projects/{project_id}/tasks",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_create_project_task_post"
+    },
+    {
+      "path": "/api/v1/projects/{project_id}/code/files",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_code_files_get"
+    },
+    {
+      "path": "/api/v1/projects/{project_id}/code/files",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_save_code_file_post"
+    },
+    {
+      "path": "/api/v1/projects/tasks/{task_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "api_alias_update_project_task_patch"
+    },
+    {
+      "path": "/api/v1/projects/{project_id}/runs",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_project_runs_get"
+    },
+    {
+      "path": "/api/v1/projects/{project_id}/runs",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_create_project_run_post"
+    },
+    {
+      "path": "/api/v1/projects/runs/{run_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "api_alias_update_project_run_patch"
+    },
+    {
+      "path": "/api/v1/agent/runs/{run_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_get_agent_run_get"
+    },
+    {
+      "path": "/api/v1/agent/runs/{run_id}/steps",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_agent_run_steps_get"
+    },
+    {
+      "path": "/api/v1/agent/runs/{run_id}/events",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_agent_run_events_get"
+    },
+    {
+      "path": "/api/v1/agent/runs/{run_id}/resume",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_resume_agent_run_post"
+    },
+    {
+      "path": "/api/v1/agent/runs/{run_id}/recover",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_recover_agent_run_post"
+    },
+    {
+      "path": "/api/v1/agent/runs/{run_id}/confirm",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_confirm_agent_run_post"
+    },
+    {
+      "path": "/api/v1/projects/{project_id}/artifacts",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_create_project_artifact_post"
+    },
+    {
+      "path": "/api/v1/projects/artifacts/{artifact_id}/export",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_export_project_artifact_get"
+    },
+    {
+      "path": "/api/v1/projects/{project_id}/files",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_upload_project_file_post"
+    },
+    {
+      "path": "/api/v1/projects/files/{file_id}/analyze",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_analyze_project_file_post"
+    },
+    {
+      "path": "/api/v1/projects/files/{file_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_download_project_file_get"
+    },
+    {
+      "path": "/api/v1/artifacts/lookup",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_lookup_artifact_get"
+    },
+    {
+      "path": "/api/v1/training/candidates",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_training_candidates_get"
+    },
+    {
+      "path": "/api/v1/tasks",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_create_durable_task_post"
+    },
+    {
+      "path": "/api/v1/tasks",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_durable_tasks_get"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_get_durable_task_get"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/events",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_task_events_get"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/checkpoints",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_task_checkpoints_get"
+    },
+    {
+      "path": "/api/v1/tasks/resolve",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_resolve_durable_task_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/continue",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_continue_durable_task_post"
+    },
+    {
+      "path": "/api/v1/tasks/claim",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_claim_durable_task_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/steps/{step_id}/complete",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_complete_task_step_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/steps/{step_id}/complete-with-lease",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_complete_task_step_with_lease_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/steps/{step_id}/fail",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_fail_task_step_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/steer",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_steer_durable_task_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_cancel_durable_task_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/pause",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_pause_durable_task_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/resume",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_resume_durable_task_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/side-effects",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_plan_side_effect_post"
+    },
+    {
+      "path": "/api/v1/tasks/side-effects/{operation_id}/provider-accepted",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_accept_side_effect_post"
+    },
+    {
+      "path": "/api/v1/tasks/{task_id}/rollback",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_rollback_durable_task_post"
+    },
+    {
+      "path": "/api/v1/tasks/recover",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_recover_durable_tasks_post"
+    },
+    {
+      "path": "/api/v1/sessions/{session_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "api_alias_clear_session_delete"
+    },
+    {
+      "path": "/api/v1/text/humanize",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_text_humanize_post"
+    },
+    {
+      "path": "/api/v1/artifacts",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_list_artifacts_get"
+    },
+    {
+      "path": "/api/v1/college/students/register",
+      "methods": [
+        "POST"
+      ],
+      "name": "api_alias_college_register_student_post"
+    },
+    {
+      "path": "/api/v1/college/students/{student_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_college_verify_student_get"
+    },
+    {
+      "path": "/api/v1/college/vault/resources",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_college_list_resources_get"
+    },
+    {
+      "path": "/api/v1/college/admin/dashboard",
+      "methods": [
+        "GET"
+      ],
+      "name": "api_alias_college_admin_dashboard_get"
+    },
+    {
+      "path": "/api/v1/ledger/turns",
+      "methods": [
+        "GET"
+      ],
+      "name": "ledger_turns"
+    },
+    {
+      "path": "/v1/ledger/turns",
+      "methods": [
+        "GET"
+      ],
+      "name": "ledger_turns"
+    },
+    {
+      "path": "/api/v1/ledger/tts",
+      "methods": [
+        "GET"
+      ],
+      "name": "ledger_tts"
+    },
+    {
+      "path": "/v1/ledger/tts",
+      "methods": [
+        "GET"
+      ],
+      "name": "ledger_tts"
+    },
+    {
+      "path": "/api/v1/ledger/motion",
+      "methods": [
+        "GET"
+      ],
+      "name": "ledger_motion"
+    },
+    {
+      "path": "/v1/ledger/motion",
+      "methods": [
+        "GET"
+      ],
+      "name": "ledger_motion"
+    },
+    {
+      "path": "/api/v1/ledger/motion",
+      "methods": [
+        "POST"
+      ],
+      "name": "ledger_motion_write"
+    },
+    {
+      "path": "/v1/ledger/motion",
+      "methods": [
+        "POST"
+      ],
+      "name": "ledger_motion_write"
+    },
+    {
+      "path": "/api/v1/brain/claude",
+      "methods": [
+        "POST"
+      ],
+      "name": "brain_claude_turn"
+    },
+    {
+      "path": "/api/v1/brain/run",
+      "methods": [
+        "POST"
+      ],
+      "name": "brain_run_stream"
+    }
+  ],
+  "toolCount": 216,
+  "toolAudit": {
+    "total_tools": 216,
+    "tier_counts": {
+      "0": 63,
+      "1": 59,
+      "2": 34,
+      "3": 41,
+      "4": 19
+    },
+    "unmapped_policy": [],
+    "missing_description": [],
+    "missing_schema": []
+  }
+}

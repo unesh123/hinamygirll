@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import __version__, realtime_tickets
@@ -336,6 +336,7 @@ _BRAIN_PROVIDER_IDS = frozenset(
         "ollama",
         "omniroute",
         "openai",
+        "openai-responses",
         "pgsgrove",
         "qwen",
         "seekai",
@@ -1136,9 +1137,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(build_social_router(active_settings, conversation_auth), prefix=_social_prefix)
     from .telephony.router import build_telephony_router
     app.include_router(build_telephony_router(active_settings, service, memory_service, conversation_auth))
-    from .routers.loop_router import router as loop_router
+    from .routers.loop_router import exports_router, router as loop_router
     from .routers.evals_router import router as evals_router
     app.include_router(loop_router)
+    app.include_router(exports_router)
     app.include_router(evals_router)
     from .routers.creative_router import build_creative_router
     app.include_router(build_creative_router(creative_jobs))
@@ -1396,6 +1398,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .routers.foundry_router import router as foundry_router
     from .routers.motion_studio_router import router as motion_studio_router
     from .routers.training_router import router as training_router
+    from .routers.upstream_router import create_upstream_router
     app.include_router(identity_router)
     app.include_router(voice_router)
     app.include_router(research_router)
@@ -1405,6 +1408,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(foundry_router)
     app.include_router(motion_studio_router)
     app.include_router(training_router)
+    app.include_router(create_upstream_router(active_settings))
 
     from .evals.endpoints import router as phase16_evals_router
     from .platform.endpoints import health_router as platform_health_router, platform_router
@@ -2031,6 +2035,79 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "lastErrorCode": None if credential_present else "CREDENTIAL_MISSING",
         }
 
+    @app.get("/", include_in_schema=False)
+    async def root_entry(request: Request) -> Response:
+        accept = (request.headers.get("accept") or "").lower()
+        host = request.url.hostname or "localhost"
+        ui_url = f"http://{host}:5173/workspace"
+        if "text/html" in accept or "application/xhtml" in accept:
+            return RedirectResponse(url=ui_url, status_code=307)
+        return JSONResponse({"service": "hinaa-api", "status": "ok", "ui": ui_url})
+
+    _ALLOWED_PREVIEW_EXTS = frozenset({
+        ".html", ".htm", ".css", ".js", ".mjs", ".json", ".svg",
+        ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico",
+        ".woff", ".woff2", ".ttf", ".mp4", ".webm", ".wav",
+    })
+    _BLOCKED_PREVIEW_SEGMENTS = frozenset({".git", ".venv", ".runtime", ".hina", "node_modules", ".env"})
+
+    @app.get("/api/v1/workspace/preview", include_in_schema=False)
+    async def workspace_preview_query(file: str = "index.html") -> Response:
+        clean = str(file or "index.html").replace("\\", "/").lstrip("/")
+        if not clean or ".." in clean:
+            raise HTTPException(status_code=400, detail="Invalid preview path")
+        return RedirectResponse(url=f"/api/v1/workspace/preview/{clean}", status_code=307)
+
+    @app.get("/api/v1/workspace/preview/{file_path:path}", include_in_schema=False)
+    async def workspace_preview_file(file_path: str) -> Response:
+        import mimetypes
+        from hinaa_api.tools.workspace_coding_tools import _resolve_inside_workspace, _resolve_workspace_root
+
+        rel = str(file_path or "").replace("\\", "/").lstrip("/")
+        if not rel or ".." in rel:
+            raise HTTPException(status_code=400, detail="Invalid preview path")
+        parts = [p for p in rel.split("/") if p]
+        if any(p.startswith(".") or p.lower() in _BLOCKED_PREVIEW_SEGMENTS for p in parts):
+            raise HTTPException(status_code=403, detail="Protected workspace path")
+
+        root = _resolve_workspace_root(None)
+        try:
+            target = _resolve_inside_workspace(root, rel)
+        except ValueError as err:
+            raise HTTPException(status_code=403, detail=str(err)) from err
+
+        if target.is_dir():
+            target = target / "index.html"
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail=f"Preview file not found: {rel}")
+        ext = target.suffix.lower()
+        if ext not in _ALLOWED_PREVIEW_EXTS or target.name.startswith("."):
+            raise HTTPException(status_code=403, detail=f"Unsupported preview file extension: {ext or 'none'}")
+
+        media_type, _ = mimetypes.guess_type(str(target))
+        if ext == ".js" or ext == ".mjs":
+            media_type = "application/javascript"
+        elif ext == ".css":
+            media_type = "text/css"
+        elif ext in (".html", ".htm"):
+            media_type = "text/html"
+        headers = {
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": (
+                "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net; "
+                "font-src 'self' https://fonts.gstatic.com data:; "
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                "img-src 'self' data: blob: https: http://127.0.0.1:8000 http://localhost:5173; "
+                "frame-ancestors 'self' http://localhost:5173 http://127.0.0.1:5173 http://127.0.0.1:8000;"
+            ),
+        }
+        return Response(
+            content=target.read_bytes(),
+            media_type=media_type or "application/octet-stream",
+            headers=headers,
+        )
+
     @app.get("/v1/capabilities")
     @app.get("/api/v1/capabilities")
     @app.get("/api/capabilities")
@@ -2065,35 +2142,67 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # env vars, and a green badge for it would be the exact theatre this
         # endpoint used to sell. Listing models costs no tokens and no quota.
         omniroute_declared = bool(getattr(active_settings, "omniroute_configured", False))
-        omniroute_serving = 0
-        if omniroute_declared:
-            omniroute_probe = await probe_gateway_models(
-                active_settings.active_omniroute_base_url,
-                api_key=active_settings.active_omniroute_key,
-            )
-            omniroute_serving = omniroute_probe.model_count
-        omniroute_live = omniroute_serving > 0
-
         toptools_models_cap = list(active_settings.toptools_allowed_models)
-        if getattr(active_settings, "toptools_configured", False) and "*" in toptools_models_cap:
-            tt_probe = await probe_gateway_models(
-                active_settings.active_toptools_base_url,
-                api_key=active_settings.active_toptools_key.get_secret_value() if active_settings.active_toptools_key else None,
-                timeout=2.0,
-            )
-            if tt_probe.serving and tt_probe.model_ids:
-                toptools_models_cap = list(dict.fromkeys([*toptools_models_cap, *tt_probe.model_ids[:40]]))
-
         tokenrouter_models_cap = list(active_settings.tokenrouter_allowed_models)
-        tokenrouter_cap_probe: GatewayModelsOutcome | None = None
-        if getattr(active_settings, "tokenrouter_configured", False):
-            tokenrouter_cap_probe = await probe_gateway_models(
-                active_settings.active_tokenrouter_base_url,
-                api_key=active_settings.active_tokenrouter_key.get_secret_value() if active_settings.active_tokenrouter_key else None,
-                timeout=2.0,
+
+        async def _cached_probe(cache_key: str, coro_factory: Any) -> Any:
+            hit = _probe_cached(cache_key, ttl=30.0)
+            if hit is not None:
+                return hit
+            try:
+                res = await coro_factory()
+            except Exception as exc:
+                res = GatewayModelsOutcome(False, 0, "error", str(exc))
+            _probe_store(cache_key, res)
+            return res
+
+        async def _noop_none() -> None:
+            return None
+
+        omni_task = (
+            _cached_probe(
+                f"cap:omniroute:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_omniroute_base_url,
+                    api_key=active_settings.active_omniroute_key,
+                    timeout=1.5,
+                ),
             )
-            if tokenrouter_cap_probe.serving and tokenrouter_cap_probe.model_ids and "*" in tokenrouter_models_cap:
-                tokenrouter_models_cap = list(dict.fromkeys([*tokenrouter_models_cap, *tokenrouter_cap_probe.model_ids[:40]]))
+            if omniroute_declared
+            else _noop_none()
+        )
+        tt_task = (
+            _cached_probe(
+                f"cap:toptools:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_toptools_base_url,
+                    api_key=active_settings.active_toptools_key.get_secret_value() if active_settings.active_toptools_key else None,
+                    timeout=1.5,
+                ),
+            )
+            if (getattr(active_settings, "toptools_configured", False) and "*" in toptools_models_cap)
+            else _noop_none()
+        )
+        tr_task = (
+            _cached_probe(
+                f"cap:tokenrouter:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_tokenrouter_base_url,
+                    api_key=active_settings.active_tokenrouter_key.get_secret_value() if active_settings.active_tokenrouter_key else None,
+                    timeout=1.5,
+                ),
+            )
+            if getattr(active_settings, "tokenrouter_configured", False)
+            else _noop_none()
+        )
+
+        omniroute_probe, tt_probe, tokenrouter_cap_probe = await asyncio.gather(omni_task, tt_task, tr_task)
+        omniroute_serving = omniroute_probe.model_count if omniroute_probe else 0
+        omniroute_live = omniroute_serving > 0
+        if tt_probe and tt_probe.serving and tt_probe.model_ids:
+            toptools_models_cap = list(dict.fromkeys([*toptools_models_cap, *tt_probe.model_ids[:40]]))
+        if tokenrouter_cap_probe and tokenrouter_cap_probe.serving and tokenrouter_cap_probe.model_ids and "*" in tokenrouter_models_cap:
+            tokenrouter_models_cap = list(dict.fromkeys([*tokenrouter_models_cap, *tokenrouter_cap_probe.model_ids[:40]]))
 
         has_cantrust = bool(getattr(active_settings, "cantrust_configured", False))
 
@@ -2133,8 +2242,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
             {
                 "id": "xkiro",
-                "name": "XKiro Pro (Claude, Grok, Gemini, Mistral & DeepSeek)",
+                "name": "XKiro AI (Opt-In Fallback)",
                 "configured": bool(active_settings.xkiro_configured),
+                "enabled": bool(active_settings.xkiro_enabled),
+                "fallbackOnly": True,
+                "disabledByDefault": not bool(active_settings.xkiro_enabled),
                 "defaultModel": active_settings.active_xkiro_model,
                 "allowedModels": list(active_settings.xkiro_allowed_models),
                 "protocol": "openai-compatible",
@@ -2154,6 +2266,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "defaultModel": active_settings.active_openai_model,
                 "allowedModels": list(active_settings.openai_allowed_models),
                 "protocol": "openai-sdk",
+            },
+            {
+                "id": "openai-responses",
+                "name": "OpenAI Responses API",
+                "configured": has_openai,
+                "primary": True,
+                "defaultModel": active_settings.active_openai_model,
+                "allowedModels": list(active_settings.openai_allowed_models),
+                "protocol": "openai-responses",
             },
             {
                 "id": "you",
@@ -2416,7 +2537,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             provider_id = provider["id"]
             if provider_id in {"you", "omniroute", "articul8"}:
                 continue  # research lane and last-resort gateway, not pickable brains
-            if visible_set and provider_id not in visible_set:
+            if visible_set and provider_id not in visible_set and not (provider_id == "openai-responses" and provider.get("configured")):
                 continue
             if not provider.get("configured"):
                 # An unconfigured brain cannot answer; listing it would be the
@@ -2876,6 +2997,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ),
             ),
             ProviderStatus(
+                id="openai-responses",
+                capabilities=[
+                    "llm",
+                    "vision",
+                    "structured-turn-plan",
+                    "text-stream",
+                    "official",
+                    "openai-responses",
+                    f"default-model:{active_settings.active_openai_model}",
+                    *[f"model:{model}" for model in active_settings.openai_allowed_models],
+                ],
+                state="healthy" if active_settings.openai_configured else "unavailable",
+                userMessage=(
+                    f"OpenAI Responses API primary configuration is present ({active_settings.active_openai_model}); no live call has been made. "
+                    f"Key source: {active_settings.active_openai_key_label}."
+                    if active_settings.openai_configured
+                    else "OpenAI API key is not configured in the backend."
+                ),
+            ),
+            ProviderStatus(
                 id="claude",
                 capabilities=[
                     "llm",
@@ -2988,14 +3129,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "structured-turn-plan",
                     "text-stream",
                     "openai-compatible",
+                    "fallback-only",
                     f"default-model:{active_settings.active_xkiro_model}",
                     *[f"model:{model}" for model in active_settings.xkiro_allowed_models],
                 ],
-                state="healthy" if active_settings.xkiro_configured else "unavailable",
+                state="healthy" if active_settings.xkiro_configured else ("disabled" if active_settings.xkiro_has_credentials and not active_settings.xkiro_enabled else "unavailable"),
                 userMessage=(
-                    f"XKiro AI Gateway is connected (1M daily free tokens; default: {active_settings.active_xkiro_model})."
+                    f"XKiro AI fallback gateway is enabled (default: {active_settings.active_xkiro_model})."
                     if active_settings.xkiro_configured
-                    else "XKiro needs XKIRO_API_KEY in apps/api/.env.local."
+                    else (
+                        "XKiro AI fallback is disabled by default (set HINAA_XKIRO_ENABLED=true to opt in)."
+                        if not active_settings.xkiro_enabled
+                        else "XKiro needs XKIRO_API_KEY in apps/api/.env.local."
+                    )
                 ),
             ),
             ProviderStatus(
@@ -3362,6 +3508,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for status in statuses:
             if status.id not in _BRAIN_PROVIDER_IDS:
                 continue
+            if status.id == "xkiro" and status.state == "disabled":
+                continue
             from hinaa_api.circuit_breaker import peek_circuit_breaker, CircuitBreakerState
             measured = newest_verdict(
                 aliases_for(status.id),
@@ -3618,8 +3766,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/v1/speech/transcriptions", response_model=TranscriptResponse)
     async def transcribe(
         audio: UploadFile = File(...),
-        language: str = Form("hi-IN"),
-        provider_mode: str = Form("mock"),
+        language: str = Form("auto"),
+        provider_mode: str = Form("real"),
     ) -> TranscriptResponse:
         if provider_mode not in {"mock", "local", "groq", "openai", "custom", "real"}:
             raise HinaaError(
@@ -4908,7 +5056,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             goal=goal,
             router=service.router,
             settings=service.settings,
-            provider_mode=str(body.get("providerMode") or "xkiro"),
+            provider_mode=str(body.get("providerMode") or "openai-responses"),
             brain_model=body.get("brainModel"),
             user_id=user_id,
             allowed_tools=allowed,
@@ -5047,17 +5195,56 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/v1/agent/agentic-runs/{run_id}/stream")
     @app.get("/api/v1/agent/agentic-runs/{run_id}/stream")
-    async def stream_agentic_run(run_id: str) -> StreamingResponse:
+    async def stream_agentic_run(request: Request, run_id: str, format: str | None = None) -> StreamingResponse:
         from .agent.live_agentic_service import get_agentic_store, subscribe_agentic_events
 
         store = get_agentic_store()
+        wants_sse = (format or "").lower() == "sse" or "text/event-stream" in (request.headers.get("accept") or "").lower()
 
         async def _event_stream():
             async for evt_name, evt_payload in subscribe_agentic_events(run_id, store=store):
                 frame = json.dumps({"type": evt_name, **evt_payload}, ensure_ascii=False)
-                yield (frame + "\n").encode("utf-8")
+                if wants_sse:
+                    yield f"data: {frame}\n\n".encode("utf-8")
+                else:
+                    yield (frame + "\n").encode("utf-8")
 
-        return StreamingResponse(_event_stream(), media_type="application/x-ndjson")
+        return StreamingResponse(
+            _event_stream(),
+            media_type="text/event-stream" if wants_sse else "application/x-ndjson",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    @app.get("/v1/sessions/{session_id}/events")
+    @app.get("/api/v1/sessions/{session_id}/events")
+    async def stream_session_events(request: Request, session_id: str) -> StreamingResponse:
+        from .agent.live_agentic_service import get_agentic_store, subscribe_agentic_events
+
+        store = get_agentic_store()
+
+        async def _sse_stream():
+            try:
+                async for evt_name, evt_payload in subscribe_agentic_events(session_id, store=store):
+                    if await request.is_disconnected():
+                        break
+                    frame = json.dumps({"type": evt_name, **evt_payload}, ensure_ascii=False)
+                    yield f"data: {frame}\n\n".encode("utf-8")
+            except asyncio.CancelledError:
+                pass
+
+        return StreamingResponse(
+            _sse_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
+        )
+
+    @app.post("/v1/sessions/{session_id}/stop")
+    @app.post("/api/v1/sessions/{session_id}/stop")
+    async def stop_session_run(session_id: str) -> dict[str, Any]:
+        from .agent.live_agentic_service import cancel_active_agentic_run
+
+        stopped = cancel_active_agentic_run(session_id)
+        return {"ok": True, "sessionId": session_id, "stopped": bool(stopped)}
 
     @app.post("/v1/agent/agentic-runs/{run_id}/cancel")
     @app.post("/api/v1/agent/agentic-runs/{run_id}/cancel")
@@ -6232,7 +6419,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if body.providerMode == "local" or os.getenv("PYTEST_CURRENT_TEST"):
             return None
         try:
-            async with httpx.AsyncClient(timeout=25.0) as voice_client:
+            async with httpx.AsyncClient(timeout=2.5) as voice_client:
                 vresp = await voice_client.post(
                     "http://127.0.0.1:8768/voice/synthesize",
                     json={

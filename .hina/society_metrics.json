@@ -1,0 +1,157 @@
+{
+  "total_circles": 0,
+  "first_pass_verified": 0,
+  "reviewer_catches": 0,
+  "verifier_failures": 0,
+  "lessons_stored": 7,
+  "lessons_applied": 0,
+  "skills_synthesized": 22,
+  "marathons_completed": 0,
+  "marathons_paused": 0,
+  "recent_events": [
+    {
+      "ts": 1795796707.8420672,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795796816.2571933,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795797522.8429868,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795797599.9987361,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795798339.9751215,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795803678.0832226,
+      "kind": "memory.lesson",
+      "topic": "coding_repair:workspace_run_command"
+    },
+    {
+      "ts": 1795803777.948878,
+      "kind": "memory.lesson",
+      "topic": "coding_repair:workspace_run_command"
+    },
+    {
+      "ts": 1795803785.0756254,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795803964.1438332,
+      "kind": "memory.lesson",
+      "topic": "coding_repair:workspace_run_command"
+    },
+    {
+      "ts": 1795804165.96901,
+      "kind": "memory.lesson",
+      "topic": "coding_repair:workspace_run_command"
+    },
+    {
+      "ts": 1795804172.7446334,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795808105.127656,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795929643.7266774,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795930735.6904418,
+      "kind": "memory.lesson",
+      "topic": "coding_repair:workspace_run_command"
+    },
+    {
+      "ts": 1795969298.3421829,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\.pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1795970330.9227827,
+      "kind": "memory.lesson",
+      "topic": "coding_repair:workspace_run_command"
+    },
+    {
+      "ts": 1796056153.4893653,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1796056263.86962,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1796056299.5374944,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1796056360.0025296,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1796056438.3932436,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1796056489.9310775,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1796057791.145709,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1796061755.6138318,
+      "kind": "skills.synthesized",
+      "name": "fast-pytest-verify",
+      "path": "C:\\Users\\unesh\\AppData\\Local\\Temp\\hina_pytest_tmp\\test_self_upgrade_worktree_har0\\.agents\\skills\\fast-pytest-verify\\SKILL.md"
+    },
+    {
+      "ts": 1796062416.8481693,
+      "kind": "memory.lesson",
+      "topic": "coding_repair:workspace_run_command"
+    }
+  ],
+  "updated_at": 1796062416.848272
+}

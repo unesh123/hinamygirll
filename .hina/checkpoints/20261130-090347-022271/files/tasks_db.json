@@ -1,0 +1,23 @@
+{
+  "projects": [
+    "General",
+    "Work",
+    "Personal"
+  ],
+  "tasks": [
+    {
+      "id": "1",
+      "title": "Explore TaskForge Features",
+      "priority": "High",
+      "project": "General",
+      "completed": false
+    },
+    {
+      "id": "2",
+      "title": "Create your first custom task",
+      "priority": "Medium",
+      "project": "General",
+      "completed": false
+    }
+  ]
+}

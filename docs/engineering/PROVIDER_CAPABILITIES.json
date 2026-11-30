@@ -1,0 +1,215 @@
+{
+  "generated_at": "2026-11-29T11:15:00+05:45",
+  "policy": "Official OpenAI credits optional. Custom configured gateways and Gemini are primary operational inference layers. Probe results below reflect real live HTTP probes executed in this session with redacted credentials.",
+  "verified_operational": [
+    {
+      "id": "gemini",
+      "provider_mode": "real",
+      "protocol": "google-genai",
+      "base_url": "https://generativelanguage.googleapis.com",
+      "tested_model": "gemini-3.5-flash-lite",
+      "returned_model": "gemini-3.5-flash-lite",
+      "model_identity_honest": true,
+      "http_status": 200,
+      "streaming": true,
+      "function_calling": true,
+      "structured_json": true,
+      "parallel_tool_calls": "supported_by_protocol_unprobed",
+      "vision": "supported_by_model_unprobed",
+      "audio": "supported_by_gemini_live_adapter",
+      "token_usage_reported": true,
+      "measured_latency_ms": 1163,
+      "error_handling": "HinaaError structured mapping in providers/gemini.py",
+      "cost_tier": "paid_or_free_tier_key",
+      "notes": "Live streaming, function_calls=True, and response_mime_type='application/json' verified 200 OK."
+    },
+    {
+      "id": "xkiro",
+      "provider_mode": "xkiro",
+      "protocol": "openai-chat-completions",
+      "base_url": "https://api.xkiro.com/v1",
+      "tested_model": "openai/gpt-5.6-sol",
+      "configured_default_model": "mistralai/mistral-large-4-0",
+      "returned_model": "openai/gpt-5.6-sol",
+      "model_identity_honest": true,
+      "http_status": 200,
+      "streaming": true,
+      "function_calling": true,
+      "structured_json": "supported_by_model_unprobed",
+      "token_usage_reported": true,
+      "measured_latency_ms": 6983,
+      "cost_tier": "custom_gateway",
+      "notes": "GET /models returns 30+ models. Configured default 'mistralai/mistral-large-4-0' returned 404 not_found, 'deepseek/deepseek-v4.1-flash' returned 503 scheduled maintenance, 'anthropic/claude-sonnet-5.5' returned 403 restricted client, while 'openai/gpt-5.6-sol' passed HTTP 200 with native tool_calls and usage."
+    },
+    {
+      "id": "coarena",
+      "provider_mode": "coarena",
+      "protocol": "openai-chat-completions",
+      "base_url": "https://coarena.ai/api/v1",
+      "tested_model": "deepseek-v4-1-flash-1017",
+      "returned_model": "deepseek-v4-1-flash-1017",
+      "model_identity_honest": true,
+      "http_status": 200,
+      "streaming": "supported_by_adapter",
+      "function_calling": true,
+      "token_usage_reported": true,
+      "measured_latency_ms": 5939,
+      "cost_tier": "custom_gateway",
+      "notes": "HTTP 200 with reasoning_tokens accounting and verified native tool_calls=True."
+    },
+    {
+      "id": "toptools",
+      "provider_mode": "toptools",
+      "protocol": "openai-chat-completions",
+      "base_url": "https://top-tools-ai.com/api/v1",
+      "tested_model": "Top-Tools-Ai-Pro",
+      "returned_model": "Top-Tools-Ai-Pro",
+      "model_identity_honest": true,
+      "http_status": 200,
+      "streaming": "supported_with_28s_first_token_guard",
+      "function_calling": true,
+      "token_usage_reported": true,
+      "measured_latency_ms": 6294,
+      "cost_tier": "custom_gateway",
+      "notes": "HTTP 200 with usage reporting and verified native tool_calls=True."
+    },
+    {
+      "id": "cantrust",
+      "provider_mode": "cantrustai",
+      "protocol": "openai-chat-completions",
+      "base_url": "https://api.cantrustai.xyz/v1",
+      "tested_model": "deepseek/deepseek-v4.1-flash",
+      "returned_model": "deepseek/deepseek-v4.1-flash",
+      "model_identity_honest": true,
+      "http_status": 200,
+      "streaming": true,
+      "function_calling": false,
+      "structured_json": true,
+      "token_usage_reported": true,
+      "measured_latency_ms": 3882,
+      "cost_tier": "custom_gateway",
+      "notes": "SSE stream and response_format json_object return 200 OK; native tool_calls returned empty list/null and short max_tokens budgets can be consumed before final content emission."
+    }
+  ],
+  "degraded_or_exhausted_on_current_keys": [
+    {
+      "id": "seekai",
+      "provider_mode": "seekai",
+      "protocol": "openai-chat-completions",
+      "base_url": "https://seekai.cc/v1",
+      "requested_model": "claude-sonnet",
+      "returned_model": "MiniMax-M2.7",
+      "model_identity_honest": false,
+      "http_status": 200,
+      "function_calling": false,
+      "notes": "CRITICAL: requested 'claude-sonnet' silently returned model='MiniMax-M2.7' with empty text content; configured default 'glm-5.3-flash' returned 503 No available channel."
+    },
+    {
+      "id": "openai-responses",
+      "provider_mode": "openai-responses",
+      "protocol": "openai-responses-v1",
+      "base_url": "https://api.openai.com/v1/responses",
+      "tested_model": "gpt-5-mini",
+      "http_status": 429,
+      "error_code": "insufficient_quota",
+      "mapped_hinaa_error": "PROVIDER_QUOTA_OR_TIER (402)",
+      "notes": "Official OpenAI account balance exhausted; optional adapter only, unit-verified via MockTransport and real endpoint reachability verified."
+    },
+    {
+      "id": "agent-router",
+      "provider_mode": "agent-router",
+      "protocol": "openai-chat-completions",
+      "base_url": "https://router.bynara.id/v1",
+      "tested_model": "gpt-5.6-sol",
+      "http_status": 429,
+      "error_code": "rate_limited_insufficient_credits",
+      "notes": "GET /models returned 200 with 45 models; inference failed on configured account balance ('Insufficient credits') and configured defaults cx/gpt-5.6-sol (404) / agnes-2.5-flash (400)."
+    },
+    {
+      "id": "codecraft",
+      "provider_mode": "codecraft",
+      "base_url": "https://codecraftapi.com/v1",
+      "http_status": 402,
+      "error_code": "insufficient_quota",
+      "notes": "GET /models returned 200 (33 models); inference returned 402 insufficient_funds."
+    },
+    {
+      "id": "claude",
+      "provider_mode": "claude",
+      "protocol": "anthropic-messages",
+      "base_url": "https://api.mwapi.dev",
+      "http_status": 403,
+      "error_code": "INSUFFICIENT_BALANCE"
+    },
+    {
+      "id": "experiential",
+      "provider_mode": "experiential",
+      "base_url": "https://api.experientiallabs.ai/v1",
+      "http_status": 429,
+      "error_code": "insufficient_credits"
+    },
+    {
+      "id": "pgsgrove",
+      "provider_mode": "pgsgrove",
+      "base_url": "https://api.pgsgrove.com/v1",
+      "http_status": 401,
+      "error_code": "invalid_api_key_tier"
+    },
+    {
+      "id": "tokentable",
+      "provider_mode": "tokentable",
+      "base_url": "https://tokentable.asia/v1",
+      "http_status": 401,
+      "error_code": "invalid_or_revoked_key"
+    },
+    {
+      "id": "tokenrouter",
+      "provider_mode": "tokenrouter",
+      "base_url": "https://api.tokenrouter.com/v1",
+      "http_status": 403,
+      "error_code": "IP_NOT_ALLOWED"
+    },
+    {
+      "id": "apmix",
+      "provider_mode": "apmix",
+      "base_url": "https://api.apmix.ai/v1",
+      "http_status": 404,
+      "error_code": "model_not_found"
+    },
+    {
+      "id": "oxion",
+      "provider_mode": "oxion",
+      "base_url": "https://oxionai.com/v1",
+      "http_status": 401,
+      "error_code": "invalid_api_key"
+    },
+    {
+      "id": "respan",
+      "provider_mode": "respan",
+      "base_url": "https://api.respan.ai/api",
+      "http_status": 401,
+      "error_code": "needs_respan_credits"
+    },
+    {
+      "id": "gmi",
+      "provider_mode": "gmi",
+      "base_url": "https://console.gmicloud.ai/user-console/ie",
+      "http_status": 307,
+      "notes": "Configured URL points to web console route rather than inference API endpoint."
+    }
+  ],
+  "local_offline": [
+    {
+      "id": "ollama",
+      "base_url": "http://localhost:11434",
+      "status": "not_running",
+      "notes": "Local Ollama daemon offline during probe."
+    },
+    {
+      "id": "omniroute",
+      "base_url": "http://127.0.0.1:20128/v1",
+      "status": "not_running",
+      "notes": "Local OmniRoute container offline during probe."
+    }
+  ]
+}

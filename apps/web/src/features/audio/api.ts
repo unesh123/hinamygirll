@@ -7,6 +7,7 @@ export type ProviderMode =
   | "local"
   | "groq"
   | "openai"
+  | "openai-responses"
   | "custom"
   | "real"
   | "claude"
@@ -65,11 +66,12 @@ export async function transcribeAudio(
   blob: Blob,
   mode: ProviderMode,
   signal: AbortSignal,
+  language: string = "auto",
 ): Promise<TranscriptResult> {
   const form = new FormData();
   form.append("audio", blob, "microphone-turn.wav");
-  form.append("language", "hi-IN");
-  form.append("provider_mode", mode);
+  form.append("language", language || "auto");
+  form.append("provider_mode", mode === "mock" ? "mock" : "real");
   const response = await fetch("/api/v1/speech/transcriptions", {
     method: "POST",
     headers: { ...hinaaIdentityHeaders() },
@@ -99,7 +101,15 @@ export async function synthesizeSpeech(
   voiceEngine?: string,
 ): Promise<{ blob: Blob; provider: string; latencyMs: number }> {
   const isTestEnv = typeof import.meta !== "undefined" && import.meta.env?.MODE === "test";
-  if (!isTestEnv && mode !== "mock" && mode !== "local") {
+  let localSidecarEnabled = false;
+  try {
+    localSidecarEnabled =
+      typeof window !== "undefined" &&
+      window.localStorage?.getItem("hinaa_local_voice_server") === "true";
+  } catch {
+    localSidecarEnabled = false;
+  }
+  if (!isTestEnv && localSidecarEnabled && mode !== "mock" && mode !== "local") {
     try {
       const voiceRes = await fetch(LOCAL_VOICE_SERVER_URL, {
         method: "POST",

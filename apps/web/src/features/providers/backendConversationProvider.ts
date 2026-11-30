@@ -55,6 +55,8 @@ const TOP_LEVEL_AGENTIC_EVENTS = new Set([
   "agent.steered",
   "thought.delta",
   "thought.done",
+  "render.progress",
+  "render_progress",
   "tool.started",
   "tool.completed",
   "tool.failed",
@@ -192,6 +194,9 @@ export class BackendConversationProvider implements ConversationProvider {
     }
     if (typeof request.agenticMode === "boolean") {
       payload.agenticMode = request.agenticMode;
+    }
+    if (typeof request.allowFallback === "boolean") {
+      payload.allowFallback = request.allowFallback;
     }
     if (request.activeAgentRunId) {
       payload.activeAgentRunId = request.activeAgentRunId;

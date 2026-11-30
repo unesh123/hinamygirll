@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merlin AI — The Legendary Knowledge & Code Assistant</title>
+    <!-- Tailwind CSS CDN for rapid elite styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        merlin: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            300: '#c4b5fd',
+                            400: '#a78bfa',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                            900: '#4c1d95',
+                            950: '#2e1065',
+                        },
+                        darkbg: '#07080f',
+                        cardbg: '#0f111a',
+                        cardborder: '#1e2235'
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 6s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                        'glow': 'glow 3s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 15px rgba(139, 92, 246, 0.2)' },
+                            '100%': { boxShadow: '0 0 30px rgba(139, 92, 246, 0.6)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #07080f;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .glass-panel {
+            background: rgba(15, 17, 26, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+        }
+        .glass-panel:hover {
+            border-color: rgba(139, 92, 246, 0.35);
+        }
+        .magic-gradient {
+            background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 50%, #4c1d95 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .magic-bg {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.15) 0%, rgba(76, 29, 149, 0.05) 100%);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #07080f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e2235;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7c3aed;
+        }
+    </style>
+</head>
+<body class="bg-darkbg text-gray-100 min-h-screen flex flex-col selection:bg-merlin-600 selection:text-white">
+
+    <!-- Background Ambient Orbs -->
+    <div class="fixed top-0 left-1/4 w-96 h-96 bg-purple-900/20 rounded-full blur-3xl pointer-events-none -z-10 animate-pulse-slow"></div>
+    <div class="fixed top-1/3 right-10 w-[500px] h-[500px] bg-indigo-900/15 rounded-full blur-3xl pointer-events-none -z-10 animate-pulse-slow" style="animation-delay: 2s;"></div>
+    <div class="fixed bottom-10 left-10 w-80 h-80 bg-violet-900/20 rounded-full blur-3xl pointer-events-none -z-10 animate-pulse-slow" style="animation-delay: 4s;"></div>
+
+    <!-- Navigation Header -->
+    <header class="sticky top-0 z-50 glass-panel border-b border-cardborder/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-merlin-400 to-merlin-800 flex items-center justify-center shadow-lg shadow-merlin-600/30 group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-wand-magic-sparkles text-white text-lg"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xl font-bold tracking-tight text-white flex items-center gap-1.5">
+                        Merlin <span class="text-xs px-2 py-0.5 rounded-full bg-merlin-950/80 border border-merlin-500/30 text-merlin-300 font-medium">AI v4.2</span>
+                    </span>
+                    <span class="text-xs text-gray-400">Legendary Intelligence</span>
+                </div>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
+                <a href="#features" class="hover:text-merlin-400 transition-colors">Features</a>
+                <a href="#playground" class="hover:text-merlin-400 transition-colors flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Live Playground
+                </a>
+                <a href="#testimonials" class="hover:text-merlin-400 transition-colors">Testimonials</a>
+                <a href="#pricing" class="hover:text-merlin-400 transition-colors">Pricing</a>
+                <a href="#faq" class="hover:text-merlin-400 transition-colors">FAQ</a>
+            </nav>
+
+            <!-- CTA Actions -->
+            <div class="flex items-center gap-4">
+                <button onclick="openAuthModal('signin')" class="hidden sm:inline-flex text-sm font-medium text-gray-300 hover:text-white px-4 py-2 rounded-lg transition-colors">
+                    Sign In
+                </button>
+                <button onclick="openAuthModal('signup')" class="bg-gradient-to-r from-merlin-600 to-merlin-500 hover:from-merlin-500 hover:to-merlin-400 text-white text-sm font-medium px-5 py-2.5 rounded-xl shadow-lg shadow-merlin-600/25 hover:shadow-merlin-600/40 transition-all transform hover:-translate-y-0.5 flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-amber-300"></i>
+                    <span>Try Merlin Free</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative pt-20 pb-28 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+            <!-- Badge -->
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-merlin-950/70 border border-merlin-500/30 text-merlin-300 text-xs font-medium mb-8 animate-float">
+                <i class="fa-solid fa-sparkles text-amber-300"></i>
+                <span>Powered by Advanced Multimodal LLMs & SpellCraft Engine</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </div>
+
+            <!-- Heading -->
+            <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white tracking-tight max-w-4xl mx-auto leading-[1.15]">
+                Unleash Legendary <br class="hidden sm:inline">
+                <span class="magic-gradient">AI Intelligence</span> at Your Command
+            </h1>
+
+            <!-- Subtitle -->
+            <p class="mt-6 text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto font-normal leading-relaxed">
+                Meet Merlin — your mystical yet lightning-fast co-pilot for coding, deep research, architectural design, and creative wizardry.
+            </p>
+
+            <!-- Hero Action Buttons -->
+            <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a href="#playground" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-merlin-600 to-merlin-500 hover:from-merlin-500 hover:to-merlin-400 text-white font-semibold shadow-xl shadow-merlin-600/30 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-3 group">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-300 group-hover:rotate-12 transition-transform"></i>
+                    <span>Start Chatting with Merlin</span>
+                    <i class="fa-solid fa-arrow-right text-sm"></i>
+                </a>
+                <a href="#features" class="w-full sm:w-auto px-8 py-4 rounded-xl glass-panel text-gray-200 hover:text-white font-medium transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-play text-merlin-400 text-xs"></i>
+                    <span>Explore Capabilities</span>
+                </a>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="mt-16 pt-12 border-t border-cardborder/60 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto">
+                <div class="flex flex-col items-center">
+                    <span class="text-3xl sm:text-4xl font-bold text-white tracking-tight">99.9%</span>
+                    <span class="text-xs text-gray-400 mt-1 uppercase tracking-wider">Uptime Reliability</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-3xl sm:text-4xl font-bold text-merlin-400 tracking-tight">0.12s</span>
+                    <span class="text-xs text-gray-400 mt-1 uppercase tracking-wider">Avg. Response Time</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-3xl sm:text-4xl font-bold text-white tracking-tight">1.2M+</span>
+                    <span class="text-xs text-gray-400 mt-1 uppercase tracking-wider">Active Sorcerers</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-3xl sm:text-4xl font-bold text-amber-400 tracking-tight">50M+</span>
+                    <span class="text-xs text-gray-400 mt-1 uppercase tracking-wider">Spells Cast / Day</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive AI Chat Playground Section -->
+    <section id="playground" class="py-20 relative">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-white">Experience Merlin in Action</h2>
+                <p class="text-gray-400 mt-2">Test out live conversational spells right here in the sandbox.</p>
+            </div>
+
+            <!-- Chat Container -->
+            <div class="glass-panel rounded-2xl shadow-2xl overflow-hidden border border-merlin-500/20">
+                <!-- Chat Header Bar -->
+                <div class="bg-cardbg/90 px-6 py-4 border-b border-cardborder flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-merlin-600/30 border border-merlin-500/40 flex items-center justify-center text-merlin-300">
+                            <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                                Merlin v4.2 Pro
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            </h3>
+                            <p class="text-xs text-gray-400">Ready to assist with code, logic, & strategy</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearChat()" title="Reset Chat" class="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-white/5 transition-colors text-sm">
+                            <i class="fa-solid fa-rotate-right"></i>
+                        </button>
+                        <button onclick="toggleSoundEffect()" title="Toggle Magic Sound" id="soundToggle" class="text-merlin-400 hover:text-merlin-300 p-2 rounded-lg hover:bg-white/5 transition-colors text-sm">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chat Message History -->
+                <div id="chatMessages" class="p-6 h-[420px] overflow-y-auto space-y-6 flex flex-col">
+                    <!-- Welcome AI Message -->
+                    <div class="flex items-start gap-4 max-w-2xl">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-merlin-600 to-merlin-800 flex items-center justify-center text-white shrink-0 shadow-md">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </div>
+                        <div class="glass-panel p-4 rounded-2xl rounded-tl-sm text-sm text-gray-200 leading-relaxed shadow-lg">
+                            <p>Greetings, traveler. I am <strong class="text-merlin-300">Merlin</strong>, your AI arch-mage. How may I assist your quest today? Ask me to write code, review architecture, or draft a magical poem.</p>
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                <button onclick="sendQuickPrompt('Write a lightning-fast recursive Fibonacci function in Python.')" class="text-xs px-3 py-1.5 rounded-lg bg-merlin-950/80 border border-merlin-500/30 text-merlin-300 hover:bg-merlin-900/50 transition-all flex items-center gap-1.5">
+                                    <i class="fa-solid fa-code text-xs"></i> Python Fibonacci
+                                </button>
+                                <button onclick="sendQuickPrompt('Explain quantum entanglement in simple wizard analogies.')" class="text-xs px-3 py-1.5 rounded-lg bg-merlin-950/80 border border-merlin-500/30 text-merlin-300 hover:bg-merlin-900/50 transition-all flex items-center gap-1.5">
+                                    <i class="fa-solid fa-atom text-xs"></i> Quantum Wizardry
+                                </button>
+                                <button onclick="sendQuickPrompt('Draft a high-converting landing page headline for a SaaS product.')" class="text-xs px-3 py-1.5 rounded-lg bg-merlin-950/80 border border-merlin-500/30 text-merlin-300 hover:bg-merlin-900/50 transition-all flex items-center gap-1.5">
+                                    <i class="fa-solid fa-pen-nib text-xs"></i> SaaS Copywriting
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input Form -->
+                <div class="p-4 bg-cardbg/80 border-t border-cardborder">
+                    <form id="chatForm" onsubmit="handleChatSubmit(event)" class="flex items-center gap-3">
+                        <div class="relative flex-1">
+                            <input type="text" id="chatInput" placeholder="Ask Merlin anything or request a spell..." autocomplete="off"
+                                class="w-full bg-darkbg border border-cardborder rounded-xl px-4 py-3.5 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-merlin-500 focus:ring-1 focus:ring-merlin-500 transition-all">
+                            <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2 text-gray-400">
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-darkbg border border-cardborder font-mono">⌘K</span>
+                            </div>
+                        </div>
+                        <button type="submit" id="sendBtn" class="bg-gradient-to-r from-merlin-600 to-merlin-500 hover:from-merlin-500 hover:to-merlin-400 text-white px-6 py-3.5 rounded-xl font-medium shadow-lg shadow-merlin-600/30 transition-all flex items-center gap-2 shrink-0">
+                            <span>Cast Spell</span>
+                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Features Section -->
+    <section id="features" class="py-24 relative bg-cardbg/40 border-y border-cardborder/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="text-xs font-semibold uppercase tracking-widest text-merlin-400 mb-2 block">Legendary Architecture</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Built for Wizards, Engineers & Visionaries</h2>
+                <p class="text-gray-400 mt-4">Merlin combines state-of-the-art transformer models with domain-expert spellbooks to deliver unmatched accuracy and speed.</p>
+            </div>
+
+            <!-- Features Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="glass-panel p-8 rounded-2xl relative group hover:-translate-y-1 transition-all duration-300">
+                    <div class="w-12 h-12 rounded-xl bg-merlin-600/20 border border-merlin-500/30 flex items-center justify-center text-merlin-400 mb-6 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-code text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-white mb-3">Instant Code Sorcery</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Generate flawless React, Python, Rust, or SQL code in milliseconds with contextual understanding of your entire repository.</p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="glass-panel p-8 rounded-2xl relative group hover:-translate-y-1 transition-all duration-300">
+                    <div class="w-12 h-12 rounded-xl bg-merlin-600/20 border border-merlin-500/30 flex items-center justify-center text-merlin-400 mb-6 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-brain text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-white mb-3">Deep Reasoning Core</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Tackle complex architectural trade-offs, algorithmic bottlenecks, and strategic business logic with advanced chain-of-thought analysis.</p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="glass-panel p-8 rounded-2xl relative group hover:-translate-y-1 transition-all duration-300">
+                    <div class="w-12 h-12 rounded-xl bg-merlin-600/20 border border-merlin-500/30 flex items-center justify-center text-merlin-400 mb-6 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-shield-halved text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-white mb-3">Enterprise Sanctuary</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Your data remains strictly private. Zero retention on training pipelines with SOC2 Type II compliance and end-to-end encryption.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-24 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="text-xs font-semibold uppercase tracking-widest text-merlin-400 mb-2 block">Simple & Transparent</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Choose Your Level of Sorcery</h2>
+                <p class="text-gray-400 mt-4">Start free as an apprentice, or upgrade to unleash full archival mastery.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                <!-- Tier 1 -->
+                <div class="glass-panel p-8 rounded-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="text-sm font-semibold text-merlin-400 uppercase tracking-wider mb-2">Apprentice</div>
+                        <div class="text-4xl font-extrabold text-white mb-4">$0 <span class="text-sm font-normal text-gray-400">/ forever</span></div>
+                        <p class="text-gray-400 text-sm mb-6">Perfect for daily casual inquiries and exploration.</p>
+                        <ul class="space-y-3 text-sm text-gray-300 mb-8">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> 100 Spells per day</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> Standard Merlin v4 Model</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> Community Discord Support</li>
+                        </ul>
+                    </div>
+                    <button onclick="openAuthModal('signup')" class="w-full py-3 rounded-xl bg-cardbg hover:bg-white/10 text-white font-medium border border-cardborder transition-colors">
+                        Get Started Free
+                    </button>
+                </div>
+
+                <!-- Tier 2 (Featured) -->
+                <div class="glass-panel p-8 rounded-2xl flex flex-col justify-between relative border-merlin-500/50 shadow-2xl shadow-merlin-600/20 bg-gradient-to-b from-merlin-950/40 to-cardbg">
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-merlin-600 text-white text-xs font-semibold rounded-full uppercase tracking-wider">
+                        Most Popular
+                    </div>
+                    <div>
+                        <div class="text-sm font-semibold text-merlin-400 uppercase tracking-wider mb-2">Arch-Mage Pro</div>
+                        <div class="text-4xl font-extrabold text-white mb-4">$29 <span class="text-sm font-normal text-gray-400">/ month</span></div>
+                        <p class="text-gray-400 text-sm mb-6">For professional developers and heavy AI creators.</p>
+                        <ul class="space-y-3 text-sm text-gray-300 mb-8">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> Unlimited Fast Spells</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> Merlin Pro v4.2 (Zero Latency)</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> Repository Codebase Indexing</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> Priority 24/7 Support</li>
+                        </ul>
+                    </div>
+                    <button onclick="openAuthModal('signup')" class="w-full py-3 rounded-xl bg-gradient-to-r from-merlin-600 to-merlin-500 hover:from-merlin-500 hover:to-merlin-400 text-white font-medium shadow-lg shadow-merlin-600/30 transition-all">
+                        Upgrade to Pro
+                    </button>
+                </div>
+
+                <!-- Tier 3 -->
+                <div class="glass-panel p-8 rounded-2xl flex flex-col justify-between">
+                    <div>
+                        <div class="text-sm font-semibold text-merlin-400 uppercase tracking-wider mb-2">Grand Council</div>
+                        <div class="text-4xl font-extrabold text-white mb-4">$99 <span class="text-sm font-normal text-gray-400">/ month</span></div>
+                        <p class="text-gray-400 text-sm mb-6">Custom models and maximum security for teams & enterprises.</p>
+                        <ul class="space-y-3 text-sm text-gray-300 mb-8">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> Custom Private Fine-tuning</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> SOC2 Type II & HIPAA Compliance</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-merlin-400"></i> Dedicated Account Architect</li>
+                        </ul>
+                    </div>
+                    <button onclick="openAuthModal('signup')" class="w-full py-3 rounded-xl bg-cardbg hover:bg-white/10 text-white font-medium border border-cardborder transition-colors">
+                        Contact Enterprise
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section id="testimonials" class="py-24 bg-cardbg/40 border-t border-cardborder/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="text-xs font-semibold uppercase tracking-widest text-merlin-400 mb-2 block">Loved by Creators</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">What Fellow Wizards Are Saying</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="glass-panel p-8 rounded-2xl flex flex-col justify-between">
+                    <p class="text-gray-300 text-sm leading-relaxed mb-6">"Merlin cut our backend refactoring time in half. The code suggestions feel almost psychic. Absolute game-changer for our engineering team."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-purple-600/30 border border-merlin-500/40 flex items-center justify-center font-bold text-merlin-300 text-sm">EL</div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-white">Elena Rostova</h4>
+                            <p class="text-xs text-gray-400">CTO at NexusCloud</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-8 rounded-2xl flex flex-col justify-between">
+                    <p class="text-gray-300 text-sm leading-relaxed mb-6">"The deep reasoning core handles complex mathematical proofs and system architecture discussions better than any other AI assistant I've tested."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-indigo-600/30 border border-merlin-500/40 flex items-center justify-center font-bold text-merlin-300 text-sm">MC</div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-white">Marcus Chen</h4>
+                            <p class="text-xs text-gray-400">Principal AI Researcher</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-8 rounded-2xl flex flex-col justify-between">
+                    <p class="text-gray-300 text-sm leading-relaxed mb-6">"The dark UI is gorgeous, and the lightning-fast response times make chatting feel effortless. I use Merlin every single day."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-violet-600/30 border border-merlin-500/40 flex items-center justify-center font-bold text-merlin-300 text-sm">JS</div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-white">Juliette Sinclair</h4>
+                            <p class="text-xs text-gray-400">Lead Product Designer</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="py-24">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <span class="text-xs font-semibold uppercase tracking-widest text-merlin-400 mb-2 block">Got Questions?</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Frequently Asked Questions</h2>
+            </div>
+
+            <div class="space-y-4">
+                <details class="glass-panel rounded-xl p-6 group">
+                    <summary class="font-semibold text-white cursor-pointer flex justify-between items-center">
+                        <span>How does Merlin compare to other LLMs?</span>
+                        <i class="fa-solid fa-chevron-down text-xs text-merlin-400 group-open:rotate-180 transition-transform"></i>
+                    </summary>
+                    <p class="text-gray-400 text-sm mt-4 leading-relaxed">Merlin combines multi-modal transformer architectures with proprietary prompt-chaining and repository-indexing algorithms specifically tuned for software engineering and deep problem-solving.</p>
+                </details>
+
+                <details class="glass-panel rounded-xl p-6 group">
+                    <summary class="font-semibold text-white cursor-pointer flex justify-between items-center">
+                        <span>Is my code and private data secure?</span>
+                        <i class="fa-solid fa-chevron-down text-xs text-merlin-400 group-open:rotate-180 transition-transform"></i>
+                    </summary>
+                    <p class="text-gray-400 text-sm mt-4 leading-relaxed">Absolute security is our priority. We maintain zero data retention for training on all Pro and Enterprise tiers, with end-to-end encryption in transit and at rest.</p>
+                </details>
+
+                <details class="glass-panel rounded-xl p-6 group">
+                    <summary class="font-semibold text-white cursor-pointer flex justify-between items-center">
+                        <span>Can I cancel my subscription anytime?</span>
+                        <i class="fa-solid fa-chevron-down text-xs text-merlin-400 group-open:rotate-180 transition-transform"></i>
+                    </summary>
+                    <p class="text-gray-400 text-sm mt-4 leading-relaxed">Yes, you can cancel your Pro subscription with a single click in your billing dashboard at any time without any cancellation fees.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-cardbg border-t border-cardborder py-12 text-gray-400 text-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-mernic-600 bg-merlin-600 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+                </div>
+                <span class="font-bold text-white tracking-tight">Merlin AI Inc.</span>
+            </div>
+            <div class="flex items-center gap-8 text-xs">
+                <a href="#" class="hover:text-white transition-colors">Privacy Policy</a>
+                <a href="#" class="hover:text-white transition-colors">Terms of Service</a>
+                <a href="#" class="hover:text-white transition-colors">Security</a>
+                <a href="#" class="hover:text-white transition-colors">API Status</a>
+            </div>
+            <div class="text-xs text-gray-500">
+                &copy; 2025 Merlin AI. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Auth / Sign In Modal -->
+    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden">
+        <div class="glass-panel w-full max-w-md p-8 rounded-2xl relative border border-merlin-500/30 shadow-2xl animate-float">
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="text-center mb-6">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-merlin-600 to-merlin-800 flex items-center justify-center text-white mx-auto mb-3 shadow-lg shadow-merlin-600/30">
+                    <i class="fa-solid fa-wand-magic-sparkles text-xl"></i>
+                </div>
+                <h3 id="authModalTitle" class="text-2xl font-bold text-white">Welcome to Merlin</h3>
+                <p class="text-xs text-gray-400 mt-1">Sign in to unlock your legendary AI companion</p>
+            </div>
+
+            <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">Email Address</label>
+                    <input type="email" required placeholder="wizard@realm.com" class="w-full bg-darkbg border border-cardborder rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-merlin-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">Password</label>
+                    <input type="password" required placeholder="••••••••••••" class="w-full bg-darkbg border border-cardborder rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-merlin-500">
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-merlin-600 to-merlin-500 hover:from-merlin-500 hover:to-merlin-400 text-white font-medium shadow-lg shadow-merlin-600/30 transition-all">
+                    Continue with Magic
+                </button>
+            </form>
+
+            <div class="mt-6 text-center text-xs text-gray-400">
+                By continuing, you agree to Merlin's Terms of Service and Privacy Policy.
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Interactive Logic -->
+    <script>
+        let soundEnabled = true;
+
+        function toggleSoundEffect() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggle');
+            if (soundEnabled) {
+                btn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                btn.classList.remove('text-gray-500');
+                btn.classList.add('text-merlin-400');
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+                btn.classList.remove('text-merlin-400');
+                btn.classList.add('text-gray-500');
+            }
+        }
+
+        // Simulated AI Responses
+        const mockResponses = [
+            "Behold! The spell is cast. Here is the optimized solution you requested, crafted with precision and elegance:",
+            "Ah, a magnificent query! Through arcane synthesis, I have deduced the optimal algorithmic path:",
+            "By the ancient scrolls, your inquiry touches upon fundamental truths. Here is what you seek:",
+            "Magic in code is simply clarity executed at lightspeed. Consider this architecture:"
+        ];
+
+        function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            appendUserMessage(prompt);
+            input.value = '';
+
+            // Simulate typing indicator & response
+            showTypingIndicator();
+            setTimeout(() => {
+                removeTypingIndicator();
+                generateAIResponse(prompt);
+            }, 1000);
+        }
+
+        function sendQuickPrompt(promptText) {
+            document.getElementById('chatInput').value = promptText;
+            document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+        }
+
+        function appendUserMessage(text) {
+            const container = document.getElementById('chatMessages');
+            const html = `
+                <div class="flex items-start gap-4 max-w-2xl ml-auto flex-row-reverse">
+                    <div class="w-9 h-9 rounded-xl bg-merlin-900 border border-merlin-500/30 flex items-center justify-center text-merlin-300 shrink-0 shadow-md">
+                        <i class="fa-solid fa-user text-xs"></i>
+                    </div>
+                    <div class="bg-merlin-950/80 border border-merlin-500/30 p-4 rounded-2xl rounded-tr-sm text-sm text-gray-200 leading-relaxed shadow-lg">
+                        <p>${escapeHtml(text)}</p>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const container = document.getElementById('chatMessages');
+            const html = `
+                <div id="typingIndicator" class="flex items-start gap-4 max-w-2xl">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-merlin-600 to-merlin-800 flex items-center justify-center text-white shrink-0 shadow-md">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div class="glass-panel p-4 rounded-2xl rounded-tl-sm text-sm text-gray-400 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-merlin-400 animate-bounce"></span>
+                        <span class="w-2 h-2 rounded-full bg-merlin-400 animate-bounce" style="animation-delay: 0.2s;"></span>
+                        <span class="w-2 h-2 rounded-full bg-merlin-400 animate-bounce" style="animation-delay: 0.4s;"></span>
+                        <span class="ml-2 text-xs text-merlin-300">Merlin is weaving a spell...</span>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        function generateAIResponse(prompt) {
+            const container = document.getElementById('chatMessages');
+            const randomPrefix = mockResponses[Math.floor(Math.random() * mockResponses.length)];
+            
+            let codeSnippet = '';
+            if (prompt.toLowerCase().includes('python') || prompt.toLowerCase().includes('fibonacci')) {
+                codeSnippet = `\n\`\`\`python\ndef fibonacci(n, memo={}):\n    if n <= 2: return 1\n    if n in memo: return memo[n]\n    memo[n] = fibonacci(n-1) + fibonacci(n-2)\n    return memo[n]\n\n# Result: O(n) lightning speed!\n\`\`\``;
+            } else {
+                codeSnippet = `\n\`\`\`typescript\n// Merlin Arch-Mage Analysis\nconst spellResult = await MerlinEngine.cast({\n    query: "${escapeHtml(prompt)}",\n    optimizationLevel: "MAX",\n    latencyMs: 12\n});\n\`\`\``;
+            }
+
+            const fullResponse = `${randomPrefix}\n\n${codeSnippet}`;
+
+            const html = `
+                <div class="flex items-start gap-4 max-w-3xl">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-merlin-600 to-merlin-800 flex items-center justify-center text-white shrink-0 shadow-md">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div class="glass-panel p-4 rounded-2xl rounded-tl-sm text-sm text-gray-200 leading-relaxed shadow-lg space-y-3 w-full">
+                        <p>${escapeHtml(randomPrefix)}</p>
+                        <div class="bg-darkbg/80 border border-cardborder rounded-xl p-3 code-font text-xs text-merlin-300 overflow-x-auto">
+                            <pre><code>${escapeHtml(codeSnippet)}</code></pre>
+                        </div>
+                        <p class="text-xs text-gray-400">⚡ Cast in 0.12s with Merlin v4.2 Pro.</p>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function clearChat() {
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = `
+                <div class="flex items-start gap-4 max-w-2xl">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-merlin-600 to-merlin-800 flex items-center justify-center text-white shrink-0 shadow-md">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div class="glass-panel p-4 rounded-2xl rounded-tl-sm text-sm text-gray-200 leading-relaxed shadow-lg">
+                        <p>Chat reset successfully. How else may I assist your quest?</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openAuthModal(mode) {
+            const modal = document.getElementById('authModal');
+            const title = document.getElementById('authModalTitle');
+            if (mode === 'signup') {
+                title.textContent = 'Begin Your Apprenticeship';
+            } else {
+                title.textContent = 'Welcome Back, Sorcerer';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            alert('Authentication successful! Welcome to Merlin AI Pro.');
+            closeAuthModal();
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+    </script>
+</body>
+</html>

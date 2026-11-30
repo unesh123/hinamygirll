@@ -1,7 +1,8 @@
-import { Suspense, lazy, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PushToTalkButton } from "../../features/audio/PushToTalkButton";
 import type { PresenceMode } from "../../components/ui/AvatarPresence";
+import { LazyAvatarPresence as AvatarPresence } from "../../features/avatar/LazyAvatarPresence";
 import type { ActiveLanguagePolicy } from "../../features/settings/types/settings";
 import {
   Mic,
@@ -18,12 +19,6 @@ import {
   Send,
 } from "lucide-react";
 import type { CompanionState, TranscriptMessage } from "../../features/companion/types";
-
-const AvatarPresence = lazy(() =>
-  import("../../components/ui/AvatarPresence").then((m) => ({
-    default: m.AvatarPresence,
-  }))
-);
 
 export type VisualMode = "vrm" | "orb" | "procedural_2d";
 
@@ -442,51 +437,36 @@ export function TalkMode({
           }}
         >
           {visualMode === "vrm" ? (
-            <Suspense
-              fallback={
-                <div
-                  style={{
-                    display: "grid",
-                    placeItems: "center",
-                    color: "var(--text-tertiary)",
-                    fontSize: "var(--text-sm)",
-                  }}
-                >
-                  Loading avatar...
-                </div>
-              }
-            >
-              <AvatarPresence
-                onModeChange={onCameraChange}
-                mode={avatarMode}
-                state={companionState}
-                jawEnergy={jawEnergy}
-                speakingRef={speakingRef}
-                visemeEvents={visemeEvents}
-                audioStartTimeRef={audioStartTimeRef}
-                modelUrl={avatarModel}
-                faceExpressions={faceExpressions}
-                faceBones={faceBones}
-                faceTrackingActive={faceTrackingActive}
-                trackingCalibration={trackingCalibration}
-                expressionText={expressionText}
-                presentation={avatarPresentation}
-                companionName={companionName}
-                liveStatus={{
-                  active: isVoiceActive,
-                  paused: isPaused,
-                  detail: voiceDetail ?? "",
-                  microphoneLevel: diagnostics?.rmsLevel ?? 0,
-                }}
-                messages={messages}
-                partialTranscript={partialTranscript}
-                streamingText={streamingText}
-                onStartLive={onStartVoice}
-                onStopLive={onStopVoice}
-                onPauseLive={onPauseVoice}
-                onResumeLive={onResumeVoice}
-              />
-            </Suspense>
+            <AvatarPresence
+              onModeChange={onCameraChange}
+              mode={avatarMode}
+              state={companionState}
+              jawEnergy={jawEnergy}
+              speakingRef={speakingRef}
+              visemeEvents={visemeEvents}
+              audioStartTimeRef={audioStartTimeRef}
+              modelUrl={avatarModel}
+              faceExpressions={faceExpressions}
+              faceBones={faceBones}
+              faceTrackingActive={faceTrackingActive}
+              trackingCalibration={trackingCalibration}
+              expressionText={expressionText}
+              presentation={avatarPresentation}
+              companionName={companionName}
+              liveStatus={{
+                active: isVoiceActive,
+                paused: isPaused,
+                detail: voiceDetail ?? "",
+                microphoneLevel: diagnostics?.rmsLevel ?? 0,
+              }}
+              messages={messages}
+              partialTranscript={partialTranscript}
+              streamingText={streamingText}
+              onStartLive={onStartVoice}
+              onStopLive={onStopVoice}
+              onPauseLive={onPauseVoice}
+              onResumeLive={onResumeVoice}
+            />
           ) : (
             /* Orb fallback — audio reactive */
             <div

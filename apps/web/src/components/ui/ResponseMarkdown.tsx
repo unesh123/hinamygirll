@@ -33,7 +33,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   let detectedLang = "Code";
   if (React.isValidElement(children)) {
     const childClass = (children.props as any)?.className || "";
-    const match = /language-(\w+)/.exec(childClass);
+    const match = /language-([\w-]+)/.exec(childClass);
     if (match) detectedLang = match[1].toUpperCase();
   }
 
@@ -80,7 +80,8 @@ const components: Components = {
       if (
         childClass.includes("language-mermaid") ||
         childClass.includes("language-html") ||
-        childClass.includes("language-svg")
+        childClass.includes("language-svg") ||
+        childClass.includes("language-hina-diagnostics")
       ) {
         return <>{children}</>;
       }
@@ -88,10 +89,23 @@ const components: Components = {
     return <CodeBlock>{children}</CodeBlock>;
   },
   code: ({ className, children, ...props }) => {
-    const match = /language-(\w+)/.exec(className || "");
+    const match = /language-([\w-]+)/.exec(className || "");
     const lang = match ? match[1].toLowerCase() : "";
 
     // These languages are excluded from highlighting, so children is still a plain string.
+    if (lang === "hina-diagnostics") {
+      const body = extractPlainText(children).replace(/\n$/, "");
+      const stepsMatch = /Executed Steps \((\d+)\)/i.exec(body);
+      const summaryLabel = stepsMatch
+        ? `Worked · ${stepsMatch[1]} step${stepsMatch[1] === "1" ? "" : "s"} & verification trace`
+        : "Execution diagnostics & verification trace";
+      return (
+        <details className="hinaa-diagnostics" data-testid="hina-diagnostics-drawer">
+          <summary>{summaryLabel}</summary>
+          <pre className="hinaa-diagnostics__body">{body}</pre>
+        </details>
+      );
+    }
     if (lang === "mermaid") {
       return <MermaidDiagram code={String(children).replace(/\n$/, "")} />;
     }
@@ -126,6 +140,34 @@ const components: Components = {
               {children}
             </a>
           </span>
+        </span>
+      );
+    }
+    const isLocalPreviewable =
+      /^\/(?:api\/)?v1\/workspace\/preview\//.test(href) ||
+      /^\/(?:api\/)?v1\/generated-docs\/[^/\s]+(?:\?inline=1|\/preview)/.test(href);
+    if (isLocalPreviewable) {
+      return (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <a href={href} target="_blank" rel="noopener noreferrer">
+            {children}
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(
+                new CustomEvent("hinaa:open-side-preview", {
+                  detail: {
+                    url: href,
+                    title: labelText || "Live Preview",
+                  },
+                }),
+              );
+            }}
+            className="hidden md:inline-flex items-center rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-400 hover:bg-cyan-500/20"
+          >
+            Side Preview ↗
+          </button>
         </span>
       );
     }
@@ -187,7 +229,7 @@ const REMARK_PLUGINS = [remarkGfm, remarkMath];
 // highlight.js: common subset only; diagram/artifact fences stay plain for their dedicated renderers.
 const REHYPE_PLUGINS: NonNullable<React.ComponentProps<typeof Markdown>["rehypePlugins"]> = [
   [rehypeKatex, { errorColor: "#e11d74" }],
-  [rehypeHighlight, { plainText: ["mermaid", "html", "svg"] }],
+  [rehypeHighlight, { plainText: ["mermaid", "html", "svg", "hina-diagnostics"] }],
 ];
 
 /** CommonMark parses unfinished fences without dropping the final streamed line. */

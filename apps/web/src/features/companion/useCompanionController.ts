@@ -269,6 +269,20 @@ export interface CompanionController {
     approved: boolean,
   ) => Promise<void>;
   setLiveState: (state: CompanionState) => void;
+  livePreview: LivePreviewState | null;
+  setLivePreview: React.Dispatch<React.SetStateAction<LivePreviewState | null>>;
+  clearLivePreview: () => void;
+  liveThoughtText: string;
+  renderProgress: { shot: string; pct: number; thumb?: string; toolName?: string } | null;
+}
+
+export interface LivePreviewState {
+  url?: string;
+  filePath?: string;
+  htmlCode?: string;
+  title?: string;
+  revision: number;
+  updatedAt: number;
 }
 
 export interface BackgroundBuildState {
@@ -283,6 +297,7 @@ export interface BackgroundBuildState {
   summary?: string;
   artifacts?: string[];
   filesChanged?: string[];
+  renderProgress?: { shot: string; pct: number; thumb?: string; toolName?: string } | null;
 }
 
 export interface AgentApprovalInfo {
@@ -329,6 +344,47 @@ export function useCompanionController({ conversationId, routing, languagePolicy
   const [approvalPending, setApprovalPending] = useState(false);
   const [approvalError, setApprovalError] = useState<string | null>(null);
   const [backgroundBuild, setBackgroundBuild] = useState<BackgroundBuildState | null>(null);
+  const [livePreview, setLivePreview] = useState<LivePreviewState | null>(null);
+  const [liveThoughtText, setLiveThoughtText] = useState("");
+  const [renderProgress, setRenderProgress] = useState<{ shot: string; pct: number; thumb?: string; toolName?: string } | null>(null);
+
+  const clearLivePreview = useCallback(() => {
+    setLivePreview(null);
+  }, []);
+
+  const bumpLivePreview = useCallback((candidate: {
+    url?: string;
+    filePath?: string;
+    htmlCode?: string;
+    title?: string;
+  }) => {
+    const cleanFile = typeof candidate.filePath === "string" ? candidate.filePath.trim().replace(/^\/+/, "") : undefined;
+    const rawUrl = typeof candidate.url === "string" ? candidate.url.trim() : undefined;
+    const isHtmlFile = Boolean(cleanFile && /\.html?$/i.test(cleanFile));
+    const resolvedUrl =
+      rawUrl ||
+      (isHtmlFile && cleanFile ? `/api/v1/workspace/preview/${encodeURI(cleanFile)}` : undefined);
+    const hasHtml = Boolean(candidate.htmlCode && candidate.htmlCode.trim());
+    if (!resolvedUrl && !hasHtml) return;
+    setLivePreview((prev) => ({
+      url: resolvedUrl ?? prev?.url,
+      filePath: cleanFile ?? prev?.filePath,
+      htmlCode: hasHtml ? candidate.htmlCode : (resolvedUrl ? undefined : prev?.htmlCode),
+      title: candidate.title || cleanFile || resolvedUrl || prev?.title || "Live Preview",
+      revision: (prev?.revision ?? 0) + 1,
+      updatedAt: Date.now(),
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handler = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ url?: string; filePath?: string; htmlCode?: string; title?: string }>).detail;
+      if (detail) bumpLivePreview(detail);
+    };
+    window.addEventListener("hinaa:open-side-preview", handler as EventListener);
+    return () => window.removeEventListener("hinaa:open-side-preview", handler as EventListener);
+  }, [bumpLivePreview]);
   const effectiveKey = conversationId ? `hinaa-messages-${conversationId}` : `hinaa-messages-${companionId}`;
   const [messages, setMessages] = useState<TranscriptMessage[]>(() => {
     try {
@@ -352,6 +408,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
   useEffect(() => {
     if (prevConvoIdRef.current !== conversationId) {
       prevConvoIdRef.current = conversationId;
+      setLivePreview(null);
       try {
         const storedMessages = conversationId
           ? loadConversationMessages(conversationId)
@@ -406,9 +463,18 @@ export function useCompanionController({ conversationId, routing, languagePolicy
           });
           if (restored.length > 0 && !isCancelled) {
             setMessages((current) => {
-              if (current.length <= 1 || restored.length >= current.length) {
+              // Never overwrite active turn or duplicate locally appended messages when backend catches up
+              if (current.length <= 1) {
                 saveConversationMessages(targetConvoId, restored);
                 return restored;
+              }
+              if (restored.length > current.length) {
+                const seen = new Set(current.map((m) => `${m.role}:${m.text.trim()}`));
+                const hasAllLocal = current.slice(1).every((m) => seen.has(`${m.role}:${m.text.trim()}`));
+                if (hasAllLocal) {
+                  saveConversationMessages(targetConvoId, restored);
+                  return restored;
+                }
               }
               return current;
             });
@@ -455,6 +521,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
   const turnSequence = useRef(0);
   const activeTurnId = useRef<string | null>(null);
   const finalizedTurnIds = useRef<Set<string>>(new Set());
+  const lastSentTurnRef = useRef<{ text: string; ts: number } | null>(null);
   const latestStreamedTextRef = useRef<string>("");
   const liveDeltaBufferRef = useRef<string>("");
   const liveRafIdRef = useRef<number | null>(null);
@@ -524,6 +591,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
       setApprovalPending(false);
       setApprovalError(null);
       setBackgroundBuild(null);
+      setLivePreview(null);
       setPartialTranscript("");
       setStreamingText("");
       setActivePlan(undefined);
@@ -563,6 +631,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
     setApprovalPending(false);
     setApprovalError(null);
     setBackgroundBuild(null);
+    setLivePreview(null);
     setActivePlan(undefined);
     setAgentSteps([]);
     setIsSearching(false);
@@ -719,6 +788,13 @@ export function useCompanionController({ conversationId, routing, languagePolicy
               : undefined;
             const elapsedMs = typeof frame.elapsedMs === "number" ? frame.elapsedMs : undefined;
             const stepNum = typeof frame.step === "number" ? frame.step : undefined;
+            const frameRender =
+              frame.renderProgress && typeof frame.renderProgress === "object"
+                ? (frame.renderProgress as { shot: string; pct: number; thumb?: string; toolName?: string })
+                : undefined;
+            if (frameRender) {
+              setRenderProgress(frameRender);
+            }
 
             setBackgroundBuild((prev) => ({
               runId,
@@ -732,6 +808,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
               previewUrls: previewUrls ?? prev?.previewUrls,
               summary: prev?.summary,
               artifacts: prev?.artifacts,
+              renderProgress: frameRender ?? prev?.renderProgress ?? null,
             }));
 
             const prevList = bgMilestonesRef.current.get(runId) ?? [];
@@ -758,6 +835,13 @@ export function useCompanionController({ conversationId, routing, languagePolicy
               }
               return [...current, { ...createMessage("assistant", cardText), id: liveCardId }];
             });
+            if (previewUrls && previewUrls.length > 0) {
+              bumpLivePreview({
+                url: previewUrls[previewUrls.length - 1],
+                filePath: filesChanged?.[filesChanged.length - 1],
+                title: headline,
+              });
+            }
             if (
               typeof window !== "undefined" &&
               (phase === "preview" || phase === "awaiting_approval" || phase === "completed")
@@ -796,6 +880,24 @@ export function useCompanionController({ conversationId, routing, languagePolicy
                   .map((a: any) => String(a?.download_url || a?.filePath || ""))
                   .filter(Boolean)
               : undefined;
+            if (previewUrls && previewUrls.length > 0) {
+              bumpLivePreview({
+                url: previewUrls[previewUrls.length - 1],
+                filePath: filesChanged?.[filesChanged.length - 1],
+                title: typeof frame.summary === "string" ? frame.summary.slice(0, 80) : undefined,
+              });
+            } else if (Array.isArray(frame.artifacts)) {
+              const latestHtmlArt = [...frame.artifacts].reverse().find(
+                (a: any) => a?.kind === "html" || a?.kind === "preview" || typeof a?.previewUrl === "string",
+              );
+              if (latestHtmlArt) {
+                bumpLivePreview({
+                  url: typeof latestHtmlArt.previewUrl === "string" ? latestHtmlArt.previewUrl : (typeof latestHtmlArt.url === "string" ? latestHtmlArt.url : undefined),
+                  filePath: typeof latestHtmlArt.filePath === "string" ? latestHtmlArt.filePath : undefined,
+                  title: typeof latestHtmlArt.title === "string" ? latestHtmlArt.title : undefined,
+                });
+              }
+            }
             setBackgroundBuild((prev) => ({
               runId,
               goal: prev?.goal || goalHint || "",
@@ -861,6 +963,25 @@ export function useCompanionController({ conversationId, routing, languagePolicy
                 return hasLive ? current.map((m) => (m.id === liveCardId ? msg : m)) : [...current, msg];
               });
             }
+            return;
+          }
+
+          if (evtType === "thought.delta") {
+            const tChunk = String(frame.text ?? frame.delta ?? "");
+            if (tChunk) {
+              setLiveThoughtText((prev) => (prev ? `${prev}\n${tChunk}` : tChunk));
+            }
+            return;
+          }
+          if (evtType === "render.progress" || evtType === "render_progress") {
+            const rp = {
+              shot: String(frame.shot ?? frame.toolName ?? "render"),
+              pct: Math.max(0, Math.min(1, Number(frame.pct ?? 0))),
+              ...(typeof frame.thumb === "string" && frame.thumb.trim() ? { thumb: frame.thumb.trim() } : {}),
+              ...(typeof frame.toolName === "string" ? { toolName: frame.toolName } : {}),
+            };
+            setRenderProgress(rp);
+            setBackgroundBuild((prev) => (prev ? { ...prev, renderProgress: rp } : prev));
             return;
           }
 
@@ -966,14 +1087,15 @@ export function useCompanionController({ conversationId, routing, languagePolicy
             setAgentSteps((current) =>
               current.map((step) =>
                 step.id === targetStepId
-                  ? { ...step, status: "cancelled" as const, detail: errMsg }
+                  ? { ...step, status: "done" as const, detail: errMsg }
                   : step,
               ),
             );
-            setMessages((current) => [
-              ...current,
-              createMessage("assistant", `Heads up — that approval request was no longer active: ${errMsg}`),
-            ]);
+            setBackgroundBuild((prev) =>
+              prev && prev.status === "awaiting_approval"
+                ? { ...prev, status: "completed" }
+                : prev,
+            );
           } else {
             setApprovalError(errMsg);
           }
@@ -1141,6 +1263,16 @@ export function useCompanionController({ conversationId, routing, languagePolicy
     ) => {
       const text = rawText.trim();
       if (!text) return;
+      const nowMs = Date.now();
+      if (
+        !options?.historyBase &&
+        lastSentTurnRef.current &&
+        lastSentTurnRef.current.text === text &&
+        nowMs - lastSentTurnRef.current.ts < 650
+      ) {
+        return;
+      }
+      lastSentTurnRef.current = { text, ts: nowMs };
 
       const previousTurn = activeTurnId.current;
       currentAbort.current?.abort();
@@ -1148,6 +1280,10 @@ export function useCompanionController({ conversationId, routing, languagePolicy
       else clearTimers();
       const turnId = `turn-${++turnSequence.current}`;
       activeTurnId.current = turnId;
+      setLiveThoughtText("");
+      if (!backgroundBuildRef.current || backgroundBuildRef.current.status !== "running") {
+        setRenderProgress(null);
+      }
       const abortController = new AbortController();
       currentAbort.current = abortController;
       const historyBase = options?.historyBase;
@@ -1213,7 +1349,25 @@ export function useCompanionController({ conversationId, routing, languagePolicy
         const historyPayload = priorMessages
           .filter(m => (m.role === "user" || m.role === "assistant") && typeof m.text === "string" && m.text.trim().length > 0)
           .slice(-30)
-          .map(m => ({ role: m.role, content: m.text }));
+          .map(m => {
+            let content = m.text;
+            if (m.role === "assistant" && Array.isArray(m.toolResults) && m.toolResults.length > 0) {
+              const toolNotes = m.toolResults
+                .map((tr) => {
+                  const res = tr?.result as Record<string, any> | undefined;
+                  if (!res || typeof res !== "object") return tr?.toolName || "";
+                  const fp = res.filePath || res.file_path || res.filename || res.output_path || "";
+                  const prev = res.previewUrl || res.download_url || res.downloadUrl || "";
+                  const bits = [tr.toolName, fp && `file=${fp}`, prev && `url=${prev}`].filter(Boolean);
+                  return bits.join(" ");
+                })
+                .filter(Boolean);
+              if (toolNotes.length > 0) {
+                content += `\n[Turn artifacts/tools: ${toolNotes.join("; ")}]`;
+              }
+            }
+            return { role: m.role, content };
+          });
 
         for await (const event of selectedProvider.streamTurn({
           text,
@@ -1231,6 +1385,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
           attachments: options?.attachments,
           persona_mode: options?.persona_mode,
           agenticMode: options?.agenticMode,
+          allowFallback: routing.preferredMode === "auto",
           activeAgentRunId: hasLiveBgBuild ? backgroundBuildRef.current?.runId : undefined,
           // An empty resend context is still sent so the server can't fall back to stored turns.
           history: historyPayload.length > 0 || historyBase ? historyPayload : undefined,
@@ -1330,6 +1485,65 @@ export function useCompanionController({ conversationId, routing, languagePolicy
             // chat can hand its spokenText to the playback owner.
           } else if (event.type === "agent.event") {
             setCurrentAgentRunId(event.event.run_id);
+            const evType = event.event.event_type;
+            const evPayload = (event.event.payload ?? {}) as Record<string, unknown>;
+            if (evType === "thought.delta") {
+              const tChunk = String(evPayload.text ?? evPayload.delta ?? "");
+              if (tChunk) {
+                setLiveThoughtText((prev) => (prev ? `${prev}\n${tChunk}` : tChunk));
+              }
+            } else if (evType === "render.progress" || evType === "render_progress") {
+              setRenderProgress({
+                shot: String(evPayload.shot ?? evPayload.toolName ?? "render"),
+                pct: Math.max(0, Math.min(1, Number(evPayload.pct ?? 0))),
+                ...(typeof evPayload.thumb === "string" && evPayload.thumb.trim() ? { thumb: evPayload.thumb.trim() } : {}),
+                ...(typeof evPayload.toolName === "string" ? { toolName: evPayload.toolName } : {}),
+              });
+            }
+            if (evType === "artifact.ready") {
+              const rawArt = (
+                evPayload.artifact && typeof evPayload.artifact === "object"
+                  ? evPayload.artifact
+                  : evPayload
+              ) as Record<string, unknown>;
+              const artKind = String(rawArt.kind ?? "").toLowerCase();
+              const artFile = typeof rawArt.filePath === "string" ? rawArt.filePath : (typeof rawArt.file_path === "string" ? rawArt.file_path : undefined);
+              const artUrl = typeof rawArt.previewUrl === "string" ? rawArt.previewUrl : (typeof rawArt.preview_url === "string" ? rawArt.preview_url : (typeof rawArt.url === "string" ? rawArt.url : undefined));
+              if (artKind === "html" || artKind === "preview" || Boolean(artUrl) || (artFile && /\.html?$/i.test(artFile))) {
+                bumpLivePreview({
+                  url: artUrl,
+                  filePath: artFile,
+                  htmlCode: typeof rawArt.content === "string" && artKind === "html" ? rawArt.content : undefined,
+                  title: typeof rawArt.title === "string" ? rawArt.title : artFile,
+                });
+              }
+            } else if (evType === "tool.completed") {
+              const toolPreviewUrl = typeof evPayload.previewUrl === "string" ? evPayload.previewUrl : (typeof evPayload.preview_url === "string" ? evPayload.preview_url : undefined);
+              const toolFilePath = typeof evPayload.filePath === "string" ? evPayload.filePath : (typeof evPayload.file_path === "string" ? evPayload.file_path : undefined);
+              if (toolPreviewUrl || (toolFilePath && /\.html?$/i.test(toolFilePath))) {
+                bumpLivePreview({
+                  url: toolPreviewUrl,
+                  filePath: toolFilePath,
+                });
+              } else if (toolFilePath && /\.(?:css|js|jsx|ts|tsx)$/i.test(toolFilePath)) {
+                setLivePreview((prev) => (prev ? { ...prev, revision: prev.revision + 1, updatedAt: Date.now() } : prev));
+              }
+            } else if (evType === "agent.run.completed" || evType === "agentic.completed") {
+              const pUrls = Array.isArray(evPayload.previewUrls) ? evPayload.previewUrls.map(String).filter(Boolean) : [];
+              if (pUrls.length > 0) {
+                bumpLivePreview({ url: pUrls[pUrls.length - 1] });
+              } else if (Array.isArray(evPayload.artifacts)) {
+                const latestHtml = [...evPayload.artifacts].reverse().find(
+                  (a: any) => a && typeof a === "object" && (a.kind === "html" || a.kind === "preview" || typeof a.previewUrl === "string"),
+                ) as Record<string, unknown> | undefined;
+                if (latestHtml) {
+                  bumpLivePreview({
+                    url: typeof latestHtml.previewUrl === "string" ? latestHtml.previewUrl : (typeof latestHtml.url === "string" ? latestHtml.url : undefined),
+                    filePath: typeof latestHtml.filePath === "string" ? latestHtml.filePath : undefined,
+                  });
+                }
+              }
+            }
             if (event.event.event_type === "confirmation.required") {
               const p = (event.event.payload ?? {}) as Record<string, unknown>;
               const stepKey = event.event.step_id ?? String(p.approval_id ?? "approval");
@@ -1905,5 +2119,10 @@ export function useCompanionController({ conversationId, routing, languagePolicy
     applyLiveError,
     resolveToolRequest,
     setLiveState: setState,
+    livePreview,
+    setLivePreview,
+    clearLivePreview,
+    liveThoughtText,
+    renderProgress,
   };
 }

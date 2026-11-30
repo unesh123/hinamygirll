@@ -34,8 +34,10 @@ def _script_json(data: dict) -> str:
 def build_page_data(spec: LyricVideoSpec, audio_duration: float | None = None) -> dict:
     lines, total = resolve_timeline(spec, audio_duration)
     w, h = (1080, 1920) if spec.aspect == "9:16" else (1920, 1080) if spec.aspect == "16:9" else (1080, 1080)
+    explicit = any(ln.start is not None or ln.end is not None for ln in spec.lines)
     data: dict = {
         "title": spec.title, "width": w, "height": h, "fps": spec.fps, "total": total,
+        "alignment_mode": "explicit_timestamps" if explicit else "line_proportion_beat_snapped",
         "palette": spec.palette.model_dump(),
         "lines": [line.model_dump() for line in lines],
         "stickers": [s.model_dump() for s in spec.stickers if s.at < total],

@@ -1,0 +1,365 @@
+{
+  "run_id": "5cec0e78-2002-4ecd-bc5d-ef3c4fcf20a1",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "Create a 10s 9:16 2D animated music cinematic with two anime characters on a dawn city rooftop, drifting cherry petals, melodic piano music (no tuk-tuk beat), and subtle DAWN ECHOES typography",
+  "provider_mode": "coarena",
+  "brain_model": "deepseek-v4-1-flash-1017",
+  "allowed_tools": [
+    "editkit_analyze",
+    "editkit_probe",
+    "editkit_qc",
+    "editkit_render",
+    "editkit_validate_timeline",
+    "hina_self_upgrade",
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file",
+    "youtube_playback_request"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "5cec0e78-2002-4ecd-bc5d-ef3c4fcf20a1",
+    "status": "completed",
+    "summary": "Successfully created the 10s 9:16 2D animated music cinematic 'DAWN ECHOES' featuring two anime characters on a dawn city rooftop, drifting cherry blossom petals, melodic piano audio preset (-14.02 LUFS), cinematic letterboxing, and elegant typography. Rendered and verified as asset-549e2540d461 (1080x1920 @ 30fps H.264 MP4).",
+    "steps_executed": 2,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "fps": 30,
+          "title": "Dawn Echoes Anime Cinematic",
+          "creative_brief": "Dawn city rooftop, two anime characters, drifting cherry petals, subtle DAWN ECHOES typography",
+          "html_code": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  body {\n    width: 1080px;\n    height: 1920px;\n    background: #0f1020;\n    overflow: hidden;\n    font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif;\n    color: #f3f4f6;\n  }\n  canvas {\n    display: block;\n    width: 1080px;\n    height: 1920px;\n  }\n</style>\n</head>\n<body>\n<canvas id=\"stage\" width=\"1080\" height=\"1920\"></canvas>\n<script>\nconst canvas = document.getElementById('stage');\nconst ctx = canvas.getContext('2d');\n\nlet animationTime = 0;\nwindow.setAnimationTime = function(t) {\n  animationTime = t;\n  render(t);\n};\n\n// Colors for Dawn Anime Theme\nconst C = {\n  sky1: '#1a1b38',\n  sky2: '#4a2848',\n  sky3: '#f2836b',\n  sky4: '#fde293',\n  ink: '#12131c',\n  build: '#191b2e',\n  window: '#ffed99',\n  sakura: '#ffb7c5',\n  sakuraWhite: '#fff0f3',\n  hair1: '#2b223c',\n  hair2: '#e287a2',\n  skin: '#fde2d8',\n  coat1: '#283559',\n  coat2: '#4a5d8c',\n  accent: '#ff6b8b',\n  text: '#fff5f7'\n};\n\n// Sakura petals array\nconst petals = Array.from({ length: 60 }, (_, i) => ({\n  x: Math.random() * 1080,\n  y: Math.random() * 1920,\n  size: 8 + Math.random() * 12,\n  speedY: 1.5 + Math.random() * 2.5,\n  speedX: -1 + Math.random() * 2,\n  rot: Math.random() * Math.PI * 2,\n  rotSpeed: -0.05 + Math.random() * 0.1,\n  phase: Math.random() * Math.PI * 2\n}));\n\nfunction render(t) {\n  const W = 1080;\n  const H = 1920;\n  ctx.clearRect(0, 0, W, H);\n\n  // 1. Sky Gradient (Dawn)\n  const grad = ctx.createLinearGradient(0, 0, 0, H);\n  grad.addColorStop(0, C.sky1);\n  grad.addColorStop(0.35, C.sky2);\n  grad.addColorStop(0.7, C.sky3);\n  grad.addColorStop(1, C.sky4);\n  ctx.fillStyle = grad;\n  ctx.fillRect(0, 0, W, H);\n\n  // 2. Sun / Dawn Glow\n  ctx.save();\n  const sunGrad = ctx.createRadialGradient(W * 0.7, H * 0.65, 50, W * 0.7, H * 0.65, 600);\n  sunGrad.addColorStop(0, 'rgba(255, 240, 200, 0.6)');\n  sunGrad.addColorStop(0.5, 'rgba(242, 131, 107, 0.2)');\n  sunGrad.addColorStop(1, 'rgba(26, 27, 56, 0)');\n  ctx.fillStyle = sunGrad;\n  ctx.fillRect(0, 0, W, H);\n  ctx.restore();\n\n  // 3. Distant Skyline\n  ctx.fillStyle = '#16182c';\n  ctx.beginPath();\n  ctx.moveTo(0, H * 0.75);\n  let wx = 0;\n  while (wx < W) {\n    const bw = 60 + Math.sin(wx) * 40;\n    const bh = 300 + Math.cos(wx * 0.01) * 150;\n    ctx.fillRect(wx, H * 0.75 - bh, bw, bh + 500);\n    wx += bw + 10;\n  }\n  ctx.fill();\n\n  // 4. Midground Rooftop\n  ctx.fillStyle = C.build;\n  ctx.fillRect(0, H * 0.78, W, H * 0.3);\n\n  // Rooftop ledge & railing\n  ctx.fillStyle = '#22253d';\n  ctx.fillRect(0, H * 0.78, W, 25);\n  \n  // Railing bars\n  ctx.strokeStyle = '#323659';\n  ctx.lineWidth = 6;\n  for (let rx = 50; rx < W; rx += 90) {\n    ctx.beginPath();\n    ctx.moveTo(rx, H * 0.65);\n    ctx.lineTo(rx, H * 0.78);\n    ctx.stroke();\n  }\n  ctx.beginPath();\n  ctx.moveTo(0, H * 0.68);\n  ctx.lineTo(W, H * 0.68);\n  ctx.lineWidth = 10;\n  ctx.stroke();\n\n  // 5. Anime Characters (Two figures on rooftop)\n  // Character 1 (Left - leaning against rail)\n  ctx.save();\n  const c1x = 360;\n  const c1y = H * 0.78;\n  // Coat / Body\n  ctx.fillStyle = C.coat1;\n  ctx.beginPath();\n  ctx.moveTo(c1x - 55, c1y);\n  ctx.lineTo(c1x - 40, c1y - 200);\n  ctx.lineTo(c1x + 35, c1y - 190);\n  ctx.lineTo(c1x + 45, c1y);\n  ctx.closePath();\n  ctx.fill();\n\n  // Hair & Head (looking right towards character 2)\n  ctx.fillStyle = '#1f1b2c';\n  ctx.beginPath();\n  ctx.arc(c1x - 5, c1y - 230, 45, 0, Math.PI * 2);\n  ctx.fill();\n  // Flowing hair strands\n  ctx.strokeStyle = '#2b223c';\n  ctx.lineWidth = 12;\n  ctx.beginPath();\n  ctx.moveTo(c1x - 30, c1y - 240);\n  ctx.quadraticCurveTo(c1x - 70, c1y - 180, c1x - 40, c1y - 120);\n  ctx.stroke();\n\n  ctx.restore();\n\n  // Character 2 (Right - standing close, hair blowing)\n  ctx.save();\n  const c2x = 680;\n  const c2y = H * 0.78;\n  \n  // Dress / Outfit\n  ctx.fillStyle = C.coat2;\n  ctx.beginPath();\n  ctx.moveTo(c2x - 45, c2y);\n  ctx.lineTo(c2x - 30, c2y - 210);\n  ctx.lineTo(c2x + 40, c2y - 200);\n  ctx.lineTo(c2x + 55, c2y);\n  ctx.closePath();\n  ctx.fill();\n\n  // Head\n  ctx.fillStyle = '#2b223c';\n  ctx.beginPath();\n  ctx.arc(c2x + 5, c1y - 240, 42, 0, Math.PI * 2);\n  ctx.fill();\n\n  // Long flowing pinkish hair reacting to dawn breeze\n  const windOffset = Math.sin(t * 3) * 15;\n  ctx.fillStyle = C.hair2;\n  ctx.beginPath();\n  ctx.moveTo(c2x - 20, c2y - 260);\n  ctx.quadraticCurveTo(c2x + 60 + windOffset, c2y - 220, c2x + 90 + windOffset * 1.5, c2y - 130);\n  ctx.quadraticCurveTo(c2x + 30, c2y - 160, c2x - 10, c2y - 200);\n  ctx.fill();\n\n  ctx.restore();\n\n  // 6. Cherry Petals Drifting\n  ctx.fillStyle = C.sakura;\n  petals.forEach(p => {\n    p.y += p.speedY;\n    p.x += p.speedX + Math.sin(t * 2 + p.phase) * 1.5;\n    p.rot += p.rotSpeed;\n\n    if (p.y > H + 50) { p.y = -50; p.x = Math.random() * W; }\n    if (p.x < -50) p.x = W + 50;\n    if (p.x > W + 50) p.x = -50;\n\n    ctx.save();\n    ctx.translate(p.x, p.y);\n    ctx.rotate(p.rot);\n    ctx.fillStyle = (p.size > 14) ? C.sakuraWhite : C.sakura;\n    ctx.beginPath();\n    ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, Math.PI * 2);\n    ctx.fill();\n    ctx.restore();\n  });\n\n  // 7. Subtle Vignette & Cinematic Letterbox\n  ctx.fillStyle = 'rgba(10, 10, 20, 0.35)';\n  ctx.fillRect(0, 0, W, 120);\n  ctx.fillRect(0, H - 120, W, 120);\n\n  // 8. Typography: \"DAWN ECHOES\" (Subtle, elegant bottom-left or center cinematic)\n  ctx.save();\n  ctx.font = '300 36px -apple-system, sans-serif';\n  ctx.letterSpacing = '12px';\n  ctx.fillStyle = 'rgba(255, 245, 247, 0.85)';\n  ctx.shadowColor = 'rgba(242, 131, 107, 0.6)';\n  ctx.shadowBlur = 15;\n  ctx.textAlign = 'center';\n  ctx.fillText('DAWN ECHOES', W / 2, H - 190);\n  ctx.restore();\n}\n</script>\n</body>\n</html>\n",
+          "height": 1920,
+          "duration_seconds": 10.0,
+          "audio_preset": "melodic_piano",
+          "preview": true,
+          "width": 1080
+        },
+        "status": "completed",
+        "duration_ms": 20840.97,
+        "observation": {
+          "status": "success",
+          "stage": "preview_render",
+          "renderer": "playwright_chromium_ffmpeg",
+          "asset_id": "asset-7bb807df4e1c",
+          "filename": "dawn_echoes_anime_cinematic_ad7254fb.mp4",
+          "download_url": "/v1/creative/assets/asset-7bb807df4e1c/download",
+          "url": "/v1/creative/assets/asset-7bb807df4e1c/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-7bb807df4e1c",
+            "download_url": "/v1/creative/assets/asset-7bb807df4e1c/download",
+            "size_bytes": 389823,
+            "duration_sec": 10.0,
+            "resolution": "480x854",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.02,
+            "loudness": {
+              "integrated_lufs": -14.02,
+              "target_lufs": -14.0,
+              "true_peak_db": -4.92,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 31.36,
+              "motion_delta": 3.15,
+              "consecutive_deltas": [
+                3.159,
+                2.466,
+                2.263
+              ],
+              "luma_mean": 47.99,
+              "clipped_black_pct": 0.0,
+              "warnings": []
+            },
+            "checksum_sha256": "9fe31793b895c892c81c252b0a03a9ba155ae058f301f10364bb9cbbc6ae147c"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "playwright_chromium_ffmpeg",
+            "asset_id": "asset-7bb807df4e1c",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-7bb807df4e1c_dawn_echoes_anime_cinematic_ad7254fb.mp4",
+            "download_url": "/v1/creative/assets/asset-7bb807df4e1c/download",
+            "width": 480,
+            "height": 854,
+            "fps": 30.0,
+            "duration_s": 10.0,
+            "frame_count": 300,
+            "video_codec": "h264",
+            "size_bytes": 389823,
+            "sha256": "9fe31793b895c892c81c252b0a03a9ba155ae058f301f10364bb9cbbc6ae147c",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "melodic_piano",
+              "loudness": {
+                "integrated_lufs": -14.02,
+                "true_peak_db": -4.92,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 20.53,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T23:54:28.749020+00:00"
+          },
+          "summary": "Rendered 480x854 H264 MP4; 10.00s (300 frames @ 30 fps); 389823 bytes; audio AAC 2ch (-14.02 LUFS); render time 20.53s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-7bb807df4e1c_dawn_echoes_anime_cinematic_ad7254fb.mp4.",
+          "started_at": "2026-11-29T23:54:07.909050+00:00",
+          "completed_at": "2026-11-29T23:54:28.749020+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-7bb807df4e1c_dawn_echoes_anime_cinematic_ad7254fb.mp4"
+        },
+        "error": null,
+        "rationale": "Native function call"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "Dawn Echoes Anime Cinematic Full",
+          "height": 1920,
+          "preview": false,
+          "fps": 30,
+          "audio_preset": "melodic_piano",
+          "duration_seconds": 10.0,
+          "html_code": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  body {\n    width: 1080px;\n    height: 1920px;\n    background: #090a16;\n    overflow: hidden;\n    font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;\n  }\n  canvas {\n    display: block;\n    width: 1080px;\n    height: 1920px;\n  }\n</style>\n</head>\n<body>\n<canvas id=\"stage\" width=\"1080\" height=\"1920\"></canvas>\n<script>\nconst canvas = document.getElementById('stage');\nconst ctx = canvas.getContext('2d');\n\nlet animationTime = 0;\nwindow.setAnimationTime = function(t) {\n  animationTime = t;\n  render(t);\n};\n\n// Sakura petals\nconst petals = Array.from({ length: 80 }, () => ({\n  x: Math.random() * 1080,\n  y: Math.random() * 1920,\n  size: 10 + Math.random() * 14,\n  speedY: 1.2 + Math.random() * 2.2,\n  speedX: -1.5 + Math.random() * 3,\n  rot: Math.random() * Math.PI * 2,\n  rotSpeed: -0.04 + Math.random() * 0.08,\n  phase: Math.random() * Math.PI * 2\n}));\n\nfunction render(t) {\n  const W = 1080;\n  const H = 1920;\n  ctx.clearRect(0, 0, W, H);\n\n  // 1. Dawn Sky Gradient\n  const grad = ctx.createLinearGradient(0, 0, 0, H);\n  grad.addColorStop(0, '#10142b');\n  grad.addColorStop(0.3, '#302245');\n  grad.addColorStop(0.6, '#9c4a63');\n  grad.addColorStop(0.85, '#f5b085');\n  grad.addColorStop(1, '#fdecc8');\n  ctx.fillStyle = grad;\n  ctx.fillRect(0, 0, W, H);\n\n  // 2. Rising Sun Glow\n  const sunX = W * 0.75;\n  const sunY = H * 0.62;\n  const sunGlow = ctx.createRadialGradient(sunX, sunY, 30, sunX, sunY, 700);\n  sunGlow.addColorStop(0, 'rgba(255, 248, 220, 0.85)');\n  sunGlow.addColorStop(0.4, 'rgba(245, 176, 133, 0.4)');\n  sunGlow.addColorStop(1, 'rgba(16, 20, 43, 0)');\n  ctx.fillStyle = sunGlow;\n  ctx.fillRect(0, 0, W, H);\n\n  // 3. Detailed City Skyline (Silhouettes)\n  const buildings = [\n    { x: 0, w: 120, h: 550 },\n    { x: 115, w: 90, h: 720 },\n    { x: 200, w: 140, h: 480 },\n    { x: 335, w: 110, h: 850 },\n    { x: 440, w: 160, h: 620 },\n    { x: 595, w: 130, h: 780 },\n    { x: 720, w: 100, h: 500 },\n    { x: 815, w: 150, h: 920 },\n    { x: 960, w: 130, h: 670 }\n  ];\n\n  ctx.fillStyle = '#0d1021';\n  buildings.forEach(b => {\n    ctx.fillRect(b.x, H * 0.8 - b.h, b.w, b.h + 500);\n    // Tiny glowing windows\n    ctx.fillStyle = 'rgba(255, 235, 170, 0.35)';\n    for (let wy = H * 0.8 - b.h + 40; wy < H * 0.78; wy += 50) {\n      for (let wx = b.x + 15; wx < b.x + b.w - 15; wx += 25) {\n        if ((wx + wy) % 7 !== 0) ctx.fillRect(wx, wy, 12, 22);\n      }\n    }\n    ctx.fillStyle = '#0d1021';\n  });\n\n  // 4. Rooftop Foreground Structure\n  ctx.fillStyle = '#171a2e';\n  ctx.fillRect(0, H * 0.78, W, H * 0.3);\n\n  // Rooftop railing\n  ctx.strokeStyle = '#2b304f';\n  ctx.lineWidth = 8;\n  for (let rx = 60; rx < W; rx += 100) {\n    ctx.beginPath();\n    ctx.moveTo(rx, H * 0.63);\n    ctx.lineTo(rx, H * 0.78);\n    ctx.stroke();\n  }\n  ctx.beginPath();\n  ctx.moveTo(0, H * 0.65);\n  ctx.lineTo(W, H * 0.65);\n  ctx.lineWidth = 14;\n  ctx.stroke();\n\n  // 5. Two Anime Characters on Rooftop\n  // Character 1 (Left - Leaning on rail)\n  ctx.save();\n  const c1x = 380;\n  const c1y = H * 0.78;\n\n  // Dark trench coat / jacket\n  ctx.fillStyle = '#1b223d';\n  ctx.beginPath();\n  ctx.moveTo(c1x - 65, c1y);\n  ctx.lineTo(c1x - 45, c1y - 240);\n  ctx.lineTo(c1x + 40, c1y - 220);\n  ctx.lineTo(c1x + 55, c1y);\n  ctx.closePath();\n  ctx.fill();\n\n  // Head and dark hair\n  ctx.fillStyle = '#151724';\n  ctx.beginPath();\n  ctx.arc(c1x - 5, c1y - 275, 48, 0, Math.PI * 2);\n  ctx.fill();\n\n  // Hair strands blowing slightly\n  ctx.strokeStyle = '#242a42';\n  ctx.lineWidth = 14;\n  ctx.beginPath();\n  ctx.moveTo(c1x - 30, c1y - 290);\n  ctx.quadraticCurveTo(c1x - 80, c1y - 220, c1x - 50, c1y - 140);\n  ctx.stroke();\n\n  ctx.restore();\n\n  // Character 2 (Right - Standing close, looking out)\n  ctx.save();\n  const c2x = 660;\n  const c2y = H * 0.78;\n\n  // Outfit / Coat\n  ctx.fillStyle = '#262f52';\n  ctx.beginPath();\n  ctx.moveTo(c2x - 50, c2y);\n  ctx.lineTo(c2x - 35, c2y - 250);\n  ctx.lineTo(c2x + 45, c2y - 235);\n  ctx.lineTo(c2x + 60, c2y);\n  ctx.closePath();\n  ctx.fill();\n\n  // Head\n  ctx.fillStyle = '#242a42';\n  ctx.beginPath();\n  ctx.arc(c2x + 5, c2y - 285, 46, 0, Math.PI * 2);\n  ctx.fill();\n\n  // Flowing long anime hair reacting to breeze\n  const windWave = Math.sin(t * 3.5) * 18;\n  const hairGrad = ctx.createLinearGradient(c2x, c2y - 300, c2x + 120, c2y - 120);\n  hairGrad.addColorStop(0, '#e88ba4');\n  hairGrad.addColorStop(1, '#ffc2d1');\n  ctx.fillStyle = hairGrad;\n  ctx.beginPath();\n  ctx.moveTo(c2x - 20, c2y - 310);\n  ctx.quadraticCurveTo(c2x + 80 + windWave, c2y - 260, c2x + 130 + windWave * 1.4, c2y - 140);\n  ctx.quadraticCurveTo(c2x + 40, c2y - 180, c2x - 10, c2y - 240);\n  ctx.fill();\n\n  ctx.restore();\n\n  // 6. Cherry Blossom Petals Drifting (Sakura)\n  ctx.fillStyle = '#ffb7c5';\n  petals.forEach(p => {\n    p.y += p.speedY;\n    p.x += p.speedX + Math.sin(t * 2.5 + p.phase) * 2;\n    p.rot += p.rotSpeed;\n\n    if (p.y > H + 60) { p.y = -60; p.x = Math.random() * W; }\n    if (p.x < -60) p.x = W + 60;\n    if (p.x > W + 60) p.x = -60;\n\n    ctx.save();\n    ctx.translate(p.x, p.y);\n    ctx.rotate(p.rot);\n    ctx.fillStyle = (p.size > 15) ? '#fff0f3' : '#ffb7c5';\n    ctx.beginPath();\n    ctx.ellipse(0, 0, p.size, p.size * 0.48, 0, 0, Math.PI * 2);\n    ctx.fill();\n    ctx.restore();\n  });\n\n  // 7. Cinematic Letterbox Bars\n  ctx.fillStyle = '#05060d';\n  ctx.fillRect(0, 0, W, 140);\n  ctx.fillRect(0, H - 140, W, 140);\n\n  // 8. Typography: \"DAWN ECHOES\" (Subtle, elegant, cinematic)\n  ctx.save();\n  ctx.font = '300 42px -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif';\n  ctx.letterSpacing = '16px';\n  ctx.fillStyle = 'rgba(255, 245, 247, 0.9)';\n  ctx.shadowColor = 'rgba(245, 176, 133, 0.7)';\n  ctx.shadowBlur = 20;\n  ctx.textAlign = 'center';\n  ctx.fillText('DAWN ECHOES', W / 2, H - 220);\n  ctx.restore();\n}\n</script>\n</body>\n</html>\n",
+          "width": 1080
+        },
+        "status": "completed",
+        "duration_ms": 29081.76,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "playwright_chromium_ffmpeg",
+          "asset_id": "asset-549e2540d461",
+          "filename": "dawn_echoes_anime_cinematic_full_3ccce7c7.mp4",
+          "download_url": "/v1/creative/assets/asset-549e2540d461/download",
+          "url": "/v1/creative/assets/asset-549e2540d461/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-549e2540d461",
+            "download_url": "/v1/creative/assets/asset-549e2540d461/download",
+            "size_bytes": 1455138,
+            "duration_sec": 10.0,
+            "resolution": "1080x1920",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.02,
+            "loudness": {
+              "integrated_lufs": -14.02,
+              "target_lufs": -14.0,
+              "true_peak_db": -4.92,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 43.33,
+              "motion_delta": 5.63,
+              "consecutive_deltas": [
+                6.16,
+                5.867,
+                5.322
+              ],
+              "luma_mean": 36.26,
+              "clipped_black_pct": 14.59,
+              "warnings": []
+            },
+            "checksum_sha256": "c937d34da2eb341cb611fbfc249339c1ef395845ba1750e5b621f5ed8c946272"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "playwright_chromium_ffmpeg",
+            "asset_id": "asset-549e2540d461",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-549e2540d461_dawn_echoes_anime_cinematic_full_3ccce7c7.mp4",
+            "download_url": "/v1/creative/assets/asset-549e2540d461/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 30.0,
+            "duration_s": 10.0,
+            "frame_count": 300,
+            "video_codec": "h264",
+            "size_bytes": 1455138,
+            "sha256": "c937d34da2eb341cb611fbfc249339c1ef395845ba1750e5b621f5ed8c946272",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "melodic_piano",
+              "loudness": {
+                "integrated_lufs": -14.02,
+                "true_peak_db": -4.92,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 28.34,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T23:55:13.641376+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 10.00s (300 frames @ 30 fps); 1455138 bytes; audio AAC 2ch (-14.02 LUFS); render time 28.34s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-549e2540d461_dawn_echoes_anime_cinematic_full_3ccce7c7.mp4.",
+          "started_at": "2026-11-29T23:54:44.561123+00:00",
+          "completed_at": "2026-11-29T23:55:13.641376+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-549e2540d461_dawn_echoes_anime_cinematic_full_3ccce7c7.mp4"
+        },
+        "error": null,
+        "rationale": "Native function call"
+      }
+    ],
+    "artifacts": [
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "stage": "preview_render",
+        "asset_id": "asset-7bb807df4e1c",
+        "filename": "dawn_echoes_anime_cinematic_ad7254fb.mp4",
+        "download_url": "/v1/creative/assets/asset-7bb807df4e1c/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-7bb807df4e1c_dawn_echoes_anime_cinematic_ad7254fb.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-7bb807df4e1c",
+          "download_url": "/v1/creative/assets/asset-7bb807df4e1c/download",
+          "size_bytes": 389823,
+          "duration_sec": 10.0,
+          "resolution": "480x854",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.02,
+          "loudness": {
+            "integrated_lufs": -14.02,
+            "target_lufs": -14.0,
+            "true_peak_db": -4.92,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 31.36,
+            "motion_delta": 3.15,
+            "consecutive_deltas": [
+              3.159,
+              2.466,
+              2.263
+            ],
+            "luma_mean": 47.99,
+            "clipped_black_pct": 0.0,
+            "warnings": []
+          },
+          "checksum_sha256": "9fe31793b895c892c81c252b0a03a9ba155ae058f301f10364bb9cbbc6ae147c"
+        }
+      },
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "stage": "final_render",
+        "asset_id": "asset-549e2540d461",
+        "filename": "dawn_echoes_anime_cinematic_full_3ccce7c7.mp4",
+        "download_url": "/v1/creative/assets/asset-549e2540d461/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-549e2540d461_dawn_echoes_anime_cinematic_full_3ccce7c7.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-549e2540d461",
+          "download_url": "/v1/creative/assets/asset-549e2540d461/download",
+          "size_bytes": 1455138,
+          "duration_sec": 10.0,
+          "resolution": "1080x1920",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.02,
+          "loudness": {
+            "integrated_lufs": -14.02,
+            "target_lufs": -14.0,
+            "true_peak_db": -4.92,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 43.33,
+            "motion_delta": 5.63,
+            "consecutive_deltas": [
+              6.16,
+              5.867,
+              5.322
+            ],
+            "luma_mean": 36.26,
+            "clipped_black_pct": 14.59,
+            "warnings": []
+          },
+          "checksum_sha256": "c937d34da2eb341cb611fbfc249339c1ef395845ba1750e5b621f5ed8c946272"
+        }
+      }
+    ],
+    "files_changed": [],
+    "verification_receipts": [
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-7bb807df4e1c_dawn_echoes_anime_cinematic_ad7254fb.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 10.0,
+          "size": 389823,
+          "ok": true
+        }
+      },
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-549e2540d461_dawn_echoes_anime_cinematic_full_3ccce7c7.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 10.0,
+          "size": 1455138,
+          "ok": true
+        }
+      }
+    ],
+    "pending_approval": null,
+    "elapsed_ms": 92305.4,
+    "blocker": null
+  }
+}

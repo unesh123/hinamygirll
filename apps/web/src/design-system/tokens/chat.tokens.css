@@ -32,25 +32,56 @@
 
 [data-theme="dark"],
 .dark {
-  --bg-elevated: #141824;
-  --bg-glass: rgba(14, 17, 26, 0.88);
+  --bg-obsidian: #060608;
+  --bg-elevated: #0d1018;
+  --bg-glass: rgba(14, 17, 26, 0.78);
   --text-muted: #9aa6bc;
   --border-subtle: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.22);
   --accent-primary: #2b7fff;
-  --accent-secondary: #a855f7;
+  --accent-secondary: #8b7bff;
+  --accent-ice: #b8f2ff;
   --status-ok: #4ade80;
   --status-warn: #fbbf24;
   --status-err: #fb7185;
   --shadow-float: 0 18px 44px -8px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
 
-  --chat-rail-bg: #0c0f17;
+  --chat-rail-bg: #080a10;
   --chat-user-bubble-bg: #1e293b;
   --chat-user-bubble-text: #f8fafc;
-  --chat-assistant-bubble-bg: #111521;
+  --chat-assistant-bubble-bg: #0c0f17;
   --chat-assistant-bubble-text: #f1f5f9;
-  --chat-shimmer-base: #9aa6bc;
-  --chat-shimmer-peak: #60a5fa;
+  --chat-shimmer-base: #6e7687;
+  --chat-shimmer-peak: #ffffff;
+}
+
+.hina-glass {
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+.hina-gradient-border {
+  position: relative;
+}
+
+.hina-gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(184, 242, 255, 0.45),
+    rgba(139, 123, 255, 0.18),
+    rgba(255, 255, 255, 0.05)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 @keyframes thinking-sweep {

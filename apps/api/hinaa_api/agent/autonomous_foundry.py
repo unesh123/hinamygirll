@@ -222,8 +222,8 @@ def build_ai_chat_website(
         <div class="message assistant-message">
           <div class="avatar">H</div>
           <div class="message-content">
-            <p>Hey there! I am your autonomous AI chat assistant. I was scaffolded, verified, and started directly on your machine by HINA OS.</p>
-            <div class="pill-tag">Verified Build • 0 Errors</div>
+            <p>Hey there! I am your autonomous AI chat assistant running inside your local workspace on port {app_port}.</p>
+            <div class="pill-tag">HTML5 Workspace • Port {app_port}</div>
           </div>
         </div>
       </section>

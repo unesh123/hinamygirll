@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Before The Dawn — Anime Cinematic</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1920px;
+      height: 1080px;
+      background: #0b0f1a;
+      overflow: hidden;
+    }
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #0b0f1a;
+      font-family: 'Georgia', 'Times New Roman', serif;
+    }
+    .shot {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      overflow: hidden;
+    }
+    #dip {
+      position: absolute;
+      inset: 0;
+      background: #e23b4a;
+      opacity: 0;
+      z-index: 50;
+      pointer-events: none;
+    }
+    .title-text {
+      font-size: 88px;
+      font-weight: 700;
+      fill: #f6f3ee;
+      letter-spacing: 8px;
+      filter: drop-shadow(0 4px 16px rgba(16, 22, 40, 0.9));
+    }
+    .subtitle-text {
+      font-size: 32px;
+      font-weight: 500;
+      fill: #d5e2ff;
+      letter-spacing: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="dawn-film" data-start="0" data-duration="12" data-width="1920" data-height="1080">
+    
+    <!-- SHOT 1 (0.0 - 3.2s): Rooftop Wide Angle with Detailed Anime Characters & Continuous Rain -->
+    <div id="shot1" class="shot" style="opacity: 1;">
+      <svg id="world1" viewBox="0 0 1920 1080" width="1920" height="1080" style="transform-origin: 50% 60%;">
+        <defs>
+          <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#0b0f1a" />
+            <stop offset="0.6" stop-color="#1b2d6b" />
+            <stop offset="1" stop-color="#2d1b38" />
+          </linearGradient>
+        </defs>
+        <rect width="1920" height="1080" fill="url(#sky1)" />
+        
+        <!-- Glowing Moon & Halo -->
+        <g transform="translate(1450, 220)">
+          <circle r="140" fill="#e23b4a" opacity="0.25" />
+          <circle r="85" fill="#d5e2ff" />
+          <circle r="85" fill="none" stroke="#e23b4a" stroke-width="6" />
+        </g>
+
+        <!-- Rain Layer -->
+        <g id="rain1" stroke="#e7eefc" stroke-width="2" opacity="0.6">
+          <path d="M80,20 l-30,120 M200,90 l-30,120 M320,10 l-30,120 M440,130 l-30,120 M560,50 l-30,120 M680,160 l-30,120 M800,30 l-30,120 M920,140 l-30,120 M1040,70 l-30,120 M1160,110 l-30,120 M1280,40 l-30,120 M1400,150 l-30,120 M1520,60 l-30,120 M1640,120 l-30,120 M1760,30 l-30,120 M1880,170 l-30,120" />
+        </g>
+
+        <!-- City Skyline Midground -->
+        <path fill="#101628" d="M0,780 L0,480 L90,480 L110,380 L170,380 L190,480 L300,480 L300,420 L380,340 L470,420 L470,580 L560,580 L580,460 L680,460 L700,600 L800,600 L820,440 L940,400 L1060,480 L1060,660 L1200,660 L1220,520 L1360,500 L1500,580 L1500,700 L1640,700 L1680,420 L1720,360 L1780,420 L1820,700 L1920,720 L1920,1080 L0,1080 Z" />
+        
+        <!-- Lit Windows -->
+        <g fill="#f0c36a">
+          <rect x="205" y="450" width="10" height="18" />
+          <rect x="400" y="380" width="12" height="20" />
+          <rect x="600" y="510" width="10" height="15" />
+          <rect x="860" y="470" width="12" height="18" />
+          <rect x="1280" y="550" width="10" height="16" />
+          <rect x="1730" y="440" width="9" height="22" />
+        </g>
+
+        <!-- Rooftop Foreground Parapet -->
+        <path fill="#070a12" d="M0,840 L450,760 L1100,750 L1580,780 L1920,830 L1920,1080 L0,1080 Z" />
+        <rect x="0" y="830" width="1920" height="16" fill="#1b2d6b" opacity="0.8" />
+
+        <!-- Character A (Left - Detailed Anime Figure with Flowing Coat & Scarf) -->
+        <g id="char-a-s1" transform="translate(680, 750)">
+          <!-- Flowing Coat Hem -->
+          <path fill="#16141c" d="M-50,-240 C-70,-210 -90,-150 -110,-60 L-30,-20 L20,-200 Z" />
+          <!-- Torso & Shoulders -->
+          <path fill="#1f2430" d="M-45,-220 L45,-220 L30,-60 L-35,-60 Z" />
+          <!-- Head & Face Profile -->
+          <circle cx="0" cy="-250" r="34" fill="#f0c2ae" />
+          <path fill="#16141c" d="M-38,-270 C-38,-300 15,-310 28,-260 C34,-235 15,-225 0,-225 C-20,-225 -35,-240 -38,-270 Z" />
+          <!-- Spiked Bangs -->
+          <path fill="#16141c" d="M-36,-270 L-10,-220 L20,-270 Z" />
+          <!-- Flowing Scarf / Cloak Ribbon -->
+          <path id="cloak-a" fill="#e7eefc" d="M-45,-200 L-120,-110 L-70,-80 L-30,-180 Z" />
+        </g>
+
+        <!-- Character B (Right - Detailed Anime Figure) -->
+        <g id="char-b-s1" transform="translate(1240, 760)">
+          <path fill="#16141c" d="M50,-240 C70,-210 90,-150 110,-60 L30,-20 L-20,-200 Z" />
+          <path fill="#242a38" d="M-45,-220 L45,-220 L35,-60 L-30,-60 Z" />
+          <circle cx="0" cy="-250" r="34" fill="#f0c2ae" />
+          <path fill="#16141c" d="M38,-270 C38,-300 -15,-310 -28,-260 C-34,-235 -15,-225 0,-225 C20,-225 35,-240 38,-270 Z" />
+          <path fill="#16141c" d="M36,-270 L10,-220 L-20,-270 Z" />
+          <path id="cloak-b" fill="#d5e2ff" d="M45,-200 L120,-110 L70,-80 L30,-180 Z" />
+        </g>
+
+        <!-- Letterboxing Bars -->
+        <rect width="1920" height="70" fill="#070a12" />
+        <rect y="1010" width="1920" height="70" fill="#070a12" />
+        
+        <!-- Clean Title Placement in Left Dark Sky at x=150, y=270 (Away from Moon at x=1450) -->
+        <g id="title-group" transform="translate(150, 270)" opacity="0">
+          <text class="title-text" text-anchor="start" font-size="48px">CHAPTER I &middot; THE ROOFTOP</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- SHOT 2 (3.2 - 6.4s): Sakuga Action Climax (Dashing Blade & Golden Crescent Slash) -->
+    <div id="shot2" class="shot">
+      <svg id="world2" viewBox="0 0 1920 1080" width="1920" height="1080">
+        <rect width="1920" height="1080" fill="#152254" />
+        <!-- Dynamic Speed Lines -->
+        <g stroke="#f0c36a" stroke-width="5" opacity="0.7">
+          <line x1="0" y1="0" x2="1920" y2="1080" />
+          <line x1="300" y1="0" x2="1920" y2="920" />
+          <line x1="0" y1="300" x2="1620" y2="1080" />
+          <line x1="700" y1="0" x2="1920" y2="1520" />
+          <line x1="0" y1="600" x2="1320" y2="1080" />
+        </g>
+        <!-- Expanding Golden Crimson Crescent Slash (#f0c36a / #e23b4a) -->
+        <g id="slash-group" transform="translate(960, 540)">
+          <path id="crescent-slash" fill="none" stroke="url(#slashGrad)" stroke-width="36" stroke-linecap="round" d="M-500,-350 Q120,-120 700,450" />
+          <defs>
+            <linearGradient id="slashGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f0c36a" />
+              <stop offset="50%" stop-color="#ff7b54" />
+              <stop offset="100%" stop-color="#e23b4a" />
+            </linearGradient>
+          </defs>
+        </g>
+        <!-- Articulated Sakuga Action Figure & Smear Arc -->
+        <g id="sakuga-fig" transform="translate(860, 500)">
+          <path fill="#16141c" d="M-140,-100 L180,-160 L120,140 L-120,120 Z" />
+          <path fill="#e23b4a" d="M20,-120 L260,-180 L290,-130 L50,-60 Z" />
+          <path fill="#f0c36a" opacity="0.85" d="M-100,-140 L220,-200 L240,-160 L-80,-100 Z" />
+        </g>
+        <!-- Letterboxing Bars -->
+        <rect width="1920" height="70" fill="#070a12" />
+        <rect y="1010" width="1920" height="70" fill="#070a12" />
+      </svg>
+    </div>
+
+    <!-- SHOT 3 (6.4 - 9.6s): Detailed Close-Up Portrait with Anatomical Precision -->
+    <div id="shot3" class="shot">
+      <svg viewBox="0 0 1920 1080" width="1920" height="1080">
+        <rect width="1920" height="1080" fill="#0b0f1a" />
+        <circle cx="960" cy="460" r="260" fill="#1b2d6b" opacity="0.9" />
+        
+        <g transform="translate(960, 480)">
+          <!-- Back Hair & Deep Shadow -->
+          <path fill="#16141c" d="M-140,-230 C50,-270 190,-130 170,30 C150,130 90,230 -20,250 C60,120 90,-20 70,-130 C50,-210 -20,-230 -140,-230 Z" />
+          <!-- Neck (M-36,150 L-22,250 L40,250 L26,146 Z) -->
+          <path fill="#f0c2ae" d="M-36,150 L-22,250 L40,250 L26,146 Z" />
+          <!-- Face & Jaw -->
+          <path fill="#f0c2ae" d="M-75,-160 C35,-180 120,-70 100,45 C80,150 0,200 -45,190 C-120,170 -140,40 -75,-160 Z" />
+          <!-- Side Cel Face Shadow -->
+          <path fill="#dfb09b" d="M-75,-160 C-110,-70 -140,40 -45,190 C-75,150 -110,60 -75,-160 Z" />
+          
+          <!-- Spiked Bangs Over Forehead (#16141c triangles) -->
+          <path fill="#16141c" d="M-100,-160 L-65,-85 L-35,-170 L0,-75 L45,-180 L75,-85 L110,-160 C70,-200 0,-210 -100,-160 Z" />
+
+          <!-- Eyes with Curved Upper Eyelashes (stroke-width="8") & Animated Blink -->
+          <g id="eyes">
+            <!-- Left Eye -->
+            <g transform="translate(-32, -2)">
+              <ellipse cx="0" cy="0" rx="28" ry="22" fill="#f6f3ee" />
+              <circle cx="3" cy="1" r="14" fill="#e7a04a" />
+              <circle cx="5" cy="1" r="7" fill="#16141c" />
+              <rect x="-6" y="-9" width="12" height="6" fill="#ffffff" opacity="0.95" />
+              <path d="M-30,-11 Q0,-26 30,-11" fill="none" stroke="#16141c" stroke-width="8" stroke-linecap="round" />
+            </g>
+            <!-- Right Eye -->
+            <g transform="translate(42, -4)">
+              <ellipse cx="0" cy="0" rx="28" ry="22" fill="#f6f3ee" />
+              <circle cx="3" cy="1" r="14" fill="#e7a04a" />
+              <circle cx="5" cy="1" r="7" fill="#16141c" />
+              <rect x="-6" y="-9" width="12" height="6" fill="#ffffff" opacity="0.95" />
+              <path d="M-30,-11 Q0,-26 30,-11" fill="none" stroke="#16141c" stroke-width="8" stroke-linecap="round" />
+            </g>
+          </g>
+
+          <!-- Subtle Nose & Mouth Lines -->
+          <path d="M5,48 L11,58" fill="none" stroke="#cc8a72" stroke-width="4" stroke-linecap="round" />
+          <path d="M-6,88 Q10,98 28,91" fill="none" stroke="#bd6e54" stroke-width="5" stroke-linecap="round" />
+
+          <!-- Shoulders & Coat Collar -->
+          <path fill="#16141c" d="M-130,190 L-150,290 L150,290 L110,180 C50,220 -20,220 -130,190 Z" />
+          <path d="M-95,220 Q10,260 115,215" fill="none" stroke="#e23b4a" stroke-width="6" stroke-linecap="round" />
+        </g>
+
+        <!-- Falling Rain Layer 3 -->
+        <g stroke="#e7eefc" stroke-width="2" opacity="0.5">
+          <path d="M160,0 l-30,130 M460,60 l-30,130 M760,20 l-30,130 M1160,50 l-30,130 M1460,10 l-30,130 M1760,70 l-30,130" />
+        </g>
+
+        <!-- Letterboxing Bars -->
+        <rect width="1920" height="70" fill="#070a12" />
+        <rect y="1010" width="1920" height="70" fill="#070a12" />
+
+        <!-- Subtitle sliding cleanly along lower letterbox bar -->
+        <text id="shot3-sub" class="subtitle-text" x="960" y="1055" text-anchor="middle">W A I T &nbsp; F O R &nbsp; N O &nbsp; O N E</text>
+      </svg>
+    </div>
+
+    <!-- SHOT 4 (9.6 - 12.0s): Dawn Title Finale with Clip-Path Reveal & Silhouettes -->
+    <div id="shot4" class="shot">
+      <svg viewBox="0 0 1920 1080" width="1920" height="1080">
+        <defs>
+          <linearGradient id="skyDawn" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1b2d6b" />
+            <stop offset="0.5" stop-color="#4a234c" />
+            <stop offset="1" stop-color="#d97746" />
+          </linearGradient>
+          <clipPath id="titleMask">
+            <rect id="maskRect" x="-960" y="-140" width="0" height="320" />
+          </clipPath>
+        </defs>
+        <rect width="1920" height="1080" fill="url(#skyDawn)" />
+        
+        <!-- Rising Sun Glow -->
+        <ellipse cx="960" cy="820" rx="960" ry="200" fill="#f0c36a" opacity="0.5" />
+        
+        <!-- Rooftop Skyline -->
+        <path fill="#0b0f1a" d="M0,840 L160,790 L330,810 L520,750 L740,780 L960,730 L1180,770 L1420,740 L1660,790 L1920,760 L1920,1080 L0,1080 Z" />
+        
+        <!-- Character Silhouettes Standing Together Facing Dawn -->
+        <g fill="#070a12">
+          <path d="M890,730 L870,610 L900,550 L930,610 L910,730 Z" />
+          <path d="M960,730 L940,600 L970,540 L1000,600 L980,730 Z" />
+        </g>
+
+        <!-- Title Group with Clip-Path Mask Reveal -->
+        <g transform="translate(960, 420)" clip-path="url(#titleMask)">
+          <text class="title-text" text-anchor="middle" y="0">BEFORE THE DAWN</text>
+          <!-- Thin Glowing Gold/Crimson Divider Line -->
+          <rect x="-380" y="28" width="760" height="4" fill="url(#slashGrad)" />
+          <text class="subtitle-text" text-anchor="middle" y="90" fill="#f0c36a">A QUIET SKYLINE</text>
+        </g>
+
+        <!-- Letterboxing Bars -->
+        <rect width="1920" height="70" fill="#070a12" />
+        <rect y="1010" width="1920" height="70" fill="#070a12" />
+      </svg>
+    </div>
+
+    <!-- Color Dip Overlay -->
+    <div id="dip"></div>
+
+  </div>
+
+  <script>
+    const DURATION = 12.0;
+
+    // 100% Pure Offline Vanilla JS Animation Engine
+    window.setAnimationTime = function(t) {
+      const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+      const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+      // --- SHOT 1 (0.0 - 3.2s) ---
+      const s1 = document.getElementById('shot1');
+      const w1 = document.getElementById('world1');
+      const titleGroup = document.getElementById('title-group');
+      const rain1 = document.getElementById('rain1');
+      const cloakA = document.getElementById('cloak-a');
+      const cloakB = document.getElementById('cloak-b');
+
+      if (t <= 3.2) {
+        s1.style.opacity = '1';
+        const p = t / 3.2;
+        const scale = 1.0 + p * 0.07;
+        w1.style.transform = `scale(${scale})`;
+
+        // Rain falling animation modulo 0.4s
+        const rainOffset = (t * 260) % 150;
+        rain1.setAttribute('transform', `translate(0, ${rainOffset})`);
+
+        // Cloak and hair sway
+        const sway = Math.sin(t * 9) * 8;
+        cloakA.setAttribute('transform', `translate(${sway}, 0)`);
+        cloakB.setAttribute('transform', `translate(${-sway}, 0)`);
+
+        // Title fade in/out
+        if (t >= 1.2 && t <= 2.8) {
+          const tp = (t - 1.2) / 0.6;
+          titleGroup.style.opacity = tp <= 1 ? tp : (2.8 - t) / 0.4;
+          const ty = 30 * (1 - easeOut(Math.min(1, tp)));
+          titleGroup.setAttribute('transform', `translate(960, ${220 + ty})`);
+        } else {
+          titleGroup.style.opacity = '0';
+        }
+      } else {
+        s1.style.opacity = '0';
+      }
+
+      // --- TRANSITION 1 -> 2 (3.0 - 3.4s) ---
+      const dip = document.getElementById('dip');
+      if (t >= 3.0 && t <= 3.4) {
+        const dp = t <= 3.2 ? (t - 3.0) / 0.2 : (3.4 - t) / 0.2;
+        dip.style.opacity = dp;
+      } else if (t < 3.0 || t > 3.4) {
+        if (t > 3.4 && t < 6.2) dip.style.opacity = '0';
+      }
+
+      // --- SHOT 2 (3.2 - 6.4s): Sakuga Climax ---
+      const s2 = document.getElementById('shot2');
+      if (t >= 3.2 && t <= 6.4) {
+        s2.style.opacity = '1';
+        const p = (t - 3.2) / 3.2;
+        const slash = document.getElementById('crescent-slash');
+        const strokeDash = 1400 * (1 - easeOut(Math.min(1, p * 1.6)));
+        slash.style.strokeDasharray = '1400';
+        slash.style.strokeDashoffset = strokeDash;
+
+        // Camera impact shake precisely when slash hits at t=4.4s
+        if (t >= 4.4 && t <= 4.8) {
+          const shake = Math.sin((t - 4.4) * 45) * 14;
+          document.getElementById('world2').setAttribute('transform', `translate(${shake}, ${shake * 0.6})`);
+        } else {
+          document.getElementById('world2').setAttribute('transform', 'translate(0,0)');
+        }
+      } else {
+        s2.style.opacity = '0';
+      }
+
+      // --- TRANSITION 2 -> 3 (6.2 - 6.6s) ---
+      if (t >= 6.2 && t <= 6.6) {
+        const dp = t <= 6.4 ? (t - 6.2) / 0.2 : (6.6 - t) / 0.2;
+        dip.style.opacity = dp;
+      }
+
+      // --- SHOT 3 (6.4 - 9.6s): Close-Up Portrait ---
+      const s3 = document.getElementById('shot3');
+      if (t >= 6.4 && t <= 9.6) {
+        s3.style.opacity = '1';
+        const p = (t - 6.4) / 3.2;
+        const scale = 1.0 + p * 0.05;
+        s3.firstElementChild.style.transform = `scale(${scale})`;
+        s3.firstElementChild.style.transformOrigin = '960px 480px';
+
+        // Animated blinks
+        const eyes = document.getElementById('eyes');
+        const blinkTime = (t % 2.0);
+        if (blinkTime > 1.1 && blinkTime < 1.25) {
+          eyes.style.transform = 'scaleY(0.1)';
+        } else {
+          eyes.style.transform = 'scaleY(1)';
+        }
+      } else {
+        s3.style.opacity = '0';
+      }
+
+      // --- TRANSITION 3 -> 4 (9.4 - 9.8s) ---
+      if (t >= 9.4 && t <= 9.8) {
+        const dp = t <= 9.6 ? (t - 9.4) / 0.2 : (9.8 - t) / 0.2;
+        dip.style.opacity = dp;
+      }
+
+      // --- SHOT 4 (9.6 - 12.0s): Dawn Title Finale ---
+      const s4 = document.getElementById('shot4');
+      if (t >= 9.6) {
+        s4.style.opacity = '1';
+        const p = (t - 9.6) / 2.4;
+        const maskRect = document.getElementById('maskRect');
+        const maskWidth = 1500 * easeOut(Math.min(1, p * 1.3));
+        maskRect.setAttribute('width', maskWidth);
+        maskRect.setAttribute('x', -maskWidth / 2);
+      } else {
+        s4.style.opacity = '0';
+      }
+    };
+  </script>
+</body>
+</html>

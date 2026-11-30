@@ -1315,4 +1315,7 @@ input, textarea, select { color-scheme: dark; }
   100% { transform: translate3d(-20px, 20px, 0) rotate(6deg) scale(0.96); }
 }
 
-@media (max-width: 768px) { .workspace-connection span:last-child { display:none; } .workspace-connection { padding:6px!important; } }
+@media (max-width: 768px) {
+  .workspace-connection { padding: 3px 7px !important; font-size: 9.5px !important; }
+  .workspace-connection span:last-child { display: inline !important; }
+}

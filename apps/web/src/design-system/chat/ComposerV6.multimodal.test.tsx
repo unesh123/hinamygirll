@@ -47,9 +47,9 @@ describe("ComposerV6 multi-file, video frame-by-frame, and multi-image uploads",
         />,
       );
 
-      // Plus menu exposes real "Inspect Video Frames" action
+      // Plus menu exposes real multi-video frame inspection action
       fireEvent.click(screen.getByTitle(/Attach an image or start a deliverable/i));
-      expect(screen.getByText("Inspect Video Frames")).toBeInTheDocument();
+      expect(screen.getByText(/Attach Video\(s\) — Frame Analysis/i)).toBeInTheDocument();
 
       const input = container.querySelector('input[type="file"]') as HTMLInputElement;
       expect(input).toHaveAttribute("multiple");

@@ -78,18 +78,19 @@ export function resolveVoiceRoute(
  * what live calls proved, so a brain its gateway rejects is skipped outright.
  */
 const AUTO_PRIORITY: ConcreteProviderMode[] = [
-  "cantrustai",
+  "openai-responses",
   "cx-gateway",
   "claude",
-  "coarena",
+  "cantrustai",
   "experiential",
   "codecraft",
   "custom",
+  "toptools",
   "real",
+  "coarena",
   "respan",
   "gmi",
   "pgsgrove",
-  "xkiro",
   "apmix",
   "oxion",
   "agent-router",
@@ -100,8 +101,8 @@ const AUTO_PRIORITY: ConcreteProviderMode[] = [
   "openai",
   "groq",
   "ollama",
-  "toptools",
   "tokenrouter",
+  "xkiro",
   "local",
   "mock",
 ];

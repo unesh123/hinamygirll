@@ -260,11 +260,53 @@ class AutopilotScheduler:
         self._is_running = False
         self._task: Optional[asyncio.Task] = None
 
-    async def tick_once(self) -> int:
-        """Run a single evaluation cycle of due schedules and ready jobs."""
-        now = time.time()
+    async def tick_once(self, now_utc: Optional[float] = None) -> int:
+        """Run a single evaluation cycle of due schedules, durable wake-ups, and ready jobs."""
+        now = float(now_utc if now_utc is not None else time.time())
         due_schedules = self.store.list_due_schedules(now)
         jobs_created = 0
+
+        # 0. Claim and materialize due durable wake-ups into READY jobs cleanly
+        for wu in self.store.claim_due_wakeups(now):
+            job_id = f"job-{uuid.uuid4().hex[:12]}"
+            task_id = f"task-{uuid.uuid4().hex[:10]}"
+            job = Job(
+                job_id=job_id,
+                schedule_id=None,
+                tenant_id=wu["tenant_id"],
+                owner_user_id=wu["owner_user_id"],
+                task_id=task_id,
+                status=JobStatus.READY,
+                scheduled_for_utc=now,
+                ancestry=f"wakeup:{wu['wakeup_id']}:run:{wu['run_id']}",
+                metadata={
+                    "wakeup_id": wu["wakeup_id"],
+                    "run_id": wu["run_id"],
+                    "goal": wu["resume_goal"],
+                    "resume_payload": wu["resume_payload"],
+                    "permission_tier": PermissionTier.TIER_A.value,
+                    "allowed_tools": [],
+                },
+            )
+            self.store.save_job(job)
+            self.store.mark_wakeup_fired(wu["wakeup_id"], job_id, now)
+            self.store.append_event(
+                event_id=f"evt-{uuid.uuid4().hex[:10]}",
+                tenant_id=wu["tenant_id"],
+                event_type="wakeup.fired",
+                payload={
+                    "wakeup_id": wu["wakeup_id"],
+                    "run_id": wu["run_id"],
+                    "job_id": job_id,
+                    "resume_payload": wu["resume_payload"],
+                },
+                trace_id=job.trace_id,
+                job_id=job_id,
+            )
+            claimed_job = self.store.claim_job_atomic(job_id, self.worker.worker_id, lease_duration_seconds=30.0)
+            if claimed_job is not None:
+                await self.worker.execute_job(claimed_job)
+            jobs_created += 1
 
         for sched in due_schedules:
             # 1. Resolve misfire

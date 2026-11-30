@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER CYCLE // Immersive 3D Game & Experience</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { width: 100vw; height: 100vh; overflow: hidden; background: #030308; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
+        canvas { display: block; width: 100vw; height: 100vh; position: fixed; top: 0; left: 0; z-index: 1; }
+        .ui-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 1.5rem; }
+        header, .glass-panel { pointer-events: auto; background: rgba(15, 15, 30, 0.75); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 16px; padding: 1.25rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        header { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        h1 { font-size: 1.25rem; font-weight: 800; background: linear-gradient(135deg, #38bdf8, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        nav { display: flex; gap: 1rem; font-size: 0.85rem; color: #94a3b8; }
+        nav span { cursor: pointer; transition: color 0.2s; }
+        nav span:hover { color: #fff; }
+        .controls { display: flex; gap: 0.75rem; margin-top: 1rem; }
+        button { pointer-events: auto; background: linear-gradient(135deg, #0284c7, #7c3aed); border: none; color: white; padding: 0.6rem 1.2rem; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 20px rgba(2, 132, 199, 0.4); }
+        button:hover { transform: translateY(-2px); box-shadow: 0 6px 25px rgba(2, 132, 199, 0.7); }
+        .stats { font-family: monospace; font-size: 0.75rem; color: #38bdf8; margin-top: 0.75rem; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div class="ui-layer">
+        <header>
+            <h1>CYBER.CYCLE 3D</h1>
+            <nav>
+                <span>Play</span>
+                <span>Leaderboard</span>
+                <span>Settings</span>
+            </nav>
+        </header>
+        <div class="glass-panel" style="max-width: 360px;">
+            <h2 style="margin-bottom: 0.25rem; font-size: 1rem;">Neon Highway Grid</h2>
+            <p style="font-size: 0.75rem; color: #94a3b8; line-height: 1.4;">High-speed immersive 3D cycling simulation. Avoid obstacles, boost through quantum gates, and dominate the grid.</p>
+            <div class="controls">
+                <button id="boostBtn">Turbo Boost</button>
+                <button id="camBtn" style="background: linear-gradient(135deg, #ec4899, #8b5cf6);">Toggle Cam</button>
+            </div>
+            <div class="stats" id="stats">SPEED: 140 KM/H | SCORE: 0 | GEAR: 5</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const gl = canvas.getContext('webgl');
+        if (!gl) alert('WebGL not supported!');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            gl.viewport(0, 0, width, height);
+        });
+
+        const vsSource = `
+            attribute vec3 aPosition;
+            attribute vec3 aNormal;
+            uniform mat4 uModelViewMatrix;
+            uniform mat4 uProjectionMatrix;
+            uniform float uTime;
+            varying vec3 vNormal;
+            varying vec3 vPosition;
+            void main() {
+                vec3 pos = aPosition;
+                // Simulate highway wave warp
+                pos.z += sin(uTime * 3.0 + pos.x * 1.5) * 0.2;
+                gl_Position = uProjectionMatrix * uModelViewMatrix * vec4(pos, 1.0);
+                vNormal = aNormal;
+                vPosition = pos;
+            }
+        `;
+
+        const fsSource = `
+            precision mediump float;
+            varying vec3 vNormal;
+            varying vec3 vPosition;
+            uniform float uTime;
+            void main() {
+                vec3 lightDir = normalize(vec3(0.0, 1.0, 1.0));
+                float diff = max(dot(vNormal, lightDir), 0.3);
+                vec3 neon = vec3(0.1, 0.8, 1.0) * (1.0 - abs(vPosition.z) * 0.2);
+                vec3 color = mix(neon, vec3(0.9, 0.1, 0.6), sin(uTime + vPosition.x) * 0.5 + 0.5);
+                gl_FragColor = vec4(color * diff, 1.0);
+            }
+        `;
+
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error(gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        }
+
+        const vertexShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
+        const shaderProgram = gl.createProgram();
+        gl.attachShader(shaderProgram, vertexShader);
+        gl.attachShader(shaderProgram, fragmentShader);
+        gl.linkProgram(shaderProgram);
+
+        // Build grid terrain geometry
+        const positions = [];
+        const normals = [];
+        const rows = 40;
+        const cols = 20;
+        for (let i = 0; i < rows; i++) {
+            for (let j = 0; j < cols; j++) {
+                let x = (j - cols / 2) * 0.2;
+                let z = (i - rows / 2) * 0.2;
+                let y = -0.5;
+                positions.push(x, y, z);
+                normals.push(0, 1, 0);
+            }
+        }
+
+        const positionBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+        const normalBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+
+        const uModelViewMatrixLoc = gl.getUniformLocation(shaderProgram, 'uModelViewMatrix');
+        const uProjectionMatrixLoc = gl.getUniformLocation(shaderProgram, 'uProjectionMatrix');
+        const uTimeLoc = gl.getUniformLocation(shaderProgram, 'uTime');
+
+        let boosted = false;
+        let camMode = 0;
+        let score = 0;
+        document.getElementById('boostBtn').addEventListener('click', () => { boosted = !boosted; });
+        document.getElementById('camBtn').addEventListener('click', () => { camMode = (camMode + 1) % 2; });
+
+        let startTime = performance.now();
+        function render(now) {
+            let time = (now - startTime) * 0.001;
+            score = Math.floor(time * 25);
+            let speed = boosted ? 240 : 140;
+            document.getElementById('stats').innerText = `SPEED: ${speed} KM/H | SCORE: ${score} | GEAR: ${boosted ? 7 : 5}`;
+
+            gl.clearColor(0.02, 0.02, 0.06, 1.0);
+            gl.clearDepth(1.0);
+            gl.enable(gl.DEPTH_TEST);
+            gl.depthFunc(gl.LEQUAL);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+            const fieldOfView = 60 * Math.PI / 180;
+            const aspect = width / height;
+            const projectionMatrix = mat4CreatePerspective(fieldOfView, aspect, 0.1, 100.0);
+            
+            let camY = camMode === 0 ? -0.2 : 0.5;
+            let camZ = camMode === 0 ? -1.5 : -2.5;
+            const modelViewMatrix = mat4CreateTranslation(0.0, camY, camZ);
+            mat4MultiplyRotate(modelViewMatrix, 0.2, 1, 0, 0);
+
+            gl.useProgram(shaderProgram);
+            gl.uniformMatrix4fv(uProjectionMatrixLoc, false, projectionMatrix);
+            gl.uniformMatrix4fv(uModelViewMatrixLoc, false, modelViewMatrix);
+            gl.uniform1f(uTimeLoc, boosted ? time * 2.5 : time);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+            const aPositionLoc = gl.getAttribLocation(shaderProgram, 'aPosition');
+            gl.enableVertexAttribArray(aPositionLoc);
+            gl.vertexAttribPointer(aPositionLoc, 3, gl.FLOAT, false, 0, 0);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+            const aNormalLoc = gl.getAttribLocation(shaderProgram, 'aNormal');
+            gl.enableVertexAttribArray(aNormalLoc);
+            gl.vertexAttribPointer(aNormalLoc, 3, gl.FLOAT, false, 0, 0);
+
+            gl.drawArrays(gl.POINTS, 0, positions.length / 3);
+            requestAnimationFrame(render);
+        }
+
+        function mat4CreatePerspective(fov, aspect, near, far) {
+            const f = 1.0 / Math.tan(fov / 2);
+            const rangeInv = 1 / (near - far);
+            return new Float32Array([
+                f / aspect, 0, 0, 0,
+                0, f, 0, 0,
+                0, 0, (near + far) * rangeInv, -1,
+                0, 0, near * far * rangeInv * 2, 0
+            ]);
+        }
+
+        function mat4CreateTranslation(x, y, z) {
+            return new Float32Array([
+                1, 0, 0, 0,
+                0, 1, 0, 0,
+                0, 0, 1, 0,
+                x, y, z, 1
+            ]);
+        }
+
+        function mat4MultiplyRotate(out, angle, x, y, z) {
+            const s = Math.sin(angle), c = Math.cos(angle);
+            const rm = [1,0,0,0, 0,c,-s,0, 0,s,c,0, 0,0,0,1];
+            const a10 = out[4], a11 = out[5], a12 = out[6], a13 = out[7];
+            const a20 = out[8], a21 = out[9], a22 = out[10], a23 = out[11];
+            out[4] = rm[4]*a20 + rm[5]*a20;
+            out[5] = rm[5]*a11;
+            out[6] = rm[6]*a12;
+        }
+
+        requestAnimationFrame(render);
+    </script>
+</body>
+</html>

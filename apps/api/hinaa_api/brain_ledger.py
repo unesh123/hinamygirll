@@ -272,6 +272,7 @@ _SETTINGS_PREFIX: dict[str, str] = {
     "ollama": "ollama",
     "omniroute": "omniroute",
     "openai": "openai",
+    "openai-responses": "openai",
     "pgsgrove": "pgsgrove",
     "qwen": "qwen",
     "seekai": "seekai",

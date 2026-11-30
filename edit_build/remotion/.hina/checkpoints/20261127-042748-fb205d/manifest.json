@@ -1,0 +1,26 @@
+{
+  "checkpointId": "20261127-042748-fb205d",
+  "label": "before-final-render",
+  "createdAt": 1795732968.1176834,
+  "fileCount": 17,
+  "truncated": false,
+  "files": [
+    "package-lock.json",
+    "package.json",
+    "remotion.config.ts",
+    "tsconfig.json",
+    "public/grain.png",
+    "public/fonts/Anton.ttf",
+    "public/fonts/ArchivoBlack.ttf",
+    "public/fonts/InstrumentSerif-Italic.ttf",
+    "public/fonts/Inter.ttf",
+    "src/Edit.tsx",
+    "src/Root.tsx",
+    "src/data.ts",
+    "src/fonts.ts",
+    "src/fx.tsx",
+    "src/index.ts",
+    "src/text.tsx",
+    "src/theme.ts"
+  ]
+}

@@ -1,0 +1,11 @@
+{"ts": "2026-11-30T09:59:42.212114+00:00", "runId": "run-ag-5dcb39e4", "event": "run.started", "payload": {"goal": "List python workspace files", "providerMode": "mock", "brainModel": null}}
+{"ts": "2026-11-30T09:59:42.212687+00:00", "runId": "run-ag-5dcb39e4", "event": "agentic.started", "payload": {"runId": "run-ag-5dcb39e4", "goal": "List python workspace files", "maxSteps": 2}}
+{"ts": "2026-11-30T09:59:42.213112+00:00", "runId": "run-ag-5dcb39e4", "event": "agent.step.started", "payload": {"runId": "run-ag-5dcb39e4", "step": 1, "maxSteps": 2}}
+{"ts": "2026-11-30T09:59:42.213460+00:00", "runId": "run-ag-5dcb39e4", "event": "thought.delta", "payload": {"runId": "run-ag-5dcb39e4", "step": 1, "text": "Discover workspace Python files in mock mode."}}
+{"ts": "2026-11-30T09:59:42.214239+00:00", "runId": "run-ag-5dcb39e4", "event": "thought.done", "payload": {"runId": "run-ag-5dcb39e4", "step": 1, "summary": "Discover workspace Python files in mock mode."}}
+{"ts": "2026-11-30T09:59:42.215216+00:00", "runId": "run-ag-5dcb39e4", "event": "tool.started", "payload": {"runId": "run-ag-5dcb39e4", "step": 1, "toolName": "workspace_glob", "arguments": {"pattern": "*.py", "max_results": 10}, "label": "Finding files", "target": "*.py", "lane": "files"}}
+{"ts": "2026-11-30T09:59:42.306054+00:00", "runId": "run-ag-5dcb39e4", "event": "tool.completed", "payload": {"runId": "run-ag-5dcb39e4", "step": 1, "toolName": "workspace_glob", "durationMs": 90.45, "status": "success", "label": "Finding files", "target": "*.py", "lane": "files"}}
+{"ts": "2026-11-30T09:59:42.306447+00:00", "runId": "run-ag-5dcb39e4", "event": "agent.step.completed", "payload": {"runId": "run-ag-5dcb39e4", "step": 1, "maxSteps": 2}}
+{"ts": "2026-11-30T09:59:42.306720+00:00", "runId": "run-ag-5dcb39e4", "event": "agent.step.started", "payload": {"runId": "run-ag-5dcb39e4", "step": 2, "maxSteps": 2}}
+{"ts": "2026-11-30T09:59:42.307370+00:00", "runId": "run-ag-5dcb39e4", "event": "agentic.completed", "payload": {"runId": "run-ag-5dcb39e4", "steps": 1, "artifacts": 0, "verifications": 0}}
+{"ts": "2026-11-30T09:59:42.307682+00:00", "runId": "run-ag-5dcb39e4", "event": "run.finalized", "payload": {"status": "completed", "stepsExecuted": 1, "filesChanged": [], "verificationReceipts": [], "blocker": null, "elapsedMs": 94.97}}

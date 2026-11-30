@@ -1,0 +1,2 @@
+{"ts": "2026-11-30T18:13:03.767224+00:00", "runId": "corr-1", "event": "run.started", "payload": {"goal": "Hello external", "providerMode": "openai-responses", "brainModel": "gpt-5-mini"}}
+{"ts": "2026-11-30T18:13:05.869588+00:00", "runId": "corr-1", "event": "run.finalized", "payload": {"status": "failed", "stepsExecuted": 0, "filesChanged": [], "verificationReceipts": [], "blocker": "('PROVIDER_KEY_INVALID', 'OpenAI Responses rejected the configured credential (HTTP 401).', 503, False)", "elapsedMs": 2101.39}}

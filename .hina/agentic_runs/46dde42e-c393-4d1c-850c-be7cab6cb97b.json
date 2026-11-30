@@ -1,0 +1,50 @@
+{
+  "run_id": "46dde42e-c393-4d1c-850c-be7cab6cb97b",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "Can you check the current anti-gravity status? What is it doing with your codebase?",
+  "provider_mode": "cantrustai",
+  "brain_model": "deepseek/deepseek-v4.1-flash",
+  "allowed_tools": [
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file"
+  ],
+  "approved_hashes": [
+    "5eaccc3fa0637c4d252654bf"
+  ],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "46dde42e-c393-4d1c-850c-be7cab6cb97b",
+    "status": "running",
+    "summary": "Background build started.",
+    "steps_executed": 0,
+    "steps": [],
+    "artifacts": [],
+    "files_changed": [],
+    "pending_approval": null,
+    "elapsed_ms": 0.0,
+    "blocker": null
+  }
+}

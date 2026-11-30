@@ -57,6 +57,7 @@ export interface ConversationRequest {
   attachments?: import("../companion/types").MessageAttachment[];
   persona_mode?: string;
   agenticMode?: boolean;
+  allowFallback?: boolean;
   activeAgentRunId?: string;
   history?: Array<{ role: string; content: string }>;
 }

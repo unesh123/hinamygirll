@@ -1,5 +1,13 @@
 """Local, editable motion graphics. No model API or video subscription required."""
 
+from .audio_track import (
+    BeatGrid,
+    align_lyrics_to_audio,
+    analyze,
+    measure_ebur128_loudness,
+    mix_audio_tracks,
+    normalize_and_mux_audio,
+)
 from .compiler import compile_composition
 from .planner import ASPECT_DIMENSIONS, plan_composition_from_brief
 from .qc import evaluate_rendered_frames
@@ -27,6 +35,7 @@ from .vault import MediaVault, VaultAsset, get_media_vault
 __all__ = [
     "ASPECT_DIMENSIONS",
     "AudioReceipt",
+    "BeatGrid",
     "GlyphAnim",
     "GrainSettings",
     "LoudnessMeasurement",
@@ -40,10 +49,15 @@ __all__ = [
     "TextEffect",
     "Transform3D",
     "VaultAsset",
+    "align_lyrics_to_audio",
+    "analyze",
     "build_render_receipt",
     "compile_composition",
     "evaluate_rendered_frames",
     "get_media_vault",
+    "measure_ebur128_loudness",
+    "mix_audio_tracks",
+    "normalize_and_mux_audio",
     "parse_loudnorm_json",
     "plan_composition_from_brief",
     "summarize_receipt",

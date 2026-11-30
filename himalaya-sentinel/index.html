@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05080B">
+<title>Himalaya Sentinel — Live Disaster Intelligence for Nepal</title>
+<style>
+:root{
+  --bg:#05080B;
+  --ink:#EAF2F6;
+  --dim:#8CA2AE;
+  --faint:#5A6E79;
+  --line:rgba(176,214,230,.13);
+  --line-2:rgba(176,214,230,.07);
+  --accent:#6FE3F5;
+  --accent-2:#2E8FA8;
+  --warn:#FF7A55;
+  --sans:"Inter","Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,sans-serif;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  position:fixed;inset:0;overflow:hidden;
+  background:
+    radial-gradient(130% 95% at 50% 4%, #0C1A24 0%, #070D13 42%, #04070A 100%);
+  color:var(--ink);
+  font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#gl.dragging{cursor:grabbing}
+
+/* ---------- atmosphere ---------- */
+.grain,.vignette,.gridlines{position:absolute;inset:0;pointer-events:none}
+.grain{
+  opacity:.16;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.vignette{
+  background:
+    radial-gradient(120% 80% at 50% 42%, rgba(0,0,0,0) 38%, rgba(2,5,8,.55) 78%, rgba(2,5,8,.9) 100%),
+    linear-gradient(180deg, rgba(3,6,9,.72) 0%, rgba(3,6,9,0) 22%, rgba(3,6,9,0) 62%, rgba(3,6,9,.86) 100%);
+}
+.gridlines{
+  opacity:.5;
+  background-image:
+    linear-gradient(90deg, var(--line-2) 1px, transparent 1px),
+    linear-gradient(180deg, var(--line-2) 1px, transparent 1px);
+  background-size:8.3333% 100%, 100% 25%;
+  mask-image:linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+/* ---------- ui shell ---------- */
+.ui{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+.ui button,.ui a,.ui .card,.ui .chip,.ui .scrub{pointer-events:auto}
+
+header.top{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:24px;
+  padding:clamp(16px,2.4vw,30px) clamp(16px,3vw,40px) 0;
+}
+.brand{display:flex;align-items:center;gap:14px}
+.mark{
+  width:34px;height:34px;flex:0 0 34px;position:relative;
+  border:1px solid rgba(111,227,245,.45);
+  display:grid;place-items:center;
+}
+.mark::before,.mark::after{content:"";position:absolute;background:var(--accent)}
+.mark::before{width:1px;height:100%;opacity:.5}
+.mark::after{height:1px;width:100%;opacity:.5}
+.mark i{width:6px;height:6px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px 2px rgba(111,227,245,.75);animation:pulse 2.6s ease-in-out infinite}
+.brand-txt{display:flex;flex-direction:column;gap:3px}
+.brand-txt b{font-size:12.5px;font-weight:600;letter-spacing:.26em;text-transform:uppercase}
+.brand-txt span{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+
+.status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:#BFD4DE;padding:7px 11px;border:1px solid var(--line);
+  background:rgba(9,17,23,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  white-space:nowrap;
+}
+.chip .dot{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(111,227,245,.9)}
+.chip.live .dot{background:#5BE38A;box-shadow:0 0 8px rgba(91,227,138,.9);animation:pulse 1.8s ease-in-out infinite}
+.chip b{color:var(--ink);font-weight:600;letter-spacing:.06em}
+
+/* ---------- hero ---------- */
+main.stage{
+  flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;
+  align-items:end;gap:clamp(20px,4vw,64px);
+  padding:0 clamp(16px,3vw,40px) clamp(14px,2vw,26px);
+  min-height:0;
+}
+.hero{max-width:min(660px,52vw);padding-bottom:clamp(6px,1.6vw,22px)}
+.eyebrow{
+  display:flex;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);
+  margin-bottom:clamp(12px,1.6vw,20px);
+}
+.eyebrow::before{content:"";width:26px;height:1px;background:linear-gradient(90deg,var(--accent),transparent)}
+h1.display{
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(34px,5.6vw,84px);line-height:.94;letter-spacing:-.028em;
+  margin-bottom:clamp(12px,1.8vw,22px);
+}
+h1.display .ln{display:block;overflow:hidden;padding-bottom:.06em}
+h1.display .ln > span{display:block;transform:translateY(105%);animation:rise 1.05s cubic-bezier(.16,1,.3,1) forwards}
+h1.display .ln:nth-child(2) > span{animation-delay:.1s}
+h1.display em{font-style:italic;color:var(--accent);text-shadow:0 0 34px rgba(111,227,245,.35)}
+.lede{
+  max-width:44ch;color:#A9BEC9;font-size:clamp(12.5px,1.05vw,14.5px);line-height:1.62;
+  font-weight:350;letter-spacing:.005em;
+  opacity:0;animation:fadeUp .9s cubic-bezier(.16,1,.3,1) .42s forwards;
+}
+.metrics{
+  display:flex;gap:clamp(18px,3vw,44px);margin-top:clamp(16px,2.4vw,30px);
+  padding-top:clamp(12px,1.6vw,18px);border-top:1px solid var(--line);
+  opacity:0;animation:fadeUp .9s cubic-bezier(.16,1,.3,1) .56s forwards;
+}
+.metric{display:flex;flex-direction:column;gap:5px}
+.metric b{font-family:var(--serif);font-size:clamp(20px,2.1vw,30px);font-weight:400;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.metric span{font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Interactive 3D terrain model of Nepal"></canvas>
+<div class="gridlines"></div>
+<div class="grain"></div>
+<div class="vignette"></div>
+<style>
+/* ---------- right rail ---------- */
+.rail{width:clamp(230px,23vw,300px);display:flex;flex-direction:column;gap:10px;padding-bottom:clamp(6px,1.6vw,22px)}
+.card{
+  border:1px solid var(--line);background:linear-gradient(180deg,rgba(11,20,27,.82),rgba(7,13,18,.72));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  padding:13px 14px;position:relative;overflow:hidden;
+  opacity:0;transform:translateY(14px);animation:fadeUp .8s cubic-bezier(.16,1,.3,1) forwards;
+}
+.card:nth-child(1){animation-delay:.62s}
+.card:nth-child(2){animation-delay:.72s}
+.card:nth-child(3){animation-delay:.82s}
+.card::before{content:"";position:absolute;top:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(111,227,245,.5),transparent)}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.card-h span{font-family:var(--mono);font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--faint)}
+.card-h b{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:var(--accent);font-weight:500}
+.rows{display:flex;flex-direction:column;gap:9px}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+.row .nm{font-size:11px;letter-spacing:.02em;color:#CBDDE5;font-weight:450}
+.row .vl{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:2px;background:rgba(140,162,174,.16);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--accent-2),var(--accent));transition:width 1.1s cubic-bezier(.16,1,.3,1)}
+.bar.hot i{background:linear-gradient(90deg,#B8452A,var(--warn))}
+.spark{width:100%;height:44px;display:block}
+.legend{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-family:var(--mono);font-size:8px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+.legend .scale{flex:1;height:3px;margin:0 8px;background:linear-gradient(90deg,#123039,#1E6B7C,#6FE3F5,#EAF2F6)}
+.ctrls{display:flex;gap:6px;flex-wrap:wrap}
+.btn{
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:#A9BEC9;background:rgba(255,255,255,.02);border:1px solid var(--line);
+  padding:7px 9px;cursor:pointer;transition:.22s ease;flex:1;white-space:nowrap;
+}
+.btn:hover{color:var(--ink);border-color:rgba(111,227,245,.45);background:rgba(111,227,245,.07)}
+.btn[aria-pressed="true"]{color:#04121A;background:var(--accent);border-color:var(--accent);font-weight:600}
+
+/* ---------- footer ---------- */
+footer.bot{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:11px clamp(16px,3vw,40px) clamp(12px,1.8vw,20px);
+  border-top:1px solid var(--line-2);
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
+  opacity:0;animation:fadeUp .9s cubic-bezier(.16,1,.3,1) .9s forwards;
+}
+footer.bot .grp{display:flex;align-items:center;gap:clamp(12px,2vw,26px);flex-wrap:wrap}
+footer.bot b{color:#A9BEC9;font-weight:500}
+.hint{display:flex;align-items:center;gap:7px}
+.hint kbd{border:1px solid var(--line);padding:2px 5px;color:#A9BEC9;font-family:var(--mono);font-size:8px}
+
+/* ---------- 3d labels ---------- */
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{
+  position:absolute;transform:translate(-50%,-50%);
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:#D6E8EF;white-space:nowrap;padding:3px 6px;
+  background:rgba(5,10,14,.62);border-left:1px solid var(--accent);
+  opacity:0;transition:opacity .35s ease;will-change:transform,left,top;
+}
+.lbl.on{opacity:1}
+.lbl i{font-style:normal;color:var(--accent);margin-right:5px}
+
+/* ---------- boot ---------- */
+.boot{
+  position:absolute;inset:0;z-index:50;background:#04070A;
+  display:grid;place-items:center;transition:opacity .7s ease,visibility .7s;
+}
+.boot.done{opacity:0;visibility:hidden}
+.boot-in{width:min(320px,72vw);text-align:center}
+.boot-in .t{font-family:var(--mono);font-size:9px;letter-spacing:.34em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.boot-in .p{height:1px;background:rgba(111,227,245,.18);position:relative;overflow:hidden}
+.boot-in .p i{position:absolute;inset:0 auto 0 0;width:0;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:load 1.15s cubic-bezier(.5,0,.2,1) forwards}
+.boot-in .s{font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:var(--faint);margin-top:11px;text-transform:uppercase}
+
+@keyframes rise{to{transform:translateY(0)}}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.82)}}
+@keyframes load{to{width:100%}}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  .hero{max-width:min(560px,60vw)}
+  .rail{width:clamp(210px,26vw,260px)}
+}
+@media (max-width:860px){
+  main.stage{grid-template-columns:1fr;align-items:end;gap:14px}
+  .hero{max-width:100%;padding-bottom:0}
+  .rail{width:100%;flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:0;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .card{flex:0 0 auto;min-width:210px}
+  .card:nth-child(3){display:none}
+  h1.display{font-size:clamp(30px,8.4vw,52px)}
+  .lede{max-width:100%;font-size:12px}
+  .metrics{gap:20px}
+  .metric b{font-size:20px}
+  .status .chip:nth-child(n+3){display:none}
+  footer.bot{font-size:7.5px;letter-spacing:.12em;padding-bottom:14px}
+  footer.bot .grp:last-child{display:none}
+}
+@media (max-width:520px){
+  header.top{padding-top:14px}
+  .brand-txt span{display:none}
+  .metrics{margin-top:14px;padding-top:10px}
+  .metric span{font-size:7.5px}
+  .rail{display:none}
+  .lede{font-size:11.5px;line-height:1.55}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}
+  h1.display .ln>span{transform:none}
+  .lede,.metrics,.card,footer.bot{opacity:1;transform:none}
+}
+</style>
+<div class="labels" id="labels"></div>
+
+<div class="ui">
+  <header class="top">
+    <div class="brand">
+      <div class="mark"><i></i></div>
+      <div class="brand-txt">
+        <b>Himalaya Sentinel</b>
+        <span>National Risk Intelligence · Nepal</span>
+      </div>
+    </div>
+    <div class="status">
+      <div class="chip live"><span class="dot"></span>Live Feed</div>
+      <div class="chip">GPM / IMERG <b>30 min</b></div>
+      <div class="chip">Sentinel-1 <b>InSAR</b></div>
+      <div class="chip">DHM · ICIMOD</div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="hero">
+      <div class="eyebrow">77 Districts · 3 River Basins</div>
+      <h1 class="display">
+        <span class="ln"><span>Every slope,</span></span>
+        <span class="ln"><span>watched in <em>real time.</em></span></span>
+      </h1>
+      <p class="lede">A live operating picture of Nepal's terrain — satellite rainfall, ground movement and citizen reports fused into one model that warns before the mountain moves.</p>
+      <div class="metrics">
+        <div class="metric"><b id="m1">0</b><span>Districts</span></div>
+        <div class="metric"><b id="m2">0</b><span>Live Sensors</span></div>
+        <div class="metric"><b id="m3">0</b><span>Lead Time</span></div>
+      </div>
+    </section>
+
+    <aside class="rail">
+      <div class="card">
+        <div class="card-h"><span>Basin Risk Index</span><b id="riskClock">--:--</b></div>
+        <div class="rows" id="riskRows"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><span>Rainfall Anomaly</span><b>72H</b></div>
+        <canvas class="spark" id="spark" width="560" height="88"></canvas>
+        <div class="legend"><span>Dry</span><span class="scale"></span><span>Extreme</span></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><span>View Mode</span><b id="modeName">Terrain</b></div>
+        <div class="ctrls">
+          <button class="btn" data-mode="terrain" aria-pressed="true">Terrain</button>
+          <button class="btn" data-mode="risk" aria-pressed="false">Risk</button>
+          <button class="btn" data-mode="rain" aria-pressed="false">Rain</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="bot">
+    <div class="grp">
+      <span>Model <b>HS-3.2</b></span>
+      <span>Grid <b>1 km</b></span>
+      <span>Updated <b id="upd">just now</b></span>
+    </div>
+    <div class="grp">
+      <span class="hint"><kbd>Drag</kbd> orbit <kbd>Scroll</kbd> zoom <kbd>1-3</kbd> mode</span>
+    </div>
+  </footer>
+</div>
+
+<div class="boot" id="boot">
+  <div class="boot-in">
+    <div class="t">Initialising Terrain Model</div>
+    <div class="p"><i></i></div>
+    <div class="s">Loading 1 km elevation mesh</div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var canvas=document.getElementById('gl');
+var gl=canvas.getContext('webgl',{antialias:true,alpha:false,powerPreference:'high-performance'});
+var boot=document.getElementById('boot');
+if(!gl){ if(boot) boot.classList.add('done'); return; }
+
+/* ============ math ============ */
+function m4(){return new Float32Array(16);}
+function perspective(o,fovy,asp,n,f){
+  var t=1/Math.tan(fovy/2);
+  o[0]=t/asp;o[1]=0;o[2]=0;o[3]=0;
+  o[4]=0;o[5]=t;o[6]=0;o[7]=0;
+  o[8]=0;o[9]=0;o[10]=(f+n)/(n-f);o[11]=-1;
+  o[12]=0;o[13]=0;o[14]=2*f*n/(n-f);o[15]=0;
+  return o;
+}
+function lookAt(o,ex,ey,ez,cx,cy,cz,ux,uy,uz){
+  var zx=ex-cx,zy=ey-cy,zz=ez-cz;
+  var l=Math.hypot(zx,zy,zz)||1; zx/=l;zy/=l;zz/=l;
+  var xx=uy*zz-uz*zy, xy=uz*zx-ux*zz, xz=ux*zy-uy*zx;
+  l=Math.hypot(xx,xy,xz)||1; xx/=l;xy/=l;xz/=l;
+  var yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  o[0]=xx;o[1]=yx;o[2]=zx;o[3]=0;
+  o[4]=xy;o[5]=yy;o[6]=zy;o[7]=0;
+  o[8]=xz;o[9]=yz;o[10]=zz;o[11]=0;
+  o[12]=-(xx*ex+xy*ey+xz*ez);
+  o[13]=-(yx*ex+yy*ey+yz*ez);
+  o[14]=-(zx*ex+zy*ey+zz*ez);
+  o[15]=1;
+  return o;
+}
+function clamp(v,a,b){return v<a?a:v>b?b:v;}
+function smoothstep(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+
+/* ============ noise ============ */
+function hash2(x,y){
+  var n=Math.sin(x*127.1+y*311.7)*43758.5453123;
+  return n-Math.floor(n);
+}
+function vnoise(x,y){
+  var ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+  var ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);
+  var a=hash2(ix,iy),b=hash2(ix+1,iy),c=hash2(ix,iy+1),d=hash2(ix+1,iy+1);
+  return (a+(b-a)*ux)+((c+(d-c)*ux)-(a+(b-a)*ux))*uy;
+}
+
+/* ============ geography ============ */
+var BORDER=[[80.05,28.85],[80.45,29.30],[81.00,30.10],[81.75,30.35],[82.50,30.10],
+[83.20,29.62],[84.00,29.30],[84.85,29.02],[85.80,28.62],[86.50,28.12],[87.05,27.90],
+[88.05,27.88],[88.20,27.50],[87.90,26.88],[87.00,26.40],[85.80,26.50],[84.50,26.62],
+[83.00,26.72],[81.50,27.20],[80.90,27.50],[80.40,28.00]];
+var SX=0.235,SZ=0.265,LONC=84.1,LATC=28.4;
+var BASE=-0.30, HSCALE=0.56;
+
+function sdPoly(lon,lat){
+  var inside=false,minD=1e9,P=BORDER;
+  for(var i=0,j=P.length-1;i<P.length;j=i++){
+    var xi=P[i][0],yi=P[i][1],xj=P[j][0],yj=P[j][1];
+    if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)) inside=!inside;
+    var dx=xj-xi,dy=yj-yi,dd=dx*dx+dy*dy;
+    var t=dd>0?clamp(((lon-xi)*dx+(lat-yi)*dy)/dd,0,1):0;
+    var px=xi+t*dx,py=yi+t*dy;
+    var d=Math.sqrt((lon-px)*(lon-px)+(lat-py)*(lat-py));
+    if(d<minD) minD=d;
+  }
+  return inside?minD:-minD;
+}
+function toWorld(lon,lat){return [(lon-LONC)*SX,-(lat-LATC)*SZ];}
+
+function sample(x,z){
+  var lon=x/SX+LONC, lat=-z/SZ+LATC;
+  var sd=sdPoly(lon,lat)*0.26;
+  var m=smoothstep(-0.007,0.007,sd);
+  if(m<=0.0005) return {y:BASE,m:0,e:0};
+  var t=clamp((lat-26.35)/4.10,0,1);
+  var base=Math.pow(t,1.5);
+  var r=0,amp=1,f=1;
+  for(var i=0;i<5;i++){
+    var n=1-Math.abs(vnoise(lon*2.2*f,lat*2.6*f)*2-1);
+    r+=n*n*amp; amp*=0.52; f*=2.1;
+  }
+  r/=1.85;
+  var e=base*0.52+r*0.66*Math.pow(base,0.62)+0.035;
+  e=clamp(e,0,1);
+  return {y:BASE+m*(0.045+e*HSCALE),m:m,e:e};
+}
+
+/* ============ build mesh ============ */
+var N=216, X0=-1.02,X1=1.02,Z0=-0.60,Z1=0.60;
+var VN=(N+1)*(N+1);
+var pos=new Float32Array(VN*3), nrm=new Float32Array(VN*3),
+    uvs=new Float32Array(VN*2), msk=new Float32Array(VN), elv=new Float32Array(VN);
+var H=new Float32Array(VN), M=new Float32Array(VN), E=new Float32Array(VN);
+
+for(var j=0;j<=N;j++){
+  for(var i=0;i<=N;i++){
+    var idx=j*(N+1)+i;
+    var x=X0+(X1-X0)*i/N, z=Z0+(Z1-Z0)*j/N;
+    var s=sample(x,z);
+    H[idx]=s.y; M[idx]=s.m; E[idx]=s.e;
+    pos[idx*3]=x; pos[idx*3+1]=s.y; pos[idx*3+2]=z;
+    uvs[idx*2]=i/N; uvs[idx*2+1]=j/N;
+    msk[idx]=s.m; elv[idx]=s.e;
+  }
+}
+var dx=(X1-X0)/N, dz=(Z1-Z0)/N;
+for(var j2=0;j2<=N;j2++){
+  for(var i2=0;i2<=N;i2++){
+    var id=j2*(N+1)+i2;
+    var il=Math.max(0,i2-1), ir=Math.min(N,i2+1);
+    var jd=Math.max(0,j2-1), ju=Math.min(N,j2+1);
+    var hl=H[j2*(N+1)+il], hr=H[j2*(N+1)+ir];
+    var hd=H[jd*(N+1)+i2], hu=H[ju*(N+1)+i2];
+    var nx=(hl-hr)/((ir-il)*dx), nz=(hd-hu)/((ju-jd)*dz);
+    var len=Math.sqrt(nx*nx+1+nz*nz);
+    nrm[id*3]=nx/len; nrm[id*3+1]=1/len; nrm[id*3+2]=nz/len;
+  }
+}
+var idxArr=new Uint16Array(N*N*6), k=0;
+for(var j3=0;j3<N;j3++){
+  for(var i3=0;i3<N;i3++){
+    var a=j3*(N+1)+i3, b=a+1, c=a+(N+1), d=c+1;
+    idxArr[k++]=a; idxArr[k++]=c; idxArr[k++]=b;
+    idxArr[k++]=b; idxArr[k++]=c; idxArr[k++]=d;
+  }
+}
+
+/* ============ hotspots ============ */
+var HOT=[
+  {n:'Thame',lon:86.65,lat:27.80,v:0.94,t:'GLOF'},
+  {n:'Koshi',lon:87.10,lat:26.78,v:0.81,t:'Flood'},
+  {n:'Melamchi',lon:85.57,lat:27.83,v:0.72,t:'Debris'},
+  {n:'Kali Gandaki',lon:83.60,lat:28.45,v:0.63,t:'Landslide'},
+  {n:'Karnali',lon:81.60,lat:29.10,v:0.55,t:'Flood'},
+  {n:'Kathmandu',lon:85.32,lat:27.72,v:0.48,t:'Urban'}
+];
+HOT.forEach(function(h){
+  var w=toWorld(h.lon,h.lat);
+  h.x=w[0]; h.z=w[1];
+  var s=sample(w[0],w[1]);
+  h.y=s.y;
+});
+/* ============ shaders ============ */
+var VS=`
+attribute vec3 aPos;
+attribute vec3 aNrm;
+attribute vec2 aUv;
+attribute float aMsk;
+attribute float aElv;
+uniform mat4 uProj;
+uniform mat4 uView;
+varying vec3 vNrm;
+varying vec2 vUv;
+varying float vMsk;
+varying float vElv;
+varying vec3 vPos;
+void main(){
+  vNrm = aNrm;
+  vUv = aUv;
+  vMsk = aMsk;
+  vElv = aElv;
+  vPos = aPos;
+  gl_Position = uProj * uView * vec4(aPos, 1.0);
+}
+`;
+
+var FS=`
+precision highp float;
+varying vec3 vNrm;
+varying vec2 vUv;
+varying float vMsk;
+varying float vElv;
+varying vec3 vPos;
+uniform float uTime;
+uniform int uMode;
+uniform vec3 uHot[6];
+uniform vec3 uCam;
+uniform float uSweep;
+
+vec3 heat(float t){
+  t = clamp(t, 0.0, 1.0);
+  vec3 c0 = vec3(0.043, 0.129, 0.157);
+  vec3 c1 = vec3(0.118, 0.420, 0.486);
+  vec3 c2 = vec3(0.435, 0.890, 0.961);
+  vec3 c3 = vec3(1.000, 0.478, 0.333);
+  if(t < 0.5) return mix(c0, c1, t * 2.0);
+  if(t < 0.8) return mix(c1, c2, (t - 0.5) / 0.3);
+  return mix(c2, c3, (t - 0.8) / 0.2);
+}
+
+void main(){
+  if(vMsk < 0.002) discard;
+
+  float e = vElv;
+  vec3 low  = vec3(0.047, 0.129, 0.157);
+  vec3 mid  = vec3(0.098, 0.278, 0.318);
+  vec3 hi   = vec3(0.278, 0.463, 0.502);
+  vec3 snow = vec3(0.847, 0.914, 0.945);
+
+  vec3 col = mix(low, mid, smoothstep(0.02, 0.30, e));
+  col = mix(col, hi, smoothstep(0.28, 0.62, e));
+  col = mix(col, snow, smoothstep(0.66, 0.93, e));
+
+  /* contour bands */
+  float band = fract(e * 27.0);
+  float cl = smoothstep(0.0, 0.055, band) * smoothstep(0.0, 0.055, 1.0 - band);
+  col += (1.0 - cl) * 0.055;
+
+  /* survey grid */
+  vec2 g = abs(fract(vUv * 14.0) - 0.5);
+  float grid = 1.0 - smoothstep(0.0, 0.018, min(g.x, g.y));
+  col += grid * 0.045;
+
+  /* lighting */
+  vec3 n = normalize(vNrm);
+  vec3 L = normalize(vec3(-0.42, 0.88, 0.34));
+  float diff = max(dot(n, L), 0.0);
+  float amb = 0.30 + 0.26 * n.y;
+  vec3 lit = col * (amb + diff * 0.92);
+
+  /* fresnel rim */
+  vec3 V = normalize(uCam - vPos);
+  float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
+  lit += vec3(0.33, 0.76, 0.88) * fres * 0.42;
+
+  /* risk field */
+  float risk = 0.0;
+  for(int i = 0; i < 6; i++){
+    float d = distance(vPos.xz, uHot[i].xy);
+    risk = max(risk, uHot[i].z * exp(-d * d * 6.5));
+  }
+
+  if(uMode == 1){
+    lit = mix(lit, heat(risk) * 1.18, 0.74);
+    lit += vec3(0.43, 0.89, 0.96) * pow(risk, 3.0) * 0.55;
+  } else if(uMode == 2){
+    float r = sin(vPos.x * 8.5 + uTime * 1.5) * sin(vPos.z * 10.5 - uTime * 1.05);
+    float rain = smoothstep(0.15, 0.95, r * 0.5 + 0.5);
+    vec3 rc = mix(vec3(0.055, 0.145, 0.216), vec3(0.545, 0.855, 0.945), rain);
+    lit = mix(lit, rc, 0.58);
+    lit += vec3(0.43, 0.89, 0.96) * pow(risk, 2.0) * 0.30;
+  }
+
+  /* radar sweep */
+  float d2 = length(vPos.xz);
+  float ring = exp(-pow((d2 - uSweep) * 13.0, 2.0));
+  lit += vec3(0.43, 0.89, 0.96) * ring * 0.42;
+
+  /* coastline glow */
+  float coast = smoothstep(0.0, 0.012, vMsk) * (1.0 - smoothstep(0.012, 0.075, vMsk));
+  lit += vec3(0.35, 0.80, 0.92) * coast * 0.55;
+
+  /* edge fade + fog */
+  float edge = smoothstep(0.0, 0.16, vMsk);
+  lit = mix(vec3(0.016, 0.031, 0.043), lit, edge);
+
+  float dist = length(uCam - vPos);
+  float fog = smoothstep(1.55, 3.30, dist);
+  lit = mix(lit, vec3(0.016, 0.031, 0.043), fog * 0.88);
+
+  gl_FragColor = vec4(lit, 1.0);
+}
+`;
+
+/* ============ gl setup ============ */
+function sh(type,src){
+  var s=gl.createShader(type);
+  gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){
+    console.error('shader',gl.getShaderInfoLog(s));
+  }
+  return s;
+}
+var prog=gl.createProgram();
+gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){
+  console.error('link',gl.getProgramInfoLog(prog));
+}
+gl.useProgram(prog);
+
+function buf(data,loc,size){
+  var b=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);
+  return b;
+}
+var aPos=gl.getAttribLocation(prog,'aPos');
+var aNrm=gl.getAttribLocation(prog,'aNrm');
+var aUv=gl.getAttribLocation(prog,'aUv');
+var aMsk=gl.getAttribLocation(prog,'aMsk');
+var aElv=gl.getAttribLocation(prog,'aElv');
+buf(pos,aPos,3); buf(nrm,aNrm,3); buf(uvs,aUv,2); buf(msk,aMsk,1); buf(elv,aElv,1);
+
+var ibo=gl.createBuffer();
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idxArr,gl.STATIC_DRAW);
+
+var uProj=gl.getUniformLocation(prog,'uProj');
+var uView=gl.getUniformLocation(prog,'uView');
+var uTime=gl.getUniformLocation(prog,'uTime');
+var uMode=gl.getUniformLocation(prog,'uMode');
+var uHot=gl.getUniformLocation(prog,'uHot');
+var uCam=gl.getUniformLocation(prog,'uCam');
+var uSweep=gl.getUniformLocation(prog,'uSweep');
+
+var hotArr=new Float32Array(18);
+HOT.forEach(function(h,i){hotArr[i*3]=h.x;hotArr[i*3+1]=h.z;hotArr[i*3+2]=h.v;});
+
+gl.enable(gl.DEPTH_TEST);
+gl.enable(gl.CULL_FACE);
+gl.cullFace(gl.BACK);
+gl.clearColor(0.016,0.031,0.043,1);
+
+/* ============ camera ============ */
+var cam={yaw:-0.34,pitch:0.62,dist:2.55,tYaw:-0.34,tPitch:0.62,tDist:2.55};
+var target={x:0,y:0.02,z:0.02};
+var mode=0;
+var dragging=false,lastX=0,lastY=0,idle=0;
+
+function resize(){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var w=canvas.clientWidth||window.innerWidth;
+  var h=canvas.clientHeight||window.innerHeight;
+  canvas.width=Math.floor(w*dpr);
+  canvas.height=Math.floor(h*dpr);
+  gl.viewport(0,0,canvas.width,canvas.height);
+}
+window.addEventListener('resize',resize);
+resize();
+
+function pointerDown(e){
+  dragging=true; idle=0;
+  canvas.classList.add('dragging');
+  lastX=e.clientX; lastY=e.clientY;
+}
+function pointerMove(e){
+  if(!dragging) return;
+  var dx=e.clientX-lastX, dy=e.clientY-lastY;
+  lastX=e.clientX; lastY=e.clientY;
+  cam.tYaw-=dx*0.006;
+  cam.tPitch=clamp(cam.tPitch+dy*0.004,0.16,1.32);
+  idle=0;
+}
+function pointerUp(){dragging=false;canvas.classList.remove('dragging');}
+canvas.addEventListener('pointerdown',pointerDown);
+window.addEventListener('pointermove',pointerMove);
+window.addEventListener('pointerup',pointerUp);
+canvas.addEventListener('wheel',function(e){
+  e.preventDefault();
+  cam.tDist=clamp(cam.tDist+e.deltaY*0.0016,1.55,4.2);
+  idle=0;
+},{passive:false});
+canvas.addEventListener('touchstart',function(e){
+  if(e.touches.length===1){pointerDown(e.touches[0]);}
+},{passive:true});
+canvas.addEventListener('touchmove',function(e){
+  if(e.touches.length===1){pointerMove(e.touches[0]);}
+},{passive:true});
+canvas.addEventListener('touchend',pointerUp);
+
+/* ============ labels ============ */
+var labelBox=document.getElementById('labels');
+var labelEls=HOT.map(function(h){
+  var d=document.createElement('div');
+  d.className='lbl';
+  d.innerHTML='<i>'+h.t+'</i>'+h.n;
+  labelBox.appendChild(d);
+  return d;
+});
+
+/* ============ render ============ */
+var proj=m4(), view=m4();
+var t0=performance.now();
+var sweep=0;
+
+function projectPoint(px,py,pz){
+  var vx=view[0]*px+view[4]*py+view[8]*pz+view[12];
+  var vy=view[1]*px+view[5]*py+view[9]*pz+view[13];
+  var vz=view[2]*px+view[6]*py+view[10]*pz+view[14];
+  var cw=-(vz);
+  if(cw<=0.02) return null;
+  var cx=proj[0]*vx, cy=proj[5]*vy;
+  var ndcX=cx/cw, ndcY=cy/cw;
+  return [(ndcX*0.5+0.5)*canvas.clientWidth,(0.5-ndcY*0.5)*canvas.clientHeight];
+}
+
+function frame(now){
+  var t=(now-t0)/1000;
+  idle+=0.016;
+  if(!dragging && idle>2.2){
+    cam.tYaw+=0.0016;
+  }
+  cam.yaw+=(cam.tYaw-cam.yaw)*0.075;
+  cam.pitch+=(cam.tPitch-cam.pitch)*0.075;
+  cam.dist+=(cam.tDist-cam.dist)*0.075;
+
+  var cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
+  var ex=target.x+Math.sin(cam.yaw)*cp*cam.dist;
+  var ey=target.y+sp*cam.dist;
+  var ez=target.z+Math.cos(cam.yaw)*cp*cam.dist;
+
+  var asp=canvas.width/canvas.height;
+  perspective(proj,0.72,asp,0.05,12);
+  lookAt(view,ex,ey,ez,target.x,target.y,target.z,0,1,0);
+
+  sweep=(t*0.42)%2.6;
+
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(uProj,false,proj);
+  gl.uniformMatrix4fv(uView,false,view);
+  gl.uniform1f(uTime,t);
+  gl.uniform1i(uMode,mode);
+  gl.uniform3fv(uHot,hotArr);
+  gl.uniform3f(uCam,ex,ey,ez);
+  gl.uniform1f(uSweep,sweep);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);
+  gl.drawElements(gl.TRIANGLES,idxArr.length,gl.UNSIGNED_SHORT,0);
+
+  for(var i=0;i<HOT.length;i++){
+    var p=projectPoint(HOT[i].x,HOT[i].y+0.055,HOT[i].z);
+    var el=labelEls[i];
+    if(p && p[0]>-80 && p[0]<canvas.clientWidth+80 && p[1]>-40 && p[1]<canvas.clientHeight+40){
+      el.style.left=p[0]+'px';
+      el.style.top=p[1]+'px';
+      el.classList.add('on');
+    } else {
+      el.classList.remove('on');
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ============ ui ============ */
+var riskRows=document.getElementById('riskRows');
+var basins=[
+  {n:'Koshi',v:0.81},
+  {n:'Gandaki',v:0.63},
+  {n:'Karnali',v:0.55},
+  {n:'Bagmati',v:0.44}
+];
+basins.forEach(function(b){
+  var row=document.createElement('div');
+  row.className='row';
+  row.innerHTML='<span class="nm">'+b.n+'</span><span class="vl">'+(b.v*100).toFixed(0)+'</span>'+
+    '<span class="bar'+(b.v>0.75?' hot':'')+'"><i></i></span>';
+  riskRows.appendChild(row);
+});
+setTimeout(function(){
+  var bars=riskRows.querySelectorAll('.bar i');
+  basins.forEach(function(b,i){bars[i].style.width=(b.v*100)+'%';});
+},700);
+
+var clockEl=document.getElementById('riskClock');
+function tickClock(){
+  var d=new Date();
+  clockEl.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+tickClock(); setInterval(tickClock,20000);
+
+/* sparkline */
+(function(){
+  var c=document.getElementById('spark');
+  if(!c) return;
+  var ctx=c.getContext('2d');
+  var W=c.width,H=c.height;
+  var pts=[];
+  for(var i=0;i<48;i++){
+    var v=0.35+0.3*Math.sin(i*0.42)+0.18*Math.sin(i*1.31+1.2)+0.1*Math.sin(i*2.7);
+    pts.push(clamp(v,0.05,1));
+  }
+  var prog2=0;
+  function draw(){
+    prog2=Math.min(1,prog2+0.02);
+    ctx.clearRect(0,0,W,H);
+    var n=Math.floor(pts.length*prog2);
+    if(n<2) return;
+    var grad=ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,'rgba(111,227,245,.30)');
+    grad.addColorStop(1,'rgba(111,227,245,0)');
+    ctx.beginPath();
+    ctx.moveTo(0,H);
+    for(var i=0;i<n;i++){
+      var x=(i/(pts.length-1))*W;
+      var y=H-pts[i]*H*0.86-4;
+      ctx.lineTo(x,y);
+    }
+    ctx.lineTo((n-1)/(pts.length-1)*W,H);
+    ctx.closePath();
+    ctx.fillStyle=grad; ctx.fill();
+    ctx.beginPath();
+    for(var j=0;j<n;j++){
+      var xx=(j/(pts.length-1))*W;
+      var yy=H-pts[j]*H*0.86-4;
+      if(j===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy);
+    }
+    ctx.strokeStyle='#6FE3F5'; ctx.lineWidth=1.6; ctx.lineJoin='round'; ctx.stroke();
+    var lx=(n-1)/(pts.length-1)*W, ly=H-pts[n-1]*H*0.86-4;
+    ctx.beginPath(); ctx.arc(lx,ly,2.6,0,Math.PI*2);
+    ctx.fillStyle='#EAF2F6'; ctx.fill();
+    if(prog2<1) requestAnimationFrame(draw);
+  }
+  setTimeout(draw,600);
+})();
+
+/* counters */
+function countTo(el,to,suffix,dur){
+  var start=performance.now();
+  function step(now){
+    var p=Math.min(1,(now-start)/dur);
+    var e=1-Math.pow(1-p,3);
+    el.textContent=Math.round(to*e)+(suffix||'');
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+setTimeout(function(){
+  countTo(document.getElementById('m1'),77,'',1100);
+  countTo(document.getElementById('m2'),1284,'',1300);
+  countTo(document.getElementById('m3'),6,'h',1000);
+},500);
+
+/* mode buttons */
+var modeName=document.getElementById('modeName');
+var names=['Terrain','Risk','Rain'];
+var btns=document.querySelectorAll('.btn[data-mode]');
+function setMode(m){
+  mode=m;
+  modeName.textContent=names[m];
+  btns.forEach(function(b){
+    b.setAttribute('aria-pressed', String(parseInt(b.dataset.mode==='terrain'?0:b.dataset.mode==='risk'?1:2,10)===m));
+  });
+}
+btns.forEach(function(b){
+  b.addEventListener('click',function(){
+    setMode(b.dataset.mode==='terrain'?0:b.dataset.mode==='risk'?1:2);
+  });
+});
+window.addEventListener('keydown',function(e){
+  if(e.key==='1') setMode(0);
+  if(e.key==='2') setMode(1);
+  if(e.key==='3') setMode(2);
+});
+
+/* boot */
+setTimeout(function(){ if(boot) boot.classList.add('done'); },1250);
+setTimeout(function(){
+  var u=document.getElementById('upd');
+  if(u) u.textContent='just now';
+},1400);
+
+})();
+</script>
+</body>
+</html>

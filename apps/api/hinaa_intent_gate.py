@@ -168,6 +168,15 @@ DOCUMENT_META = re.compile(
 )
 
 
+SELF_CAPABILITY_ASK = re.compile(
+    r"""(?ix)
+    ^\s*(?:(?:hey\s+)?hinaa?[\s,]+)?what\s+(?:kind|kinds|type|types|sort|sorts|format|formats|features?|tools?|things?|media|files?|videos?|animations?|projects?)(?:\s+of\s+[a-z0-9_\s/-]{1,35})?\s+(?:can|could|do|are)\s+you(?:\s+(?:actually|currently|even|really))?\s+(?:create|make|generate|build|render|animate|edit|support|do|offer|have)(?:\s+now|\s+currently|\s+today)?\s*,?\s*(?:hinaa?)?\s*[?]?\s*$
+    | ^\s*(?:(?:hey\s+)?hinaa?[\s,]+)?(?:what\s+(?:are|is)\s+(?:your|their|hinaa?'s)|tell\s+me\s+about\s+your|explain\s+your|list\s+your)\s+(?:actual\s+|real\s+|current\s+|built[- ]?in\s+)?(?:capabilit\w*|capacit\w*|feature\w*|function\w*|skill\w*|tool\w*|abilit\w*)\s*,?\s*(?:hinaa?)?\s*[?]?\s*$
+    | ^\s*(?:no+[,\s.!]*)*(?:i\s+mean|i\s+meant|your\s+(?:actual|real|current)|not\s+those|no\s+your)\s+(?:your\s+)?(?:actual\s+|real\s+|current\s+)?(?:capabilit\w*|capacit\w*|feature\w*|tools?|skills?|functions?)[.!?,\s]*$
+    """
+)
+
+
 class Intent(str, Enum):
     CHAT = "chat"
     CANCEL = "cancel"
@@ -334,6 +343,9 @@ def decide(
 
     if STOP_OR_COMPLAINT.match(message):
         return Decision(Intent.CANCEL)
+
+    if SELF_CAPABILITY_ASK.match(message):
+        return Decision(Intent.CHAT)
 
     if REMINDER_PREFIX.match(message):
         return _reminder_decision(

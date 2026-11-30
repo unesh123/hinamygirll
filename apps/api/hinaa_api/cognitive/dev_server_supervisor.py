@@ -70,30 +70,36 @@ class WebsiteBuilderToolkit:
         dest.mkdir(parents=True, exist_ok=True)
 
         if template == "static-landing" or template == "html":
+            import html as _html
+
+            safe_name = _html.escape(project_name or "Web App", quote=True)
             index_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{project_name}</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>{safe_name}</title>
+  <style>
+    :root {{ color-scheme: dark; --bg: #0b0e14; --fg: #f3f5f9; --muted: #9aa4b2; --accent: #38bdf8; --border: rgba(255,255,255,.1); }}
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    body {{ font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; display: flex; flex-direction: column; }}
+    header, main, footer {{ width: min(1040px, 100%); margin: 0 auto; padding: 1.5rem; }}
+    header {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }}
+    main {{ flex: 1; display: grid; place-content: center; gap: 1rem; }}
+    h1 {{ font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; }}
+    p {{ color: var(--muted); max-width: 56ch; }}
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between font-sans">
-  <header class="border-b border-slate-800 p-6 flex justify-between items-center max-w-6xl mx-auto w-full">
-    <div class="font-bold text-xl tracking-tight text-cyan-400">{project_name}</div>
-    <nav class="space-x-6 text-sm text-slate-400">
-      <a href="#features" class="hover:text-cyan-300 transition-colors">Features</a>
-      <a href="#about" class="hover:text-cyan-300 transition-colors">About</a>
-    </nav>
+<body>
+  <header>
+    <strong>{safe_name}</strong>
+    <nav aria-label="Primary"><a href="#main" style="color:var(--accent)">Overview</a></nav>
   </header>
-  <main class="max-w-4xl mx-auto px-6 py-20 text-center">
-    <h1 class="text-5xl font-extrabold tracking-tight text-white mb-6">Built with HINA Website Foundry</h1>
-    <p class="text-lg text-slate-400 mb-8 max-w-2xl mx-auto">High-performance autonomous web application scaffolding with full responsive previews.</p>
-    <button class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-6 py-3 rounded-lg shadow-lg shadow-cyan-500/20 transition-all">Get Started</button>
+  <main id="main">
+    <h1>{safe_name}</h1>
+    <p>Starter workspace scaffold ready for custom HTML, CSS, and interactive JavaScript modules.</p>
   </main>
-  <footer class="border-t border-slate-800 p-6 text-center text-xs text-slate-600">
-    &copy; {datetime.now().year} {project_name}. Generated autonomously by HINA OS.
-  </footer>
+  <footer><small>{safe_name}</small></footer>
 </body>
 </html>"""
             (dest / "index.html").write_text(index_html, encoding="utf-8")

@@ -1,8 +1,9 @@
 import { SignInButton, useAuth, useClerk } from "@clerk/react";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, LockKeyhole, RefreshCw, Sparkles } from "lucide-react";
 import { ClerkFetchInterceptor } from "../../App";
 import ShellApp from "../../shell/ShellApp";
+import { LazyAvatarPresence as AvatarPresence } from "../avatar/LazyAvatarPresence";
 import { defaultAvatarPresentation } from "../avatar/avatarPresentation";
 import { resolveApiBase } from "../../lib/apiBase";
 import { signedInGateCopy, signedOutGateCopy } from "./sessionGateCopy";
@@ -13,8 +14,6 @@ function apiBaseForGate(): string {
   const status = resolveApiBase(import.meta.env.VITE_HINAA_API_BASE_URL, import.meta.env.PROD);
   return status.kind === "configured" ? status.base : "";
 }
-
-const AvatarPresence = lazy(() => import("../../components/ui/AvatarPresence").then(module => ({ default: module.AvatarPresence })));
 
 export function ClerkSessionGate() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
@@ -138,9 +137,7 @@ export function ClerkSessionGate() {
       <section className="hina-session__card">
         <div className="hina-session__presence" aria-label="Hina companion">
           <div className="hina-session__halo" />
-          <Suspense fallback={<div className="hina-session__avatar-loading"><Sparkles size={28} /><span>Hina is arriving…</span></div>}>
-            <AvatarPresence mode="portrait" state="idle" modelUrl="/models/hinaa-original.vrm" presentation={defaultAvatarPresentation("/models/hinaa-original.vrm")} companionName="Hina" />
-          </Suspense>
+          <AvatarPresence mode="portrait" state="idle" modelUrl="/models/hinaa-original.vrm" presentation={defaultAvatarPresentation("/models/hinaa-original.vrm")} companionName="Hina" />
           <span className="hina-session__name">HINA <span>YOUR AI COMPANION</span></span>
         </div>
         <div className="hina-session__content">

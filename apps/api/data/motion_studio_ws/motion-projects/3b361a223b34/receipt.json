@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "rendered": true,
+  "renderer": "hina_motion_studio_local",
+  "asset_id": "asset-982173d1b3f5",
+  "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-982173d1b3f5_sora_motion_reel_e7a5979a.mp4",
+  "download_url": "/v1/creative/assets/asset-982173d1b3f5/download",
+  "width": 480,
+  "height": 854,
+  "fps": 30.0,
+  "duration_s": 6.0,
+  "frame_count": 180,
+  "video_codec": "h264",
+  "size_bytes": 553903,
+  "sha256": "c0c717cf4dd3ff50d9f7d7b6d1a357b22d619f29c30f03374523ae7433e57619",
+  "audio": {
+    "codec": "aac",
+    "channels": 2,
+    "sample_rate_hz": 96000,
+    "source_kind": "preset",
+    "preset_name": "kinetic_pulse",
+    "loudness": {
+      "integrated_lufs": -14.15,
+      "true_peak_db": -1.0,
+      "lra_lu": 0.4,
+      "target_lufs": -14.0
+    }
+  },
+  "beats_count": 0,
+  "bpm": null,
+  "warnings": [],
+  "render_seconds": 89.64,
+  "ffprobe_verified": true,
+  "created_at": "2026-11-27T17:03:25.907601+00:00"
+}

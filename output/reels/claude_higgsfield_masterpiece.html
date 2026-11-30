@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1.0">
+<title>Claude x Higgsfield Kinetic Typography Reel</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700;900&family=JetBrains+Mono:wght@500;800&family=Inter:wght@800;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --bg: #06050b;
+    --cyan: #00f0ff;
+    --magenta: #ff0055;
+    --volt: #ccff00;
+    --gold: #ffd700;
+    --white: #ffffff;
+    --card-bg: rgba(255, 255, 255, 0.04);
+  }
+
+  body {
+    width: 1080px;
+    height: 1920px;
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    position: relative;
+    user-select: none;
+  }
+
+  /* ── Background Cyber Ambient Glow & Liquid Canvas ── */
+  #canvas-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1080px;
+    height: 1920px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* Vignette & CRT Scanlines */
+  .vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, transparent 30%, rgba(6, 5, 11, 0.9) 85%);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .scanlines {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+    background-size: 100% 4px, 6px 100%;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0.7;
+  }
+
+  /* ── HUD & Technical Metadata (Keynote / Cyberpunk style) ── */
+  .hud-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: rgba(255, 255, 255, 0.5);
+    padding: 60px 50px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .rec-badge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--white);
+    font-weight: 800;
+  }
+
+  .rec-dot {
+    width: 16px;
+    height: 16px;
+    background: #ff2222;
+    border-radius: 50%;
+    box-shadow: 0 0 15px #ff0000;
+    animation: blink 1s infinite alternate;
+  }
+
+  @keyframes blink { 0% { opacity: 0.2; } 100% { opacity: 1; } }
+
+  .progress-bar-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    z-index: 50;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--volt));
+    box-shadow: 0 0 20px var(--cyan);
+    animation: progressFill 14s linear forwards;
+  }
+
+  @keyframes progressFill {
+    0% { width: 0%; }
+    100% { width: 100%; }
+  }
+
+  .hud-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 25px;
+  }
+
+  /* Grid reticles */
+  .reticle {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border: 2px solid rgba(0, 240, 255, 0.4);
+    z-index: 15;
+  }
+  .reticle-tl { top: 40px; left: 40px; border-right: none; border-bottom: none; }
+  .reticle-tr { top: 40px; right: 40px; border-left: none; border-bottom: none; }
+  .reticle-bl { bottom: 40px; left: 40px; border-right: none; border-top: none; }
+  .reticle-br { bottom: 40px; right: 40px; border-left: none; border-top: none; }
+
+  /* ── Master Stage Container ── */
+  .stage {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* ── Scenes Orchestration ── */
+  .scene {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 80px 60px;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.95);
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Timeline Triggers */
+  /* Scene 1: 0.0s - 3.5s */
+  .scene-1 {
+    animation: scene1Timeline 3.5s forwards 0.2s;
+  }
+  /* Scene 2: 3.5s - 7.0s */
+  .scene-2 {
+    animation: scene2Timeline 3.5s forwards 3.7s;
+  }
+  /* Scene 3: 7.0s - 10.5s */
+  .scene-3 {
+    animation: scene3Timeline 3.5s forwards 7.2s;
+  }
+  /* Scene 4: 10.5s - 14.5s */
+  .scene-4 {
+    animation: scene4Timeline 4.0s forwards 10.7s;
+  }
+
+  @keyframes scene1Timeline {
+    0% { opacity: 0; transform: scale(0.9); }
+    8% { opacity: 1; transform: scale(1); }
+    88% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 0; transform: scale(1.1) translateY(-30px); }
+  }
+
+  @keyframes scene2Timeline {
+    0% { opacity: 0; transform: scale(0.88); }
+    8% { opacity: 1; transform: scale(1); }
+    88% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 0; transform: scale(1.12) rotate(-1deg); }
+  }
+
+  @keyframes scene3Timeline {
+    0% { opacity: 0; transform: scale(0.92); }
+    8% { opacity: 1; transform: scale(1); }
+    88% { opacity: 1; transform: scale(1.03); }
+    100% { opacity: 0; transform: scale(1.15); filter: blur(10px); }
+  }
+
+  @keyframes scene4Timeline {
+    0% { opacity: 0; transform: scale(0.9); }
+    10% { opacity: 1; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* ── Typography Classes ── */
+  .tagline {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    letter-spacing: 10px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 25px;
+    background: rgba(0, 240, 255, 0.1);
+    padding: 10px 24px;
+    border-left: 4px solid var(--cyan);
+  }
+
+  .huge-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 110px;
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -6px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .impact-word {
+    display: inline-block;
+    position: relative;
+    animation: slamWord 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+  }
+
+  @keyframes slamWord {
+    0% { transform: scale(2.2) translateY(-60px); opacity: 0; filter: blur(20px); }
+    100% { transform: scale(1) translateY(0); opacity: 1; filter: blur(0); }
+  }
+
+  .highlight-box {
+    background: var(--white);
+    color: var(--bg);
+    padding: 10px 30px;
+    display: inline-block;
+    margin-top: 20px;
+    box-shadow: 0 0 50px rgba(255, 255, 255, 0.6), 0 0 100px var(--cyan);
+    transform: rotate(-1.5deg);
+    animation: boxSlam 0.5s 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+  }
+
+  .highlight-box-cyan {
+    background: var(--cyan);
+    color: #000;
+    padding: 14px 40px;
+    display: inline-block;
+    box-shadow: 0 0 60px var(--cyan), 0 0 120px rgba(0, 240, 255, 0.5);
+    transform: rotate(1deg);
+  }
+
+  .highlight-box-volt {
+    background: var(--volt);
+    color: #000;
+    padding: 14px 40px;
+    display: inline-block;
+    box-shadow: 0 0 60px var(--volt);
+  }
+
+  @keyframes boxSlam {
+    0% { transform: scale(0.6) rotate(-10deg); opacity: 0; }
+    100% { transform: scale(1) rotate(-1.5deg); opacity: 1; }
+  }
+
+  /* Chromatic Glitch */
+  .glitch-text {
+    position: relative;
+    color: var(--white);
+  }
+  .glitch-text::before, .glitch-text::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    clip: rect(0, 0, 0, 0);
+  }
+  .glitch-text::before {
+    left: -4px;
+    text-shadow: 4px 0 var(--magenta);
+    animation: glitchAnim 2s infinite linear alternate-reverse;
+  }
+  .glitch-text::after {
+    left: 4px;
+    text-shadow: -4px 0 var(--cyan);
+    animation: glitchAnim 1.5s infinite linear alternate-reverse;
+  }
+
+  @keyframes glitchAnim {
+    0% { clip: rect(10px, 1080px, 40px, 0); transform: skew(0.3deg); }
+    20% { clip: rect(60px, 1080px, 90px, 0); transform: skew(-0.5deg); }
+    40% { clip: rect(20px, 1080px, 50px, 0); transform: skew(0.8deg); }
+    60% { clip: rect(80px, 1080px, 110px, 0); transform: skew(-0.2deg); }
+    80% { clip: rect(40px, 1080px, 70px, 0); transform: skew(0.4deg); }
+    100% { clip: rect(90px, 1080px, 130px, 0); transform: skew(0deg); }
+  }
+
+  /* Monospace Code Stream Background */
+  .code-waterfall {
+    position: absolute;
+    inset: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    line-height: 1.6;
+    color: rgba(0, 240, 255, 0.15);
+    white-space: pre;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+    transform: perspective(600px) rotateX(15deg);
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 90%);
+  }
+
+  /* Metric Counter Box (Scene 3) */
+  .metric-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 2px solid rgba(0, 240, 255, 0.3);
+    border-radius: 20px;
+    padding: 60px 50px;
+    text-align: center;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 0 80px rgba(0, 240, 255, 0.15);
+    width: 90%;
+    margin: 40px 0;
+  }
+
+  .number-huge {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 140px;
+    font-weight: 900;
+    color: var(--volt);
+    text-shadow: 0 0 40px rgba(204, 255, 0, 0.6);
+    line-height: 1;
+    letter-spacing: -6px;
+  }
+
+  /* Strikethrough Slash */
+  .strikethrough-red {
+    position: relative;
+    display: inline-block;
+  }
+  .strikethrough-red::after {
+    content: '';
+    position: absolute;
+    left: -5%;
+    top: 50%;
+    width: 110%;
+    height: 12px;
+    background: var(--magenta);
+    box-shadow: 0 0 20px var(--magenta);
+    transform: rotate(-6deg);
+    animation: strikeAnim 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.4s;
+    transform-origin: left;
+    scale: 0 1;
+  }
+  @keyframes strikeAnim {
+    to { scale: 1 1; }
+  }
+
+  /* Outro Branding */
+  .brand-pill {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 16px 36px;
+    border-radius: 100px;
+    margin-top: 40px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--white);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+
+  .brand-logo-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 20px var(--cyan);
+  }
+
+</style>
+</head>
+<body>
+
+  <!-- Top Progress Bar -->
+  <div class="progress-bar-container">
+    <div class="progress-bar"></div>
+  </div>
+
+  <!-- Reticles -->
+  <div class="reticle reticle-tl"></div>
+  <div class="reticle reticle-tr"></div>
+  <div class="reticle reticle-bl"></div>
+  <div class="reticle reticle-br"></div>
+
+  <!-- Ambient CRT FX -->
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+
+  <!-- Dynamic Fluid / Plasma Canvas Background -->
+  <canvas id="canvas-bg"></canvas>
+
+  <!-- HUD Interface Layer -->
+  <div class="hud-layer">
+    <div class="hud-top">
+      <div class="rec-badge">
+        <div class="rec-dot"></div>
+        <span>REC ● 4K 60FPS</span>
+      </div>
+      <div>[ 9:16 VERTICAL ]</div>
+      <div id="timecode">00:00:00</div>
+    </div>
+    <div class="hud-bottom">
+      <div>HINA OMEGA ENGINE // V7.4</div>
+      <div>LATENCY: 1.2MS</div>
+      <div>STATION: TOKYO/EDGE</div>
+    </div>
+  </div>
+
+  <!-- Background Code Stream -->
+  <div class="code-waterfall">
+import torch
+import torch.nn as nn
+
+class TransformerCore(nn.Module):
+    def __init__(self, d_model=4096, nhead=32):
+        super().__init__()
+        self.qkv_proj = nn.Linear(d_model, d_model * 3)
+        self.attn = ScaledDotProductAttention()
+        self.mlp = SwiGLU(d_model, d_model * 4)
+
+    def forward(self, x, mask=None):
+        q, k, v = self.qkv_proj(x).chunk(3, dim=-1)
+        scores = torch.matmul(q, k.transpose(-2, -1)) / 64.0
+        weights = torch.softmax(scores + mask, dim=-1)
+        return self.mlp(torch.matmul(weights, v))
+  </div>
+
+  <!-- ── Master Animation Stage ── -->
+  <div class="stage">
+
+    <!-- ── SCENE 1: THE PROVOCATIVE HOOK (0.0s - 3.5s) ── -->
+    <div class="scene scene-1">
+      <div class="tagline">PROTOCOL // 01</div>
+      <h1 class="huge-title">
+        <span class="impact-word" style="animation-delay: 0.1s;">EVERYONE</span><br>
+        <span class="impact-word" style="animation-delay: 0.35s; color: rgba(255,255,255,0.7);">THINKS IT'S</span><br>
+        <div class="highlight-box">
+          <span class="glitch-text" data-text="MAGIC.">MAGIC.</span>
+        </div>
+      </h1>
+    </div>
+
+    <!-- ── SCENE 2: THE DECONSTRUCTION (3.5s - 7.0s) ── -->
+    <div class="scene scene-2">
+      <div class="tagline" style="color: var(--magenta); border-color: var(--magenta);">REALITY AUDIT // 02</div>
+      <h1 class="huge-title">
+        <span class="strikethrough-red impact-word" style="animation-delay: 0.1s; color: #888;">NO SPELLS.</span><br>
+        <span class="strikethrough-red impact-word" style="animation-delay: 0.3s; color: #888;">NO MIRACLES.</span><br>
+        <div class="highlight-box-cyan impact-word" style="animation-delay: 0.6s; margin-top: 25px;">
+          JUST PURE MATH.
+        </div>
+      </h1>
+    </div>
+
+    <!-- ── SCENE 3: THE HIGGSFIELD SCALE CLIMAX (7.0s - 10.5s) ── -->
+    <div class="scene scene-3">
+      <div class="tagline" style="color: var(--volt); border-color: var(--volt);">SCALE OVERDRIVE // 03</div>
+      <div class="metric-card">
+        <div class="number-huge" id="counter">175B</div>
+        <div style="font-family: 'JetBrains Mono'; font-size: 26px; letter-spacing: 6px; color: var(--white); margin-top: 10px;">
+          WEIGHT TENSORS
+        </div>
+      </div>
+      <h1 class="huge-title" style="font-size: 85px;">
+        <span class="glitch-text" data-text="FIRING IN SYNC">FIRING IN SYNC</span>
+      </h1>
+    </div>
+
+    <!-- ── SCENE 4: CLAUDE-STYLE PUNCHLINE OUTRO (10.5s - 14.0s) ── -->
+    <div class="scene scene-4">
+      <div class="tagline">CONCLUSION // FINAL</div>
+      <h1 class="huge-title" style="font-size: 96px; line-height: 1.05;">
+        <span>AI IS NOT</span><br>
+        <span style="color: var(--magenta); text-shadow: 0 0 40px var(--magenta);">MAGIC.</span><br>
+        <div class="highlight-box-cyan" style="margin-top: 20px; font-size: 88px;">
+          IT'S ENGINEERED.
+        </div>
+      </h1>
+
+      <div class="brand-pill">
+        <div class="brand-logo-dot"></div>
+        <span>@HINAA.AI // CLAUDE STYLE</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Interactive Higgsfield Dynamic Liquid Wave Engine ── -->
+  <script>
+    const canvas = document.getElementById('canvas-bg');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 1080;
+    canvas.height = 1920;
+
+    let frame = 0;
+
+    // Fluid wave parameters
+    const waves = [
+      { y: 1920 * 0.75, length: 0.003, amplitude: 80, speed: 0.03, color: 'rgba(0, 240, 255, 0.15)' },
+      { y: 1920 * 0.80, length: 0.002, amplitude: 120, speed: 0.02, color: 'rgba(255, 0, 85, 0.12)' },
+      { y: 1920 * 0.85, length: 0.004, amplitude: 60, speed: 0.04, color: 'rgba(204, 255, 0, 0.10)' },
+    ];
+
+    // Radial pulse orbs
+    const orbs = [
+      { x: 300, y: 600, radius: 450, color: 'rgba(0, 240, 255, 0.18)' },
+      { x: 800, y: 1200, radius: 550, color: 'rgba(255, 0, 85, 0.15)' },
+      { x: 540, y: 960, radius: 350, color: 'rgba(204, 255, 0, 0.10)' },
+    ];
+
+    function draw() {
+      ctx.fillStyle = '#06050b';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Draw Volumetric Breathing Orbs
+      orbs.forEach((orb, i) => {
+        const pulse = Math.sin(frame * 0.03 + i) * 80;
+        const grad = ctx.createRadialGradient(
+          orb.x, orb.y, 10,
+          orb.x, orb.y, orb.radius + pulse
+        );
+        grad.addColorStop(0, orb.color);
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, orb.radius + pulse, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 2. Draw Higgsfield Liquid Wave Layers rising
+      waves.forEach((wave, idx) => {
+        ctx.fillStyle = wave.color;
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+
+        for (let x = 0; x <= canvas.width; x += 10) {
+          const y = wave.y + Math.sin(x * wave.length + frame * wave.speed) * wave.amplitude
+                           + Math.cos(x * 0.001 + frame * 0.01) * 30;
+          ctx.lineTo(x, y);
+        }
+
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // 3. Timecode HUD update
+      const timecodeEl = document.getElementById('timecode');
+      if (timecodeEl) {
+        const totalSeconds = (frame / 60);
+        const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+        const secs = String(Math.floor(totalSeconds % 60)).padStart(2, '0');
+        const frames = String(Math.floor((totalSeconds * 60) % 60)).padStart(2, '0');
+        timecodeEl.textContent = `${mins}:${secs}:${frames}`;
+      }
+
+      frame++;
+      requestAnimationFrame(draw);
+    }
+
+    draw();
+  </script>
+</body>
+</html>

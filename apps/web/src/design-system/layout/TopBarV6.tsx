@@ -17,13 +17,16 @@ import {
   Zap,
   Volume2,
   VolumeX,
+  ExternalLink,
 } from "lucide-react";
 import { ModelSelectorV7 } from "../chat/ModelSelectorV7";
 import { useCapabilities } from "../../features/providers/hooks/useCapabilities";
+import { loadSavedLibreChatUrl, sanitizeLibreChatUrl } from "../../features/integrations/librechatLink";
 import { DynamicIslandCompanion, type DynamicIslandCompanionProps } from "./DynamicIslandCompanion";
 import { VOICE_ENGINES } from "./ModelControlBar";
 import { PersonaControlDrawer } from "../../features/persona/PersonaControlDrawer";
 import { VoiceWaveBars } from "../../features/audio/VoiceWaveBars";
+import { useShell } from "../../shell/store";
 
 export type WorkspaceMode = "talk" | "work" | "operate" | "showroom" | "vault" | "models" | "companion";
 export type ExecutiveMode = "chat" | "deep-reasoning" | "report" | "research";
@@ -54,6 +57,7 @@ export interface TopBarV6Props {
   isMuted?: boolean;
   onToggleMute?: () => void;
   jawEnergyRef?: React.MutableRefObject<number>;
+  librechatUrl?: string | null;
 }
 
 export const TopBarV6: React.FC<TopBarV6Props> = ({
@@ -79,7 +83,10 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
   isMuted = false,
   onToggleMute,
   jawEnergyRef,
+  librechatUrl,
 }) => {
+  const safeLibreChatUrl = sanitizeLibreChatUrl(librechatUrl) || loadSavedLibreChatUrl();
+  const hosted = useShell((s) => s.hosted);
   const { models, providers, runtime, loading, refetch } = useCapabilities();
   const isAuto = isAutoRouter ?? !selectedModelId;
   const [personaDrawerOpen, setPersonaDrawerOpen] = useState(false);
@@ -151,61 +158,74 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
       data-testid="executive-topbar"
       style={{
         width: "100%",
+        minWidth: 0,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         flexWrap: "nowrap",
-        overflow: "hidden",
-        background: isDark ? "rgba(9, 10, 15, 0.98)" : "#ffffff",
-        borderBottom: isDark ? "1px solid rgba(255, 255, 255, 0.08)" : "1px solid #e2e8f0",
+        gap: 8,
+        overflowX: "auto",
+        overflowY: "hidden",
+        scrollbarWidth: "none",
+        background: hosted
+          ? isDark
+            ? "rgba(11, 15, 25, 0.72)"
+            : "rgba(255, 255, 255, 0.85)"
+          : isDark
+            ? "rgba(9, 10, 15, 0.98)"
+            : "#ffffff",
+        borderBottom: isDark ? "1px solid rgba(255, 255, 255, 0.06)" : "1px solid #e2e8f0",
+        backdropFilter: hosted ? "blur(12px)" : undefined,
         zIndex: 2500,
         userSelect: "none",
         fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif",
-        padding: "0 14px",
-        height: 52,
+        padding: hosted ? "0 16px" : "0 14px",
+        height: hosted ? 42 : 52,
         position: "relative",
       }}
     >
-      <span className="topbar-v6__mobile-brand">HINA</span>
+      {!hosted && <span className="topbar-v6__mobile-brand">HINA</span>}
       {/* ── Left: Breadcrumb & Executive Workspace Modes ── */}
-      <div className="topbar-v6__left" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        {/* Breadcrumb */}
-        <div className="topbar-v6__breadcrumb" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <button
-            type="button"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              background: "transparent",
-              border: "none",
-              color: isDark ? "#94a3b8" : "#64748b",
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: "pointer",
-              padding: 0,
-            }}
-          >
-            <span>HINA STUDIO</span>
-            <ChevronDown size={11} style={{ opacity: 0.7 }} />
-          </button>
-          <span style={{ color: isDark ? "rgba(255, 255, 255, 0.2)" : "#cbd5e1", fontSize: 12 }}>/</span>
-          <span style={{ fontSize: 12, fontWeight: 700, color: isDark ? "#ffffff" : "#0f172a" }}>
-            {{
-              chat: "Chat",
-              work: "Chat",
-              talk: "Talk",
-              showroom: "Studio",
-              companion: "Companion",
-              operate: "Dashboard",
-              dashboard: "Dashboard",
-              models: "Models",
-              reports: "Workspace",
-              vault: "Storage",
-              settings: "Settings",
-            }[currentMode] || "Chat"}
-          </span>
-        </div>
+      <div className="topbar-v6__left" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {/* Breadcrumb (collapsed when ShellBar already renders Hina branding & page routes) */}
+        {!hosted && (
+          <div className="topbar-v6__breadcrumb" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <button
+              type="button"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                background: "transparent",
+                border: "none",
+                color: isDark ? "#94a3b8" : "#64748b",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+                padding: 0,
+              }}
+            >
+              <span>HINA STUDIO</span>
+              <ChevronDown size={11} style={{ opacity: 0.7 }} />
+            </button>
+            <span style={{ color: isDark ? "rgba(255, 255, 255, 0.2)" : "#cbd5e1", fontSize: 12 }}>/</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: isDark ? "#ffffff" : "#0f172a" }}>
+              {{
+                chat: "Chat",
+                work: "Chat",
+                talk: "Talk",
+                showroom: "Studio",
+                companion: "Companion",
+                operate: "Dashboard",
+                dashboard: "Dashboard",
+                models: "Models",
+                reports: "Workspace",
+                vault: "Storage",
+                settings: "Settings",
+              }[currentMode] || "Chat"}
+            </span>
+          </div>
+        )}
 
         {/* Executive Mode Tabs (Adobe Premiere / AE Workspace Tab Style) */}
         <div
@@ -318,20 +338,22 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
         </div>
       )}
 
-      {/* ── Right: Real Model Selector & Executive Actions ── */}
+      {/* ── Right: Executive Actions (Model Selector stays standalone when Composer already hosts it in Shell) ── */}
       <div className="topbar-v6__actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
         {/* Real Model Selector V7 */}
-        <ModelSelectorV7
-          models={models}
-          providers={providers}
-          selectedModelId={selectedModelId}
-          selectedProviderId={selectedProviderId}
-          isAutoRouter={isAuto}
-          onSelectAuto={() => onSelectModel?.("auto", "auto")}
-          onSelectModel={(model) => onSelectModel?.(model.id, model.provider)}
-          backendConnected={runtime.backendConnected}
-          isDark={isDark}
-        />
+        {!hosted && (
+          <ModelSelectorV7
+            models={models}
+            providers={providers}
+            selectedModelId={selectedModelId}
+            selectedProviderId={selectedProviderId}
+            isAutoRouter={isAuto}
+            onSelectAuto={() => onSelectModel?.("auto", "auto")}
+            onSelectModel={(model) => onSelectModel?.(model.id, model.provider)}
+            backendConnected={runtime.backendConnected}
+            isDark={isDark}
+          />
+        )}
 
         {/* ⚡ Persona Prime Trigger */}
         <button
@@ -507,8 +529,8 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
           )}
         </div>
 
-        {/* + New Chat Session */}
-        {onNewChat && (
+        {/* + New Chat Session (standalone only; NavigationRail owns + New Session when hosted) */}
+        {!hosted && onNewChat && (
           <button
             type="button"
             data-testid="topbar-new-chat-btn"
@@ -535,13 +557,14 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
           </button>
         )}
 
-        <button type="button" className="workspace-connection topbar-v6__desktop-only" onClick={() => void refetch()}
+        <button type="button" className="workspace-connection" onClick={() => void refetch()}
           title="Refresh workspace connection" aria-label={`Workspace ${runtime.backendConnected ? "connected" : loading ? "connecting" : "offline"}. Refresh connection.`}
-          style={{ display:"flex", alignItems:"center", gap:5, border:"1px solid currentColor", borderRadius:20, padding:"5px 8px", background:"transparent", fontSize:10, color:runtime.backendConnected ? "#87cba9" : "#d6ab87", cursor:"pointer" }}>
+          style={{ display:"flex", alignItems:"center", gap:5, border:"1px solid currentColor", borderRadius:20, padding:"5px 8px", background:"transparent", fontSize:10, color:runtime.backendConnected ? "#87cba9" : "#d6ab87", cursor:"pointer", flexShrink:0, whiteSpace:"nowrap" }}>
           <span style={{ width:5, height:5, background:"currentColor", borderRadius:"50%" }} />
           <span>{runtime.backendConnected ? "Connected" : loading ? "Connecting" : "Offline"}</span>
         </button>
-        {/* Hina OS Cockpit shortcut */}
+        {/* Hina OS Cockpit shortcut (only standalone; ShellBar renders it when hosted) */}
+        {!hosted && (
         <a
           href="/os"
           className="topbar-v6__desktop-only"
@@ -566,6 +589,35 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
           <Zap size={13} style={{ fill: "currentColor" }} />
           <span>Hina OS</span>
         </a>
+        )}
+        {safeLibreChatUrl && (
+          <a
+            href={safeLibreChatUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="topbar-librechat-link"
+            className="topbar-v6__desktop-only"
+            title="Open separately authenticated LibreChat workspace"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              padding: "4px 8px",
+              height: 32,
+              borderRadius: 8,
+              border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid #cbd5e1",
+              background: "transparent",
+              color: isDark ? "#cbd5e1" : "#334155",
+              fontSize: 11,
+              fontWeight: 600,
+              textDecoration: "none",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span>LibreChat</span>
+            <ExternalLink size={11} aria-hidden="true" />
+          </a>
+        )}
 
         {/* Voice Wave Bars + Speaker Autoplay Toggle */}
         <div
@@ -610,7 +662,9 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
           )}
         </div>
 
-        {/* Search */}
+        {/* Search / Theme / Account (standalone only; ShellBar provides search, theme & nav when hosted) */}
+        {!hosted && (
+          <>
         <button
           type="button"
           onClick={onOpenSearch}
@@ -676,6 +730,8 @@ export const TopBarV6: React.FC<TopBarV6Props> = ({
           UB
         </div>}
         </div>
+          </>
+        )}
       </div>
 
       <PersonaControlDrawer

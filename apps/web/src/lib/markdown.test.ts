@@ -59,4 +59,11 @@ describe("renderMarkdownHtml", () => {
     expect(html).toContain("<blockquote><p>quoted line</p></blockquote>");
     expect(html).toContain('<hr class="hinaa-hr" />');
   });
+
+  it("collapses hina-diagnostics fences safely into details without unescaping body", () => {
+    const html = renderMarkdownHtml("```hina-diagnostics\nStep 1: <raw> ok\n```");
+    expect(html).toContain('<details class="hinaa-diagnostics">');
+    expect(html).toContain("Step 1: &lt;raw&gt; ok");
+    expect(html).not.toContain("<raw>");
+  });
 });

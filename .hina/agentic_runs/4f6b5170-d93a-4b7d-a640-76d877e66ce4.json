@@ -1,0 +1,1100 @@
+{
+  "run_id": "4f6b5170-d93a-4b7d-a640-76d877e66ce4",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "oky create a high level webite like enterprice grade level lbef college new site better than the before site perfectly show me the preview too oky like high level with all thing perfectly ired and giv me the full status too oky",
+  "provider_mode": "coarena",
+  "brain_model": "deepseek-v4-1-flash-1017",
+  "allowed_tools": [
+    "animate_keyframe_motion",
+    "create_motion_video",
+    "design_website",
+    "editkit_analyze",
+    "editkit_probe",
+    "editkit_qc",
+    "editkit_render",
+    "editkit_validate_timeline",
+    "freepik_image_generate",
+    "hina_self_upgrade",
+    "image_generate",
+    "image_relight",
+    "image_search",
+    "image_upscale",
+    "magnific_image_generate",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "4f6b5170-d93a-4b7d-a640-76d877e66ce4",
+    "status": "failed",
+    "summary": "Planner failed at step 5: ",
+    "steps_executed": 4,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "design_website",
+        "arguments": {
+          "brief": "Create a premium, enterprise-grade responsive website for Lord Buddha Education Foundation (LBEF), a college in Nepal. Redesign it as a modern university admissions and campus experience site: confident hero, clear admissions CTA, programs, why LBEF, student life, campus/career outcomes, news/events, international collaboration, contact/location, and polished footer. Research accurate current LBEF information from reliable public sources; clearly distinguish confirmed facts from marketing language. Avoid invented statistics or claims. Deliver accessible, fast, mobile-first design with strong visual hierarchy and a cohesive academic brand.",
+          "title": "LBEF College",
+          "accent": "#b5242b",
+          "theme": "light"
+        },
+        "status": "completed",
+        "duration_ms": 4669.33,
+        "observation": {
+          "status": "success",
+          "format": "html",
+          "mimeType": "text/html; charset=utf-8",
+          "provider": "local-layout-engine",
+          "docId": "b2955518-46ca-4aee-9c60-1a435905692d",
+          "title": "LBEF College",
+          "filename": "lbef_college.html",
+          "previewUrl": "/api/v1/generated-docs/b2955518-46ca-4aee-9c60-1a435905692d/preview",
+          "downloadUrl": "/api/v1/generated-docs/b2955518-46ca-4aee-9c60-1a435905692d",
+          "sections": [],
+          "highlightCount": 5,
+          "linkCount": 5,
+          "contentSource": "live-research",
+          "fileSizeBytes": 12385,
+          "fileSizeKb": 12.1,
+          "summary": "Laid out 'LBEF College' as a responsive single-file page (12.1 KB) with 0 section(s) and 5 highlight card(s) from live research material."
+        },
+        "error": null,
+        "rationale": "**Planning a college website**\n\nI need to create a website for the LBEF college. I’m thinking about using a tool to help with the design, as it might provide some researched sources. The goal is to have a high-level overview and a live rese"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "web_search",
+        "arguments": {
+          "query": "Lord Buddha Education Foundation official LBEF college Kathmandu programs admissions address"
+        },
+        "status": "completed",
+        "duration_ms": 3234.61,
+        "observation": {
+          "provider": "exa",
+          "mode": "search",
+          "query": "Lord Buddha Education Foundation official LBEF college Kathmandu programs admissions address",
+          "results": [
+            {
+              "id": "S1",
+              "title": "About LBEF College | Nepal’s First IT College",
+              "url": "https://www.lbef.org/about",
+              "domain": "lbef.org",
+              "snippet": "The Lord Buddha Education Foundation (LBEF), established in 1998, boasts a strong reputation for excellence across various academic fields. Originating from modest beginnings, the college has steadily advanced to become one of Nepal's premier institutions, currently serving over 1,500 students, with more than 14,000 graduates from Lord Buddha Education Foundation (LBEF).\n\nConceived by Late Parmanand Kejriwal, an esteemed educationist and social worker, Lord Buddha Education Foundation (LBEF) was created with the vision of revolutionizing education in Nepal and providing quality education at affordable rates. Lord Buddha Education Foundation (LBEF) is running under academic collaboration with the Asia Pacific University of Technology & Innovation (APU), Malaysia and we offer international bachelor's and master's degree programs in Information Technology and Management. These courses are approved by Ministry of Education and recognized by Tribhuvan University, Nepal.\n\n...\n\n## Everything You Need to Know About LBEF\n\nAre the degrees recognized?−\n\nYes, LBEF has been permitted by the Ministry of Education, Nepal Government to run courses from APU, Malaysia. These courses are recognized by Tribhuvan University, Nepal. View Recognition View Permission \n\nDo you provide support after the course?+\n\nMode of Study: Full Time or Part Time+\n\nWhat scholarships are available?+\n\nHow can I apply for a course?+\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "The Lord Buddha Education Foundation (LBEF), established in 1998, boasts a strong reputation for excellence across various academic fields. Originating from modest beginnings, the college has steadily advanced to become one of Nepal's premier institutions, currently serving over 1,500 students, with more than 14,000 graduates from Lord Buddha Education Foundation (LBEF).\n\nConceived by Late Parmanand Kejriwal, an esteemed educationist and social worker, Lord Buddha Education Foundation (LBEF) was created with the vision of revolutionizing education in Nepal and providing quality education at affordable rates. Lord Buddha Education Foundation (LBEF) is running under academic collaboration with the Asia Pacific University of Technology & Innovation (APU), Malaysia and we offer international bachelor's and master's degree programs in Information Technology and Management. These courses are approved by Ministry of Education and recognized by Tribhuvan University, Nepal.\n\n...\n\n## Everything You Need to Know About LBEF\n\nAre the degrees recognized?−\n\nYes, LBEF has been permitted by the Ministry of Education, Nepal Government to run courses from APU, Malaysia. These courses are recognized by Tribhuvan University, Nepal. View Recognition View Permission \n\nDo you provide support after the course?+\n\nMode of Study: Full Time or Part Time+\n\nWhat scholarships are available?+\n\nHow can I apply for a course?+\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal"
+              ]
+            },
+            {
+              "id": "S2",
+              "title": "Lord Buddha Education Foundation",
+              "url": "https://enquiry.lbef.org/enquirenow.html",
+              "domain": "enquiry.lbef.org",
+              "snippet": "Lord Buddha Education Foundation\n\n# WELCOME TO LBEF COLLEGE\n\nLord Buddha Education Foundation (LBEF) College, established in Maitidevi, Kathmandu, is a non-governmental, non-profit institution within the LBEF Group of Institutions. Since its founding, LBEF has grown steadily, educating thousands of students, with over 13,000 graduates to date.\n\nThrough a robust partnership with the Asia Pacific University of Technology & Innovation (APU), and approval from Nepal's Ministry of Education and recognition by Tribhuvan University, LBEF offers diverse Bachelor and Master-level programs. Our wide-ranging academic disciplines inspire students and entrepreneurs alike.\n\n# OUR VISION\n\n...\n\n## Explore Our Courses\n\nDiscover the diverse programs offered by LBEF in collaboration with APU\n\n#### M.Sc.ITM\n\n#### B.Sc (Hons) in IT - Cloud Engineering\n\n#### B.Sc (Hons) in IT\n\n#### B.Sc (Hons) in IT - Cybersecurity\n\n#### B.Sc (Hons) in IT - Artificial Intelligence",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "Lord Buddha Education Foundation\n\n# WELCOME TO LBEF COLLEGE\n\nLord Buddha Education Foundation (LBEF) College, established in Maitidevi, Kathmandu, is a non-governmental, non-profit institution within the LBEF Group of Institutions. Since its founding, LBEF has grown steadily, educating thousands of students, with over 13,000 graduates to date.\n\nThrough a robust partnership with the Asia Pacific University of Technology & Innovation (APU), and approval from Nepal's Ministry of Education and recognition by Tribhuvan University, LBEF offers diverse Bachelor and Master-level programs. Our wide-ranging academic disciplines inspire students and entrepreneurs alike.\n\n# OUR VISION\n\n...\n\n## Explore Our Courses\n\nDiscover the diverse programs offered by LBEF in collaboration with APU\n\n#### M.Sc.ITM\n\n#### B.Sc (Hons) in IT - Cloud Engineering\n\n#### B.Sc (Hons) in IT\n\n#### B.Sc (Hons) in IT - Cybersecurity\n\n#### B.Sc (Hons) in IT - Artificial Intelligence"
+              ]
+            },
+            {
+              "id": "S3",
+              "title": "MBA | LBEF College",
+              "url": "https://www.lbef.org/camp/mba",
+              "domain": "lbef.org",
+              "snippet": "MBA | LBEF College\n\n# Explore Our MBA\n\n5 programs are available — register your interest today and our admissions team will reach out to you.\n\nCourse Details Career Options Eligibility\n\nMaster Morning\n\n### Master of Business Administration\n\nMaster of Business Administration\n\nDuration\n\n2 Yrs\n\nSemesters\n\n4 \n\nIntake\n\n2026-11-01\n\nCredit Hrs\n\n60 \n\nMaster of Business Administration is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n### MBA with a Specialism in Artificial Intelligence\n\nMaster of Business Administration with a Specialism in Artificial Intelligence\n\n2 Yrs\n\n4 \n\n2026-11-01\n\n60 \n\nThe Master of Business Administration with a Specialism in Artificial Intelligence is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\nMaster of Business Administration with a Specialism in Digital Leadership\n\n2 Yrs\n\n4 \n\n60 \n\nThe Master of Business Administration with a Specialism in Digital Leadership is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology &; Innovation (APU), Malaysia.\n\n4 \n\n60 \n\nThe Master of Business Administration with a Specialism in Hospitality & Tourism Management is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n4 \n\n2026-11-01\n\n60 \n\nThe Master of Business Administration (MBA) is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia. The programme is structured around 60 internationally benchmarked credits, delivered over 2 years across 4 semesters.\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "MBA | LBEF College\n\n# Explore Our MBA\n\n5 programs are available — register your interest today and our admissions team will reach out to you.\n\nCourse Details Career Options Eligibility\n\nMaster Morning\n\n### Master of Business Administration\n\nMaster of Business Administration\n\nDuration\n\n2 Yrs\n\nSemesters\n\n4 \n\nIntake\n\n2026-11-01\n\nCredit Hrs\n\n60 \n\nMaster of Business Administration is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n### MBA with a Specialism in Artificial Intelligence\n\nMaster of Business Administration with a Specialism in Artificial Intelligence\n\n2 Yrs\n\n4 \n\n2026-11-01\n\n60 \n\nThe Master of Business Administration with a Specialism in Artificial Intelligence is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\nMaster of Business Administration with a Specialism in Digital Leadership\n\n2 Yrs\n\n4 \n\n60 \n\nThe Master of Business Administration with a Specialism in Digital Leadership is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology &; Innovation (APU), Malaysia.\n\n4 \n\n60 \n\nThe Master of Business Administration with a Specialism in Hospitality & Tourism Management is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n4 \n\n2026-11-01\n\n60 \n\nThe Master of Business Administration (MBA) is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia. The programme is structured around 60 internationally benchmarked credits, delivered over 2 years across 4 semesters.\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal"
+              ]
+            },
+            {
+              "id": "S4",
+              "title": "LBEF :: Cloud Engineering",
+              "url": "https://www.lbef.org/bscit-cloud-admissions/",
+              "domain": "lbef.org",
+              "snippet": "Welcome to \n\n Get Your B.Sc.IT(Hons.) Degree from The First IT College of Nepal \n\n 100% Employbility\n\n...\n\nEasy Credit Transfer To \n\n Lord Buddha Education Foundation (LBEF), The First IT College of Nepal, in academic collaboration with Asia Pacific University of Technology & Innovation (APU) introduces the first Cloud Engineering course in Nepal. \n\n Get Degree of B.Sc (Hons) in Information Technology with a specialism in Cloud Engineering. \n\n##### Cloud Engineering\n\n Cloud Engineering is the process of building,designing, and maintaining the operations of applications that operate on Cloud Computing platforms. \n\n##### Course details of B.Sc.IT Cloud Engineering\n\nStudents will get exposure to Over 15 Programming Language\n\nExpertise in atleast 12 Software Tools\n\nComprehensive practical oriented assignments Tailored For Every Students\n\nA Year Longer Final Year Project (FYP) with emphasis on Software Development Skills",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "Welcome to \n\n Get Your B.Sc.IT(Hons.) Degree from The First IT College of Nepal \n\n 100% Employbility\n\n...\n\nEasy Credit Transfer To \n\n Lord Buddha Education Foundation (LBEF), The First IT College of Nepal, in academic collaboration with Asia Pacific University of Technology & Innovation (APU) introduces the first Cloud Engineering course in Nepal. \n\n Get Degree of B.Sc (Hons) in Information Technology with a specialism in Cloud Engineering. \n\n##### Cloud Engineering\n\n Cloud Engineering is the process of building,designing, and maintaining the operations of applications that operate on Cloud Computing platforms. \n\n##### Course details of B.Sc.IT Cloud Engineering\n\nStudents will get exposure to Over 15 Programming Language\n\nExpertise in atleast 12 Software Tools\n\nComprehensive practical oriented assignments Tailored For Every Students\n\nA Year Longer Final Year Project (FYP) with emphasis on Software Development Skills"
+              ]
+            },
+            {
+              "id": "S5",
+              "title": "Staff Contact Directory | LBEF College Nepal",
+              "url": "https://www.lbef.org/contact-info",
+              "domain": "lbef.org",
+              "snippet": "# Staff Contact List\n\nFind the right contact for academic matters, IT support, exams, registration, accounts, and other student services.\n\n## Contact Directory\n\nComplete list with all email addresses\n\n| Name | Department | Purpose | Email Addresses |\n| --- | --- | --- | --- |\n| Ms. Sonam Rajgarhia | Head - PG Programs | Academic Matters related to MSc(iTM)/MBA | sonam.rajgarhia(@)lbef.edu.np |\n| Mr. Nishant Shrestha | Program Leader – B.Sc. IT | Academic Matters related to B.Sc. IT | pl.bscit(@)lbef.edu.np |\n| Mr. Jasbir Singh | Head - IT | IT related matters (Edusys, Moodle, admit card download) | jasbir.makkar(@)lbef.edu.np |\n| Ms. Anju Ghosh | Exam Controller | Exam related matters (results, transcripts) | anju.ghosh(@)lbef.edu.np |\n| Ms. Nisha Singh | Student Support Section | Registration, re-registration, docket collection, bonafide letters, character certificates | studentssection(@)lbef.edu.np |\n| Ms. Nirmala Dangol | Finance | Accounts related matters (fees, dues etc.) | accounts(@)lbef.edu.np |\n| Mr. Saugat Joshy | Computer Lab | IT lab related matters (Internet access) | saugaat.joshy(@)lbef.edu.np |\n\n...\n\nHead - PG Programs\n\nPurpose\n\nAcademic Matters related to MSc(iTM)/MBA\n\nEmail Addresses\n\n...\n\n### Mr. Nishant Shrestha\n\nProgram Leader – B.Sc. IT\n\nPurpose\n\nAcademic Matters related to B.Sc. IT\n\nEmail Addresses\n\npl.bscit@lbef.edu.np\n\n...\n\n### Important Note:\n\nEscalation Process: If the given officials do not reply to your email within three (03) working days, you can escalate to:\n\nCOO\n\nCOO\n\ncoo(@)lbef.edu.np (coo@lbef.edu.np)\n\nIf there is no response from the COO within five (05) working days, you can further escalate to:\n\nEr. Prakash Kumar Kejriwal\n\nExecutive Director\n\nprakash(@)lbef.education (prakash@lbef.education)\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Staff Contact List\n\nFind the right contact for academic matters, IT support, exams, registration, accounts, and other student services.\n\n## Contact Directory\n\nComplete list with all email addresses\n\n| Name | Department | Purpose | Email Addresses |\n| --- | --- | --- | --- |\n| Ms. Sonam Rajgarhia | Head - PG Programs | Academic Matters related to MSc(iTM)/MBA | sonam.rajgarhia(@)lbef.edu.np |\n| Mr. Nishant Shrestha | Program Leader – B.Sc. IT | Academic Matters related to B.Sc. IT | pl.bscit(@)lbef.edu.np |\n| Mr. Jasbir Singh | Head - IT | IT related matters (Edusys, Moodle, admit card download) | jasbir.makkar(@)lbef.edu.np |\n| Ms. Anju Ghosh | Exam Controller | Exam related matters (results, transcripts) | anju.ghosh(@)lbef.edu.np |\n| Ms. Nisha Singh | Student Support Section | Registration, re-registration, docket collection, bonafide letters, character certificates | studentssection(@)lbef.edu.np |\n| Ms. Nirmala Dangol | Finance | Accounts related matters (fees, dues etc.) | accounts(@)lbef.edu.np |\n| Mr. Saugat Joshy | Computer Lab | IT lab related matters (Internet access) | saugaat.joshy(@)lbef.edu.np |\n\n...\n\nHead - PG Programs\n\nPurpose\n\nAcademic Matters related to MSc(iTM)/MBA\n\nEmail Addresses\n\n...\n\n### Mr. Nishant Shrestha\n\nProgram Leader – B.Sc. IT\n\nPurpose\n\nAcademic Matters related to B.Sc. IT\n\nEmail Addresses\n\npl.bscit@lbef.edu.np\n\n...\n\n### Important Note:\n\nEscalation Process: If the given officials do not reply to your email within three (03) working days, you can escalate to:\n\nCOO\n\nCOO\n\ncoo(@)lbef.edu.np (coo@lbef.edu.np)\n\nIf there is no response from the COO within five (05) working days, you can further escalate to:\n\nEr. Prakash Kumar Kejriwal\n\nExecutive Director\n\nprakash(@)lbef.education (prakash@lbef.education)\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal"
+              ]
+            },
+            {
+              "id": "S6",
+              "title": "lbef college",
+              "url": "https://linkedin.com/company/lbefcampus",
+              "domain": "linkedin.com",
+              "snippet": "-20 · Posted] [Your future in IT shouldn't have to wait another year! Fall Intake...](https://www.linkedin.com/\n...\n𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬\n  > 🎓 B.Sc. (Hons.) in Information Technology (IT)\n  > ✨ Specialism Options:\n  >",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "-20 · Posted] [Your future in IT shouldn't have to wait another year! Fall Intake...](https://www.linkedin.com/\n...\n𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬\n  > 🎓 B.Sc. (Hons.) in Information Technology (IT)\n  > ✨ Specialism Options:\n  >"
+              ]
+            },
+            {
+              "id": "S7",
+              "title": "Lord Buddha Education Foundation (LBEF) (LBEF) - Apply",
+              "url": "https://edusanjal.com/college/lord-buddha-education-foundation/apply/",
+              "domain": "edusanjal.com",
+              "snippet": "Opposite Maitidevi Temple, Kathmandu\n\nLord Buddha Education Foundation ( ... BSc (Hons) in Information Technology, MSc in Information Technology (MSc IT), and MSc IT (Weekend) tailored for both students and working professionals",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "Opposite Maitidevi Temple, Kathmandu\n\nLord Buddha Education Foundation ( ... BSc (Hons) in Information Technology, MSc in Information Technology (MSc IT), and MSc IT (Weekend) tailored for both students and working professionals"
+              ]
+            },
+            {
+              "id": "S8",
+              "title": "Admissions for Bachelor Program at Lord Buddha Education Foundation (LBEF)",
+              "url": "https://edusanjal.com/admission/admission-open-for-bsc-hons-it-cloud-engineering-lord-buddha-education-foundation/",
+              "domain": "edusanjal.com",
+              "snippet": "# Admissions for Bachelor Program at Lord Buddha Education Foundation (LBEF)\n\n From March 25, 2026 Until November 30, 2026\n\nAdmissions are now open at Lord Buddha Education Foundation, situated in Maitidevi, Kathmandu, for its BSc (Hons) in Computer Science and BSc (Hons) in Information Technology (BSc IT), affiliated to Asia Pacific University of Technology & Innovation, for the June/July 2026 intake.\n\nThis program, a first of its kind in Nepal, offers an exciting opportunity, as the college is also providing scholarships of up to 100% for eligible students.\n\n### Eligibility\n\nDirect Entry to Level 1 of the Degree\n\n- Successful completion of 1 0+2 or equivalent (any discipline) with minimum 50% marks in Mathematics at SEE level(Grade-X) or ;\n- Successful completion of A-Level with at least a pass in 3 subjects and successful completion of 0-Level or equivalent with credit in Mathematics or ;\n- Successful completion of STPM with 2 full passes or equivalent with a minimum CGPA of 2.0 and completion of SPM or equivalent with a credit in Mathematics or ;\n- A qualification that APU accepts as equivalent to the above\n\nDirect Entry to Level 2 of the Degree\n\n- Successful completion of Level 1 of an APU Computing & Technology Programme or;\n- A Diploma in Computer Science, Information Systems, Information Technology, Software Engineering or equivalent with a minimum CGPA of 2.5 or;\n- Any other Diploma with a minimum CGPA of 2.5, and a credit in Mathematics at the SPM level or;\n- A qualification that APU accepts as equivalent to the above.\n\nEnglish Requirements\n\n- Evidence of satisfactory English language skills is required for candidates whose first language is not English.\n\n## ADMISSIONS OPENED BY \n\nLord Buddha Education Foundation (LBEF) Opposite Maitidevi Temple, Kathmandu\n\n## Admissions Open For\n\nBSc (Hons) IT Cloud Engineering\n\n Edu Sanjal Pvt. Ltd. Koteshwar, Kathmandu Nepal +977-1-4155052 info@edusanjal.com",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Admissions for Bachelor Program at Lord Buddha Education Foundation (LBEF)\n\n From March 25, 2026 Until November 30, 2026\n\nAdmissions are now open at Lord Buddha Education Foundation, situated in Maitidevi, Kathmandu, for its BSc (Hons) in Computer Science and BSc (Hons) in Information Technology (BSc IT), affiliated to Asia Pacific University of Technology & Innovation, for the June/July 2026 intake.\n\nThis program, a first of its kind in Nepal, offers an exciting opportunity, as the college is also providing scholarships of up to 100% for eligible students.\n\n### Eligibility\n\nDirect Entry to Level 1 of the Degree\n\n- Successful completion of 1 0+2 or equivalent (any discipline) with minimum 50% marks in Mathematics at SEE level(Grade-X) or ;\n- Successful completion of A-Level with at least a pass in 3 subjects and successful completion of 0-Level or equivalent with credit in Mathematics or ;\n- Successful completion of STPM with 2 full passes or equivalent with a minimum CGPA of 2.0 and completion of SPM or equivalent with a credit in Mathematics or ;\n- A qualification that APU accepts as equivalent to the above\n\nDirect Entry to Level 2 of the Degree\n\n- Successful completion of Level 1 of an APU Computing & Technology Programme or;\n- A Diploma in Computer Science, Information Systems, Information Technology, Software Engineering or equivalent with a minimum CGPA of 2.5 or;\n- Any other Diploma with a minimum CGPA of 2.5, and a credit in Mathematics at the SPM level or;\n- A qualification that APU accepts as equivalent to the above.\n\nEnglish Requirements\n\n- Evidence of satisfactory English language skills is required for candidates whose first language is not English.\n\n## ADMISSIONS OPENED BY \n\nLord Buddha Education Foundation (LBEF) Opposite Maitidevi Temple, Kathmandu\n\n## Admissions Open For\n\nBSc (Hons) IT Cloud Engineering\n\n Edu Sanjal Pvt. Ltd. Koteshwar, Kathmandu Nepal +977-1-4155052 info@edusanjal.com"
+              ]
+            },
+            {
+              "id": "S9",
+              "title": "Lord Buddha Education Foundation (LBEF) - Colleges Nepal",
+              "url": "https://collegesinnepal.com/colleges/lord-buddha-education-foundation-lbef",
+              "domain": "collegesinnepal.com",
+              "snippet": "### Lord Buddha Education Foundation (LBEF) – Overview\n\n- Established: 1998\n- Type: Non-Governmental, Non-Profit Organization\n- Location: Maitidevi, Kathmandu (spread over 75,000 sq. ft., six blocks)\n- Recognition:\n\n- Approved by the Ministry of Education, Nepal\n- Recognized by Tribhuvan University\n- Academic Collaboration: Asia Pacific University of Technology & Innovation (APU), Malaysia\n- Claim to Fame: First IT College of Nepal\n\n...\n\nUndergraduate Programs\n- BSc (Hons) in Information Technology (BSc IT) – Core IT program covering fundamental and advanced IT concepts.\n- BSc (Hons) in Computer Science – General Computer Science degree.\n- BSc (Hons) in Computer Science with Specializations:\n\n- Cyber Security\n- Data Analytics\n- Artificial Intelligence (AI)\n- BSc (Hons) in IT with Specialization in Internet of Things (IoT)\n- BSc (Hons) in IT – Cloud Engineering\n- Bachelor of Business Management (Hons.) (BBM Hons.) – General management program.\n- BBM (Hons.) – E-Business – Focused on business management in the digital/e-business sector.\n\n### Postgraduate Programs\n\n- Master of Business Administration (MBA) – Regular MBA program.\n- MBA (Weekend Program) – Tailored for working professionals.\n- MSc in Information Technology (MSc IT) – Advanced IT concepts and applications.\n- MSc ITM (Master of Science in Information Technology Management) – Focused on IT leadership and management.\n- MSc IT (Weekend Program) – Flexible weekend format for professionals.\n\n## Admission Guidelines – LBEF (APU Programs)\n\n### 1. Admission Requirements\n\nBachelors (Hons) in Computing & Technology\n\n- Direct Entry to Level 1\n\n- 10+2 or equivalent with minimum 60% in Mathematics at SLC level\n- A-Level (2 passes) + O-Level (credit in Mathematics)\n- STPM (2 full passes, min. CGPA 2.0) + SPM (credit in Mathematics)\n- Other equivalent qualifications accepted by APU\n- Direct Entry to Level 2\n\n- Completion of Level 1 of an APU Computing & Technology Program\n- Diploma in Computer Science, IT, Software Engineering, or equivalent with min. CGPA 2.5\n- Any other Diploma with CGPA 2.5 + credit in Mathematics at SPM level\n- Other equivalent qualifications accepted by APU\n\nBachelors (Hons) in Business & Management\n\n- Direct Entry to Level 1\n\n- 10+2 or equivalent (any discipline)\n- 2 passes at A-Levels + 4 Grade C passes at O-Levels/GCSE\n- 2 principal passes at STPM level\n- APU Foundation or equivalent\n- Other equivalent qualifications accepted by APU\n- Direct Entry to Level 2\n\n- Completion of the APU Diploma\n- Transfer from a recognized institute with academic credits equivalent to Level 1 of a degree (with APU approval)\n\n### 2. Admission Procedure\n\n- Intakes: Three times a year – Spring, Fall, Winter\n- Selection Process: Based on entrance examination + personal interview\n- Application Submission: Submit form with prescribed fees and documents within the given deadline\n\n### 3. Documents Required\n\n- Attested copies of:\n\n- SLC marks card & character certificate\n- 10+2/equivalent marks cards, transcript, character certificate, provisional pass certificate, migration certificate\n- Proof of nationality\n- Submission of all original certificates at admission (returned after 1st semester, with no-dues clearance from Accounts Department).\n- Appearing students must submit pending documents within deadlines set by Admission Department.\n\n...\n\n### Contact Information\n\n9801110200 info@lbef.org Visit Website\n\n### Location\n\nOpposite Maitidevi Temple\n\nKathmandu, Bagmati Province\n\n9801110200 | 9801110600",
+              "author": "Colleges Nepal",
+              "published_date": null,
+              "highlights": [
+                "### Lord Buddha Education Foundation (LBEF) – Overview\n\n- Established: 1998\n- Type: Non-Governmental, Non-Profit Organization\n- Location: Maitidevi, Kathmandu (spread over 75,000 sq. ft., six blocks)\n- Recognition:\n\n- Approved by the Ministry of Education, Nepal\n- Recognized by Tribhuvan University\n- Academic Collaboration: Asia Pacific University of Technology & Innovation (APU), Malaysia\n- Claim to Fame: First IT College of Nepal\n\n...\n\nUndergraduate Programs\n- BSc (Hons) in Information Technology (BSc IT) – Core IT program covering fundamental and advanced IT concepts.\n- BSc (Hons) in Computer Science – General Computer Science degree.\n- BSc (Hons) in Computer Science with Specializations:\n\n- Cyber Security\n- Data Analytics\n- Artificial Intelligence (AI)\n- BSc (Hons) in IT with Specialization in Internet of Things (IoT)\n- BSc (Hons) in IT – Cloud Engineering\n- Bachelor of Business Management (Hons.) (BBM Hons.) – General management program.\n- BBM (Hons.) – E-Business – Focused on business management in the digital/e-business sector.\n\n### Postgraduate Programs\n\n- Master of Business Administration (MBA) – Regular MBA program.\n- MBA (Weekend Program) – Tailored for working professionals.\n- MSc in Information Technology (MSc IT) – Advanced IT concepts and applications.\n- MSc ITM (Master of Science in Information Technology Management) – Focused on IT leadership and management.\n- MSc IT (Weekend Program) – Flexible weekend format for professionals.\n\n## Admission Guidelines – LBEF (APU Programs)\n\n### 1. Admission Requirements\n\nBachelors (Hons) in Computing & Technology\n\n- Direct Entry to Level 1\n\n- 10+2 or equivalent with minimum 60% in Mathematics at SLC level\n- A-Level (2 passes) + O-Level (credit in Mathematics)\n- STPM (2 full passes, min. CGPA 2.0) + SPM (credit in Mathematics)\n- Other equivalent qualifications accepted by APU\n- Direct Entry to Level 2\n\n- Completion of Level 1 of an APU Computing & Technology Program\n- Diploma in Computer Science, IT, Software Engineering, or equivalent with min. CGPA 2.5\n- Any other Diploma with CGPA 2.5 + credit in Mathematics at SPM level\n- Other equivalent qualifications accepted by APU\n\nBachelors (Hons) in Business & Management\n\n- Direct Entry to Level 1\n\n- 10+2 or equivalent (any discipline)\n- 2 passes at A-Levels + 4 Grade C passes at O-Levels/GCSE\n- 2 principal passes at STPM level\n- APU Foundation or equivalent\n- Other equivalent qualifications accepted by APU\n- Direct Entry to Level 2\n\n- Completion of the APU Diploma\n- Transfer from a recognized institute with academic credits equivalent to Level 1 of a degree (with APU approval)\n\n### 2. Admission Procedure\n\n- Intakes: Three times a year – Spring, Fall, Winter\n- Selection Process: Based on entrance examination + personal interview\n- Application Submission: Submit form with prescribed fees and documents within the given deadline\n\n### 3. Documents Required\n\n- Attested copies of:\n\n- SLC marks card & character certificate\n- 10+2/equivalent marks cards, transcript, character certificate, provisional pass certificate, migration certificate\n- Proof of nationality\n- Submission of all original certificates at admission (returned after 1st semester, with no-dues clearance from Accounts Department).\n- Appearing students must submit pending documents within deadlines set by Admission Department.\n\n...\n\n### Contact Information\n\n9801110200 info@lbef.org Visit Website\n\n### Location\n\nOpposite Maitidevi Temple\n\nKathmandu, Bagmati Province\n\n9801110200 | 9801110600"
+              ]
+            },
+            {
+              "id": "S10",
+              "title": "Top MBA Colleges in Nepal: Fees, Entrance & More",
+              "url": "https://www.lbef.org/blogs/top-mba-colleges-in-nepal",
+              "domain": "lbef.org",
+              "snippet": "### 1. Lord Buddha Education Foundation (LBEF)\n\nLord Buddha Education Foundation (LBEF) College, located in Dillibazar, Kathmandu, is an academic partner of Asia Pacific University of Technology & Innovation (APU), Malaysia, for offering an MBA. The program is a two-year, 4-semester MBA for 60 credits.\n\nThe program is taught in Nepal, and the degree is awarded by APU. LBEF also includes a Corporate Readiness Program in the MBA, providing students with extra industry-based learning in parallel with their studies.\n\nStudents can choose the general MBA or pursue specialized MBA options in areas such as Artificial Intelligence (AI), Business Analytics, Digital Leadership, and Hospitality & Tourism Management. The program includes coursework, electives, and a project/dissertation, combining management knowledge with practical business and technology skills.",
+              "author": null,
+              "published_date": "2026-09-16T00:00:00.000Z",
+              "highlights": [
+                "### 1. Lord Buddha Education Foundation (LBEF)\n\nLord Buddha Education Foundation (LBEF) College, located in Dillibazar, Kathmandu, is an academic partner of Asia Pacific University of Technology & Innovation (APU), Malaysia, for offering an MBA. The program is a two-year, 4-semester MBA for 60 credits.\n\nThe program is taught in Nepal, and the degree is awarded by APU. LBEF also includes a Corporate Readiness Program in the MBA, providing students with extra industry-based learning in parallel with their studies.\n\nStudents can choose the general MBA or pursue specialized MBA options in areas such as Artificial Intelligence (AI), Business Analytics, Digital Leadership, and Hospitality & Tourism Management. The program includes coursework, electives, and a project/dissertation, combining management knowledge with practical business and technology skills."
+              ]
+            },
+            {
+              "id": "S11",
+              "title": "Lord Buddha Education Foundation, LBEF College, Kathmandu | Colleges Nepal",
+              "url": "https://www.collegesnepal.com/lord-buddha-educational-foundation/",
+              "domain": "collegesnepal.com",
+              "snippet": "# Lord Buddha Education Foundation (LBEF)\n\nAPU Affiliated\n\n Maitidevi, Kathmandu | study@lbef.edu.np | 01-4511805\n\n...\n\nLord Buddha Education Foundation (LBEF), the First IT College of Nepal, is approved by the Ministry of Education, Nepal, and recognized by Tribhuvan University. This academy is one of the top BIT conducting various Bachelor's and Master-level programs and producing IT professionals in Nepal for 25 years. More than 12,000 students have graduated and have established careers as bankers, IT experts, entrepreneurs, and top-level managers. BIT at LBEF College is run in academic collaboration with the Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n LBEF College is located in Maitidevi, Kathmandu. The academy premises are spread over an area of 75,000 square feet of land in six blocks. It is a part of the LBEF Group of Institutions and is a non-governmental and non-profit organization. Since its commencement, LBEF has experienced stable growth, which is why it stands as one of the top-notch institutes in Nepal. \n\n## Programs at Lord Buddha Education Foundation (LBEF) \n\nThe various programs are as follows:\n\n### BSc Honors in Computer Science with specialization in Cyber Security: \n\nAPU Affiliated\n\n Lord Buddha Education Foundation offers a program Bachelor of Science honors in Computer Science with specialization in Cyber Security program. It is three years six semesters program of 123 credit hours. The academic degree is from Asia Pacific University of Technology and innovation. This program provides knowledge of strategic management of information systems of organizations. It focuses on usage techniques of security and forensic technologies. The subjects are focused in Practical CTF strategies, Switching and routing essential, vulnerability assessment and penetrable testing, and includes project work and internship also part of learning in LBEF.\n\n### BSc Hons in Computer Science with specialization in Data Analytics \n\n This is three years program of Lord Buddha Education foundation. ... of ... ,\n\n...\n\n### BSc Hons in Computer Science with specialization in AI \n\n This is another core IT field Bachelor degree program of Asia Pacific University of Technology and innovation in Lord Buddha Education Foundation. It is 123 credit hours three years six semesters program.\n\n...\n\n### BSc Hons in Computer Science \n\n Lord Buddha Education Foundation offers Bachelor of Science Honors in Computer Science Morning of Asia Pacific University of Technology and innovation. It is three years six semesters program of 123 credit hours. It provides broad concepts of operating systems, computer architecture, databases and networking fields along with specialization fields of programming, AI, Mathematical concepts and digital thinking also.\n\n### BSc Hons in IT with specialization in Internet of things- IoT \n\n Lord Buddha Education Foundation offers BSc Honors in Information Technology with specialization study in Internet of Things. It focus on imparting skills for employability with skills in Internet of things project, emergent technology, human computer interaction and usability, edge computing and areas of cloud computing and big data mainly.\n\n### BBM (Hons.) - E-Business \n\n The BBM (Hons) E-Business program is a three-year undergraduate course designed to provide students with a comprehensive understanding of e-business concepts, strategies, and practices. With a total of 123 credit hours, this program offers a well-rounded education in the field of e-business, combining theoretical knowledge with practical application.\n\n...\n\n### MBA (Master of Business Administration) \n\n The MBA program at LBEF College is a prestigious course designed to equip students with advanced knowledge and skills in business administration and leadership. With a total of 60 credit hours, this program offers a comprehensive education in various aspects of business, preparing them for managerial roles in diverse industries. The program is conducted in academic collaboration with the Asia Pacific University of Technology and Innovation (APU) in Malaysia, ensuring high-quality education and international exposure. The MBA program at LBEF College is structured to cover core business subjects, electives, and practical experiences.\n\n The course is available in two shift options - morning shift and weekend shift for workers to balance work commitments. The program offers specialized tracks in areas such as Banking, Commerce, Human Resources Manpower, Information Technology, Project Management, Entrepreneurship, and Digital Leadership.\n\n### MSc ITM (Master of Science in Information Technology Management) \n\n The MSc ITM program at LBEF focuses on the strategic and managerial aspects of information technology. The curriculum covers subjects such as IT governance, project management, IT infrastructure management, data analytics, and digital transformation. Students develop a deep understanding of how technology can be effectively utilized to drive business innovation and achieve organizational goals.\n\n The MSc ITM program at LBEF College is available in two shift options – morning shift and weekend shift. The program combines theoretical knowledge with practical experiences, enabling graduates to pursue careers as IT managers, technology consultants, IT project managers, and business analysts.\n\n### BSc IT(Hons) Cloud Engineering \n\n The BSc IT (Hons) - Cloud Engineering program at LBEF College is a three-year 123 credit course designed to provide students with a comprehensive understanding of cloud computing technologies and their practical applications. This program offers a well-rounded education in cloud engineering. Students have the opportunity to work on cloud-based projects, solve complex problems, and develop practical skills that are directly applicable in the workplace.\n\n...\n\n### BSc IT(Hons) [Bachelor of Science in Information Technology] \n\n The BSc IT (Hons) program is a highly regarded course that offers students a comprehensive and in-depth understanding of information technology.",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Lord Buddha Education Foundation (LBEF)\n\nAPU Affiliated\n\n Maitidevi, Kathmandu | study@lbef.edu.np | 01-4511805\n\n...\n\nLord Buddha Education Foundation (LBEF), the First IT College of Nepal, is approved by the Ministry of Education, Nepal, and recognized by Tribhuvan University. This academy is one of the top BIT conducting various Bachelor's and Master-level programs and producing IT professionals in Nepal for 25 years. More than 12,000 students have graduated and have established careers as bankers, IT experts, entrepreneurs, and top-level managers. BIT at LBEF College is run in academic collaboration with the Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n LBEF College is located in Maitidevi, Kathmandu. The academy premises are spread over an area of 75,000 square feet of land in six blocks. It is a part of the LBEF Group of Institutions and is a non-governmental and non-profit organization. Since its commencement, LBEF has experienced stable growth, which is why it stands as one of the top-notch institutes in Nepal. \n\n## Programs at Lord Buddha Education Foundation (LBEF) \n\nThe various programs are as follows:\n\n### BSc Honors in Computer Science with specialization in Cyber Security: \n\nAPU Affiliated\n\n Lord Buddha Education Foundation offers a program Bachelor of Science honors in Computer Science with specialization in Cyber Security program. It is three years six semesters program of 123 credit hours. The academic degree is from Asia Pacific University of Technology and innovation. This program provides knowledge of strategic management of information systems of organizations. It focuses on usage techniques of security and forensic technologies. The subjects are focused in Practical CTF strategies, Switching and routing essential, vulnerability assessment and penetrable testing, and includes project work and internship also part of learning in LBEF.\n\n### BSc Hons in Computer Science with specialization in Data Analytics \n\n This is three years program of Lord Buddha Education foundation. ... of ... ,\n\n...\n\n### BSc Hons in Computer Science with specialization in AI \n\n This is another core IT field Bachelor degree program of Asia Pacific University of Technology and innovation in Lord Buddha Education Foundation. It is 123 credit hours three years six semesters program.\n\n...\n\n### BSc Hons in Computer Science \n\n Lord Buddha Education Foundation offers Bachelor of Science Honors in Computer Science Morning of Asia Pacific University of Technology and innovation. It is three years six semesters program of 123 credit hours. It provides broad concepts of operating systems, computer architecture, databases and networking fields along with specialization fields of programming, AI, Mathematical concepts and digital thinking also.\n\n### BSc Hons in IT with specialization in Internet of things- IoT \n\n Lord Buddha Education Foundation offers BSc Honors in Information Technology with specialization study in Internet of Things. It focus on imparting skills for employability with skills in Internet of things project, emergent technology, human computer interaction and usability, edge computing and areas of cloud computing and big data mainly.\n\n### BBM (Hons.) - E-Business \n\n The BBM (Hons) E-Business program is a three-year undergraduate course designed to provide students with a comprehensive understanding of e-business concepts, strategies, and practices. With a total of 123 credit hours, this program offers a well-rounded education in the field of e-business, combining theoretical knowledge with practical application.\n\n...\n\n### MBA (Master of Business Administration) \n\n The MBA program at LBEF College is a prestigious course designed to equip students with advanced knowledge and skills in business administration and leadership. With a total of 60 credit hours, this program offers a comprehensive education in various aspects of business, preparing them for managerial roles in diverse industries. The program is conducted in academic collaboration with the Asia Pacific University of Technology and Innovation (APU) in Malaysia, ensuring high-quality education and international exposure. The MBA program at LBEF College is structured to cover core business subjects, electives, and practical experiences.\n\n The course is available in two shift options - morning shift and weekend shift for workers to balance work commitments. The program offers specialized tracks in areas such as Banking, Commerce, Human Resources Manpower, Information Technology, Project Management, Entrepreneurship, and Digital Leadership.\n\n### MSc ITM (Master of Science in Information Technology Management) \n\n The MSc ITM program at LBEF focuses on the strategic and managerial aspects of information technology. The curriculum covers subjects such as IT governance, project management, IT infrastructure management, data analytics, and digital transformation. Students develop a deep understanding of how technology can be effectively utilized to drive business innovation and achieve organizational goals.\n\n The MSc ITM program at LBEF College is available in two shift options – morning shift and weekend shift. The program combines theoretical knowledge with practical experiences, enabling graduates to pursue careers as IT managers, technology consultants, IT project managers, and business analysts.\n\n### BSc IT(Hons) Cloud Engineering \n\n The BSc IT (Hons) - Cloud Engineering program at LBEF College is a three-year 123 credit course designed to provide students with a comprehensive understanding of cloud computing technologies and their practical applications. This program offers a well-rounded education in cloud engineering. Students have the opportunity to work on cloud-based projects, solve complex problems, and develop practical skills that are directly applicable in the workplace.\n\n...\n\n### BSc IT(Hons) [Bachelor of Science in Information Technology] \n\n The BSc IT (Hons) program is a highly regarded course that offers students a comprehensive and in-depth understanding of information technology."
+              ]
+            },
+            {
+              "id": "S12",
+              "title": "lbef campus",
+              "url": "https://linkedin.com/company/lbef",
+              "domain": "linkedin.com",
+              "snippet": ". At present we offer following courses :\n\n1. B.Sc.(Hons.) in Information Technology in various specializations \n2. BBM (Hons.)\n3. Weekend MBA\n4. MBA with specializations in Marketing / Finance / HRM \n5. M.Sc. in Information Technology Management -",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                ". At present we offer following courses :\n\n1. B.Sc.(Hons.) in Information Technology in various specializations \n2. BBM (Hons.)\n3. Weekend MBA\n4. MBA with specializations in Marketing / Finance / HRM \n5. M.Sc. in Information Technology Management -"
+              ]
+            },
+            {
+              "id": "S13",
+              "title": "Foreign Affiliated College Rules 2083 Approved in Nepal",
+              "url": "https://www.collegenp.com/news/foreign-affiliated-college-rules-2083-nepal",
+              "domain": "collegenp.com",
+              "snippet": "## Names, Addresses, and Program Details of Teaching Institutions Permitted Under the Affiliation of Foreign Educational Institutions\n\n### 1. Lord Buddha Education Foundation (LBEF), Maitidevi, Kathmandu\n\nAffiliated to: Asia Pacific University of Technology and Innovation, Malaysia\n\nPrograms:\n\n- B.Sc. (Hons) in Information Technology – 3 yrs\n- BA (Hons) in Business Management – 3 yrs\n- Master of Science in Information Technology Management (MSc.ITM) – 2 yrs",
+              "author": "C By Collegenp",
+              "published_date": "2026-07-10T13:37:36.000Z",
+              "highlights": [
+                "## Names, Addresses, and Program Details of Teaching Institutions Permitted Under the Affiliation of Foreign Educational Institutions\n\n### 1. Lord Buddha Education Foundation (LBEF), Maitidevi, Kathmandu\n\nAffiliated to: Asia Pacific University of Technology and Innovation, Malaysia\n\nPrograms:\n\n- B.Sc. (Hons) in Information Technology – 3 yrs\n- BA (Hons) in Business Management – 3 yrs\n- Master of Science in Information Technology Management (MSc.ITM) – 2 yrs"
+              ]
+            },
+            {
+              "id": "S14",
+              "title": "Lord Buddha Education Foundation (LBEF)",
+              "url": "https://www.collegeinfonepal.com/college/lord-buddha-education-foundation",
+              "domain": "collegeinfonepal.com",
+              "snippet": "# Lord Buddha Education Foundation (LBEF)\n\nOpp. Maitdevi Temple, Kathmandu\n\n## Overview\n\nEstablished\n\n1998\n\nLast Updated\n\nApr 21, 2025\n\nLocation\n\nOpp. Maitdevi Temple, Kathmandu\n\nType\n\nPrivate\n\nEmail\n\ninfo@lbef.org\n\nPhone\n\n+977014411805\n\nAffiliation\n\nAsia Pacific University of Technology and Innovation\n\n## Courses Offered\n\nAsia Pacific University of Technology and Innovation\n\nBSc (Hons) in Information Technology\n\nDuration\n\n3 Years\n\nBSc (Hons) in Computer Science\n\nMaster of Business Administration\n\nMSc Information Technology\n\nMSc in Information Technology Weekend\n\n## Eligibility\n\n### BSc IT Eligibility\n\nProgram: BSc IT\n\n### Direct Entry to Level 1 of the Degree\n\nApplicants must meet any one of the following criteria:\n\n- 10+2 or equivalent (any discipline) with a minimum of 50% marks in Mathematics at SEE level (Grade X); or\n- A-Level with a pass in 3 subjects and O-Level or equivalent with credit in Mathematics; or\n- STPM with 2 full passes or equivalent, minimum CGPA of 2.0, and SPM or equivalent with credit in Mathematics; or\n- A qualification that APU accepts as equivalent to the above.\n\n### Direct Entry to Level 2 of the Degree\n\nApplicants must meet any one of the following criteria:\n\n- Successful completion of Level 1 of an APU Computing & Technology Programme; or\n- Diploma in Computer Science, Information Systems, Information Technology, Software Engineering, or equivalent with a minimum CGPA of 2.5; or\n- Any other Diploma with a minimum CGPA of 2.5 and credit in Mathematics at SPM level; or\n- A qualification that APU accepts as equivalent to the above.\n\n### English Language Requirements\n\nApplicants whose first language is not English must provide evidence of satisfactory English language skills.\n\n### Documents Required for Enrollment in B.Sc. IT\n\n1. Attested xerox copy of:\n\n- SLC marks card\n- SLC character certificate\n2. Attested xerox copy of:\n\n- 10+2 mark cards or equivalent academic transcript\n- 10+2 character certificate\n- Provisional pass certificate\n- Migration certificate\n3. Original migration certificate must be submitted to the college.\n4. Appearing students must submit eligibility documents within the deadlines set by the Admission Department.\n\n### BSc Computer Science Eligibility\n\nProgram: BSc Computer Science\n\n### Direct Entry to Level 1 of the Degree\n\n- Completion of 10+2 or equivalent (any discipline) with at least 50% marks in Mathematics at SEE level (Grade X); OR\n- Completion of A-Level with a pass in at least 3 subjects and O-Level or equivalent with credit in Mathematics; OR\n- Completion of STPM with 2 full passes or equivalent and minimum CGPA of 2.0, plus SPM or equivalent with credit in Mathematics; OR\n- Any other qualification accepted by APU as equivalent to the above.\n\n### Direct Entry to Level 2 of the Degree\n\n- Completion of Level 1 of an APU Computing & Technology Programme; OR\n- A Diploma in Computer Science, Information Systems, Information Technology, or Software Engineering (or equivalent) with a minimum CGPA of 2.5; OR\n- Any other diploma with a minimum CGPA of 2.5 and a credit in Mathematics at SPM level; OR\n- Any other qualification recognized by APU as equivalent to the above.\n\n### English Requirements\n\nEvidence of satisfactory English language proficiency is required for applicants whose first language is not English.\n\n### MBA Eligibility\n\nProgram: MBA\n\n1. A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n2. A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least 3 years of work experience, for applicants to the weekend MBA program.\n\n### MSc in Information Technology Eligibility\n\nProgram: MSc in Information Technology\n\nA Bachelor’s degree in IT, Computer Science, or related fields with a minimum CGPA of 2.75 (or equivalent) as recognized by the Senate; OR A Bachelor’s degree or its equivalent with a CGPA below 2.75 may still be considered if the applicant has at least 5 years of relevant work experience; OR Graduates with equivalent qualifications and several years of relevant industry experience may also be accepted, subject to the University’s approval.\n\n### MSc IT Weekend Eligibility\n\nProgram: MSc IT Weekend\n\n- A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n- A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least 3 years of relevant work experience, is required for the weekend MBA program.\n- Applicants whose first language is not English must provide proof of adequate English language proficiency.\n\n### MBA Weekend Eligibility\n\nProgram: MBA Weekend\n\n- A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n- A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least three years of relevant work experience, is required for the weekend MBA programme.\n- Applicants whose first language is not English must provide proof of proficient English language skills.",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Lord Buddha Education Foundation (LBEF)\n\nOpp. Maitdevi Temple, Kathmandu\n\n## Overview\n\nEstablished\n\n1998\n\nLast Updated\n\nApr 21, 2025\n\nLocation\n\nOpp. Maitdevi Temple, Kathmandu\n\nType\n\nPrivate\n\nEmail\n\ninfo@lbef.org\n\nPhone\n\n+977014411805\n\nAffiliation\n\nAsia Pacific University of Technology and Innovation\n\n## Courses Offered\n\nAsia Pacific University of Technology and Innovation\n\nBSc (Hons) in Information Technology\n\nDuration\n\n3 Years\n\nBSc (Hons) in Computer Science\n\nMaster of Business Administration\n\nMSc Information Technology\n\nMSc in Information Technology Weekend\n\n## Eligibility\n\n### BSc IT Eligibility\n\nProgram: BSc IT\n\n### Direct Entry to Level 1 of the Degree\n\nApplicants must meet any one of the following criteria:\n\n- 10+2 or equivalent (any discipline) with a minimum of 50% marks in Mathematics at SEE level (Grade X); or\n- A-Level with a pass in 3 subjects and O-Level or equivalent with credit in Mathematics; or\n- STPM with 2 full passes or equivalent, minimum CGPA of 2.0, and SPM or equivalent with credit in Mathematics; or\n- A qualification that APU accepts as equivalent to the above.\n\n### Direct Entry to Level 2 of the Degree\n\nApplicants must meet any one of the following criteria:\n\n- Successful completion of Level 1 of an APU Computing & Technology Programme; or\n- Diploma in Computer Science, Information Systems, Information Technology, Software Engineering, or equivalent with a minimum CGPA of 2.5; or\n- Any other Diploma with a minimum CGPA of 2.5 and credit in Mathematics at SPM level; or\n- A qualification that APU accepts as equivalent to the above.\n\n### English Language Requirements\n\nApplicants whose first language is not English must provide evidence of satisfactory English language skills.\n\n### Documents Required for Enrollment in B.Sc. IT\n\n1. Attested xerox copy of:\n\n- SLC marks card\n- SLC character certificate\n2. Attested xerox copy of:\n\n- 10+2 mark cards or equivalent academic transcript\n- 10+2 character certificate\n- Provisional pass certificate\n- Migration certificate\n3. Original migration certificate must be submitted to the college.\n4. Appearing students must submit eligibility documents within the deadlines set by the Admission Department.\n\n### BSc Computer Science Eligibility\n\nProgram: BSc Computer Science\n\n### Direct Entry to Level 1 of the Degree\n\n- Completion of 10+2 or equivalent (any discipline) with at least 50% marks in Mathematics at SEE level (Grade X); OR\n- Completion of A-Level with a pass in at least 3 subjects and O-Level or equivalent with credit in Mathematics; OR\n- Completion of STPM with 2 full passes or equivalent and minimum CGPA of 2.0, plus SPM or equivalent with credit in Mathematics; OR\n- Any other qualification accepted by APU as equivalent to the above.\n\n### Direct Entry to Level 2 of the Degree\n\n- Completion of Level 1 of an APU Computing & Technology Programme; OR\n- A Diploma in Computer Science, Information Systems, Information Technology, or Software Engineering (or equivalent) with a minimum CGPA of 2.5; OR\n- Any other diploma with a minimum CGPA of 2.5 and a credit in Mathematics at SPM level; OR\n- Any other qualification recognized by APU as equivalent to the above.\n\n### English Requirements\n\nEvidence of satisfactory English language proficiency is required for applicants whose first language is not English.\n\n### MBA Eligibility\n\nProgram: MBA\n\n1. A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n2. A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least 3 years of work experience, for applicants to the weekend MBA program.\n\n### MSc in Information Technology Eligibility\n\nProgram: MSc in Information Technology\n\nA Bachelor’s degree in IT, Computer Science, or related fields with a minimum CGPA of 2.75 (or equivalent) as recognized by the Senate; OR A Bachelor’s degree or its equivalent with a CGPA below 2.75 may still be considered if the applicant has at least 5 years of relevant work experience; OR Graduates with equivalent qualifications and several years of relevant industry experience may also be accepted, subject to the University’s approval.\n\n### MSc IT Weekend Eligibility\n\nProgram: MSc IT Weekend\n\n- A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n- A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least 3 years of relevant work experience, is required for the weekend MBA program.\n- Applicants whose first language is not English must provide proof of adequate English language proficiency.\n\n### MBA Weekend Eligibility\n\nProgram: MBA Weekend\n\n- A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n- A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least three years of relevant work experience, is required for the weekend MBA programme.\n- Applicants whose first language is not English must provide proof of proficient English language skills."
+              ]
+            },
+            {
+              "id": "S15",
+              "title": "Lord Buddha Education Foundation",
+              "url": "https://en.wikipedia.org/wiki/Lord_Buddha_Education_Foundation",
+              "domain": "en.wikipedia.org",
+              "snippet": "(LBEF) | |\n| --- | --- |\n| LBEF CAMPUS | |\n| | |\n| Location | |\n| Opposite Maiti Devi Temple Kathmandu 44600 Nepal | |\n| Information | |\n| School type | College |\n| Motto | Education for All |\n| Founded | 1998 |\n| Founder | Late Mr. Parmanand Kejriwal |",
+              "author": null,
+              "published_date": "2026-02-21T11:39:01.000Z",
+              "highlights": [
+                "(LBEF) | |\n| --- | --- |\n| LBEF CAMPUS | |\n| | |\n| Location | |\n| Opposite Maiti Devi Temple Kathmandu 44600 Nepal | |\n| Information | |\n| School type | College |\n| Motto | Education for All |\n| Founded | 1998 |\n| Founder | Late Mr. Parmanand Kejriwal |"
+              ]
+            },
+            {
+              "id": "S16",
+              "title": "Admissions Open for MBA at Lord Buddha Education Foundation (LBEF)",
+              "url": "https://edusanjal.com/admission/admissions-open-mba-lord-buddha-education-foundation/",
+              "domain": "edusanjal.com",
+              "snippet": "# Admissions Open for MBA at Lord Buddha Education Foundation (LBEF)\n\n From May 13, 2026\n\n Until November 16, 2026\n\n Closed \n\nLord Buddha Education Foundation (LBEF), located in Maitidevi, Kathmandu, has announced that admissions are open for its MBA program, affiliated with Asia Pacific University of Technology & Innovation, for the June/July 2026 intake.\n\n### Available Specializations\n\nCollege offers a range of specializations to align with your career aspirations:\n\n- Master of Business Administration (General).\n- MBA with a Specialism in Artificial Intelligence.\n- MBA with a Specialism in Digital Leadership.\n- MBA with a Specialism in Hospitality & Tourism Management.\n- MBA with a Specialism in Data Analytics.\n\n### Eligibility\n\n- A Bachelor’s degree or an equivalent qualification recognized by the Government of Nepal and Asia Pacific University of Technology & Innovation Senate, with a minimum CGPA of 2.5 (or equivalent percentage).\n- Students who do not meet the required CGPA or percentage criteria may be considered, subject to passing an entrance examination and a personal interview. A minimum score of 50% in the entrance examination is required for eligibility.\n- Students whose prior academic qualification was not in the English medium are required to pass an English language test with a minimum score of 50% to qualify for admission.\n\n...\n\n## ADMISSIONS OPENED BY \n\nLord Buddha Education Foundation (LBEF) Opposite Maitidevi Temple, Kathmandu\n\n## Admissions Open For\n\nMaster of Business Administration",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Admissions Open for MBA at Lord Buddha Education Foundation (LBEF)\n\n From May 13, 2026\n\n Until November 16, 2026\n\n Closed \n\nLord Buddha Education Foundation (LBEF), located in Maitidevi, Kathmandu, has announced that admissions are open for its MBA program, affiliated with Asia Pacific University of Technology & Innovation, for the June/July 2026 intake.\n\n### Available Specializations\n\nCollege offers a range of specializations to align with your career aspirations:\n\n- Master of Business Administration (General).\n- MBA with a Specialism in Artificial Intelligence.\n- MBA with a Specialism in Digital Leadership.\n- MBA with a Specialism in Hospitality & Tourism Management.\n- MBA with a Specialism in Data Analytics.\n\n### Eligibility\n\n- A Bachelor’s degree or an equivalent qualification recognized by the Government of Nepal and Asia Pacific University of Technology & Innovation Senate, with a minimum CGPA of 2.5 (or equivalent percentage).\n- Students who do not meet the required CGPA or percentage criteria may be considered, subject to passing an entrance examination and a personal interview. A minimum score of 50% in the entrance examination is required for eligibility.\n- Students whose prior academic qualification was not in the English medium are required to pass an English language test with a minimum score of 50% to qualify for admission.\n\n...\n\n## ADMISSIONS OPENED BY \n\nLord Buddha Education Foundation (LBEF) Opposite Maitidevi Temple, Kathmandu\n\n## Admissions Open For\n\nMaster of Business Administration"
+              ]
+            },
+            {
+              "id": "S17",
+              "title": "https://www.lbef.org/contact-info.php",
+              "url": "https://www.lbef.org/contact-info.php",
+              "domain": "lbef.org",
+              "snippet": "study(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "study(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal"
+              ]
+            },
+            {
+              "id": "S18",
+              "title": "LBEF- Lord Buddha Education Foundation, Kathmandu",
+              "url": "https://www.glunis.com/NP/Kathmandu/344021888968/LBEF--Lord-Buddha-Education-Foundation",
+              "domain": "glunis.com",
+              "snippet": "LBEF- Lord Buddha Education Foundation, Kathmandu\n\n The First IT College of Nepal. ... University \n\n##### 24/11/2026 \n\n The future belongs to those who create it. 🚀 Go beyond textbooks and get hands-on with the technology shaping tomorrow. From smart devices to intelligent systems, explore endless possibilities with B.Sc. (Hons.) IT – Internet of Things (IoT) at LBEF College. Learn it. Build it. Innovate it. Your next big idea starts here! Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org \n\n##### 20/11/2026\n\n...\n\n(Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry ... lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org\n\n...\n\n## Address\n\n Kathmandu \n\n## Opening Hours\n\n| Monday | 07:00 - 17:00 |\n| --- | --- |\n| Tuesday | 07:00 - 17:00 |\n| Wednesday | 07:00 - 17:00 |\n| Thursday | 07:00 - 17:00 |\n| Friday | 07:00 - 17:00 |\n| Sunday | 07:00 - 17:00 |\n\n## Telephone\n\n +9779801110200 \n\n## Website\n\n http://www.lbef.edu.np/",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "LBEF- Lord Buddha Education Foundation, Kathmandu\n\n The First IT College of Nepal. ... University \n\n##### 24/11/2026 \n\n The future belongs to those who create it. 🚀 Go beyond textbooks and get hands-on with the technology shaping tomorrow. From smart devices to intelligent systems, explore endless possibilities with B.Sc. (Hons.) IT – Internet of Things (IoT) at LBEF College. Learn it. Build it. Innovate it. Your next big idea starts here! Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org \n\n##### 20/11/2026\n\n...\n\n(Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry ... lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org\n\n...\n\n## Address\n\n Kathmandu \n\n## Opening Hours\n\n| Monday | 07:00 - 17:00 |\n| --- | --- |\n| Tuesday | 07:00 - 17:00 |\n| Wednesday | 07:00 - 17:00 |\n| Thursday | 07:00 - 17:00 |\n| Friday | 07:00 - 17:00 |\n| Sunday | 07:00 - 17:00 |\n\n## Telephone\n\n +9779801110200 \n\n## Website\n\n http://www.lbef.edu.np/"
+              ]
+            },
+            {
+              "id": "S19",
+              "title": "सस्ं थाको सस्ं थाहरुको",
+              "url": "https://media.edusanjal.com/c/List%20of%20foreign%20affiliated%20colleges%202082.pdf",
+              "domain": "media.edusanjal.com",
+              "snippet": "विदेशी वशक्षण सस्ं थाको सम्बन्धनमा उच्च वशक्षाका कार्यक्रम सञ्चालन गनेवशक्षा, विज्ञान तथा प्रविवध मन्रालर्बाट अनुमवत प्राप्त वशक्षण सस्ं थाहरुको वििरण २०८२\n\nिपशसल\n\n| क्र. स.ं | शिक्षण था/ कलेज सस्ं | सम्बन्धन प्रदान शिश्वशिद्यालय | गने अनुमशि प्राप्त काययक्रमहरु |\n| --- | --- | --- | --- |\n| 1 | Lord Buddha Education Foundation, Maitidevi, Kathmandu | Asia Pacific University of Technology and Innovation, Malaysia | 1.BSc.(Hons) in Information technology 2.BSc (Hons) Computer Science 3. Master of Science in Information Technology Management (Msc.[ITM]) 4. Master of Business Administration with various specialisations (MBA) |",
+              "author": "hp",
+              "published_date": null,
+              "highlights": [
+                "विदेशी वशक्षण सस्ं थाको सम्बन्धनमा उच्च वशक्षाका कार्यक्रम सञ्चालन गनेवशक्षा, विज्ञान तथा प्रविवध मन्रालर्बाट अनुमवत प्राप्त वशक्षण सस्ं थाहरुको वििरण २०८२\n\nिपशसल\n\n| क्र. स.ं | शिक्षण था/ कलेज सस्ं | सम्बन्धन प्रदान शिश्वशिद्यालय | गने अनुमशि प्राप्त काययक्रमहरु |\n| --- | --- | --- | --- |\n| 1 | Lord Buddha Education Foundation, Maitidevi, Kathmandu | Asia Pacific University of Technology and Innovation, Malaysia | 1.BSc.(Hons) in Information technology 2.BSc (Hons) Computer Science 3. Master of Science in Information Technology Management (Msc.[ITM]) 4. Master of Business Administration with various specialisations (MBA) |"
+              ]
+            },
+            {
+              "id": "S20",
+              "title": "LBEF- Lord Buddha Education Foundation, Kathmandu",
+              "url": "https://www.unis10.com/NP/Kathmandu/344021888968/LBEF--Lord-Buddha-Education-Foundation",
+              "domain": "unis10.com",
+              "snippet": "LBEF- Lord Buddha Education Foundation, Kathmandu\n\n The First IT College of Nepal. Founded in 1998 with more than 12000 alumni. University \n\n##### 24/11/2026 \n\n The future belongs to those who create it. 🚀 Go beyond textbooks and get hands-on with the technology shaping tomorrow. From smart devices to intelligent systems, explore endless possibilities with B.Sc. (Hons.) IT – Internet of Things (IoT) at LBEF College. Learn it. Build it. Innovate it. Your next big idea starts here! Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org \n\n##### 20/11/2026 \n\n Your future in IT shouldn't have to wait another year! Fall Intake 2026 is your last chance to take the first step towards a career in technology. From AI and Cyber Security to Cloud Engineering and Data Analytics, choose the path that matches your ambition and start building what's next. ... Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org\n\n...\n\n## Address\n\n Kathmandu \n\n## Opening Hours\n\n| Monday | 07:00 - 17:00 |\n| --- | --- |\n| Tuesday | 07:00 - 17:00 |\n| Wednesday | 07:00 - 17:00 |\n| Thursday | 07:00 - 17:00 |\n| Friday | 07:00 - 17:00 |\n| Sunday | 07:00 - 17:00 |\n\n## Telephone\n\n +9779801110200 \n\n## Website\n\n http://www.lbef.edu.np/",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "LBEF- Lord Buddha Education Foundation, Kathmandu\n\n The First IT College of Nepal. Founded in 1998 with more than 12000 alumni. University \n\n##### 24/11/2026 \n\n The future belongs to those who create it. 🚀 Go beyond textbooks and get hands-on with the technology shaping tomorrow. From smart devices to intelligent systems, explore endless possibilities with B.Sc. (Hons.) IT – Internet of Things (IoT) at LBEF College. Learn it. Build it. Innovate it. Your next big idea starts here! Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org \n\n##### 20/11/2026 \n\n Your future in IT shouldn't have to wait another year! Fall Intake 2026 is your last chance to take the first step towards a career in technology. From AI and Cyber Security to Cloud Engineering and Data Analytics, choose the path that matches your ambition and start building what's next. ... Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org\n\n...\n\n## Address\n\n Kathmandu \n\n## Opening Hours\n\n| Monday | 07:00 - 17:00 |\n| --- | --- |\n| Tuesday | 07:00 - 17:00 |\n| Wednesday | 07:00 - 17:00 |\n| Thursday | 07:00 - 17:00 |\n| Friday | 07:00 - 17:00 |\n| Sunday | 07:00 - 17:00 |\n\n## Telephone\n\n +9779801110200 \n\n## Website\n\n http://www.lbef.edu.np/"
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "id": "S1",
+              "title": "About LBEF College | Nepal’s First IT College",
+              "url": "https://www.lbef.org/about",
+              "domain": "lbef.org",
+              "snippet": "The Lord Buddha Education Foundation (LBEF), established in 1998, boasts a strong reputation for excellence across various academic fields. Originating from modest beginnings, the college has steadily advanced to become one of Nepal's premier institutions, currently serving over 1,500 students, with more than 14,000 graduates from Lord Buddha Education Foundation (LBEF).\n\nConceived by Late Parmanand Kejriwal, an esteemed educationist and social worker, Lord Buddha Education Foundation (LBEF) was created with the vision of revolutionizing education in Nepal and providing quality education at affordable rates. Lord Buddha Education Foundation (LBEF) is running under academic collaboration with the Asia Pacific University of Technology & Innovation (APU), Malaysia and we offer international bachelor's and master's degree programs in Information Technology and Management. These courses are approved by Ministry of Education and recognized by Tribhuvan University, Nepal.\n\n...\n\n## Everything You Need to Know About LBEF\n\nAre the degrees recognized?−\n\nYes, LBEF has been permitted by the Ministry of Education, Nepal Government to run courses from APU, Malaysia. These courses are recognized by Tribhuvan University, Nepal. View Recognition View Permission \n\nDo you provide support after the course?+\n\nMode of Study: Full Time or Part Time+\n\nWhat scholarships are available?+\n\nHow can I apply for a course?+\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "The Lord Buddha Education Foundation (LBEF), established in 1998, boasts a strong reputation for excellence across various academic fields. Originating from modest beginnings, the college has steadily advanced to become one of Nepal's premier institutions, currently serving over 1,500 students, with more than 14,000 graduates from Lord Buddha Education Foundation (LBEF).\n\nConceived by Late Parmanand Kejriwal, an esteemed educationist and social worker, Lord Buddha Education Foundation (LBEF) was created with the vision of revolutionizing education in Nepal and providing quality education at affordable rates. Lord Buddha Education Foundation (LBEF) is running under academic collaboration with the Asia Pacific University of Technology & Innovation (APU), Malaysia and we offer international bachelor's and master's degree programs in Information Technology and Management. These courses are approved by Ministry of Education and recognized by Tribhuvan University, Nepal.\n\n...\n\n## Everything You Need to Know About LBEF\n\nAre the degrees recognized?−\n\nYes, LBEF has been permitted by the Ministry of Education, Nepal Government to run courses from APU, Malaysia. These courses are recognized by Tribhuvan University, Nepal. View Recognition View Permission \n\nDo you provide support after the course?+\n\nMode of Study: Full Time or Part Time+\n\nWhat scholarships are available?+\n\nHow can I apply for a course?+\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal"
+              ]
+            },
+            {
+              "id": "S2",
+              "title": "Lord Buddha Education Foundation",
+              "url": "https://enquiry.lbef.org/enquirenow.html",
+              "domain": "enquiry.lbef.org",
+              "snippet": "Lord Buddha Education Foundation\n\n# WELCOME TO LBEF COLLEGE\n\nLord Buddha Education Foundation (LBEF) College, established in Maitidevi, Kathmandu, is a non-governmental, non-profit institution within the LBEF Group of Institutions. Since its founding, LBEF has grown steadily, educating thousands of students, with over 13,000 graduates to date.\n\nThrough a robust partnership with the Asia Pacific University of Technology & Innovation (APU), and approval from Nepal's Ministry of Education and recognition by Tribhuvan University, LBEF offers diverse Bachelor and Master-level programs. Our wide-ranging academic disciplines inspire students and entrepreneurs alike.\n\n# OUR VISION\n\n...\n\n## Explore Our Courses\n\nDiscover the diverse programs offered by LBEF in collaboration with APU\n\n#### M.Sc.ITM\n\n#### B.Sc (Hons) in IT - Cloud Engineering\n\n#### B.Sc (Hons) in IT\n\n#### B.Sc (Hons) in IT - Cybersecurity\n\n#### B.Sc (Hons) in IT - Artificial Intelligence",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "Lord Buddha Education Foundation\n\n# WELCOME TO LBEF COLLEGE\n\nLord Buddha Education Foundation (LBEF) College, established in Maitidevi, Kathmandu, is a non-governmental, non-profit institution within the LBEF Group of Institutions. Since its founding, LBEF has grown steadily, educating thousands of students, with over 13,000 graduates to date.\n\nThrough a robust partnership with the Asia Pacific University of Technology & Innovation (APU), and approval from Nepal's Ministry of Education and recognition by Tribhuvan University, LBEF offers diverse Bachelor and Master-level programs. Our wide-ranging academic disciplines inspire students and entrepreneurs alike.\n\n# OUR VISION\n\n...\n\n## Explore Our Courses\n\nDiscover the diverse programs offered by LBEF in collaboration with APU\n\n#### M.Sc.ITM\n\n#### B.Sc (Hons) in IT - Cloud Engineering\n\n#### B.Sc (Hons) in IT\n\n#### B.Sc (Hons) in IT - Cybersecurity\n\n#### B.Sc (Hons) in IT - Artificial Intelligence"
+              ]
+            },
+            {
+              "id": "S3",
+              "title": "MBA | LBEF College",
+              "url": "https://www.lbef.org/camp/mba",
+              "domain": "lbef.org",
+              "snippet": "MBA | LBEF College\n\n# Explore Our MBA\n\n5 programs are available — register your interest today and our admissions team will reach out to you.\n\nCourse Details Career Options Eligibility\n\nMaster Morning\n\n### Master of Business Administration\n\nMaster of Business Administration\n\nDuration\n\n2 Yrs\n\nSemesters\n\n4 \n\nIntake\n\n2026-11-01\n\nCredit Hrs\n\n60 \n\nMaster of Business Administration is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n### MBA with a Specialism in Artificial Intelligence\n\nMaster of Business Administration with a Specialism in Artificial Intelligence\n\n2 Yrs\n\n4 \n\n2026-11-01\n\n60 \n\nThe Master of Business Administration with a Specialism in Artificial Intelligence is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\nMaster of Business Administration with a Specialism in Digital Leadership\n\n2 Yrs\n\n4 \n\n60 \n\nThe Master of Business Administration with a Specialism in Digital Leadership is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology &; Innovation (APU), Malaysia.\n\n4 \n\n60 \n\nThe Master of Business Administration with a Specialism in Hospitality & Tourism Management is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n4 \n\n2026-11-01\n\n60 \n\nThe Master of Business Administration (MBA) is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia. The programme is structured around 60 internationally benchmarked credits, delivered over 2 years across 4 semesters.\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "MBA | LBEF College\n\n# Explore Our MBA\n\n5 programs are available — register your interest today and our admissions team will reach out to you.\n\nCourse Details Career Options Eligibility\n\nMaster Morning\n\n### Master of Business Administration\n\nMaster of Business Administration\n\nDuration\n\n2 Yrs\n\nSemesters\n\n4 \n\nIntake\n\n2026-11-01\n\nCredit Hrs\n\n60 \n\nMaster of Business Administration is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n### MBA with a Specialism in Artificial Intelligence\n\nMaster of Business Administration with a Specialism in Artificial Intelligence\n\n2 Yrs\n\n4 \n\n2026-11-01\n\n60 \n\nThe Master of Business Administration with a Specialism in Artificial Intelligence is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\nMaster of Business Administration with a Specialism in Digital Leadership\n\n2 Yrs\n\n4 \n\n60 \n\nThe Master of Business Administration with a Specialism in Digital Leadership is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology &; Innovation (APU), Malaysia.\n\n4 \n\n60 \n\nThe Master of Business Administration with a Specialism in Hospitality & Tourism Management is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n4 \n\n2026-11-01\n\n60 \n\nThe Master of Business Administration (MBA) is delivered by Lord Buddha Education Foundation (LBEF) in academic collaboration with Asia Pacific University of Technology & Innovation (APU), Malaysia. The programme is structured around 60 internationally benchmarked credits, delivered over 2 years across 4 semesters.\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal"
+              ]
+            },
+            {
+              "id": "S4",
+              "title": "LBEF :: Cloud Engineering",
+              "url": "https://www.lbef.org/bscit-cloud-admissions/",
+              "domain": "lbef.org",
+              "snippet": "Welcome to \n\n Get Your B.Sc.IT(Hons.) Degree from The First IT College of Nepal \n\n 100% Employbility\n\n...\n\nEasy Credit Transfer To \n\n Lord Buddha Education Foundation (LBEF), The First IT College of Nepal, in academic collaboration with Asia Pacific University of Technology & Innovation (APU) introduces the first Cloud Engineering course in Nepal. \n\n Get Degree of B.Sc (Hons) in Information Technology with a specialism in Cloud Engineering. \n\n##### Cloud Engineering\n\n Cloud Engineering is the process of building,designing, and maintaining the operations of applications that operate on Cloud Computing platforms. \n\n##### Course details of B.Sc.IT Cloud Engineering\n\nStudents will get exposure to Over 15 Programming Language\n\nExpertise in atleast 12 Software Tools\n\nComprehensive practical oriented assignments Tailored For Every Students\n\nA Year Longer Final Year Project (FYP) with emphasis on Software Development Skills",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "Welcome to \n\n Get Your B.Sc.IT(Hons.) Degree from The First IT College of Nepal \n\n 100% Employbility\n\n...\n\nEasy Credit Transfer To \n\n Lord Buddha Education Foundation (LBEF), The First IT College of Nepal, in academic collaboration with Asia Pacific University of Technology & Innovation (APU) introduces the first Cloud Engineering course in Nepal. \n\n Get Degree of B.Sc (Hons) in Information Technology with a specialism in Cloud Engineering. \n\n##### Cloud Engineering\n\n Cloud Engineering is the process of building,designing, and maintaining the operations of applications that operate on Cloud Computing platforms. \n\n##### Course details of B.Sc.IT Cloud Engineering\n\nStudents will get exposure to Over 15 Programming Language\n\nExpertise in atleast 12 Software Tools\n\nComprehensive practical oriented assignments Tailored For Every Students\n\nA Year Longer Final Year Project (FYP) with emphasis on Software Development Skills"
+              ]
+            },
+            {
+              "id": "S5",
+              "title": "Staff Contact Directory | LBEF College Nepal",
+              "url": "https://www.lbef.org/contact-info",
+              "domain": "lbef.org",
+              "snippet": "# Staff Contact List\n\nFind the right contact for academic matters, IT support, exams, registration, accounts, and other student services.\n\n## Contact Directory\n\nComplete list with all email addresses\n\n| Name | Department | Purpose | Email Addresses |\n| --- | --- | --- | --- |\n| Ms. Sonam Rajgarhia | Head - PG Programs | Academic Matters related to MSc(iTM)/MBA | sonam.rajgarhia(@)lbef.edu.np |\n| Mr. Nishant Shrestha | Program Leader – B.Sc. IT | Academic Matters related to B.Sc. IT | pl.bscit(@)lbef.edu.np |\n| Mr. Jasbir Singh | Head - IT | IT related matters (Edusys, Moodle, admit card download) | jasbir.makkar(@)lbef.edu.np |\n| Ms. Anju Ghosh | Exam Controller | Exam related matters (results, transcripts) | anju.ghosh(@)lbef.edu.np |\n| Ms. Nisha Singh | Student Support Section | Registration, re-registration, docket collection, bonafide letters, character certificates | studentssection(@)lbef.edu.np |\n| Ms. Nirmala Dangol | Finance | Accounts related matters (fees, dues etc.) | accounts(@)lbef.edu.np |\n| Mr. Saugat Joshy | Computer Lab | IT lab related matters (Internet access) | saugaat.joshy(@)lbef.edu.np |\n\n...\n\nHead - PG Programs\n\nPurpose\n\nAcademic Matters related to MSc(iTM)/MBA\n\nEmail Addresses\n\n...\n\n### Mr. Nishant Shrestha\n\nProgram Leader – B.Sc. IT\n\nPurpose\n\nAcademic Matters related to B.Sc. IT\n\nEmail Addresses\n\npl.bscit@lbef.edu.np\n\n...\n\n### Important Note:\n\nEscalation Process: If the given officials do not reply to your email within three (03) working days, you can escalate to:\n\nCOO\n\nCOO\n\ncoo(@)lbef.edu.np (coo@lbef.edu.np)\n\nIf there is no response from the COO within five (05) working days, you can further escalate to:\n\nEr. Prakash Kumar Kejriwal\n\nExecutive Director\n\nprakash(@)lbef.education (prakash@lbef.education)\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Staff Contact List\n\nFind the right contact for academic matters, IT support, exams, registration, accounts, and other student services.\n\n## Contact Directory\n\nComplete list with all email addresses\n\n| Name | Department | Purpose | Email Addresses |\n| --- | --- | --- | --- |\n| Ms. Sonam Rajgarhia | Head - PG Programs | Academic Matters related to MSc(iTM)/MBA | sonam.rajgarhia(@)lbef.edu.np |\n| Mr. Nishant Shrestha | Program Leader – B.Sc. IT | Academic Matters related to B.Sc. IT | pl.bscit(@)lbef.edu.np |\n| Mr. Jasbir Singh | Head - IT | IT related matters (Edusys, Moodle, admit card download) | jasbir.makkar(@)lbef.edu.np |\n| Ms. Anju Ghosh | Exam Controller | Exam related matters (results, transcripts) | anju.ghosh(@)lbef.edu.np |\n| Ms. Nisha Singh | Student Support Section | Registration, re-registration, docket collection, bonafide letters, character certificates | studentssection(@)lbef.edu.np |\n| Ms. Nirmala Dangol | Finance | Accounts related matters (fees, dues etc.) | accounts(@)lbef.edu.np |\n| Mr. Saugat Joshy | Computer Lab | IT lab related matters (Internet access) | saugaat.joshy(@)lbef.edu.np |\n\n...\n\nHead - PG Programs\n\nPurpose\n\nAcademic Matters related to MSc(iTM)/MBA\n\nEmail Addresses\n\n...\n\n### Mr. Nishant Shrestha\n\nProgram Leader – B.Sc. IT\n\nPurpose\n\nAcademic Matters related to B.Sc. IT\n\nEmail Addresses\n\npl.bscit@lbef.edu.np\n\n...\n\n### Important Note:\n\nEscalation Process: If the given officials do not reply to your email within three (03) working days, you can escalate to:\n\nCOO\n\nCOO\n\ncoo(@)lbef.edu.np (coo@lbef.edu.np)\n\nIf there is no response from the COO within five (05) working days, you can further escalate to:\n\nEr. Prakash Kumar Kejriwal\n\nExecutive Director\n\nprakash(@)lbef.education (prakash@lbef.education)\n\nstudy(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal"
+              ]
+            },
+            {
+              "id": "S6",
+              "title": "lbef college",
+              "url": "https://linkedin.com/company/lbefcampus",
+              "domain": "linkedin.com",
+              "snippet": "-20 · Posted] [Your future in IT shouldn't have to wait another year! Fall Intake...](https://www.linkedin.com/\n...\n𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬\n  > 🎓 B.Sc. (Hons.) in Information Technology (IT)\n  > ✨ Specialism Options:\n  >",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "-20 · Posted] [Your future in IT shouldn't have to wait another year! Fall Intake...](https://www.linkedin.com/\n...\n𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬\n  > 🎓 B.Sc. (Hons.) in Information Technology (IT)\n  > ✨ Specialism Options:\n  >"
+              ]
+            },
+            {
+              "id": "S7",
+              "title": "Lord Buddha Education Foundation (LBEF) (LBEF) - Apply",
+              "url": "https://edusanjal.com/college/lord-buddha-education-foundation/apply/",
+              "domain": "edusanjal.com",
+              "snippet": "Opposite Maitidevi Temple, Kathmandu\n\nLord Buddha Education Foundation ( ... BSc (Hons) in Information Technology, MSc in Information Technology (MSc IT), and MSc IT (Weekend) tailored for both students and working professionals",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "Opposite Maitidevi Temple, Kathmandu\n\nLord Buddha Education Foundation ( ... BSc (Hons) in Information Technology, MSc in Information Technology (MSc IT), and MSc IT (Weekend) tailored for both students and working professionals"
+              ]
+            },
+            {
+              "id": "S8",
+              "title": "Admissions for Bachelor Program at Lord Buddha Education Foundation (LBEF)",
+              "url": "https://edusanjal.com/admission/admission-open-for-bsc-hons-it-cloud-engineering-lord-buddha-education-foundation/",
+              "domain": "edusanjal.com",
+              "snippet": "# Admissions for Bachelor Program at Lord Buddha Education Foundation (LBEF)\n\n From March 25, 2026 Until November 30, 2026\n\nAdmissions are now open at Lord Buddha Education Foundation, situated in Maitidevi, Kathmandu, for its BSc (Hons) in Computer Science and BSc (Hons) in Information Technology (BSc IT), affiliated to Asia Pacific University of Technology & Innovation, for the June/July 2026 intake.\n\nThis program, a first of its kind in Nepal, offers an exciting opportunity, as the college is also providing scholarships of up to 100% for eligible students.\n\n### Eligibility\n\nDirect Entry to Level 1 of the Degree\n\n- Successful completion of 1 0+2 or equivalent (any discipline) with minimum 50% marks in Mathematics at SEE level(Grade-X) or ;\n- Successful completion of A-Level with at least a pass in 3 subjects and successful completion of 0-Level or equivalent with credit in Mathematics or ;\n- Successful completion of STPM with 2 full passes or equivalent with a minimum CGPA of 2.0 and completion of SPM or equivalent with a credit in Mathematics or ;\n- A qualification that APU accepts as equivalent to the above\n\nDirect Entry to Level 2 of the Degree\n\n- Successful completion of Level 1 of an APU Computing & Technology Programme or;\n- A Diploma in Computer Science, Information Systems, Information Technology, Software Engineering or equivalent with a minimum CGPA of 2.5 or;\n- Any other Diploma with a minimum CGPA of 2.5, and a credit in Mathematics at the SPM level or;\n- A qualification that APU accepts as equivalent to the above.\n\nEnglish Requirements\n\n- Evidence of satisfactory English language skills is required for candidates whose first language is not English.\n\n## ADMISSIONS OPENED BY \n\nLord Buddha Education Foundation (LBEF) Opposite Maitidevi Temple, Kathmandu\n\n## Admissions Open For\n\nBSc (Hons) IT Cloud Engineering\n\n Edu Sanjal Pvt. Ltd. Koteshwar, Kathmandu Nepal +977-1-4155052 info@edusanjal.com",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Admissions for Bachelor Program at Lord Buddha Education Foundation (LBEF)\n\n From March 25, 2026 Until November 30, 2026\n\nAdmissions are now open at Lord Buddha Education Foundation, situated in Maitidevi, Kathmandu, for its BSc (Hons) in Computer Science and BSc (Hons) in Information Technology (BSc IT), affiliated to Asia Pacific University of Technology & Innovation, for the June/July 2026 intake.\n\nThis program, a first of its kind in Nepal, offers an exciting opportunity, as the college is also providing scholarships of up to 100% for eligible students.\n\n### Eligibility\n\nDirect Entry to Level 1 of the Degree\n\n- Successful completion of 1 0+2 or equivalent (any discipline) with minimum 50% marks in Mathematics at SEE level(Grade-X) or ;\n- Successful completion of A-Level with at least a pass in 3 subjects and successful completion of 0-Level or equivalent with credit in Mathematics or ;\n- Successful completion of STPM with 2 full passes or equivalent with a minimum CGPA of 2.0 and completion of SPM or equivalent with a credit in Mathematics or ;\n- A qualification that APU accepts as equivalent to the above\n\nDirect Entry to Level 2 of the Degree\n\n- Successful completion of Level 1 of an APU Computing & Technology Programme or;\n- A Diploma in Computer Science, Information Systems, Information Technology, Software Engineering or equivalent with a minimum CGPA of 2.5 or;\n- Any other Diploma with a minimum CGPA of 2.5, and a credit in Mathematics at the SPM level or;\n- A qualification that APU accepts as equivalent to the above.\n\nEnglish Requirements\n\n- Evidence of satisfactory English language skills is required for candidates whose first language is not English.\n\n## ADMISSIONS OPENED BY \n\nLord Buddha Education Foundation (LBEF) Opposite Maitidevi Temple, Kathmandu\n\n## Admissions Open For\n\nBSc (Hons) IT Cloud Engineering\n\n Edu Sanjal Pvt. Ltd. Koteshwar, Kathmandu Nepal +977-1-4155052 info@edusanjal.com"
+              ]
+            },
+            {
+              "id": "S9",
+              "title": "Lord Buddha Education Foundation (LBEF) - Colleges Nepal",
+              "url": "https://collegesinnepal.com/colleges/lord-buddha-education-foundation-lbef",
+              "domain": "collegesinnepal.com",
+              "snippet": "### Lord Buddha Education Foundation (LBEF) – Overview\n\n- Established: 1998\n- Type: Non-Governmental, Non-Profit Organization\n- Location: Maitidevi, Kathmandu (spread over 75,000 sq. ft., six blocks)\n- Recognition:\n\n- Approved by the Ministry of Education, Nepal\n- Recognized by Tribhuvan University\n- Academic Collaboration: Asia Pacific University of Technology & Innovation (APU), Malaysia\n- Claim to Fame: First IT College of Nepal\n\n...\n\nUndergraduate Programs\n- BSc (Hons) in Information Technology (BSc IT) – Core IT program covering fundamental and advanced IT concepts.\n- BSc (Hons) in Computer Science – General Computer Science degree.\n- BSc (Hons) in Computer Science with Specializations:\n\n- Cyber Security\n- Data Analytics\n- Artificial Intelligence (AI)\n- BSc (Hons) in IT with Specialization in Internet of Things (IoT)\n- BSc (Hons) in IT – Cloud Engineering\n- Bachelor of Business Management (Hons.) (BBM Hons.) – General management program.\n- BBM (Hons.) – E-Business – Focused on business management in the digital/e-business sector.\n\n### Postgraduate Programs\n\n- Master of Business Administration (MBA) – Regular MBA program.\n- MBA (Weekend Program) – Tailored for working professionals.\n- MSc in Information Technology (MSc IT) – Advanced IT concepts and applications.\n- MSc ITM (Master of Science in Information Technology Management) – Focused on IT leadership and management.\n- MSc IT (Weekend Program) – Flexible weekend format for professionals.\n\n## Admission Guidelines – LBEF (APU Programs)\n\n### 1. Admission Requirements\n\nBachelors (Hons) in Computing & Technology\n\n- Direct Entry to Level 1\n\n- 10+2 or equivalent with minimum 60% in Mathematics at SLC level\n- A-Level (2 passes) + O-Level (credit in Mathematics)\n- STPM (2 full passes, min. CGPA 2.0) + SPM (credit in Mathematics)\n- Other equivalent qualifications accepted by APU\n- Direct Entry to Level 2\n\n- Completion of Level 1 of an APU Computing & Technology Program\n- Diploma in Computer Science, IT, Software Engineering, or equivalent with min. CGPA 2.5\n- Any other Diploma with CGPA 2.5 + credit in Mathematics at SPM level\n- Other equivalent qualifications accepted by APU\n\nBachelors (Hons) in Business & Management\n\n- Direct Entry to Level 1\n\n- 10+2 or equivalent (any discipline)\n- 2 passes at A-Levels + 4 Grade C passes at O-Levels/GCSE\n- 2 principal passes at STPM level\n- APU Foundation or equivalent\n- Other equivalent qualifications accepted by APU\n- Direct Entry to Level 2\n\n- Completion of the APU Diploma\n- Transfer from a recognized institute with academic credits equivalent to Level 1 of a degree (with APU approval)\n\n### 2. Admission Procedure\n\n- Intakes: Three times a year – Spring, Fall, Winter\n- Selection Process: Based on entrance examination + personal interview\n- Application Submission: Submit form with prescribed fees and documents within the given deadline\n\n### 3. Documents Required\n\n- Attested copies of:\n\n- SLC marks card & character certificate\n- 10+2/equivalent marks cards, transcript, character certificate, provisional pass certificate, migration certificate\n- Proof of nationality\n- Submission of all original certificates at admission (returned after 1st semester, with no-dues clearance from Accounts Department).\n- Appearing students must submit pending documents within deadlines set by Admission Department.\n\n...\n\n### Contact Information\n\n9801110200 info@lbef.org Visit Website\n\n### Location\n\nOpposite Maitidevi Temple\n\nKathmandu, Bagmati Province\n\n9801110200 | 9801110600",
+              "author": "Colleges Nepal",
+              "published_date": null,
+              "highlights": [
+                "### Lord Buddha Education Foundation (LBEF) – Overview\n\n- Established: 1998\n- Type: Non-Governmental, Non-Profit Organization\n- Location: Maitidevi, Kathmandu (spread over 75,000 sq. ft., six blocks)\n- Recognition:\n\n- Approved by the Ministry of Education, Nepal\n- Recognized by Tribhuvan University\n- Academic Collaboration: Asia Pacific University of Technology & Innovation (APU), Malaysia\n- Claim to Fame: First IT College of Nepal\n\n...\n\nUndergraduate Programs\n- BSc (Hons) in Information Technology (BSc IT) – Core IT program covering fundamental and advanced IT concepts.\n- BSc (Hons) in Computer Science – General Computer Science degree.\n- BSc (Hons) in Computer Science with Specializations:\n\n- Cyber Security\n- Data Analytics\n- Artificial Intelligence (AI)\n- BSc (Hons) in IT with Specialization in Internet of Things (IoT)\n- BSc (Hons) in IT – Cloud Engineering\n- Bachelor of Business Management (Hons.) (BBM Hons.) – General management program.\n- BBM (Hons.) – E-Business – Focused on business management in the digital/e-business sector.\n\n### Postgraduate Programs\n\n- Master of Business Administration (MBA) – Regular MBA program.\n- MBA (Weekend Program) – Tailored for working professionals.\n- MSc in Information Technology (MSc IT) – Advanced IT concepts and applications.\n- MSc ITM (Master of Science in Information Technology Management) – Focused on IT leadership and management.\n- MSc IT (Weekend Program) – Flexible weekend format for professionals.\n\n## Admission Guidelines – LBEF (APU Programs)\n\n### 1. Admission Requirements\n\nBachelors (Hons) in Computing & Technology\n\n- Direct Entry to Level 1\n\n- 10+2 or equivalent with minimum 60% in Mathematics at SLC level\n- A-Level (2 passes) + O-Level (credit in Mathematics)\n- STPM (2 full passes, min. CGPA 2.0) + SPM (credit in Mathematics)\n- Other equivalent qualifications accepted by APU\n- Direct Entry to Level 2\n\n- Completion of Level 1 of an APU Computing & Technology Program\n- Diploma in Computer Science, IT, Software Engineering, or equivalent with min. CGPA 2.5\n- Any other Diploma with CGPA 2.5 + credit in Mathematics at SPM level\n- Other equivalent qualifications accepted by APU\n\nBachelors (Hons) in Business & Management\n\n- Direct Entry to Level 1\n\n- 10+2 or equivalent (any discipline)\n- 2 passes at A-Levels + 4 Grade C passes at O-Levels/GCSE\n- 2 principal passes at STPM level\n- APU Foundation or equivalent\n- Other equivalent qualifications accepted by APU\n- Direct Entry to Level 2\n\n- Completion of the APU Diploma\n- Transfer from a recognized institute with academic credits equivalent to Level 1 of a degree (with APU approval)\n\n### 2. Admission Procedure\n\n- Intakes: Three times a year – Spring, Fall, Winter\n- Selection Process: Based on entrance examination + personal interview\n- Application Submission: Submit form with prescribed fees and documents within the given deadline\n\n### 3. Documents Required\n\n- Attested copies of:\n\n- SLC marks card & character certificate\n- 10+2/equivalent marks cards, transcript, character certificate, provisional pass certificate, migration certificate\n- Proof of nationality\n- Submission of all original certificates at admission (returned after 1st semester, with no-dues clearance from Accounts Department).\n- Appearing students must submit pending documents within deadlines set by Admission Department.\n\n...\n\n### Contact Information\n\n9801110200 info@lbef.org Visit Website\n\n### Location\n\nOpposite Maitidevi Temple\n\nKathmandu, Bagmati Province\n\n9801110200 | 9801110600"
+              ]
+            },
+            {
+              "id": "S10",
+              "title": "Top MBA Colleges in Nepal: Fees, Entrance & More",
+              "url": "https://www.lbef.org/blogs/top-mba-colleges-in-nepal",
+              "domain": "lbef.org",
+              "snippet": "### 1. Lord Buddha Education Foundation (LBEF)\n\nLord Buddha Education Foundation (LBEF) College, located in Dillibazar, Kathmandu, is an academic partner of Asia Pacific University of Technology & Innovation (APU), Malaysia, for offering an MBA. The program is a two-year, 4-semester MBA for 60 credits.\n\nThe program is taught in Nepal, and the degree is awarded by APU. LBEF also includes a Corporate Readiness Program in the MBA, providing students with extra industry-based learning in parallel with their studies.\n\nStudents can choose the general MBA or pursue specialized MBA options in areas such as Artificial Intelligence (AI), Business Analytics, Digital Leadership, and Hospitality & Tourism Management. The program includes coursework, electives, and a project/dissertation, combining management knowledge with practical business and technology skills.",
+              "author": null,
+              "published_date": "2026-09-16T00:00:00.000Z",
+              "highlights": [
+                "### 1. Lord Buddha Education Foundation (LBEF)\n\nLord Buddha Education Foundation (LBEF) College, located in Dillibazar, Kathmandu, is an academic partner of Asia Pacific University of Technology & Innovation (APU), Malaysia, for offering an MBA. The program is a two-year, 4-semester MBA for 60 credits.\n\nThe program is taught in Nepal, and the degree is awarded by APU. LBEF also includes a Corporate Readiness Program in the MBA, providing students with extra industry-based learning in parallel with their studies.\n\nStudents can choose the general MBA or pursue specialized MBA options in areas such as Artificial Intelligence (AI), Business Analytics, Digital Leadership, and Hospitality & Tourism Management. The program includes coursework, electives, and a project/dissertation, combining management knowledge with practical business and technology skills."
+              ]
+            },
+            {
+              "id": "S11",
+              "title": "Lord Buddha Education Foundation, LBEF College, Kathmandu | Colleges Nepal",
+              "url": "https://www.collegesnepal.com/lord-buddha-educational-foundation/",
+              "domain": "collegesnepal.com",
+              "snippet": "# Lord Buddha Education Foundation (LBEF)\n\nAPU Affiliated\n\n Maitidevi, Kathmandu | study@lbef.edu.np | 01-4511805\n\n...\n\nLord Buddha Education Foundation (LBEF), the First IT College of Nepal, is approved by the Ministry of Education, Nepal, and recognized by Tribhuvan University. This academy is one of the top BIT conducting various Bachelor's and Master-level programs and producing IT professionals in Nepal for 25 years. More than 12,000 students have graduated and have established careers as bankers, IT experts, entrepreneurs, and top-level managers. BIT at LBEF College is run in academic collaboration with the Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n LBEF College is located in Maitidevi, Kathmandu. The academy premises are spread over an area of 75,000 square feet of land in six blocks. It is a part of the LBEF Group of Institutions and is a non-governmental and non-profit organization. Since its commencement, LBEF has experienced stable growth, which is why it stands as one of the top-notch institutes in Nepal. \n\n## Programs at Lord Buddha Education Foundation (LBEF) \n\nThe various programs are as follows:\n\n### BSc Honors in Computer Science with specialization in Cyber Security: \n\nAPU Affiliated\n\n Lord Buddha Education Foundation offers a program Bachelor of Science honors in Computer Science with specialization in Cyber Security program. It is three years six semesters program of 123 credit hours. The academic degree is from Asia Pacific University of Technology and innovation. This program provides knowledge of strategic management of information systems of organizations. It focuses on usage techniques of security and forensic technologies. The subjects are focused in Practical CTF strategies, Switching and routing essential, vulnerability assessment and penetrable testing, and includes project work and internship also part of learning in LBEF.\n\n### BSc Hons in Computer Science with specialization in Data Analytics \n\n This is three years program of Lord Buddha Education foundation. ... of ... ,\n\n...\n\n### BSc Hons in Computer Science with specialization in AI \n\n This is another core IT field Bachelor degree program of Asia Pacific University of Technology and innovation in Lord Buddha Education Foundation. It is 123 credit hours three years six semesters program.\n\n...\n\n### BSc Hons in Computer Science \n\n Lord Buddha Education Foundation offers Bachelor of Science Honors in Computer Science Morning of Asia Pacific University of Technology and innovation. It is three years six semesters program of 123 credit hours. It provides broad concepts of operating systems, computer architecture, databases and networking fields along with specialization fields of programming, AI, Mathematical concepts and digital thinking also.\n\n### BSc Hons in IT with specialization in Internet of things- IoT \n\n Lord Buddha Education Foundation offers BSc Honors in Information Technology with specialization study in Internet of Things. It focus on imparting skills for employability with skills in Internet of things project, emergent technology, human computer interaction and usability, edge computing and areas of cloud computing and big data mainly.\n\n### BBM (Hons.) - E-Business \n\n The BBM (Hons) E-Business program is a three-year undergraduate course designed to provide students with a comprehensive understanding of e-business concepts, strategies, and practices. With a total of 123 credit hours, this program offers a well-rounded education in the field of e-business, combining theoretical knowledge with practical application.\n\n...\n\n### MBA (Master of Business Administration) \n\n The MBA program at LBEF College is a prestigious course designed to equip students with advanced knowledge and skills in business administration and leadership. With a total of 60 credit hours, this program offers a comprehensive education in various aspects of business, preparing them for managerial roles in diverse industries. The program is conducted in academic collaboration with the Asia Pacific University of Technology and Innovation (APU) in Malaysia, ensuring high-quality education and international exposure. The MBA program at LBEF College is structured to cover core business subjects, electives, and practical experiences.\n\n The course is available in two shift options - morning shift and weekend shift for workers to balance work commitments. The program offers specialized tracks in areas such as Banking, Commerce, Human Resources Manpower, Information Technology, Project Management, Entrepreneurship, and Digital Leadership.\n\n### MSc ITM (Master of Science in Information Technology Management) \n\n The MSc ITM program at LBEF focuses on the strategic and managerial aspects of information technology. The curriculum covers subjects such as IT governance, project management, IT infrastructure management, data analytics, and digital transformation. Students develop a deep understanding of how technology can be effectively utilized to drive business innovation and achieve organizational goals.\n\n The MSc ITM program at LBEF College is available in two shift options – morning shift and weekend shift. The program combines theoretical knowledge with practical experiences, enabling graduates to pursue careers as IT managers, technology consultants, IT project managers, and business analysts.\n\n### BSc IT(Hons) Cloud Engineering \n\n The BSc IT (Hons) - Cloud Engineering program at LBEF College is a three-year 123 credit course designed to provide students with a comprehensive understanding of cloud computing technologies and their practical applications. This program offers a well-rounded education in cloud engineering. Students have the opportunity to work on cloud-based projects, solve complex problems, and develop practical skills that are directly applicable in the workplace.\n\n...\n\n### BSc IT(Hons) [Bachelor of Science in Information Technology] \n\n The BSc IT (Hons) program is a highly regarded course that offers students a comprehensive and in-depth understanding of information technology.",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Lord Buddha Education Foundation (LBEF)\n\nAPU Affiliated\n\n Maitidevi, Kathmandu | study@lbef.edu.np | 01-4511805\n\n...\n\nLord Buddha Education Foundation (LBEF), the First IT College of Nepal, is approved by the Ministry of Education, Nepal, and recognized by Tribhuvan University. This academy is one of the top BIT conducting various Bachelor's and Master-level programs and producing IT professionals in Nepal for 25 years. More than 12,000 students have graduated and have established careers as bankers, IT experts, entrepreneurs, and top-level managers. BIT at LBEF College is run in academic collaboration with the Asia Pacific University of Technology & Innovation (APU), Malaysia.\n\n LBEF College is located in Maitidevi, Kathmandu. The academy premises are spread over an area of 75,000 square feet of land in six blocks. It is a part of the LBEF Group of Institutions and is a non-governmental and non-profit organization. Since its commencement, LBEF has experienced stable growth, which is why it stands as one of the top-notch institutes in Nepal. \n\n## Programs at Lord Buddha Education Foundation (LBEF) \n\nThe various programs are as follows:\n\n### BSc Honors in Computer Science with specialization in Cyber Security: \n\nAPU Affiliated\n\n Lord Buddha Education Foundation offers a program Bachelor of Science honors in Computer Science with specialization in Cyber Security program. It is three years six semesters program of 123 credit hours. The academic degree is from Asia Pacific University of Technology and innovation. This program provides knowledge of strategic management of information systems of organizations. It focuses on usage techniques of security and forensic technologies. The subjects are focused in Practical CTF strategies, Switching and routing essential, vulnerability assessment and penetrable testing, and includes project work and internship also part of learning in LBEF.\n\n### BSc Hons in Computer Science with specialization in Data Analytics \n\n This is three years program of Lord Buddha Education foundation. ... of ... ,\n\n...\n\n### BSc Hons in Computer Science with specialization in AI \n\n This is another core IT field Bachelor degree program of Asia Pacific University of Technology and innovation in Lord Buddha Education Foundation. It is 123 credit hours three years six semesters program.\n\n...\n\n### BSc Hons in Computer Science \n\n Lord Buddha Education Foundation offers Bachelor of Science Honors in Computer Science Morning of Asia Pacific University of Technology and innovation. It is three years six semesters program of 123 credit hours. It provides broad concepts of operating systems, computer architecture, databases and networking fields along with specialization fields of programming, AI, Mathematical concepts and digital thinking also.\n\n### BSc Hons in IT with specialization in Internet of things- IoT \n\n Lord Buddha Education Foundation offers BSc Honors in Information Technology with specialization study in Internet of Things. It focus on imparting skills for employability with skills in Internet of things project, emergent technology, human computer interaction and usability, edge computing and areas of cloud computing and big data mainly.\n\n### BBM (Hons.) - E-Business \n\n The BBM (Hons) E-Business program is a three-year undergraduate course designed to provide students with a comprehensive understanding of e-business concepts, strategies, and practices. With a total of 123 credit hours, this program offers a well-rounded education in the field of e-business, combining theoretical knowledge with practical application.\n\n...\n\n### MBA (Master of Business Administration) \n\n The MBA program at LBEF College is a prestigious course designed to equip students with advanced knowledge and skills in business administration and leadership. With a total of 60 credit hours, this program offers a comprehensive education in various aspects of business, preparing them for managerial roles in diverse industries. The program is conducted in academic collaboration with the Asia Pacific University of Technology and Innovation (APU) in Malaysia, ensuring high-quality education and international exposure. The MBA program at LBEF College is structured to cover core business subjects, electives, and practical experiences.\n\n The course is available in two shift options - morning shift and weekend shift for workers to balance work commitments. The program offers specialized tracks in areas such as Banking, Commerce, Human Resources Manpower, Information Technology, Project Management, Entrepreneurship, and Digital Leadership.\n\n### MSc ITM (Master of Science in Information Technology Management) \n\n The MSc ITM program at LBEF focuses on the strategic and managerial aspects of information technology. The curriculum covers subjects such as IT governance, project management, IT infrastructure management, data analytics, and digital transformation. Students develop a deep understanding of how technology can be effectively utilized to drive business innovation and achieve organizational goals.\n\n The MSc ITM program at LBEF College is available in two shift options – morning shift and weekend shift. The program combines theoretical knowledge with practical experiences, enabling graduates to pursue careers as IT managers, technology consultants, IT project managers, and business analysts.\n\n### BSc IT(Hons) Cloud Engineering \n\n The BSc IT (Hons) - Cloud Engineering program at LBEF College is a three-year 123 credit course designed to provide students with a comprehensive understanding of cloud computing technologies and their practical applications. This program offers a well-rounded education in cloud engineering. Students have the opportunity to work on cloud-based projects, solve complex problems, and develop practical skills that are directly applicable in the workplace.\n\n...\n\n### BSc IT(Hons) [Bachelor of Science in Information Technology] \n\n The BSc IT (Hons) program is a highly regarded course that offers students a comprehensive and in-depth understanding of information technology."
+              ]
+            },
+            {
+              "id": "S12",
+              "title": "lbef campus",
+              "url": "https://linkedin.com/company/lbef",
+              "domain": "linkedin.com",
+              "snippet": ". At present we offer following courses :\n\n1. B.Sc.(Hons.) in Information Technology in various specializations \n2. BBM (Hons.)\n3. Weekend MBA\n4. MBA with specializations in Marketing / Finance / HRM \n5. M.Sc. in Information Technology Management -",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                ". At present we offer following courses :\n\n1. B.Sc.(Hons.) in Information Technology in various specializations \n2. BBM (Hons.)\n3. Weekend MBA\n4. MBA with specializations in Marketing / Finance / HRM \n5. M.Sc. in Information Technology Management -"
+              ]
+            },
+            {
+              "id": "S13",
+              "title": "Foreign Affiliated College Rules 2083 Approved in Nepal",
+              "url": "https://www.collegenp.com/news/foreign-affiliated-college-rules-2083-nepal",
+              "domain": "collegenp.com",
+              "snippet": "## Names, Addresses, and Program Details of Teaching Institutions Permitted Under the Affiliation of Foreign Educational Institutions\n\n### 1. Lord Buddha Education Foundation (LBEF), Maitidevi, Kathmandu\n\nAffiliated to: Asia Pacific University of Technology and Innovation, Malaysia\n\nPrograms:\n\n- B.Sc. (Hons) in Information Technology – 3 yrs\n- BA (Hons) in Business Management – 3 yrs\n- Master of Science in Information Technology Management (MSc.ITM) – 2 yrs",
+              "author": "C By Collegenp",
+              "published_date": "2026-07-10T13:37:36.000Z",
+              "highlights": [
+                "## Names, Addresses, and Program Details of Teaching Institutions Permitted Under the Affiliation of Foreign Educational Institutions\n\n### 1. Lord Buddha Education Foundation (LBEF), Maitidevi, Kathmandu\n\nAffiliated to: Asia Pacific University of Technology and Innovation, Malaysia\n\nPrograms:\n\n- B.Sc. (Hons) in Information Technology – 3 yrs\n- BA (Hons) in Business Management – 3 yrs\n- Master of Science in Information Technology Management (MSc.ITM) – 2 yrs"
+              ]
+            },
+            {
+              "id": "S14",
+              "title": "Lord Buddha Education Foundation (LBEF)",
+              "url": "https://www.collegeinfonepal.com/college/lord-buddha-education-foundation",
+              "domain": "collegeinfonepal.com",
+              "snippet": "# Lord Buddha Education Foundation (LBEF)\n\nOpp. Maitdevi Temple, Kathmandu\n\n## Overview\n\nEstablished\n\n1998\n\nLast Updated\n\nApr 21, 2025\n\nLocation\n\nOpp. Maitdevi Temple, Kathmandu\n\nType\n\nPrivate\n\nEmail\n\ninfo@lbef.org\n\nPhone\n\n+977014411805\n\nAffiliation\n\nAsia Pacific University of Technology and Innovation\n\n## Courses Offered\n\nAsia Pacific University of Technology and Innovation\n\nBSc (Hons) in Information Technology\n\nDuration\n\n3 Years\n\nBSc (Hons) in Computer Science\n\nMaster of Business Administration\n\nMSc Information Technology\n\nMSc in Information Technology Weekend\n\n## Eligibility\n\n### BSc IT Eligibility\n\nProgram: BSc IT\n\n### Direct Entry to Level 1 of the Degree\n\nApplicants must meet any one of the following criteria:\n\n- 10+2 or equivalent (any discipline) with a minimum of 50% marks in Mathematics at SEE level (Grade X); or\n- A-Level with a pass in 3 subjects and O-Level or equivalent with credit in Mathematics; or\n- STPM with 2 full passes or equivalent, minimum CGPA of 2.0, and SPM or equivalent with credit in Mathematics; or\n- A qualification that APU accepts as equivalent to the above.\n\n### Direct Entry to Level 2 of the Degree\n\nApplicants must meet any one of the following criteria:\n\n- Successful completion of Level 1 of an APU Computing & Technology Programme; or\n- Diploma in Computer Science, Information Systems, Information Technology, Software Engineering, or equivalent with a minimum CGPA of 2.5; or\n- Any other Diploma with a minimum CGPA of 2.5 and credit in Mathematics at SPM level; or\n- A qualification that APU accepts as equivalent to the above.\n\n### English Language Requirements\n\nApplicants whose first language is not English must provide evidence of satisfactory English language skills.\n\n### Documents Required for Enrollment in B.Sc. IT\n\n1. Attested xerox copy of:\n\n- SLC marks card\n- SLC character certificate\n2. Attested xerox copy of:\n\n- 10+2 mark cards or equivalent academic transcript\n- 10+2 character certificate\n- Provisional pass certificate\n- Migration certificate\n3. Original migration certificate must be submitted to the college.\n4. Appearing students must submit eligibility documents within the deadlines set by the Admission Department.\n\n### BSc Computer Science Eligibility\n\nProgram: BSc Computer Science\n\n### Direct Entry to Level 1 of the Degree\n\n- Completion of 10+2 or equivalent (any discipline) with at least 50% marks in Mathematics at SEE level (Grade X); OR\n- Completion of A-Level with a pass in at least 3 subjects and O-Level or equivalent with credit in Mathematics; OR\n- Completion of STPM with 2 full passes or equivalent and minimum CGPA of 2.0, plus SPM or equivalent with credit in Mathematics; OR\n- Any other qualification accepted by APU as equivalent to the above.\n\n### Direct Entry to Level 2 of the Degree\n\n- Completion of Level 1 of an APU Computing & Technology Programme; OR\n- A Diploma in Computer Science, Information Systems, Information Technology, or Software Engineering (or equivalent) with a minimum CGPA of 2.5; OR\n- Any other diploma with a minimum CGPA of 2.5 and a credit in Mathematics at SPM level; OR\n- Any other qualification recognized by APU as equivalent to the above.\n\n### English Requirements\n\nEvidence of satisfactory English language proficiency is required for applicants whose first language is not English.\n\n### MBA Eligibility\n\nProgram: MBA\n\n1. A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n2. A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least 3 years of work experience, for applicants to the weekend MBA program.\n\n### MSc in Information Technology Eligibility\n\nProgram: MSc in Information Technology\n\nA Bachelor’s degree in IT, Computer Science, or related fields with a minimum CGPA of 2.75 (or equivalent) as recognized by the Senate; OR A Bachelor’s degree or its equivalent with a CGPA below 2.75 may still be considered if the applicant has at least 5 years of relevant work experience; OR Graduates with equivalent qualifications and several years of relevant industry experience may also be accepted, subject to the University’s approval.\n\n### MSc IT Weekend Eligibility\n\nProgram: MSc IT Weekend\n\n- A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n- A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least 3 years of relevant work experience, is required for the weekend MBA program.\n- Applicants whose first language is not English must provide proof of adequate English language proficiency.\n\n### MBA Weekend Eligibility\n\nProgram: MBA Weekend\n\n- A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n- A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least three years of relevant work experience, is required for the weekend MBA programme.\n- Applicants whose first language is not English must provide proof of proficient English language skills.",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Lord Buddha Education Foundation (LBEF)\n\nOpp. Maitdevi Temple, Kathmandu\n\n## Overview\n\nEstablished\n\n1998\n\nLast Updated\n\nApr 21, 2025\n\nLocation\n\nOpp. Maitdevi Temple, Kathmandu\n\nType\n\nPrivate\n\nEmail\n\ninfo@lbef.org\n\nPhone\n\n+977014411805\n\nAffiliation\n\nAsia Pacific University of Technology and Innovation\n\n## Courses Offered\n\nAsia Pacific University of Technology and Innovation\n\nBSc (Hons) in Information Technology\n\nDuration\n\n3 Years\n\nBSc (Hons) in Computer Science\n\nMaster of Business Administration\n\nMSc Information Technology\n\nMSc in Information Technology Weekend\n\n## Eligibility\n\n### BSc IT Eligibility\n\nProgram: BSc IT\n\n### Direct Entry to Level 1 of the Degree\n\nApplicants must meet any one of the following criteria:\n\n- 10+2 or equivalent (any discipline) with a minimum of 50% marks in Mathematics at SEE level (Grade X); or\n- A-Level with a pass in 3 subjects and O-Level or equivalent with credit in Mathematics; or\n- STPM with 2 full passes or equivalent, minimum CGPA of 2.0, and SPM or equivalent with credit in Mathematics; or\n- A qualification that APU accepts as equivalent to the above.\n\n### Direct Entry to Level 2 of the Degree\n\nApplicants must meet any one of the following criteria:\n\n- Successful completion of Level 1 of an APU Computing & Technology Programme; or\n- Diploma in Computer Science, Information Systems, Information Technology, Software Engineering, or equivalent with a minimum CGPA of 2.5; or\n- Any other Diploma with a minimum CGPA of 2.5 and credit in Mathematics at SPM level; or\n- A qualification that APU accepts as equivalent to the above.\n\n### English Language Requirements\n\nApplicants whose first language is not English must provide evidence of satisfactory English language skills.\n\n### Documents Required for Enrollment in B.Sc. IT\n\n1. Attested xerox copy of:\n\n- SLC marks card\n- SLC character certificate\n2. Attested xerox copy of:\n\n- 10+2 mark cards or equivalent academic transcript\n- 10+2 character certificate\n- Provisional pass certificate\n- Migration certificate\n3. Original migration certificate must be submitted to the college.\n4. Appearing students must submit eligibility documents within the deadlines set by the Admission Department.\n\n### BSc Computer Science Eligibility\n\nProgram: BSc Computer Science\n\n### Direct Entry to Level 1 of the Degree\n\n- Completion of 10+2 or equivalent (any discipline) with at least 50% marks in Mathematics at SEE level (Grade X); OR\n- Completion of A-Level with a pass in at least 3 subjects and O-Level or equivalent with credit in Mathematics; OR\n- Completion of STPM with 2 full passes or equivalent and minimum CGPA of 2.0, plus SPM or equivalent with credit in Mathematics; OR\n- Any other qualification accepted by APU as equivalent to the above.\n\n### Direct Entry to Level 2 of the Degree\n\n- Completion of Level 1 of an APU Computing & Technology Programme; OR\n- A Diploma in Computer Science, Information Systems, Information Technology, or Software Engineering (or equivalent) with a minimum CGPA of 2.5; OR\n- Any other diploma with a minimum CGPA of 2.5 and a credit in Mathematics at SPM level; OR\n- Any other qualification recognized by APU as equivalent to the above.\n\n### English Requirements\n\nEvidence of satisfactory English language proficiency is required for applicants whose first language is not English.\n\n### MBA Eligibility\n\nProgram: MBA\n\n1. A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n2. A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least 3 years of work experience, for applicants to the weekend MBA program.\n\n### MSc in Information Technology Eligibility\n\nProgram: MSc in Information Technology\n\nA Bachelor’s degree in IT, Computer Science, or related fields with a minimum CGPA of 2.75 (or equivalent) as recognized by the Senate; OR A Bachelor’s degree or its equivalent with a CGPA below 2.75 may still be considered if the applicant has at least 5 years of relevant work experience; OR Graduates with equivalent qualifications and several years of relevant industry experience may also be accepted, subject to the University’s approval.\n\n### MSc IT Weekend Eligibility\n\nProgram: MSc IT Weekend\n\n- A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n- A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least 3 years of relevant work experience, is required for the weekend MBA program.\n- Applicants whose first language is not English must provide proof of adequate English language proficiency.\n\n### MBA Weekend Eligibility\n\nProgram: MBA Weekend\n\n- A Bachelor’s degree with a minimum CGPA of 2.50 or an equivalent qualification recognized by the Senate; OR\n- A Bachelor’s degree with a minimum CGPA of 2.50 or equivalent, along with at least three years of relevant work experience, is required for the weekend MBA programme.\n- Applicants whose first language is not English must provide proof of proficient English language skills."
+              ]
+            },
+            {
+              "id": "S15",
+              "title": "Lord Buddha Education Foundation",
+              "url": "https://en.wikipedia.org/wiki/Lord_Buddha_Education_Foundation",
+              "domain": "en.wikipedia.org",
+              "snippet": "(LBEF) | |\n| --- | --- |\n| LBEF CAMPUS | |\n| | |\n| Location | |\n| Opposite Maiti Devi Temple Kathmandu 44600 Nepal | |\n| Information | |\n| School type | College |\n| Motto | Education for All |\n| Founded | 1998 |\n| Founder | Late Mr. Parmanand Kejriwal |",
+              "author": null,
+              "published_date": "2026-02-21T11:39:01.000Z",
+              "highlights": [
+                "(LBEF) | |\n| --- | --- |\n| LBEF CAMPUS | |\n| | |\n| Location | |\n| Opposite Maiti Devi Temple Kathmandu 44600 Nepal | |\n| Information | |\n| School type | College |\n| Motto | Education for All |\n| Founded | 1998 |\n| Founder | Late Mr. Parmanand Kejriwal |"
+              ]
+            },
+            {
+              "id": "S16",
+              "title": "Admissions Open for MBA at Lord Buddha Education Foundation (LBEF)",
+              "url": "https://edusanjal.com/admission/admissions-open-mba-lord-buddha-education-foundation/",
+              "domain": "edusanjal.com",
+              "snippet": "# Admissions Open for MBA at Lord Buddha Education Foundation (LBEF)\n\n From May 13, 2026\n\n Until November 16, 2026\n\n Closed \n\nLord Buddha Education Foundation (LBEF), located in Maitidevi, Kathmandu, has announced that admissions are open for its MBA program, affiliated with Asia Pacific University of Technology & Innovation, for the June/July 2026 intake.\n\n### Available Specializations\n\nCollege offers a range of specializations to align with your career aspirations:\n\n- Master of Business Administration (General).\n- MBA with a Specialism in Artificial Intelligence.\n- MBA with a Specialism in Digital Leadership.\n- MBA with a Specialism in Hospitality & Tourism Management.\n- MBA with a Specialism in Data Analytics.\n\n### Eligibility\n\n- A Bachelor’s degree or an equivalent qualification recognized by the Government of Nepal and Asia Pacific University of Technology & Innovation Senate, with a minimum CGPA of 2.5 (or equivalent percentage).\n- Students who do not meet the required CGPA or percentage criteria may be considered, subject to passing an entrance examination and a personal interview. A minimum score of 50% in the entrance examination is required for eligibility.\n- Students whose prior academic qualification was not in the English medium are required to pass an English language test with a minimum score of 50% to qualify for admission.\n\n...\n\n## ADMISSIONS OPENED BY \n\nLord Buddha Education Foundation (LBEF) Opposite Maitidevi Temple, Kathmandu\n\n## Admissions Open For\n\nMaster of Business Administration",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "# Admissions Open for MBA at Lord Buddha Education Foundation (LBEF)\n\n From May 13, 2026\n\n Until November 16, 2026\n\n Closed \n\nLord Buddha Education Foundation (LBEF), located in Maitidevi, Kathmandu, has announced that admissions are open for its MBA program, affiliated with Asia Pacific University of Technology & Innovation, for the June/July 2026 intake.\n\n### Available Specializations\n\nCollege offers a range of specializations to align with your career aspirations:\n\n- Master of Business Administration (General).\n- MBA with a Specialism in Artificial Intelligence.\n- MBA with a Specialism in Digital Leadership.\n- MBA with a Specialism in Hospitality & Tourism Management.\n- MBA with a Specialism in Data Analytics.\n\n### Eligibility\n\n- A Bachelor’s degree or an equivalent qualification recognized by the Government of Nepal and Asia Pacific University of Technology & Innovation Senate, with a minimum CGPA of 2.5 (or equivalent percentage).\n- Students who do not meet the required CGPA or percentage criteria may be considered, subject to passing an entrance examination and a personal interview. A minimum score of 50% in the entrance examination is required for eligibility.\n- Students whose prior academic qualification was not in the English medium are required to pass an English language test with a minimum score of 50% to qualify for admission.\n\n...\n\n## ADMISSIONS OPENED BY \n\nLord Buddha Education Foundation (LBEF) Opposite Maitidevi Temple, Kathmandu\n\n## Admissions Open For\n\nMaster of Business Administration"
+              ]
+            },
+            {
+              "id": "S17",
+              "title": "https://www.lbef.org/contact-info.php",
+              "url": "https://www.lbef.org/contact-info.php",
+              "domain": "lbef.org",
+              "snippet": "study(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "study(@)lbef.edu.np (study@lbef.edu.np) 01-4544356\n\nLBEF College, Nepal"
+              ]
+            },
+            {
+              "id": "S18",
+              "title": "LBEF- Lord Buddha Education Foundation, Kathmandu",
+              "url": "https://www.glunis.com/NP/Kathmandu/344021888968/LBEF--Lord-Buddha-Education-Foundation",
+              "domain": "glunis.com",
+              "snippet": "LBEF- Lord Buddha Education Foundation, Kathmandu\n\n The First IT College of Nepal. ... University \n\n##### 24/11/2026 \n\n The future belongs to those who create it. 🚀 Go beyond textbooks and get hands-on with the technology shaping tomorrow. From smart devices to intelligent systems, explore endless possibilities with B.Sc. (Hons.) IT – Internet of Things (IoT) at LBEF College. Learn it. Build it. Innovate it. Your next big idea starts here! Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org \n\n##### 20/11/2026\n\n...\n\n(Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry ... lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org\n\n...\n\n## Address\n\n Kathmandu \n\n## Opening Hours\n\n| Monday | 07:00 - 17:00 |\n| --- | --- |\n| Tuesday | 07:00 - 17:00 |\n| Wednesday | 07:00 - 17:00 |\n| Thursday | 07:00 - 17:00 |\n| Friday | 07:00 - 17:00 |\n| Sunday | 07:00 - 17:00 |\n\n## Telephone\n\n +9779801110200 \n\n## Website\n\n http://www.lbef.edu.np/",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "LBEF- Lord Buddha Education Foundation, Kathmandu\n\n The First IT College of Nepal. ... University \n\n##### 24/11/2026 \n\n The future belongs to those who create it. 🚀 Go beyond textbooks and get hands-on with the technology shaping tomorrow. From smart devices to intelligent systems, explore endless possibilities with B.Sc. (Hons.) IT – Internet of Things (IoT) at LBEF College. Learn it. Build it. Innovate it. Your next big idea starts here! Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org \n\n##### 20/11/2026\n\n...\n\n(Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry ... lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org\n\n...\n\n## Address\n\n Kathmandu \n\n## Opening Hours\n\n| Monday | 07:00 - 17:00 |\n| --- | --- |\n| Tuesday | 07:00 - 17:00 |\n| Wednesday | 07:00 - 17:00 |\n| Thursday | 07:00 - 17:00 |\n| Friday | 07:00 - 17:00 |\n| Sunday | 07:00 - 17:00 |\n\n## Telephone\n\n +9779801110200 \n\n## Website\n\n http://www.lbef.edu.np/"
+              ]
+            },
+            {
+              "id": "S19",
+              "title": "सस्ं थाको सस्ं थाहरुको",
+              "url": "https://media.edusanjal.com/c/List%20of%20foreign%20affiliated%20colleges%202082.pdf",
+              "domain": "media.edusanjal.com",
+              "snippet": "विदेशी वशक्षण सस्ं थाको सम्बन्धनमा उच्च वशक्षाका कार्यक्रम सञ्चालन गनेवशक्षा, विज्ञान तथा प्रविवध मन्रालर्बाट अनुमवत प्राप्त वशक्षण सस्ं थाहरुको वििरण २०८२\n\nिपशसल\n\n| क्र. स.ं | शिक्षण था/ कलेज सस्ं | सम्बन्धन प्रदान शिश्वशिद्यालय | गने अनुमशि प्राप्त काययक्रमहरु |\n| --- | --- | --- | --- |\n| 1 | Lord Buddha Education Foundation, Maitidevi, Kathmandu | Asia Pacific University of Technology and Innovation, Malaysia | 1.BSc.(Hons) in Information technology 2.BSc (Hons) Computer Science 3. Master of Science in Information Technology Management (Msc.[ITM]) 4. Master of Business Administration with various specialisations (MBA) |",
+              "author": "hp",
+              "published_date": null,
+              "highlights": [
+                "विदेशी वशक्षण सस्ं थाको सम्बन्धनमा उच्च वशक्षाका कार्यक्रम सञ्चालन गनेवशक्षा, विज्ञान तथा प्रविवध मन्रालर्बाट अनुमवत प्राप्त वशक्षण सस्ं थाहरुको वििरण २०८२\n\nिपशसल\n\n| क्र. स.ं | शिक्षण था/ कलेज सस्ं | सम्बन्धन प्रदान शिश्वशिद्यालय | गने अनुमशि प्राप्त काययक्रमहरु |\n| --- | --- | --- | --- |\n| 1 | Lord Buddha Education Foundation, Maitidevi, Kathmandu | Asia Pacific University of Technology and Innovation, Malaysia | 1.BSc.(Hons) in Information technology 2.BSc (Hons) Computer Science 3. Master of Science in Information Technology Management (Msc.[ITM]) 4. Master of Business Administration with various specialisations (MBA) |"
+              ]
+            },
+            {
+              "id": "S20",
+              "title": "LBEF- Lord Buddha Education Foundation, Kathmandu",
+              "url": "https://www.unis10.com/NP/Kathmandu/344021888968/LBEF--Lord-Buddha-Education-Foundation",
+              "domain": "unis10.com",
+              "snippet": "LBEF- Lord Buddha Education Foundation, Kathmandu\n\n The First IT College of Nepal. Founded in 1998 with more than 12000 alumni. University \n\n##### 24/11/2026 \n\n The future belongs to those who create it. 🚀 Go beyond textbooks and get hands-on with the technology shaping tomorrow. From smart devices to intelligent systems, explore endless possibilities with B.Sc. (Hons.) IT – Internet of Things (IoT) at LBEF College. Learn it. Build it. Innovate it. Your next big idea starts here! Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org \n\n##### 20/11/2026 \n\n Your future in IT shouldn't have to wait another year! Fall Intake 2026 is your last chance to take the first step towards a career in technology. From AI and Cyber Security to Cloud Engineering and Data Analytics, choose the path that matches your ambition and start building what's next. ... Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org\n\n...\n\n## Address\n\n Kathmandu \n\n## Opening Hours\n\n| Monday | 07:00 - 17:00 |\n| --- | --- |\n| Tuesday | 07:00 - 17:00 |\n| Wednesday | 07:00 - 17:00 |\n| Thursday | 07:00 - 17:00 |\n| Friday | 07:00 - 17:00 |\n| Sunday | 07:00 - 17:00 |\n\n## Telephone\n\n +9779801110200 \n\n## Website\n\n http://www.lbef.edu.np/",
+              "author": null,
+              "published_date": null,
+              "highlights": [
+                "LBEF- Lord Buddha Education Foundation, Kathmandu\n\n The First IT College of Nepal. Founded in 1998 with more than 12000 alumni. University \n\n##### 24/11/2026 \n\n The future belongs to those who create it. 🚀 Go beyond textbooks and get hands-on with the technology shaping tomorrow. From smart devices to intelligent systems, explore endless possibilities with B.Sc. (Hons.) IT – Internet of Things (IoT) at LBEF College. Learn it. Build it. Innovate it. Your next big idea starts here! Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org \n\n##### 20/11/2026 \n\n Your future in IT shouldn't have to wait another year! Fall Intake 2026 is your last chance to take the first step towards a career in technology. From AI and Cyber Security to Cloud Engineering and Data Analytics, choose the path that matches your ambition and start building what's next. ... Admissions open for Fall Intake 2026 Degree from APU, Ranked top 2% Globally. Start with IT. Evolve with LBEF. First IT College of Nepal Learn More: https://www.lbef.edu.np/ 𝐎𝐮𝐫 𝐂𝐨𝐮𝐫𝐬𝐞𝐬 🎓 B.Sc. (Hons.) in Information Technology (IT) ✨ Specialism Options: Core | Cloud Engineering (CE) | Internet of Things (IoT) 🎓 B.Sc. (Hons.) in Computer Science (CS) ✨ Specialism Options: Core | Cyber Security | Artificial Intelligence (AI) | Data Analytics 🎓 M.Sc. in Information Technology Management (M.Sc.ITM) 🎓 Master of Business Administration (MBA) ✨ Specialism Options: Core | Artificial Intelligence (AI) | Digital Leadership | Hospitality & Tourism Management 📞 980-1110200 | 980-1110600 🌐 https://enquiry.lbef.org/enquirenow.html 📍 Maitidevi, Kathmandu 📧 info@lbef.org\n\n...\n\n## Address\n\n Kathmandu \n\n## Opening Hours\n\n| Monday | 07:00 - 17:00 |\n| --- | --- |\n| Tuesday | 07:00 - 17:00 |\n| Wednesday | 07:00 - 17:00 |\n| Thursday | 07:00 - 17:00 |\n| Friday | 07:00 - 17:00 |\n| Sunday | 07:00 - 17:00 |\n\n## Telephone\n\n +9779801110200 \n\n## Website\n\n http://www.lbef.edu.np/"
+              ]
+            }
+          ],
+          "sourceCount": 20
+        },
+        "error": null,
+        "rationale": "**Addressing tool output issues**\n\nI need to provide a high-quality and full status report on the output preview URL. The design tool is showing zero sections, which seems flawed. I think the preview URL might need to be absolute instead of"
+      },
+      {
+        "step": 3,
+        "action": "call_tool",
+        "tool": "workspace_list_dir",
+        "arguments": {
+          "subpath": ".",
+          "max_depth": 2,
+          "max_entries": 100
+        },
+        "status": "completed",
+        "duration_ms": 12.07,
+        "observation": {
+          "status": "success",
+          "subpath": ".",
+          "count": 100,
+          "truncated": true,
+          "entries": [
+            {
+              "type": "dir",
+              "path": ".agents"
+            },
+            {
+              "type": "dir",
+              "path": ".claude"
+            },
+            {
+              "type": "dir",
+              "path": ".freebuff"
+            },
+            {
+              "type": "dir",
+              "path": ".github"
+            },
+            {
+              "type": "dir",
+              "path": ".mlai"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_step2"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_step2_fix"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify2"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify3"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify4"
+            },
+            {
+              "type": "dir",
+              "path": ".vercel"
+            },
+            {
+              "type": "dir",
+              "path": ".workbuddy-ai"
+            },
+            {
+              "type": "dir",
+              "path": "52blendshapes-for-VRoid-face-main"
+            },
+            {
+              "type": "dir",
+              "path": "AnimationClipToVrmaSample-main"
+            },
+            {
+              "type": "dir",
+              "path": "Complete HINAA Test Prompt_files"
+            },
+            {
+              "type": "dir",
+              "path": "anime-edit"
+            },
+            {
+              "type": "dir",
+              "path": "apps"
+            },
+            {
+              "type": "dir",
+              "path": "backups"
+            },
+            {
+              "type": "dir",
+              "path": "data"
+            },
+            {
+              "type": "dir",
+              "path": "deploy"
+            },
+            {
+              "type": "dir",
+              "path": "docs"
+            },
+            {
+              "type": "dir",
+              "path": "edit_build"
+            },
+            {
+              "type": "dir",
+              "path": "evals"
+            },
+            {
+              "type": "dir",
+              "path": "examples"
+            },
+            {
+              "type": "dir",
+              "path": "exports"
+            },
+            {
+              "type": "dir",
+              "path": "games"
+            },
+            {
+              "type": "dir",
+              "path": "himalaya-sentinel"
+            },
+            {
+              "type": "dir",
+              "path": "hina-os-site"
+            },
+            {
+              "type": "dir",
+              "path": "hina-portfolio"
+            },
+            {
+              "type": "dir",
+              "path": "infra"
+            },
+            {
+              "type": "dir",
+              "path": "motion-projects"
+            },
+            {
+              "type": "dir",
+              "path": "openapi"
+            },
+            {
+              "type": "dir",
+              "path": "output"
+            },
+            {
+              "type": "dir",
+              "path": "packages"
+            },
+            {
+              "type": "dir",
+              "path": "reports"
+            },
+            {
+              "type": "dir",
+              "path": "scratch"
+            },
+            {
+              "type": "dir",
+              "path": "scripts"
+            },
+            {
+              "type": "dir",
+              "path": "skills"
+            },
+            {
+              "type": "dir",
+              "path": "sora"
+            },
+            {
+              "type": "dir",
+              "path": "test_module"
+            },
+            {
+              "type": "dir",
+              "path": "tools"
+            },
+            {
+              "type": "dir",
+              "path": "workspace"
+            },
+            {
+              "type": "file",
+              "path": ".dockerignore",
+              "bytes": 786
+            },
+            {
+              "type": "file",
+              "path": ".env.example",
+              "bytes": 5231
+            },
+            {
+              "type": "file",
+              "path": ".env.production.example",
+              "bytes": 754
+            },
+            {
+              "type": "file",
+              "path": ".gitignore",
+              "bytes": 3004
+            },
+            {
+              "type": "file",
+              "path": ".gitleaks.toml",
+              "bytes": 886
+            },
+            {
+              "type": "file",
+              "path": ".vercelignore",
+              "bytes": 1101
+            },
+            {
+              "type": "file",
+              "path": "52blendshapes-for-VRoid-face-main.zip",
+              "bytes": 17871226
+            },
+            {
+              "type": "file",
+              "path": "5447297406763866907.vrm",
+              "bytes": 23086596
+            },
+            {
+              "type": "file",
+              "path": "5798998195377315936 (1).vrm",
+              "bytes": 18372624
+            },
+            {
+              "type": "file",
+              "path": "6164926121790675742.vrm",
+              "bytes": 16566676
+            },
+            {
+              "type": "file",
+              "path": "7441299522613423042 (1).vrm",
+              "bytes": 16471332
+            },
+            {
+              "type": "file",
+              "path": "7576325114997034260_original.mp4",
+              "bytes": 2663155
+            },
+            {
+              "type": "file",
+              "path": "7903223404901736379.vrm",
+              "bytes": 21647424
+            },
+            {
+              "type": "file",
+              "path": "AGENTS.md",
+              "bytes": 6152
+            },
+            {
+              "type": "file",
+              "path": "AnimationClipToVrmaSample-main.zip",
+              "bytes": 24104728
+            },
+            {
+              "type": "file",
+              "path": "AvatarSample_E.vrm",
+              "bytes": 17768328
+            },
+            {
+              "type": "file",
+              "path": "BROWSER-AGENT-TRUTH.md",
+              "bytes": 1902
+            },
+            {
+              "type": "file",
+              "path": "Between-Tokens-Soul-Ultra.pdf",
+              "bytes": 5292
+            },
+            {
+              "type": "file",
+              "path": "COMPUTER_OPERATOR_VERIFICATION_REPORT.md",
+              "bytes": 7632
+            },
+            {
+              "type": "file",
+              "path": "CONTEXT_RETRIEVAL_BENCHMARK.md",
+              "bytes": 2659
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt.html",
+              "bytes": 2090706
+            },
+            {
+              "type": "file",
+              "path": "Dockerfile",
+              "bytes": 1318
+            },
+            {
+              "type": "file",
+              "path": "FINAL_LLM_PROMPT.md",
+              "bytes": 1311
+            },
+            {
+              "type": "file",
+              "path": "HANDOFF.md",
+              "bytes": 6050
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ADVANCEMENT_REPORT.md",
+              "bytes": 20839
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ANIMA_PREVIEW.json",
+              "bytes": 3194
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ANIMA_QUALITY_API.json",
+              "bytes": 4776
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ANTIGRAVITY_UPDATED_PROMPT_PACK_V2.zip",
+              "bytes": 32494
+            },
+            {
+              "type": "file",
+              "path": "HINAA_FULL_SYSTEM_AUDIT.md",
+              "bytes": 8865
+            },
+            {
+              "type": "file",
+              "path": "HINAA_FULL_TEST_EXECUTION_PROMPT.md",
+              "bytes": 23391
+            },
+            {
+              "type": "file",
+              "path": "HINAA_NEWBIE_ULTRA_API.json",
+              "bytes": 8288
+            },
+            {
+              "type": "file",
+              "path": "HINAA_STATUS_AND_ADVANCEMENT_PLAN.md",
+              "bytes": 12501
+            },
+            {
+              "type": "file",
+              "path": "LARGE_INPUT_END_TO_END_REPORT.md",
+              "bytes": 4588
+            },
+            {
+              "type": "file",
+              "path": "LIVE-RUNNER.md",
+              "bytes": 1560
+            },
+            {
+              "type": "file",
+              "path": "MASTER_CODING_AGENT_COMMAND.md",
+              "bytes": 24524
+            },
+            {
+              "type": "file",
+              "path": "MEMORY_NEXUS_VERIFICATION_REPORT.md",
+              "bytes": 3903
+            },
+            {
+              "type": "file",
+              "path": "PERSONA_PRIME_EVALUATION_REPORT.md",
+              "bytes": 4116
+            },
+            {
+              "type": "file",
+              "path": "PHASE_06_MEMORY_STATUS.md",
+              "bytes": 3855
+            },
+            {
+              "type": "file",
+              "path": "PHASE_07_EXTERNAL_GATE_ACTIVATION.md",
+              "bytes": 9662
+            },
+            {
+              "type": "file",
+              "path": "PHASE_07_MASTER_REPORT.md",
+              "bytes": 18084
+            },
+            {
+              "type": "file",
+              "path": "PLAN.md",
+              "bytes": 5541
+            },
+            {
+              "type": "file",
+              "path": "README.md",
+              "bytes": 4478
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQMFWe0Mf3YMWnk8wzExa59eqW75EWL-TJSnUus1mdtW2RAceIYsAe0CYn1vP4ftnfvfvsF4lxglWogKrvYAkY6iba3BVIs7tNAUy3M.mp4",
+              "bytes": 6906547
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQNYy-o6Ns8lw1MJWMXOvBN99MDkdKXuoIAeyzMTGtF_2Cbuvil5btDR7AZaJrqGeMk1n-4u6YAiW5A-NvlD8Cs5sk3zaohq08VdsEw.mp4",
+              "bytes": 2005572
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQNqC2Kw2_9IGT4RqQCDwXJRW0UtegkuTf5puZjVCJLsFdAVt4a5uA8xOipBaTW7iC3V_UNQze-5K7QjhUV1PjaHm0A7CObE03lCb1U.mp4",
+              "bytes": 2564110
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQO9_uN4N2677ePBPOS2rP0wGv4elASUCVKqCmadFk08qOkXR0xyCe4DZLmuoqTL2ZhsjYdJNAFJJOAaxoOPRJa1fHvDqK93jZQtSmk.mp4",
+              "bytes": 3909223
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQOLeQ_2odTEXr9Qyhu6wtyktxWCWM91Tx8m62khneBNIrXP8XvUDf6rzmbJR3X7LSqmT9zaU_o82EYRzg3mod72jkxL2vzp9oulP5I.mp4",
+              "bytes": 2524206
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQOpjR7zLOEMRhLJAnmDlazYRv5AkesvKsgOy4pcA_2dOD_yO3jWGaW19Uw5Yp4YIEk26u-at-gm-lDId5KHZ6XV6cSCI-yKCIq3yRk.mp4",
+              "bytes": 5681272
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQOwP2rXwu-H2KExM9tDEun9yI6Mk1X3vffMWFPXD9Bl8KZREX6HdDax3to2uSfjc6X62U5f719vka6MIrd5ufFNFiI9vyG3w7szHB4.mp4",
+              "bytes": 2477243
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQP79YnuIB882Mcy1rIaFTVkoDq-Dw9Tmdfb5AZtGHqlmxY1n7K_Ym43t1-HtBYz2AcB7CQCkAinIqsvc4TF_POtLeRw9G75vzshNoM.mp4",
+              "bytes": 2625253
+            },
+            {
+              "type": "file",
+              "path": "aether_3d_experience.html",
+              "bytes": 9964
+            },
+            {
+              "type": "file",
+              "path": "ai-chat-dashboard.html",
+              "bytes": 45208
+            },
+            {
+              "type": "file",
+              "path": "bandicam 2026-11-29 12-19-13-735.mp4",
+              "bytes": 29313547
+            },
+            {
+              "type": "file",
+              "path": "bandicam 2026-11-29 12-24-30-410.mp4",
+              "bytes": 70035062
+            },
+            {
+              "type": "file",
+              "path": "capcut.bmp",
+              "bytes": 4270
+            },
+            {
+              "type": "file",
+              "path": "check-syntax.ps1",
+              "bytes": 232
+            },
+            {
+              "type": "file",
+              "path": "cloudflared.exe",
+              "bytes": 54976432
+            }
+          ]
+        },
+        "error": null,
+        "rationale": "Native tool call"
+      },
+      {
+        "step": 4,
+        "action": "call_tool",
+        "tool": "workspace_checkpoint",
+        "arguments": {
+          "action": "create",
+          "label": "Before LBEF college redesign"
+        },
+        "status": "completed",
+        "duration_ms": 1356.52,
+        "observation": {
+          "status": "success",
+          "action": "create",
+          "checkpointId": "20261130-112049-5d50d6",
+          "label": "Before LBEF college redesign",
+          "fileCount": 600,
+          "truncated": true
+        },
+        "error": null,
+        "rationale": "**Planning webpage design**\n\nI’m focused on building a complete page as a single file with inline SVG styles, navigation, interactive tabs, and modals or forms for a high-end web app. I guess creating a checkpoint first might be a good idea"
+      }
+    ],
+    "artifacts": [],
+    "files_changed": [],
+    "verification_receipts": [],
+    "pending_approval": null,
+    "elapsed_ms": 160684.0,
+    "blocker": ""
+  }
+}

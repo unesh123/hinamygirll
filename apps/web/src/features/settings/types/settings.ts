@@ -52,6 +52,7 @@ export type ProviderPreferenceMode =
   | "auto"
   | "custom"
   | "openai"
+  | "openai-responses"
   | "real"
   | "local"
   | "mock"
@@ -125,12 +126,12 @@ export const DEFAULT_SETTINGS: HinaaSettings = {
   provider: {
     preferredMode: "auto",
     preferredModelByProvider: {
+      xkiro: "openai/gpt-6.2-sol",
       "cx-gateway": "cx/gpt-5.6-sol",
       ollama: "dolphin-mistral:7b",
-      coarena: "gemini-4-argon",
+      coarena: "deepseek-v4-1-flash-1017",
       toptools: "Top-Tools-Ai-Pro",
       tokenrouter: "deepseek/deepseek-chat",
-      xkiro: "mistralai/codestral-2508",
     },
   },
   language: {

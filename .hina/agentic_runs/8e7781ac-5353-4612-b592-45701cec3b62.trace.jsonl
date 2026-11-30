@@ -1,0 +1,3 @@
+{"ts": "2026-11-30T17:03:25.726958+00:00", "runId": "8e7781ac-5353-4612-b592-45701cec3b62", "event": "run.started", "payload": {"goal": "how does it work?", "providerMode": "xkiro", "brainModel": "openai/gpt-6.2-sol"}}
+{"ts": "2026-11-30T17:03:45.762011+00:00", "runId": "8e7781ac-5353-4612-b592-45701cec3b62", "event": "planner.response", "payload": {"step": 1, "provider": "xkiro", "model": "openai/gpt-6.2-sol", "nativeTools": true, "toolChoice": "auto"}}
+{"ts": "2026-11-30T17:03:45.763610+00:00", "runId": "8e7781ac-5353-4612-b592-45701cec3b62", "event": "run.finalized", "payload": {"status": "completed", "stepsExecuted": 0, "filesChanged": [], "verificationReceipts": [], "blocker": null, "elapsedMs": 20034.84}}

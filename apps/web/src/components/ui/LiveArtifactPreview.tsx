@@ -9,15 +9,16 @@ export const LiveArtifactPreview = memo(function LiveArtifactPreview({
   code,
   language,
 }: LiveArtifactPreviewProps) {
-  const [viewMode, setViewMode] = useState<"preview" | "code">("preview");
-  const [expanded, setExpanded] = useState(false);
-  const [copied, setCopied] = useState(false);
-
   const isSvg = language === "svg" || code.trim().startsWith("<svg");
   const isFullHtmlDoc = /^\s*(?:<!doctype\s+html\b|<html\b)/i.test(code);
+  const [viewMode, setViewMode] = useState<"preview" | "code">(() =>
+    isFullHtmlDoc || isSvg ? "preview" : "code",
+  );
+  const [expanded, setExpanded] = useState(false);
+  const [copied, setCopied] = useState(false);
   const iframeSrcDoc = isFullHtmlDoc
     ? code
-    : `<!DOCTYPE html><html><head><meta charset="utf-8"><script src="https://cdn.tailwindcss.com"></script><style>body { margin: 0; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; }</style></head><body>${code}</body></html>`;
+    : `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0f172a;color:#f8fafc;line-height:1.5}</style></head><body>${code}</body></html>`;
 
   const handleCopy = async () => {
     try {
@@ -30,9 +31,9 @@ export const LiveArtifactPreview = memo(function LiveArtifactPreview({
   return (
     <div className="hinaa-live-artifact my-4 overflow-hidden rounded-xl border border-slate-800 bg-[#070b14] shadow-2xl">
       {/* Top Bar */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-950/70 px-4 py-2.5 backdrop-blur-md">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/20">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/70 px-3 py-2.5 backdrop-blur-md">
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/20">
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M14.25 9.75L16.5 12l-2.25 2.25m-4.5 0L7.5 12l2.25-2.25M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z" />
             </svg>
@@ -45,7 +46,7 @@ export const LiveArtifactPreview = memo(function LiveArtifactPreview({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
           {/* Toggle */}
           <div className="flex rounded-lg bg-slate-900 p-0.5 ring-1 ring-slate-800">
             <button
@@ -71,6 +72,20 @@ export const LiveArtifactPreview = memo(function LiveArtifactPreview({
               Code
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(
+                new CustomEvent("hinaa:open-side-preview", {
+                  detail: { htmlCode: iframeSrcDoc, title: `${language.toUpperCase()} Preview` },
+                }),
+              );
+            }}
+            className="hidden md:flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-cyan-300 ring-1 ring-cyan-500/40 transition hover:bg-cyan-950/60"
+          >
+            <span>Side Preview ↗</span>
+          </button>
 
           <button
             type="button"

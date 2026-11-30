@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI is Engineered - Kinetic Typography</title>
+    <style>
+        :root {
+            --bg: #06050b;
+            --cyan: #00ffff;
+            --magenta: #ff007f;
+            --white: #ffffff;
+            --font-main: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: "Courier New", Courier, monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: var(--font-main);
+        }
+
+        /* 9:16 Container */
+        .viewport {
+            width: 1080px;
+            height: 1920px;
+            background: var(--bg);
+            position: relative;
+            overflow: hidden;
+            transform: scale(0.4); /* Scale down for previewing on standard screens */
+            transform-origin: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 12px;
+            background: rgba(255,255,255,0.1);
+            z-index: 100;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--cyan);
+            width: 0%;
+            animation: progress 15s linear forwards;
+        }
+
+        @keyframes progress {
+            to { width: 100%; }
+        }
+
+        /* Scene Management */
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        /* Typography Styles */
+        .headline {
+            font-weight: 900;
+            font-size: 160px;
+            line-height: 0.9;
+            letter-spacing: -5px;
+            text-transform: uppercase;
+            color: var(--white);
+            perspective: 600px;
+        }
+
+        .subhead {
+            font-family: var(--font-mono);
+            font-size: 32px;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin-bottom: 40px;
+        }
+
+        /* Scene 1: The Hook */
+        #scene1 {
+            animation: sceneFade 3.5s linear forwards;
+        }
+        #scene1 .headline {
+            transform: perspective(600px) rotateX(10deg);
+            animation: float 3.5s ease-in-out infinite;
+        }
+
+        /* Scene 2: The Contrast */
+        #scene2 {
+            animation: sceneFade 4s linear 3.5s forwards;
+        }
+        .code-waterfall {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            font-family: var(--font-mono);
+            font-size: 24px;
+            color: rgba(0, 255, 255, 0.15);
+            overflow: hidden;
+            z-index: -1;
+            white-space: pre;
+            line-height: 1.2;
+            text-align: left;
+            padding: 20px;
+        }
+        .code-scroll {
+            animation: scrollCode 10s linear infinite;
+        }
+        #scene2 .headline {
+            color: var(--cyan);
+            text-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+        }
+
+        /* Scene 3: The Climax */
+        #scene3 {
+            animation: sceneFade 4s linear 7.5s forwards;
+        }
+        #scene3 .headline {
+            font-size: 180px;
+            animation: glitchScale 4s infinite;
+        }
+
+        /* Scene 4: Outro */
+        #scene4 {
+            animation: sceneFade 3.5s linear 11.5s forwards;
+        }
+        .handle {
+            font-size: 60px;
+            font-weight: 900;
+            color: var(--magenta);
+            margin-top: 20px;
+        }
+
+        /* Animations */
+        @keyframes sceneFade {
+            0% { opacity: 0; pointer-events: none; }
+            5% { opacity: 1; pointer-events: auto; }
+            95% { opacity: 1; pointer-events: auto; }
+            100% { opacity: 0; pointer-events: none; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: perspective(600px) rotateX(10deg) translateY(0); }
+            50% { transform: perspective(600px) rotateX(15deg) translateY(-20px); }
+        }
+
+        @keyframes scrollCode {
+            from { transform: translateY(0); }
+            to { transform: translateY(-50%); }
+        }
+
+        @keyframes glitchScale {
+            0% { transform: scale(1) skew(0deg); filter: none; }
+            5% { transform: scale(1.1) skew(5deg); filter: drop-shadow(5px 0 var(--magenta)) drop-shadow(-5px 0 var(--cyan)); }
+            10% { transform: scale(1) skew(0deg); filter: none; }
+            15% { transform: scale(1.2) rotate(-2deg); filter: drop-shadow(10px 0 var(--magenta)); }
+            20% { transform: scale(1); filter: none; }
+            100% { transform: scale(1); }
+        }
+
+        /* Glow Background */
+        .glow {
+            position: absolute;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.1) 0%, rgba(6, 5, 11, 0) 70%);
+            border-radius: 50%;
+            z-index: -1;
+            filter: blur(50px);
+        }
+
+        /* Chromatic Aberration Effect */
+        .chromatic {
+            position: relative;
+            display: inline-block;
+        }
+        .chromatic::before, .chromatic::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.8;
+        }
+        .chromatic::before {
+            color: var(--magenta);
+            z-index: -1;
+            animation: shiftLeft 0.3s infinite;
+        }
+        .chromatic::after {
+            color: var(--cyan);
+            z-index: -2;
+            animation: shiftRight 0.3s infinite;
+        }
+
+        @keyframes shiftLeft {
+            0% { transform: translate(0); }
+            50% { transform: translate(-4px, 2px); }
+            100% { transform: translate(0); }
+        }
+        @keyframes shiftRight {
+            0% { transform: translate(0); }
+            50% { transform: translate(4px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="viewport">
+        <!-- Progress Bar -->
+        <div class="progress-container">
+            <div class="progress-bar"></div>
+        </div>
+
+        <!-- Scene 1: The Hook -->
+        <div class="scene" id="scene1">
+            <div class="glow"></div>
+            <div class="subhead">QUERYING REALITY</div>
+            <div class="headline">IS IT<br><span class="chromatic" data-text="MAGIC?">MAGIC?</span></div>
+        </div>
+
+        <!-- Scene 2: The Contrast -->
+        <div class="scene" id="scene2">
+            <div class="code-waterfall">
+                <div class="code-scroll">
+for (let i = 0; i < data.length; i++) {
+    weights[i] += learningRate * error * inputs[i];
+    gradient = computeGradient(loss, weights);
+    optimizer.step(gradient);
+}
+function backpropagate(layers) {
+    return layers.map(l => l.derive());
+}
+const tensor = tf.tensor2d([[1, 2], [3, 4]]);
+const prediction = model.predict(tensor);
+console.log("Inference complete...");
+// OPTIMIZING NEURAL PATHWAYS
+// CALCULATING LOSS VECTORS
+// UPDATING WEIGHT MATRICES
+for (let i = 0; i < data.length; i++) {
+    weights[i] += learningRate * error * inputs[i];
+    gradient = computeGradient(loss, weights);
+    optimizer.step(gradient);
+}
+function backpropagate(layers) {
+    return layers.map(l => l.derive());
+}
+const tensor = tf.tensor2d([[1, 2], [3, 4]]);
+const prediction = model.predict(tensor);
+console.log("Inference complete...");
+                </div>
+            </div>
+            <div class="subhead">DEBUNKING THE MYTH</div>
+            <div class="headline">NO.<br>IT'S<br>MATH.</div>
+        </div>
+
+        <!-- Scene 3: The Climax -->
+        <div class="scene" id="scene3">
+            <div class="glow" style="background: radial-gradient(circle, rgba(255, 0, 127, 0.15) 0%, rgba(6, 5, 11, 0) 70%);"></div>
+            <div class="subhead">THE ARCHITECTURE</div>
+            <div class="headline">ENGINEERED<br><span class="chromatic" data-text="INTELLIGENCE">INTELLIGENCE</span></div>
+        </div>
+
+        <!-- Scene 4: Outro -->
+        <div class="scene" id="scene4">
+            <div class="subhead">SYSTEM STABLE</div>
+            <div class="headline" style="font-size: 120px;">HINA.AI</div>
+            <div class="handle">@HINA_DEV</div>
+        </div>
+    </div>
+
+    <script>
+        // Optional: Ensure the animation restarts if needed or handle specific timing
+        console.log("Kinetic Typography Reel Loaded.");
+    </script>
+</body>
+</html>

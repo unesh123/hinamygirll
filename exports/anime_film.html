@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html { width: 100vw; height: 100vh; overflow: hidden; background: #080b12; font-family: system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 1080, H = 1920;
+
+let animTime = 0;
+window.setAnimationTime = function(t) {
+  animTime = t;
+  renderFrame(t);
+};
+
+const StudioFX = {
+  easeOutExpo(t) { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
+};
+
+function renderFrame(t) {
+  ctx.clearRect(0, 0, W, H);
+
+  // 4 cuts across 12.0s: 0-3, 3-6.5, 6.5-9.5, 9.5-12
+  let cut = 1;
+  let localT = t;
+  if (t >= 3.0 && t < 6.5) { cut = 2; localT = t - 3.0; }
+  else if (t >= 6.5 && t < 9.5) { cut = 3; localT = t - 6.5; }
+  else if (t >= 9.5) { cut = 4; localT = t - 9.5; }
+
+  ctx.save();
+
+  if (cut === 1) {
+    // CUT 1: Luminous dusk-to-gold rooftop horizon with full grounded figures behind concrete parapet, flowing hair/coat, warm window lights & fog
+    let bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#151024');
+    bgGrad.addColorStop(0.35, '#3b1c38');
+    bgGrad.addColorStop(0.7, '#853245');
+    bgGrad.addColorStop(1, '#241726');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Layered skyline buildings
+    ctx.fillStyle = '#1c152e';
+    ctx.fillRect(60, 400, 220, 1520);
+    ctx.fillRect(300, 300, 280, 1620);
+    ctx.fillRect(600, 350, 240, 1570);
+    ctx.fillRect(860, 450, 180, 1470);
+
+    // Warm glowing window lights
+    ctx.fillStyle = '#ffcca1';
+    for(let wx = 80; wx < 1000; wx += 55) {
+      for(let wy = 500; wy < 1400; wy += 80) {
+        if ((wx * 7 + wy * 13) % 5 === 0) {
+          ctx.fillRect(wx, wy, 16, 28);
+        }
+      }
+    }
+
+    // Atmospheric horizon fog
+    let fog = ctx.createLinearGradient(0, 900, 0, 1400);
+    fog.addColorStop(0, 'rgba(255, 180, 140, 0)');
+    fog.addColorStop(1, 'rgba(60, 35, 50, 0.9)');
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, 900, W, 500);
+
+    // Concrete rooftop parapet foreground
+    ctx.fillStyle = '#1f1a2b';
+    ctx.fillRect(0, 1350, W, 570);
+    ctx.fillStyle = '#312842';
+    ctx.fillRect(0, 1350, W, 45); // top rail
+
+    // Two grounded figures behind parapet
+    // Left figure
+    ctx.fillStyle = '#120f1a';
+    ctx.beginPath();
+    ctx.moveTo(280, 1350);
+    ctx.lineTo(250, 1000);
+    ctx.quadraticCurveTo(320, 940, 390, 1000);
+    ctx.lineTo(420, 1350);
+    ctx.fill();
+
+    // Right figure (Main) with flowing multi-strand hair
+    ctx.fillStyle = '#181324';
+    ctx.beginPath();
+    ctx.moveTo(680, 1350);
+    ctx.lineTo(640, 920);
+    ctx.quadraticCurveTo(720, 850, 800, 920);
+    ctx.lineTo(840, 1350);
+    ctx.fill();
+
+    // Hair rippling in wind
+    ctx.strokeStyle = '#0d0a14';
+    ctx.lineWidth = 16;
+    ctx.lineCap = 'round';
+    let wind = Math.sin(localT * 6) * 20;
+    ctx.beginPath();
+    ctx.moveTo(720, 900);
+    ctx.quadraticCurveTo(800 + wind, 930, 900 + wind * 1.5, 980);
+    ctx.stroke();
+
+  } else if (cut === 2) {
+    // CUT 2: Close-up. Grounded solidly off bottom (y = H + 20), unified crown/bangs, smooth anime profile, detailed eye with catchlight, billowing red scarf ribbons
+    let bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#24172e');
+    bgGrad.addColorStop(1, '#0c0814');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Torso extending off bottom edge
+    ctx.fillStyle = '#110d1a';
+    ctx.beginPath();
+    ctx.moveTo(0, H + 20);
+    ctx.lineTo(200, 1100);
+    ctx.lineTo(880, 1100);
+    ctx.lineTo(W, H + 20);
+    ctx.fill();
+
+    // Red scarf ribbons billowing across
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath();
+    let scarfWave = Math.sin(localT * 7) * 35;
+    ctx.moveTo(200, 1220);
+    ctx.bezierCurveTo(400, 1280 + scarfWave, 700, 1160 - scarfWave, 1080, 1260);
+    ctx.lineTo(1080, 1380);
+    ctx.bezierCurveTo(700, 1260 - scarfWave, 400, 1380 + scarfWave, 150, 1320);
+    ctx.fill();
+
+    // Head & neck profile (forehead -> soft nose -> chin -> neck)
+    ctx.fillStyle = '#fce4dc'; // skin tone
+    ctx.beginPath();
+    ctx.moveTo(320, 600);
+    ctx.bezierCurveTo(400, 600, 520, 630, 550, 710); // nose tip
+    ctx.bezierCurveTo(570, 760, 540, 820, 500, 850); // chin/lip
+    ctx.bezierCurveTo(440, 890, 380, 1050, 350, 1200); // neck front
+    ctx.lineTo(750, 1200); // neck back
+    ctx.bezierCurveTo(700, 950, 620, 750, 580, 600);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crown hair & bangs (unified, zero seams)
+    ctx.fillStyle = '#110d1a';
+    ctx.beginPath();
+    ctx.moveTo(220, 550);
+    ctx.bezierCurveTo(400, 420, 680, 480, 780, 720);
+    ctx.lineTo(550, 710);
+    ctx.lineTo(300, 640);
+    ctx.closePath();
+    ctx.fill();
+
+    // Detailed anime eye with catchlight & blink
+    let blink = Math.abs(Math.sin(localT * 3)) < 0.08 ? 0.1 : 1.0;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(450, 710, 55, 26 * blink, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#2563eb'; // iris
+    ctx.beginPath();
+    ctx.arc(455, 710, 16 * blink, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#050505'; // pupil
+    ctx.beginPath();
+    ctx.arc(455, 710, 8 * blink, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (blink > 0.5) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(448, 701, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+  } else if (cut === 3) {
+    // CUT 3: Dynamic 3/4 silhouette looking up, golden dawn clouds & sunbeams, WAIT FOR NO ONE text wipe above skyline
+    let dawn = ctx.createLinearGradient(0, 0, 0, H);
+    dawn.addColorStop(0, '#f59e0b');
+    dawn.addColorStop(0.3, '#fbbf24');
+    dawn.addColorStop(0.7, '#4338ca');
+    dawn.addColorStop(1, '#0f172a');
+    ctx.fillStyle = dawn;
+    ctx.fillRect(0, 0, W, H);
+
+    // Diagonal sunbeams
+    ctx.fillStyle = 'rgba(255, 255, 220, 0.2)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(500, 0);
+    ctx.lineTo(W, H);
+    ctx.lineTo(W - 500, H);
+    ctx.fill();
+
+    // Volumetric dawn clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    let cOff = localT * 50;
+    ctx.beginPath();
+    ctx.arc(250 - cOff, 450, 150, 0, Math.PI * 2);
+    ctx.arc(500 - cOff, 400, 180, 0, Math.PI * 2);
+    ctx.arc(800 - cOff, 480, 130, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Skyline silhouette
+    ctx.fillStyle = '#0f0c1b';
+    ctx.fillRect(0, 1100, W, 820);
+
+    // 3/4 character looking up
+    ctx.fillStyle = '#080512';
+    ctx.beginPath();
+    ctx.moveTo(550, 1100);
+    ctx.lineTo(520, 820);
+    ctx.quadraticCurveTo(580, 730, 650, 780);
+    ctx.lineTo(680, 1100);
+    ctx.fill();
+
+    // WAIT FOR NO ONE text with horizontal wipe
+    ctx.save();
+    let wipe = Math.min(1, localT / 1.0);
+    ctx.beginPath();
+    ctx.rect(80, 600, 920 * wipe, 180);
+    ctx.clip();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 78px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('WAIT FOR NO ONE', W / 2, 720);
+    ctx.restore();
+
+  } else if (cut === 4) {
+    // CUT 4: Full-bleed night skyline (0,0,W,H), glowing horizon rule, BEFORE THE DAWN + A QUIET SKYLINE typography
+    let night = ctx.createLinearGradient(0, 0, 0, H);
+    night.addColorStop(0, '#090d16');
+    night.addColorStop(0.5, '#1e293b');
+    night.addColorStop(1, '#020617');
+    ctx.fillStyle = night;
+    ctx.fillRect(0, 0, W, H);
+
+    // Full-bleed gorgeous city skyline
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 800, W, 1120);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(80, 650, 260, 1270);
+    ctx.fillRect(400, 550, 300, 1370);
+    ctx.fillRect(750, 600, 270, 1320);
+
+    // Glowing horizon rule
+    let ruleProg = StudioFX.easeOutExpo(Math.min(1, localT / 1.2));
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 5;
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 25;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 450 * ruleProg, 780);
+    ctx.lineTo(W / 2 + 450 * ruleProg, 780);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Typography fade & scale in
+    let textProg = StudioFX.easeOutExpo(Math.min(1, localT / 1.2));
+    ctx.globalAlpha = textProg;
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 88px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('BEFORE THE DAWN', W / 2, 380);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '38px system-ui, sans-serif';
+    ctx.fillText('A QUIET SKYLINE', W / 2, 470);
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+</script>
+</body>
+</html>

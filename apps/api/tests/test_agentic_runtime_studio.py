@@ -315,8 +315,10 @@ async def test_workspace_write_list_dir_run_command_and_html_video_markdown(tmp_
     assert "exports/hero.html" in res.files_changed
     assert "test_mod.py" in res.files_changed
     md = format_agentic_markdown(res)
-    assert "```html" in md
-    assert "```diff" in md
+    assert "**Completed** —" not in md
+    assert md.startswith("Built exports/hero.html and verified test_mod.py.")
+    assert "[Open Fullscreen Preview](/api/v1/workspace/preview/exports/hero.html)" in md
+    assert "```hina-diagnostics" in md
     assert "pytest test_mod.py -q" in md
 
     # 4. Unsafe command requires explicit approval gate
@@ -340,10 +342,10 @@ async def test_stream_turn_auto_activates_agentic_on_html_video_and_skips_for_gr
     monkeypatch.setattr("hinaa_api.agent.live_agentic_service._STORE_SINGLETON", None)
     service = ConversationService(Settings(_env_file=None, provider_mode="mock"))
 
-    # Auto-activates when agenticMode is None on full-page HTML/code creation prompt
+    # Under One-Brain Goal Mode / explicit /code, build prompt executes tools while greetings stay text-only
     req_auto = TurnRequest(
         sessionId="sess-auto-1",
-        text="Create a full-page HTML landing page and run pytest",
+        text="/code Create a full-page HTML landing page and run pytest",
         providerMode="mock",
     )
     events_auto = []
@@ -353,14 +355,20 @@ async def test_stream_turn_auto_activates_agentic_on_html_video_and_skips_for_gr
                 events_auto.append(json.loads(line))
     assert "agent.step.started" in [e.get("type") for e in events_auto]
 
-    # Casual chat stays on fast single-turn path (no agentic runner)
-    req_chat = TurnRequest(sessionId="sess-chat-1", text="Hey Hina how are you today?", providerMode="mock")
+    # Casual chat stays off tool execution even in Goal Mode (agenticMode=True)
+    req_chat = TurnRequest(
+        sessionId="sess-chat-1",
+        text="Hey Hina how are you today?",
+        providerMode="mock",
+        agenticMode=True,
+    )
     events_chat = []
     async for chunk in service.stream_turn(req_chat, "corr-chat-1", user_id="u1"):
         for line in chunk.decode("utf-8").splitlines():
             if line.strip():
                 events_chat.append(json.loads(line))
     assert "agent.step.started" not in [e.get("type") for e in events_chat]
+    assert "agentic.started" not in [e.get("type") for e in events_chat]
 
 
 @pytest.mark.asyncio
@@ -403,12 +411,12 @@ async def test_long_motion_title_and_kinetic_song_prompt_never_502(tmp_path, mon
     monkeypatch.setattr("hinaa_api.agent.live_agentic_service._STORE_SINGLETON", None)
     service = ConversationService(Settings(_env_file=None, provider_mode="mock"))
 
-    # Long kinetic-typography prompt containing "song" must auto-route to agentic loop (not blocked by song guard)
+    # Long kinetic-typography prompt in Goal Mode must execute cleanly without song-guard blocking or 502
     long_prompt = (
         "There are my conversations with Hina. " + ("Context line. " * 12) +
         "Now create a kinetic typography MP4 video tightly synced to the song with layered motion and glow."
     )
-    req_kin = TurnRequest(sessionId="sess-kin-1", text=long_prompt, providerMode="mock")
+    req_kin = TurnRequest(sessionId="sess-kin-1", text=long_prompt, providerMode="mock", agenticMode=True)
     ev_kin = [
         json.loads(line)
         async for chunk in service.stream_turn(req_kin, "corr-kin-1", user_id="u1")
@@ -417,9 +425,9 @@ async def test_long_motion_title_and_kinetic_song_prompt_never_502(tmp_path, mon
     ]
     assert "agent.step.started" in [e.get("type") for e in ev_kin]
 
-    # Capability inquiry and pure song playback stay off the auto-agentic loop
+    # Capability inquiry and pure song playback stay off tool execution even in Goal Mode
     for non_ag_prompt in ("What kind of videos can you make?", "Play a chill song on spotify"):
-        req_plain = TurnRequest(sessionId="sess-plain-1", text=non_ag_prompt, providerMode="mock")
+        req_plain = TurnRequest(sessionId="sess-plain-1", text=non_ag_prompt, providerMode="mock", agenticMode=True)
         ev_plain = [
             json.loads(line)
             async for chunk in service.stream_turn(req_plain, "corr-plain-1", user_id="u1")
@@ -428,11 +436,12 @@ async def test_long_motion_title_and_kinetic_song_prompt_never_502(tmp_path, mon
         ]
         assert "agent.step.started" not in [e.get("type") for e in ev_plain]
 
-    # Follow-up "now try again" resolves prior kinetic/MP4 goal from history & ignores stale refusal
+    # Follow-up "now try again" in Goal Mode recovers prior goal without echoing stale refusal
     req_retry = TurnRequest(
         sessionId="sess-retry-1",
         text="now try again",
         providerMode="mock",
+        agenticMode=True,
         history=[
             {"role": "user", "content": "Create a kinetic typography MP4 video synced to the song"},
             {"role": "assistant", "content": "No render tool is available to me on this turn; I can't render or attach the MP4."},
@@ -520,6 +529,7 @@ def test_build_compact_tool_prompt_marks_final_render_ready() -> None:
 
 @pytest.mark.asyncio
 async def test_services_routes_bug_inspection_and_webpage_builds_into_agentic(monkeypatch, tmp_path) -> None:
+    """One-Brain architecture: live provider turns always enter `run_agentic_job` with tools available, no pre-LLM deterministic hijack."""
     from hinaa_api.config import get_settings
     from hinaa_api.models import TurnRequest
     from hinaa_api.services import ConversationService
@@ -529,12 +539,41 @@ async def test_services_routes_bug_inspection_and_webpage_builds_into_agentic(mo
     las._STORE_SINGLETON = None
     service = ConversationService(get_settings())
 
+    class _FakeOneBrainProvider:
+        model = "openai/gpt-6.2-sol"
+
+        async def complete_raw_agentic(self, **kw):
+            msgs = kw.get("messages") or []
+            user_txt = ""
+            for m in msgs:
+                if m.get("role") == "user":
+                    user_txt = str(m.get("content") or "")
+            assert kw.get("tool_choice") != "required"
+            assert any(t["function"]["name"] == "workspace_write_file" for t in (kw.get("tool_schemas") or []))
+            if "TOOL_RESULT" not in user_txt and any(w in user_txt.lower() for w in ("inspect", "build", "create")):
+                return json.dumps({
+                    "action": "call_tool",
+                    "tool": "workspace_glob",
+                    "arguments": {"pattern": "*.py", "max_results": 5},
+                    "rationale": "Inspect workspace before answering.",
+                })
+            return json.dumps({
+                "action": "final",
+                "summary": "Checked workspace cleanly.",
+            })
+
+    monkeypatch.setattr(
+        service.router,
+        "llm",
+        lambda *_a, **_kw: _FakeOneBrainProvider(),
+    )
+
     for prompt in (
         "Inspect why CreativeAssetManager loses metadata on restart and explain the line numbers cleanly.",
         "Build me a high-level interactive 3D solar system webpage with live orbits and controls, then verify it renders cleanly.",
         "Create a 6-second 1080p (1920x1080) kinetic motion-graphics MP4 reel using StudioFX showcasing BUILD BEYOND.",
     ):
-        req = TurnRequest(sessionId="sess-auto-route", text=prompt, providerMode="mock")
+        req = TurnRequest(sessionId="sess-auto-route", text=prompt, providerMode="xkiro", brainModel="openai/gpt-6.2-sol")
         events = [
             json.loads(line)
             async for chunk in service.stream_turn(req, f"corr-{hash(prompt) & 0xffff}", user_id="u1")
@@ -918,6 +957,8 @@ async def test_conceptual_questions_never_trigger_agentic_and_context_never_leak
     def _cap_planner(**_kw):
         async def _pl(transcript, step_num: int):
             captured_transcript.append(dict(transcript[0]))
+            if step_num == 1:
+                return {"action": "call_tool", "tool": "workspace_list_dir", "arguments": {"subpath": "."}}
             return {"action": "final", "summary": "Checked cleanly."}
 
         return _pl

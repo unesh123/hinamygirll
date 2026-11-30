@@ -14,6 +14,15 @@ const https =
     : undefined;
 
 export default defineConfig({
+  optimizeDeps: {
+    include: [
+      "three",
+      "@pixiv/three-vrm",
+      "lucide-react",
+      "react-markdown",
+      "remark-gfm",
+    ],
+  },
   server: {
     host: process.env.VITE_HOST || "::",
     // Allow sandboxed/tunneled preview hosts (e.g. Arena's *.e2b.app proxy)

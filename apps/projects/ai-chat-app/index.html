@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ai Chat App Experience</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-avatar">H</div>
+        <div class="brand-info">
+          <h1>HINA AI</h1>
+          <span class="badge-status">Autonomous Agent</span>
+        </div>
+      </div>
+
+      <button id="new-chat-btn" class="btn-new-chat">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        New Conversation
+      </button>
+
+      <div class="nav-section">
+        <span class="nav-heading">Recent Sessions</span>
+        <div id="session-history" class="history-list">
+          <div class="history-item active">Core Architecture Planning</div>
+          <div class="history-item">Full-Stack Application Foundry</div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="connection-pill">
+          <span class="indicator-dot"></span>
+          <span>Engine: Local Live</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Workspace -->
+    <main class="chat-viewport">
+      <header class="chat-header">
+        <div class="header-titles">
+          <h2 id="active-chat-title">Ai Chat App Experience</h2>
+          <span class="subtext">Autonomous Web Execution Engine • Port 5200</span>
+        </div>
+        <div class="header-actions">
+          <select id="model-select" class="select-pill" aria-label="Model Selector">
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro (Autonomous)</option>
+            <option value="claude-3-7-sonnet">Claude 3.7 Sonnet (Agentic)</option>
+            <option value="local-command-r">Local Command-R Engine</option>
+          </select>
+          <button id="clear-chat-btn" class="icon-btn" title="Clear Chat">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Message Feed -->
+      <section id="chat-messages" class="messages-container" aria-label="Chat Messages">
+        <div class="message assistant-message">
+          <div class="avatar">H</div>
+          <div class="message-content">
+            <p>Hey there! I am your autonomous AI chat assistant. I was scaffolded, verified, and started directly on your machine by HINA OS.</p>
+            <div class="pill-tag">Verified Build • 0 Errors</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Input Bar -->
+      <footer class="input-container">
+        <form id="chat-form" class="input-form">
+          <div class="input-wrapper">
+            <textarea
+              id="user-input"
+              rows="1"
+              placeholder="Type your message or command here..."
+              aria-label="Chat input"
+            ></textarea>
+            <button type="submit" id="send-button" class="btn-send" aria-label="Send message">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+          </div>
+        </form>
+        <div class="input-footer-note">
+          <span>HINA OS Autonomous Agent • Connected to Local Dev Server</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

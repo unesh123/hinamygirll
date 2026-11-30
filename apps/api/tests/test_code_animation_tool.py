@@ -148,3 +148,43 @@ async def test_workspace_verify_html_catches_errors_and_verifies_canvas(tmp_path
     )
     assert bad_res["status"] == "error"
     assert bad_res["pageErrors"] and "boom" in bad_res["pageErrors"][0]
+
+
+def test_motion_planner_strips_uppercase_choreography_directives() -> None:
+    from hinaa_api.motion_studio.planner import _extract_beats_and_lockup
+
+    raw_prompt = (
+        "1) HIGH-END 9:16 KINETIC TYPOGRAPHY MUSIC VIDEO EDIT EXACTLY 8 SECONDS; "
+        "2) I'M HERE EXPLODES AS THE HERO WITH PER-GLYPH STAGGER AND SCALE PUNCH; "
+        "3) WHEN THE WORLD GOES QUIET SPANS ACROSS THREE BOLD STACKED LINES; "
+        "4) HINAA RESOLVES WITH A VIOLET BLOOM AND TINY SIGNAL RECEIVED LOCKUP"
+    )
+    beats, lockup = _extract_beats_and_lockup(raw_prompt)
+    joined = " ".join(beats).upper()
+    assert "HIGH-END" not in joined
+    assert "EXPLODES AS THE HERO" not in joined
+    assert "SPANS ACROSS" not in joined
+    assert "VIOLET BLOOM" not in joined
+    assert "I'M HERE" in joined
+    assert "WHEN THE WORLD GOES QUIET" in joined
+    assert "HINAA" in joined
+
+
+def test_melodic_piano_and_cinematic_strings_presets_and_intent_selection(tmp_path) -> None:
+    import wave
+    from hinaa_api.tools.code_animation_tool import _synthesize_studio_audio_wav
+    from hinaa_api.tools.intent_gate import sanction_tools
+
+    for preset_name in ("melodic_piano", "cinematic_strings", "minimal_clean"):
+        wav_path = tmp_path / f"{preset_name}.wav"
+        _synthesize_studio_audio_wav(wav_path, 3.2, preset=preset_name)
+        assert wav_path.is_file()
+        with wave.open(str(wav_path), "rb") as wf:
+            assert wf.getnchannels() == 2
+            assert wf.getframerate() == 44100
+            assert wf.getnframes() > 44100 * 3
+
+    sanction = sanction_tools("Create a 12s kinetic typography video in code, not a harsh beat, melodic piano")
+    assert "render_code_animation" in sanction.allowed
+    assert sanction.parameters["render_code_animation"]["audio_preset"] == "melodic_piano"
+    assert sanction.parameters["render_code_animation"]["duration_seconds"] == 12.0

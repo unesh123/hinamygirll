@@ -176,7 +176,7 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
     @router.get("/api/creative/assets/{asset_id}/download")
     @router.get("/v1/creative/assets/{asset_id}/download")
     async def download_creative_asset(asset_id: str, request: Request) -> Response:
-        """Streams verified asset media bytes with safe headers."""
+        """Streams verified asset media bytes with inline playback and HTTP Range support."""
         from ..creative import creative_asset_manager
         tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
         p = creative_asset_manager.get_asset_path(asset_id, tenant_id)
@@ -186,13 +186,47 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
         data = await asyncio.to_thread(p.read_bytes)
         if hashlib.sha256(data).hexdigest() != meta.sha256_hash:
             raise HTTPException(status_code=409, detail="Stored asset failed integrity verification.")
-        headers = {
-            "Content-Disposition": f'attachment; filename="{meta.filename}"',
+
+        force_download = request.query_params.get("download") in ("1", "true", "yes") or request.query_params.get("dl") in ("1", "true", "yes")
+        disp = f'attachment; filename="{meta.filename}"' if force_download else f'inline; filename="{meta.filename}"'
+        total_len = len(data)
+        base_headers = {
+            "Content-Disposition": disp,
             "X-Content-Type-Options": "nosniff",
-            "Content-Length": str(len(data)),
+            "Accept-Ranges": "bytes",
             "ETag": f'"{meta.sha256_hash}"',
         }
-        return Response(content=data, media_type=meta.mime_type, headers=headers)
+        range_hdr = request.headers.get("range") or request.headers.get("Range")
+        if range_hdr and range_hdr.lower().startswith("bytes=") and total_len > 0:
+            spec = range_hdr[6:].split(",", 1)[0].strip()
+            parts = spec.split("-", 1)
+            try:
+                start = int(parts[0]) if parts[0] else 0
+                end = int(parts[1]) if (len(parts) > 1 and parts[1]) else total_len - 1
+            except ValueError:
+                start, end = 0, total_len - 1
+            if parts[0] == "" and len(parts) > 1 and parts[1]:
+                suffix_len = int(parts[1])
+                start = max(0, total_len - suffix_len)
+                end = total_len - 1
+            start = max(0, min(start, total_len - 1))
+            end = max(start, min(end, total_len - 1))
+            chunk = data[start : end + 1]
+            return Response(
+                content=chunk,
+                status_code=206,
+                media_type=meta.mime_type,
+                headers={
+                    **base_headers,
+                    "Content-Length": str(len(chunk)),
+                    "Content-Range": f"bytes {start}-{end}/{total_len}",
+                },
+            )
+        return Response(
+            content=data,
+            media_type=meta.mime_type,
+            headers={**base_headers, "Content-Length": str(total_len)},
+        )
 
     @router.get("/api/creative/assets")
     @router.get("/v1/creative/assets")

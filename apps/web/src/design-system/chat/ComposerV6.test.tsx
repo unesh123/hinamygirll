@@ -15,7 +15,7 @@ describe("ComposerV6 plus menu", () => {
   it("offers only the attachment the turn payload can actually carry", () => {
     renderComposer();
 
-    expect(screen.getByRole("button", { name: /Upload Image/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Attach Images \(Multiple\)/ })).toBeInTheDocument();
     // These called an onUploadFile prop no parent ever passed, so they did nothing.
     for (const label of ["Upload Audio", "Upload Document", "Upload Video", "Take Photo"]) {
       expect(screen.queryByRole("button", { name: label })).not.toBeInTheDocument();

@@ -21,13 +21,16 @@ _NEGATIVE_CLAUSE_RE = re.compile(
     r"(?i)\b(?:avoid(?:\s+all)?|do\s+not\s+show|don't\s+show|never\s+show|never\s+use|without|exclude)\b[^.;\r\n]*"
 )
 _PREAMBLE_LINE_RE = re.compile(
-    r"(?i)^(?:create|design|build|render|final\s+render|high-end|premium|visual\s+language|"
+    r"(?i)^(?:create|design|build|render|final\s+render|high[\-\s]*end|premium|visual\s+language|"
     r"treat\s+typography|typography\s+must|keep\s+all\s+text|maintain\s+portrait|fully\s+optimized|"
-    r"use\s+only|vibrant\s+deep|deep\s+obsidian|high\s+contrast|no\s+empty|compose\s+\d+|end\s+on\s+a)"
+    r"use\s+only|vibrant\s+deep|deep\s+obsidian|high\s+contrast|no\s+empty|compose\s+\d+|end\s+on\s+a|"
+    r"kinetic\s+typography\s+(?:music\s+)?video|music\s+video\s+edit|exactly\s+\d+\s*(?:s|sec|seconds?)|"
+    r"aspect\s+ratio|9:16|16:9|1:1|beat[\-\s]*synced|audio\s+reactive)"
 )
 _DIRECTOR_VERBS_RE = re.compile(
-    r"\b(?:zooms|slams|explodes|spans|fills|resolves|arrives|enters|fades|reveals|rotates|"
-    r"with|across|over|into|onto|using|centered|occupied|occupying)\b"
+    r"(?i)\b(?:zooms?|slams?|explodes?|spans?|fills?|resolves?|arrives?|enters?|fades?|reveals?|rotates?|"
+    r"with|across|over|into|onto|using|centered|occupied|occupying|per[\-\s]?glyph|stagger|scale\s+punch|"
+    r"stacked\s+lines?|glowing\s+rings?|scanlines?|signal\s+received\s+lockup|scene\s+\d+)\b"
 )
 _DUR_HINT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b", re.IGNORECASE)
 
@@ -60,20 +63,22 @@ def _clean_cue_phrase(raw: str) -> str:
         non_ratio = [q for q in quoted if not re.fullmatch(r"\d+:\d+|\d+s", q, re.IGNORECASE)]
         if non_ratio:
             return non_ratio[0][:48]
-    # If the cue mixes uppercase display copy + lowercase choreography notes, keep ONLY the display copy prefix
+    # If the cue mixes display copy + choreography notes, keep ONLY the display copy prefix
     words = text.split()
     kept: list[str] = []
     for tok in words:
         stripped = tok.strip(",.:;!?")
         if not stripped:
             continue
-        if _DIRECTOR_VERBS_RE.fullmatch(stripped.lower()) and kept:
+        if _DIRECTOR_VERBS_RE.fullmatch(stripped) and kept:
             break
+        if _DIRECTOR_VERBS_RE.fullmatch(stripped) and not kept:
+            return ""
         if any(c.islower() for c in stripped) and kept and all(not any(ch.islower() for ch in k) for k in kept):
             break
         kept.append(tok.strip(",.;"))
     candidate = " ".join(kept).strip(" .:-")
-    if candidate and not _PREAMBLE_LINE_RE.match(candidate):
+    if candidate and not _PREAMBLE_LINE_RE.match(candidate) and not _DIRECTOR_VERBS_RE.search(candidate):
         return candidate[:48]
     return ""
 
@@ -167,6 +172,7 @@ def plan_composition_from_brief(
     bpm: float | None = None,
     downbeats: list[float] | None = None,
     accent_color: str | None = None,
+    beat_grid: Any | None = None,
 ) -> tuple[MotionComposition, dict[str, Any]]:
     """Deterministically turn a natural-language brief into a validated v2 MotionComposition."""
     aspect_key = _extract_aspect(brief, aspect)
@@ -197,19 +203,38 @@ def plan_composition_from_brief(
     want_hud = any(k in low_brief for k in ("hud", "bracket", "corner", "viewfinder", "lockup"))
     aspect_ratio = width / float(height)
 
-    # Align scene cut boundaries cleanly to measured downbeats if compatible
+    # Align scene cut boundaries cleanly to measured BeatGrid / downbeats if compatible
     durations: list[float] = []
-    if downbeats and len(downbeats) >= n_scenes:
+    cut_mode = "even_fallback"
+    fallback_reason: str | None = None
+    if beat_grid is not None and getattr(beat_grid, "scene_durations", None) and len(beat_grid.scene_durations) == n_scenes:
+        cand_durs = [round(float(d), 4) for d in beat_grid.scene_durations]
+        if all(d >= 0.4 for d in cand_durs):
+            durations = cand_durs
+            cut_mode = str(getattr(beat_grid, "cut_mode", "beat_locked"))
+            fallback_reason = getattr(beat_grid, "fallback_reason", None)
+    elif downbeats and len(downbeats) >= n_scenes:
         cuts = [0.0] + [t for t in downbeats[1:n_scenes] if 0.4 < t < total_dur - 0.4]
         if len(cuts) == n_scenes:
             cuts.append(total_dur)
             cand_durs = [round(cuts[i + 1] - cuts[i], 3) for i in range(n_scenes)]
             if all(d >= 0.4 for d in cand_durs):
                 durations = cand_durs
+                cut_mode = "beat_locked"
     if not durations:
         per = round(total_dur / n_scenes, 3)
         durations = [per] * n_scenes
         durations[-1] = round(max(0.4, total_dur - sum(durations[:-1])), 3)
+        if beat_grid is not None and getattr(beat_grid, "fallback_reason", None):
+            fallback_reason = str(beat_grid.fallback_reason)
+        elif downbeats is not None and not downbeats:
+            fallback_reason = "no_downbeats_available; fell back to even intervals"
+
+    computed_cuts: list[float] = []
+    running_cut = 0.0
+    for sd_val in durations[:-1]:
+        running_cut = round(running_cut + sd_val, 4)
+        computed_cuts.append(running_cut)
 
     actual_total = round(sum(durations), 6)
     safe_accents = sorted(
@@ -381,6 +406,7 @@ def plan_composition_from_brief(
             "fps": fps,
             "scenes": scenes_payload,
             "accents": safe_accents,
+            "beat_cuts": computed_cuts,
         }
     )
     meta = {
@@ -390,6 +416,9 @@ def plan_composition_from_brief(
         "fps": fps,
         "palette": pal.name,
         "atmosphere_seed": base_mood,
+        "cut_mode": cut_mode,
+        "fallback_reason": fallback_reason,
+        "beat_cuts": computed_cuts,
         "warnings": comp.safe_zone_warnings(width, height),
     }
     return comp, meta

@@ -127,9 +127,21 @@ describe("command palette", () => {
   it("toggles the theme from the top bar", async () => {
     renderAt("/workspace");
     await screen.findByTestId("legacy-app");
-    act(() => shell.setTheme("dark"));
+    act(() => { shell.setTheme("dark"); });
     await userEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     expect(screen.getByRole("button", { name: "Switch to dark theme" })).toBeInTheDocument();
+  });
+
+  it("exposes secondary pages via the accessible More overflow menu", async () => {
+    renderAt("/workspace");
+    await screen.findByTestId("legacy-app");
+    const moreBtn = screen.getByTestId("shell-bar-more-btn");
+    expect(moreBtn).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(moreBtn);
+    expect(moreBtn).toHaveAttribute("aria-expanded", "true");
+    const liveVoice = await screen.findByRole("menuitem", { name: "Live Voice" });
+    await userEvent.click(liveVoice);
+    await waitFor(() => expect(moreBtn).toHaveAttribute("aria-expanded", "false"));
   });
 });

@@ -14,6 +14,17 @@ export class RouteErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error("Route crashed", error, info.componentStack);
+    const msg = String(error?.message || "");
+    if (/Failed to fetch dynamically imported module|Importing a module script failed/i.test(msg)) {
+      try {
+        const key = "hinaa_chunk_reload_once";
+        const last = Number(sessionStorage.getItem(key) || "0");
+        if (!Number.isFinite(last) || Date.now() - last > 15000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          window.setTimeout(() => window.location.reload(), 250);
+        }
+      } catch {}
+    }
   }
 
   componentDidUpdate(prev: Props): void {

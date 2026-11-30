@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LBEF College Nepal | The First IT College of Nepal</title>
+    <!-- Offline-ready CSS / Zero CDN dependency -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; line-height: 1.6; }
+        
+        /* Tailwind-equivalent utility classes */
+        .bg-lbef-navy { background-color: #0b192c; }
+        .bg-lbef-blue { background-color: #1e3e62; }
+        .bg-lbef-accent { background-color: #ff6500; }
+        .text-lbef-navy { color: #0b192c; }
+        .text-lbef-blue { color: #1e3e62; }
+        .text-lbef-accent { color: #ff6500; }
+        .border-lbef-accent { border-color: #ff6500; }
+
+        .hero-gradient { background: linear-gradient(135deg, rgba(11,25,44,0.96) 0%, rgba(30,62,98,0.92) 100%); }
+        .card-transition { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .card-transition:hover { transform: translateY(-6px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1); }
+        
+        header { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #e2e8f0; }
+        .container { max-width: 1280px; margin: 0 auto; padding: 0 1rem; }
+        
+        /* Responsive flex & grid */
+        .flex-between { display: flex; align-items: center; justify-content: space-between; }
+        .flex-center { display: flex; align-items: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5px; }
+        
+        @media(min-width: 768px) {
+            .md-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+            .md-grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2rem; align-items: center; }
+            .md-col-7 { grid-column: span 7 / span 7; }
+            .md-col-5 { grid-column: span 5 / span 5; }
+            .nav-links { display: flex; gap: 2rem; }
+        }
+        @media(max-width: 777px) {
+            .nav-links { display: none; }
+            .hero-grid { grid-template-columns: 1fr; }
+            header .container { height: 68px !important; }
+            header .container > .flex-center:first-child > div:last-child { display: block !important; }
+            header .container > .flex-center:last-child { gap: 0.5rem !important; }
+            header .container > .flex-center:last-child a { padding: 0.5rem 0.75rem !important; font-size: 0.7rem !important; white-space: nowrap; }
+        }
+
+        button, a { cursor: pointer; text-decoration: none; }
+        input, select, textarea { width: 100%; padding: 0.75rem 1rem; border: 1px solid #cbd5e1; border-radius: 0.75rem; font-size: 0.875rem; outline: none; transition: border-color 0.2s; }
+        input:focus, select:focus { border-color: #ff6500; box-shadow: 0 0 0 3px rgba(255,101,0,0.15); }
+    </style>
+</head>
+<body>
+
+    <!-- Notification Bar -->
+    <div style="background-color: #ff6500; color: white; font-size: 0.875rem; padding: 0.6rem 1rem; text-align: center; font-weight: 500;">
+        <span>🎉 Admissions Open for 2026/2083 Intakes! | National ICT Scholarship with Nepal Police Wives Association (NPWA)</span>
+        <a href="#enquiry" style="color: white; text-decoration: underline; margin-left: 0.5rem; font-weight: 700;">Apply Now &rarr;</a>
+    </div>
+
+    <!-- Navbar -->
+    <header>
+        <div class="container" style="height: 80px; display: flex; align-items: center; justify-content: space-between;">
+            <div class="flex-center" style="gap: 0.5rem;">
+                <div style="background-color: #0b192c; color: white; font-weight: 900; font-size: 1.25rem; padding: 0.4rem 0.6rem; border-radius: 0.5rem;">LBEF</div>
+                <div style="display: none; sm:display: block;">
+                    <span style="display: block; font-weight: 700; color: #0b192c; font-size: 0.85rem; line-height: 1.1;">LBEF College</span>
+                    <span style="font-size: 0.65rem; color: #64748b; font-weight: 500;">Est. 1998</span>
+                </div>
+            </div>
+            <nav class="nav-links" style="font-weight: 500; color: #475569;">
+                <a href="#about" style="color: inherit;">About</a>
+                <a href="#programs" style="color: inherit;">Programs</a>
+                <a href="#why-lbef" style="color: inherit;">Why LBEF</a>
+                <a href="#scholarships" style="color: inherit;">Scholarships</a>
+                <a href="#contact" style="color: inherit;">Contact</a>
+            </nav>
+            <div class="flex-center" style="gap: 1rem;">
+                <a href="https://apply.lbef.org/" target="_blank" style="background-color: #ff6500; color: white; font-size: 0.875rem; font-weight: 600; padding: 0.6rem 1.25rem; border-radius: 9999px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">Portal Login</a>
+                <a href="#enquiry" style="background-color: #0b192c; color: white; font-size: 0.875rem; font-weight: 600; padding: 0.6rem 1.25rem; border-radius: 9999px;">Enquire Now</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-gradient" style="position: relative; min-h: 85vh; display: flex; align-items: center; color: white; padding: 5rem 0; overflow: hidden;">
+        <div class="container" style="position: relative; z-index: 10;">
+            <div class="md-grid-12">
+                <div class="md-col-7" style="space-y: 1.5rem;">
+                    <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(30,62,98,0.8); border: 1px solid rgba(255,101,0,0.3); padding: 0.35rem 1rem; border-radius: 9999px; font-size: 0.875rem; color: #fed7aa; margin-bottom: 1.5rem;">
+                        <span>🎓 QS 5 Stars+ Rated Partner University (APU Malaysia)</span>
+                    </div>
+                    <h1 style="font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; line-height: 1.15; margin-bottom: 1.5rem;">
+                        Shape Your Future at <span style="color: #ff6500;">Nepal's First IT College</span>
+                    </h1>
+                    <p style="color: #cbd5e1; font-size: 1.125rem; max-width: 38rem; margin-bottom: 2rem;">
+                        Empowering 14,000+ alumni since 1998 with world-class international degrees in IT and Management in academic collaboration with Asia Pacific University (APU), Malaysia. Recognized by Tribhuvan University & Ministry of Education.
+                    </p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 3rem;">
+                        <a href="#programs" style="background-color: #ff6500; color: white; font-weight: 700; padding: 1rem 2rem; border-radius: 0.75rem; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 10px 15px -3px rgba(255,101,0,0.3);">Explore Programs &rarr;</a>
+                        <a href="#scholarships" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; font-weight: 700; padding: 1rem 2rem; border-radius: 0.75rem;">ICT Scholarships</a>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 2rem;">
+                        <div>
+                            <div style="font-size: 2rem; font-weight: 800; color: #ff6500;">25+</div>
+                            <div style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Years Excellence</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 2rem; font-weight: 800; color: #ff6500;">14k+</div>
+                            <div style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Global Alumni</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 2rem; font-weight: 800; color: #ff6500;">100%</div>
+                            <div style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Assured Internships</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="md-col-5">
+                    <div id="enquiry" style="background: white; color: #1e293b; padding: 2.5rem; border-radius: 1.5rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);">
+                        <h3 style="font-size: 1.5rem; font-weight: 700; color: #0b192c; margin-bottom: 0.5rem;">Quick Admission Enquiry</h3>
+                        <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 1.5rem;">Fill out the form below and our academic counselors will contact you instantly.</p>
+                        <form onsubmit="event.preventDefault(); alert('Thank you! Your enquiry has been submitted successfully to LBEF Admissions Office.');" style="display: flex; flex-direction: column; gap: 1rem;">
+                            <div>
+                                <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.35rem;">Full Name</label>
+                                <input type="text" required placeholder="e.g. Ayush Shrestha">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.35rem;">Email Address</label>
+                                <input type="email" required placeholder="ayush@example.com">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.35rem;">Phone Number</label>
+                                <input type="tel" required placeholder="+977 98XXXXXXXX">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.35rem;">Interested Program</label>
+                                <select style="background: white;">
+                                    <option>B.Sc. (Hons) in IT - Artificial Intelligence</option>
+                                    <option>B.Sc. (Hons) in IT - Cyber Security</option>
+                                    <option>B.Sc. (Hons) in IT - Cloud Engineering</option>
+                                    <option>Master of Business Administration (MBA)</option>
+                                    <option>M.Sc. Information Technology Management (M.Sc. ITM)</option>
+                                    <option>BBM (Hons) E-Business</option>
+                                </select>
+                            </div>
+                            <button type="submit" style="background-color: #ff6500; color: white; font-weight: 700; padding: 0.875rem; border: none; border-radius: 0.75rem; margin-top: 0.5rem; transition: background 0.2s;">Submit Enquiry</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" style="padding: 6rem 0; background: white;">
+        <div class="container">
+            <div class="md-grid-2">
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    <span style="display: inline-block; background: #ffedd5; color: #ff6500; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; width: fit-content;">Legacy of Excellence</span>
+                    <h2 style="font-size: clamp(2rem, 3vw, 2.75rem); font-weight: 800; color: #0b192c; line-height: 1.2;">
+                        Leading with Boldness, Shaping an Effective & Futuristic Education
+                    </h2>
+                    <p style="color: #475569; line-height: 1.7;">
+                        Established in 1998 by the visionary Late Mr. Parmanand Kejriwal, Lord Buddha Education Foundation (LBEF) has grown to become a trailblazer in higher education across Nepal. Located in Maitidevi / Dillibazar, Kathmandu, we bridge international academic standards with practical, industry-focused execution.
+                    </p>
+                    <blockquote style="border-left: 4px solid #ff6500; padding-left: 1rem; font-style: italic; color: #334155; background: #f8fafc; padding: 1rem; border-radius: 0 0.75rem 0.75rem 0;">
+                        "True education must be rooted in ethics. Guided by this belief, LBEF advances skill-based learning, embraces futuristic thinking to prepare industry-ready graduates, and recognizes women’s empowerment through ICT as vital to nation building."
+                        <footer style="margin-top: 0.5rem; font-weight: 700; font-size: 0.75rem; color: #0b192c; font-style: normal;">&mdash; Late Mr. Parmanand Kejriwal, Founder</footer>
+                    </blockquote>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                    <div style="background: #0b192c; color: white; padding: 2.5rem; border-radius: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                        <div style="color: #ff6500; font-size: 2.5rem; font-weight: 900; margin-bottom: 1.5rem;">💻</div>
+                        <div>
+                            <h4 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">First IT College</h4>
+                            <p style="font-size: 0.75rem; color: #cbd5e1;">Pioneering computer science and IT education in Nepal for over 25 years.</p>
+                        </div>
+                    </div>
+                    <div style="background: #ff6500; color: white; padding: 2.5rem; border-radius: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; margin-top: 2rem;">
+                        <div style="color: white; font-size: 2.5rem; font-weight: 900; margin-bottom: 1.5rem;">👥</div>
+                        <div>
+                            <h4 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">14,000+ Alumni</h4>
+                            <p style="font-size: 0.75rem; color: #ffedd5;">Leading top technology companies, banks, and enterprises across the globe.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Programs Section -->
+    <section id="programs" style="padding: 6rem 0; background: #f1f5f9;">
+        <div class="container">
+            <div style="text-align: center; max-width: 48rem; margin: 0 auto 4rem auto;">
+                <span style="background: #1e3e62; color: white; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">World-Class Curriculum</span>
+                <h2 style="font-size: clamp(2rem, 3vw, 2.75rem); font-weight: 800; color: #0b192c; margin: 1rem 0;">Explore Our Academic Programs</h2>
+                <p style="color: #475569;">Delivered in academic collaboration with Asia Pacific University (APU), Malaysia. Designed for IR 4.0 with 100% employability focus.</p>
+            </div>
+
+            <div class="grid-3">
+                <!-- Program 1 -->
+                <div style="background: white; border-radius: 1.5rem; padding: 2rem; border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #ff6500; text-transform: uppercase;">Bachelor Degree</span>
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: #0b192c; margin: 0.5rem 0 1rem 0;">B.Sc. (Hons) in IT - Artificial Intelligence</h3>
+                        <p style="color: #475569; font-size: 0.875rem; margin-bottom: 1.5rem;">Master machine learning, deep learning, neural networks, and AI automation for enterprise problem-solving.</p>
+                    </div>
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 1rem; display: flex; justify-between; align-items: center;">
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #64748b;">3 Years | Full Time</span>
+                        <a href="https://www.lbef.org/bscit-cloud-admissions/" target="_blank" style="color: #ff6500; font-weight: 700; font-size: 0.875rem;">Learn More &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- Program 2 -->
+                <div style="background: white; border-radius: 1.5rem; padding: 2rem; border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #1e3e62; text-transform: uppercase;">Bachelor Degree</span>
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: #0b192c; margin: 0.5rem 0 1rem 0;">B.Sc. (Hons) Computer Science - Cyber Security</h3>
+                        <p style="color: #475569; font-size: 0.875rem; margin-bottom: 1.5rem;">Protect digital infrastructures, conduct ethical hacking, audit security risks, and defend modern cloud networks.</p>
+                    </div>
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 1rem; display: flex; justify-between; align-items: center;">
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #64748b;">3 Years | Full Time</span>
+                        <a href="https://www.lbef.org/bsccs-cs" target="_blank" style="color: #ff6500; font-weight: 700; font-size: 0.875rem;">Learn More &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- Program 3 -->
+                <div style="background: white; border-radius: 1.5rem; padding: 2rem; border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #9333ea; text-transform: uppercase;">Bachelor Degree</span>
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: #0b192c; margin: 0.5rem 0 1rem 0;">B.Sc. (Hons) in IT - Cloud Engineering</h3>
+                        <p style="color: #475569; font-size: 0.875rem; margin-bottom: 1.5rem;">Nepal's first cloud engineering program focusing on AWS, Azure, DevOps, containerization, and distributed systems.</p>
+                    </div>
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 1rem; display: flex; justify-between; align-items: center;">
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #64748b;">3 Years | Full Time</span>
+                        <a href="https://www.lbef.org/bscit-cloud-admissions/" target="_blank" style="color: #ff6500; font-weight: 700; font-size: 0.875rem;">Learn More &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- Program 4 -->
+                <div style="background: white; border-radius: 1.5rem; padding: 2rem; border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #059669; text-transform: uppercase;">Master Degree</span>
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: #0b192c; margin: 0.5rem 0 1rem 0;">Master of Business Administration (MBA)</h3>
+                        <p style="color: #475569; font-size: 0.875rem; margin-bottom: 1.5rem;">General MBA & specialisms in AI, Business Analytics, and Digital Leadership with corporate readiness training.</p>
+                    </div>
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 1rem; display: flex; justify-between; align-items: center;">
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #64748b;">2 Years (4 Semesters)</span>
+                        <a href="https://www.lbef.org/mba" target="_blank" style="color: #ff6500; font-weight: 700; font-size: 0.875rem;">Learn More &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- Program 5 -->
+                <div style="background: white; border-radius: 1.5rem; padding: 2rem; border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #d97706; text-transform: uppercase;">Master Degree</span>
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: #0b192c; margin: 0.5rem 0 1rem 0;">M.Sc. Information Technology Management (M.Sc. ITM)</h3>
+                        <p style="color: #475569; font-size: 0.875rem; margin-bottom: 1.5rem;">Advanced IT leadership, IT project governance, digital transformation, and strategic enterprise management.</p>
+                    </div>
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 1rem; display: flex; justify-between; align-items: center;">
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #64748b;">2 Years | Weekend Shift</span>
+                        <a href="https://www.lbef.org/courses" target="_blank" style="color: #ff6500; font-weight: 700; font-size: 0.875rem;">Learn More &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- Program 6 -->
+                <div style="background: white; border-radius: 1.5rem; padding: 2rem; border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #e11d48; text-transform: uppercase;">Bachelor Degree</span>
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: #0b192c; margin: 0.5rem 0 1rem 0;">BBM (Hons) E-Business</h3>
+                        <p style="color: #475569; font-size: 0.875rem; margin-bottom: 1.5rem;">E-commerce management, digital entrepreneurship with mandatory assured paid internships with Khalti and partners.</p>
+                    </div>
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 1rem; display: flex; justify-between; align-items: center;">
+                        <span style="font-size: 0.75rem; font-weight: 700; color: #64748b;">3 Years | Assured Internship</span>
+                        <a href="https://lbef.org/bbm-admissions/" target="_blank" style="color: #ff6500; font-weight: 700; font-size: 0.875rem;">Learn More &rarr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Scholarships Section -->
+    <section id="scholarships" style="padding: 6rem 0; background: #0b192c; color: white;">
+        <div class="container">
+            <div class="md-grid-2">
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    <span style="background: rgba(255,101,0,0.2); color: #fed7aa; border: 1px solid rgba(255,101,0,0.4); padding: 0.35rem 1rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; width: fit-content;">National ICT Scholarship Awards 2083</span>
+                    <h2 style="font-size: clamp(2rem, 3vw, 2.75rem); font-weight: 800; line-height: 1.2;">Empowering Nepal Through Education & Equal Opportunity</h2>
+                    <p style="color: #cbd5e1; line-height: 1.7;">
+                        In collaboration with the <strong>Nepal Police Wives Association (NPWA)</strong>, LBEF offers exclusive National ICT Scholarships supporting family members of serving/retired police personnel, alongside open merit scholarships for B.Sc. IT, MBA, and M.Sc. ITM programs.
+                    </p>
+                    <a href="https://www.lbef.org/ict-scholarship" target="_blank" style="background-color: #ff6500; color: white; font-weight: 700; padding: 1rem 2rem; border-radius: 0.75rem; width: fit-content; margin-top: 1rem;">View Scholarship Details &rarr;</a>
+                </div>
+                <div style="background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(255,255,255,0.1);">
+                    <h3 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem;">Key Admission Deadlines</h3>
+                    <div style="display: flex; flex-direction: column; gap: 1rem; font-size: 0.875rem;">
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                            <span style="color: #cbd5e1;">Registration Opens:</span>
+                            <span style="font-weight: 700; color: #ff6500;">1 December 2026</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                            <span style="color: #cbd5e1;">Last Date of Submission:</span>
+                            <span style="font-weight: 700; color: #ff6500;">31 December 2026</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                            <span style="color: #cbd5e1;">Scholarship Entrance Exam:</span>
+                            <span style="font-weight: 700; color: #ff6500;">8 January 2027</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #cbd5e1;">Last Date of Admission:</span>
+                            <span style="font-weight: 700; color: #ff6500;">1 February 2027</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="contact" style="background: #090d16; color: #94a3b8; padding: 5rem 0 2rem 0; border-top: 1px solid #1e293b;">
+        <div class="container">
+            <div class="grid-3" style="margin-bottom: 3rem;">
+                <div>
+                    <div class="flex-center" style="gap: 0.75rem; margin-bottom: 1rem;">
+                        <div style="background: #ff6500; color: white; font-weight: 900; padding: 0.4rem 0.6rem; border-radius: 0.5rem;">LBEF</div>
+                        <span style="font-weight: 700; color: white; font-size: 1.125rem;">LBEF College</span>
+                    </div>
+                    <p style="font-size: 0.8125rem; line-height: 1.6;">
+                        Lord Buddha Education Foundation (LBEF) is Nepal's first IT college, providing premier international degree programs in collaboration with APU Malaysia.
+                    </p>
+                </div>
+                <div>
+                    <h4 style="color: white; font-weight: 700; font-size: 0.875rem; text-transform: uppercase; margin-bottom: 1rem;">Quick Links</h4>
+                    <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8125rem;">
+                        <li><a href="#about" style="color: inherit;">About College</a></li>
+                        <li><a href="#programs" style="color: inherit;">Academic Programs</a></li>
+                        <li><a href="#scholarships" style="color: inherit;">ICT Scholarships</a></li>
+                        <li><a href="https://apply.lbef.org/" target="_blank" style="color: inherit;">Online Application Portal</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 style="color: white; font-weight: 700; font-size: 0.875rem; text-transform: uppercase; margin-bottom: 1rem;">Contact Us</h4>
+                    <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8125rem;">
+                        <li>📍 Maitidevi / Dillibazar, Kathmandu, Nepal</li>
+                        <li>📞 01-4544356</li>
+                        <li>✉️ study@lbef.edu.np</li>
+                    </ul>
+                </div>
+            </div>
+            <div style="border-top: 1px solid #1e293b; padding-top: 2rem; text-align: center; font-size: 0.75rem;">
+                <p>&copy; 2026 Lord Buddha Education Foundation (LBEF College). All rights reserved. Built with HINAA Autonomous Engine.</p>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

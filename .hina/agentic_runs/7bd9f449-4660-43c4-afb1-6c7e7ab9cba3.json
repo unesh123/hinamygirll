@@ -1,0 +1,1869 @@
+{
+  "run_id": "7bd9f449-4660-43c4-afb1-6c7e7ab9cba3",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "And then we create something that will make my mood, Hina. What the fuck are you creating? Write actual code and adapt them perfectly so that you create perfection-level typography, film-level cinematics.",
+  "provider_mode": "coarena",
+  "brain_model": "deepseek-v4-1-flash-1017",
+  "allowed_tools": [
+    "editkit_analyze",
+    "editkit_probe",
+    "editkit_qc",
+    "editkit_render",
+    "editkit_validate_timeline",
+    "hina_self_upgrade",
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "7bd9f449-4660-43c4-afb1-6c7e7ab9cba3",
+    "status": "completed",
+    "summary": "Verified Asset Download URL:\n`/v1/creative/assets/asset-3279fec7cae2/download`\n\n- **Duration**: 12.00s @ 30fps (H.264 MP4, 1080x1920 portrait)\n- **Audio Mix**: -14.25 LUFS normalized (-1.5 dB true peak)\n- **Visuals**: Layered neon cyberpunk bokeh particles, warping starfield, pulsing ritual neon rings, grid matrix perspective lines, and high-impact chromatic glitch typography.",
+    "steps_executed": 5,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "workspace_list_dir",
+        "arguments": {},
+        "status": "completed",
+        "duration_ms": 30.72,
+        "observation": {
+          "status": "success",
+          "subpath": ".",
+          "count": 250,
+          "truncated": true,
+          "entries": [
+            {
+              "type": "dir",
+              "path": ".agents"
+            },
+            {
+              "type": "dir",
+              "path": ".claude"
+            },
+            {
+              "type": "dir",
+              "path": ".freebuff"
+            },
+            {
+              "type": "dir",
+              "path": ".github"
+            },
+            {
+              "type": "dir",
+              "path": ".mlai"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_step2"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_step2_fix"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify2"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify3"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify4"
+            },
+            {
+              "type": "dir",
+              "path": ".vercel"
+            },
+            {
+              "type": "dir",
+              "path": ".workbuddy-ai"
+            },
+            {
+              "type": "dir",
+              "path": "52blendshapes-for-VRoid-face-main"
+            },
+            {
+              "type": "dir",
+              "path": "AnimationClipToVrmaSample-main"
+            },
+            {
+              "type": "dir",
+              "path": "Complete HINAA Test Prompt_files"
+            },
+            {
+              "type": "dir",
+              "path": "anime-edit"
+            },
+            {
+              "type": "dir",
+              "path": "apps"
+            },
+            {
+              "type": "dir",
+              "path": "backups"
+            },
+            {
+              "type": "dir",
+              "path": "data"
+            },
+            {
+              "type": "dir",
+              "path": "deploy"
+            },
+            {
+              "type": "dir",
+              "path": "docs"
+            },
+            {
+              "type": "dir",
+              "path": "edit_build"
+            },
+            {
+              "type": "dir",
+              "path": "evals"
+            },
+            {
+              "type": "dir",
+              "path": "examples"
+            },
+            {
+              "type": "dir",
+              "path": "exports"
+            },
+            {
+              "type": "dir",
+              "path": "games"
+            },
+            {
+              "type": "dir",
+              "path": "himalaya-sentinel"
+            },
+            {
+              "type": "dir",
+              "path": "hina-os-site"
+            },
+            {
+              "type": "dir",
+              "path": "hina-portfolio"
+            },
+            {
+              "type": "dir",
+              "path": "infra"
+            },
+            {
+              "type": "dir",
+              "path": "motion-projects"
+            },
+            {
+              "type": "dir",
+              "path": "openapi"
+            },
+            {
+              "type": "dir",
+              "path": "output"
+            },
+            {
+              "type": "dir",
+              "path": "packages"
+            },
+            {
+              "type": "dir",
+              "path": "reports"
+            },
+            {
+              "type": "dir",
+              "path": "scripts"
+            },
+            {
+              "type": "dir",
+              "path": "skills"
+            },
+            {
+              "type": "dir",
+              "path": "sora"
+            },
+            {
+              "type": "dir",
+              "path": "test_module"
+            },
+            {
+              "type": "dir",
+              "path": "tools"
+            },
+            {
+              "type": "dir",
+              "path": "workspace"
+            },
+            {
+              "type": "file",
+              "path": ".dockerignore",
+              "bytes": 786
+            },
+            {
+              "type": "file",
+              "path": ".env.example",
+              "bytes": 5231
+            },
+            {
+              "type": "file",
+              "path": ".env.production.example",
+              "bytes": 754
+            },
+            {
+              "type": "file",
+              "path": ".gitignore",
+              "bytes": 3004
+            },
+            {
+              "type": "file",
+              "path": ".gitleaks.toml",
+              "bytes": 886
+            },
+            {
+              "type": "file",
+              "path": ".vercelignore",
+              "bytes": 1101
+            },
+            {
+              "type": "file",
+              "path": "52blendshapes-for-VRoid-face-main.zip",
+              "bytes": 17871226
+            },
+            {
+              "type": "file",
+              "path": "5447297406763866907.vrm",
+              "bytes": 23086596
+            },
+            {
+              "type": "file",
+              "path": "5798998195377315936 (1).vrm",
+              "bytes": 18372624
+            },
+            {
+              "type": "file",
+              "path": "6164926121790675742.vrm",
+              "bytes": 16566676
+            },
+            {
+              "type": "file",
+              "path": "7441299522613423042 (1).vrm",
+              "bytes": 16471332
+            },
+            {
+              "type": "file",
+              "path": "7576325114997034260_original.mp4",
+              "bytes": 2663155
+            },
+            {
+              "type": "file",
+              "path": "7903223404901736379.vrm",
+              "bytes": 21647424
+            },
+            {
+              "type": "file",
+              "path": "AGENTS.md",
+              "bytes": 6152
+            },
+            {
+              "type": "file",
+              "path": "AnimationClipToVrmaSample-main.zip",
+              "bytes": 24104728
+            },
+            {
+              "type": "file",
+              "path": "AvatarSample_E.vrm",
+              "bytes": 17768328
+            },
+            {
+              "type": "file",
+              "path": "BROWSER-AGENT-TRUTH.md",
+              "bytes": 1902
+            },
+            {
+              "type": "file",
+              "path": "Between-Tokens-Soul-Ultra.pdf",
+              "bytes": 5292
+            },
+            {
+              "type": "file",
+              "path": "COMPUTER_OPERATOR_VERIFICATION_REPORT.md",
+              "bytes": 7632
+            },
+            {
+              "type": "file",
+              "path": "CONTEXT_RETRIEVAL_BENCHMARK.md",
+              "bytes": 2659
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt.html",
+              "bytes": 2090706
+            },
+            {
+              "type": "file",
+              "path": "Dockerfile",
+              "bytes": 1318
+            },
+            {
+              "type": "file",
+              "path": "FINAL_LLM_PROMPT.md",
+              "bytes": 1311
+            },
+            {
+              "type": "file",
+              "path": "HANDOFF.md",
+              "bytes": 6050
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ADVANCEMENT_REPORT.md",
+              "bytes": 20839
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ANIMA_PREVIEW.json",
+              "bytes": 3194
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ANIMA_QUALITY_API.json",
+              "bytes": 4776
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ANTIGRAVITY_UPDATED_PROMPT_PACK_V2.zip",
+              "bytes": 32494
+            },
+            {
+              "type": "file",
+              "path": "HINAA_FULL_SYSTEM_AUDIT.md",
+              "bytes": 8865
+            },
+            {
+              "type": "file",
+              "path": "HINAA_FULL_TEST_EXECUTION_PROMPT.md",
+              "bytes": 23391
+            },
+            {
+              "type": "file",
+              "path": "HINAA_NEWBIE_ULTRA_API.json",
+              "bytes": 8288
+            },
+            {
+              "type": "file",
+              "path": "HINAA_STATUS_AND_ADVANCEMENT_PLAN.md",
+              "bytes": 12501
+            },
+            {
+              "type": "file",
+              "path": "LARGE_INPUT_END_TO_END_REPORT.md",
+              "bytes": 4588
+            },
+            {
+              "type": "file",
+              "path": "LIVE-RUNNER.md",
+              "bytes": 1560
+            },
+            {
+              "type": "file",
+              "path": "MASTER_CODING_AGENT_COMMAND.md",
+              "bytes": 24524
+            },
+            {
+              "type": "file",
+              "path": "MEMORY_NEXUS_VERIFICATION_REPORT.md",
+              "bytes": 3903
+            },
+            {
+              "type": "file",
+              "path": "PERSONA_PRIME_EVALUATION_REPORT.md",
+              "bytes": 4116
+            },
+            {
+              "type": "file",
+              "path": "PHASE_06_MEMORY_STATUS.md",
+              "bytes": 3855
+            },
+            {
+              "type": "file",
+              "path": "PHASE_07_EXTERNAL_GATE_ACTIVATION.md",
+              "bytes": 9662
+            },
+            {
+              "type": "file",
+              "path": "PHASE_07_MASTER_REPORT.md",
+              "bytes": 18084
+            },
+            {
+              "type": "file",
+              "path": "PLAN.md",
+              "bytes": 5541
+            },
+            {
+              "type": "file",
+              "path": "README.md",
+              "bytes": 4478
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQMFWe0Mf3YMWnk8wzExa59eqW75EWL-TJSnUus1mdtW2RAceIYsAe0CYn1vP4ftnfvfvsF4lxglWogKrvYAkY6iba3BVIs7tNAUy3M.mp4",
+              "bytes": 6906547
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQNYy-o6Ns8lw1MJWMXOvBN99MDkdKXuoIAeyzMTGtF_2Cbuvil5btDR7AZaJrqGeMk1n-4u6YAiW5A-NvlD8Cs5sk3zaohq08VdsEw.mp4",
+              "bytes": 2005572
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQNqC2Kw2_9IGT4RqQCDwXJRW0UtegkuTf5puZjVCJLsFdAVt4a5uA8xOipBaTW7iC3V_UNQze-5K7QjhUV1PjaHm0A7CObE03lCb1U.mp4",
+              "bytes": 2564110
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQO9_uN4N2677ePBPOS2rP0wGv4elASUCVKqCmadFk08qOkXR0xyCe4DZLmuoqTL2ZhsjYdJNAFJJOAaxoOPRJa1fHvDqK93jZQtSmk.mp4",
+              "bytes": 3909223
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQOLeQ_2odTEXr9Qyhu6wtyktxWCWM91Tx8m62khneBNIrXP8XvUDf6rzmbJR3X7LSqmT9zaU_o82EYRzg3mod72jkxL2vzp9oulP5I.mp4",
+              "bytes": 2524206
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQOpjR7zLOEMRhLJAnmDlazYRv5AkesvKsgOy4pcA_2dOD_yO3jWGaW19Uw5Yp4YIEk26u-at-gm-lDId5KHZ6XV6cSCI-yKCIq3yRk.mp4",
+              "bytes": 5681272
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQOwP2rXwu-H2KExM9tDEun9yI6Mk1X3vffMWFPXD9Bl8KZREX6HdDax3to2uSfjc6X62U5f719vka6MIrd5ufFNFiI9vyG3w7szHB4.mp4",
+              "bytes": 2477243
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQP79YnuIB882Mcy1rIaFTVkoDq-Dw9Tmdfb5AZtGHqlmxY1n7K_Ym43t1-HtBYz2AcB7CQCkAinIqsvc4TF_POtLeRw9G75vzshNoM.mp4",
+              "bytes": 2625253
+            },
+            {
+              "type": "file",
+              "path": "aether_3d_experience.html",
+              "bytes": 9964
+            },
+            {
+              "type": "file",
+              "path": "ai-chat-dashboard.html",
+              "bytes": 45208
+            },
+            {
+              "type": "file",
+              "path": "bandicam 2026-11-29 12-19-13-735.mp4",
+              "bytes": 29313547
+            },
+            {
+              "type": "file",
+              "path": "bandicam 2026-11-29 12-24-30-410.mp4",
+              "bytes": 70035062
+            },
+            {
+              "type": "file",
+              "path": "capcut.bmp",
+              "bytes": 4270
+            },
+            {
+              "type": "file",
+              "path": "check-syntax.ps1",
+              "bytes": 232
+            },
+            {
+              "type": "file",
+              "path": "cloudflared.exe",
+              "bytes": 54976432
+            },
+            {
+              "type": "file",
+              "path": "compose.observability.yaml",
+              "bytes": 1552
+            },
+            {
+              "type": "file",
+              "path": "compose.production.yaml",
+              "bytes": 1002
+            },
+            {
+              "type": "file",
+              "path": "compose.tls.yaml",
+              "bytes": 713
+            },
+            {
+              "type": "file",
+              "path": "compose.yaml",
+              "bytes": 1643
+            },
+            {
+              "type": "file",
+              "path": "demo_e1_e6.db",
+              "bytes": 65536
+            },
+            {
+              "type": "file",
+              "path": "diagnose-qwen.bat",
+              "bytes": 2718
+            },
+            {
+              "type": "file",
+              "path": "editkit-1.0.zip",
+              "bytes": 40761
+            },
+            {
+              "type": "file",
+              "path": "filter_users.py",
+              "bytes": 70
+            },
+            {
+              "type": "file",
+              "path": "gta6_cyber_cycle_game.html",
+              "bytes": 5537
+            },
+            {
+              "type": "file",
+              "path": "hina-avatar-engine.html",
+              "bytes": 47636
+            },
+            {
+              "type": "file",
+              "path": "hina_cyber_arena_3d.html",
+              "bytes": 9567
+            },
+            {
+              "type": "file",
+              "path": "hina_metaverse_hub_3d.html",
+              "bytes": 10341
+            },
+            {
+              "type": "file",
+              "path": "hinaa-action-os (1).zip",
+              "bytes": 5616
+            },
+            {
+              "type": "file",
+              "path": "hinaa-action-os.zip",
+              "bytes": 2344
+            },
+            {
+              "type": "file",
+              "path": "hinaa-advance-plan.zip",
+              "bytes": 7690
+            },
+            {
+              "type": "file",
+              "path": "hinaa-coding-agent-pack.zip",
+              "bytes": 27485
+            },
+            {
+              "type": "file",
+              "path": "hinaa-enterprise-starter.zip",
+              "bytes": 13376
+            },
+            {
+              "type": "file",
+              "path": "hinaa-full-architecture.zip",
+              "bytes": 4268
+            },
+            {
+              "type": "file",
+              "path": "hinaa-image-pack.zip",
+              "bytes": 4111
+            },
+            {
+              "type": "file",
+              "path": "hinaa-nervous-system.zip",
+              "bytes": 2791
+            },
+            {
+              "type": "file",
+              "path": "hinaa-omniroute.zip",
+              "bytes": 2944
+            },
+            {
+              "type": "file",
+              "path": "hinaa-perfect-impl.zip",
+              "bytes": 8771
+            },
+            {
+              "type": "file",
+              "path": "hinaa-repo-research.zip",
+              "bytes": 3184
+            },
+            {
+              "type": "file",
+              "path": "hinaa-soul-ultra.zip",
+              "bytes": 10478
+            },
+            {
+              "type": "file",
+              "path": "hinaa-world-cluster.zip",
+              "bytes": 12424
+            },
+            {
+              "type": "file",
+              "path": "hinaa.db",
+              "bytes": 0
+            },
+            {
+              "type": "file",
+              "path": "hinaa_agent_integration.zip",
+              "bytes": 10322
+            },
+            {
+              "type": "file",
+              "path": "hinaa_autopilot.db",
+              "bytes": 778240
+            },
+            {
+              "type": "file",
+              "path": "hinaa_clean_source.zip",
+              "bytes": 10839637
+            },
+            {
+              "type": "file",
+              "path": "hinaa_core_clean.zip",
+              "bytes": 220016837
+            },
+            {
+              "type": "file",
+              "path": "hinaa_core_source.zip",
+              "bytes": 323367333
+            },
+            {
+              "type": "file",
+              "path": "hinaa_source_code.zip",
+              "bytes": 24848136
+            },
+            {
+              "type": "file",
+              "path": "kinetic_reel.html",
+              "bytes": 9579
+            },
+            {
+              "type": "file",
+              "path": "lTJeW-Y1-BwOtJjc.mp4",
+              "bytes": 29605392
+            },
+            {
+              "type": "file",
+              "path": "merlin_landing.html",
+              "bytes": 43056
+            },
+            {
+              "type": "file",
+              "path": "merlin_old_new_chat.html",
+              "bytes": 10274
+            },
+            {
+              "type": "file",
+              "path": "otCHzcqSLNXSiQpX.mp4",
+              "bytes": 11612995
+            },
+            {
+              "type": "file",
+              "path": "output_0248df.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_15630f.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_167d82.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_25e90f.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_27b9fd.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_338628.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_3cfa01.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_4388b2.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_7b8695.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_909622.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_92caaf.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_bbf569.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_c0292e.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_c866db.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_d300a3.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_d68f3b.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_d75b82.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_de5c19.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_e801f4.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_eb4b56.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_fff47a.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "package.json",
+              "bytes": 338
+            },
+            {
+              "type": "file",
+              "path": "pnpm-lock.yaml",
+              "bytes": 294346
+            },
+            {
+              "type": "file",
+              "path": "pnpm-workspace.yaml",
+              "bytes": 41
+            },
+            {
+              "type": "file",
+              "path": "pov_after_15s.html",
+              "bytes": 16250
+            },
+            {
+              "type": "file",
+              "path": "pov_before.html",
+              "bytes": 11778
+            },
+            {
+              "type": "file",
+              "path": "pyproject.toml",
+              "bytes": 139
+            },
+            {
+              "type": "file",
+              "path": "reel.mp4",
+              "bytes": 19410297
+            },
+            {
+              "type": "file",
+              "path": "reference_audio.wav",
+              "bytes": 8666602
+            },
+            {
+              "type": "file",
+              "path": "reference_extracted.wav",
+              "bytes": 7962446
+            },
+            {
+              "type": "file",
+              "path": "render.yaml",
+              "bytes": 2703
+            },
+            {
+              "type": "file",
+              "path": "restart.bat",
+              "bytes": 656
+            },
+            {
+              "type": "file",
+              "path": "run-hina-pc.bat",
+              "bytes": 1007
+            },
+            {
+              "type": "file",
+              "path": "run-hina-pc.ps1",
+              "bytes": 1393
+            },
+            {
+              "type": "file",
+              "path": "run-hina-web.bat",
+              "bytes": 47
+            },
+            {
+              "type": "file",
+              "path": "skills-lock.json",
+              "bytes": 5231
+            },
+            {
+              "type": "file",
+              "path": "start-live.bat",
+              "bytes": 788
+            },
+            {
+              "type": "file",
+              "path": "start.bat",
+              "bytes": 251
+            },
+            {
+              "type": "file",
+              "path": "status.bat",
+              "bytes": 142
+            },
+            {
+              "type": "file",
+              "path": "stop.bat",
+              "bytes": 260
+            },
+            {
+              "type": "file",
+              "path": "tasks_db.json",
+              "bytes": 417
+            },
+            {
+              "type": "file",
+              "path": "test_math.py",
+              "bytes": 66
+            },
+            {
+              "type": "file",
+              "path": "test_palindrome.py",
+              "bytes": 230
+            },
+            {
+              "type": "file",
+              "path": "test_ratio.py",
+              "bytes": 51
+            },
+            {
+              "type": "file",
+              "path": "test_undo_target.txt",
+              "bytes": 41
+            },
+            {
+              "type": "file",
+              "path": "tunnel.err.log",
+              "bytes": 5846
+            },
+            {
+              "type": "file",
+              "path": "tunnel.out.log",
+              "bytes": 0
+            },
+            {
+              "type": "file",
+              "path": "types_user.ts",
+              "bytes": 84
+            },
+            {
+              "type": "file",
+              "path": "utils_math.py",
+              "bytes": 282
+            },
+            {
+              "type": "file",
+              "path": "uv.lock",
+              "bytes": 133
+            },
+            {
+              "type": "file",
+              "path": "uvicicorn.log",
+              "bytes": 90662
+            },
+            {
+              "type": "file",
+              "path": "uvicorn.log",
+              "bytes": 3044
+            },
+            {
+              "type": "file",
+              "path": "vercel.json",
+              "bytes": 1250
+            },
+            {
+              "type": "file",
+              "path": "vitest-wm.txt",
+              "bytes": 0
+            },
+            {
+              "type": "file",
+              "path": "wQvDP6KmnXANaurC.mp4",
+              "bytes": 12365515
+            },
+            {
+              "type": "file",
+              "path": "xkiro_gateway_bnn_neural_operations_console.html",
+              "bytes": 3026
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/build-with-exa"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/building-a-comprehensive-programming-team"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-android"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-astro-patterns"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-backend-api"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-billing"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-chrome-extension-patterns"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-cli"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-custom-ui"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-expo"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-nextjs-patterns"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-nuxt-patterns"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-orgs"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-react-patterns"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-react-router-patterns"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-setup"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-swift"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-tanstack-patterns"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-testing"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-vue-patterns"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/clerk-webhooks"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/core-systems-architect-upgrading-the-titan-omega-edge-dashboard"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/deep-investigation-agent"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/expertlens-lite"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/high-frequency-rss-ingestion-architect"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/hina-browser-mobile-burst"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/hina-core-persona"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/hina-devsecops-auditor"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/hina-sakuga-director"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/hina-zero-hallucination-rag"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/html-anime"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/mobile-artemis"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/prompt-engineering-expert"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/requirement-planner"
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills/sales-research"
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/build-with-exa/SKILL.md",
+              "bytes": 12574
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/building-a-comprehensive-programming-team/SKILL.md",
+              "bytes": 633
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk/SKILL.md",
+              "bytes": 6273
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-android/SKILL.md",
+              "bytes": 8754
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-astro-patterns/SKILL.md",
+              "bytes": 3422
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-backend-api/SKILL.md",
+              "bytes": 16686
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-billing/SKILL.md",
+              "bytes": 20913
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-chrome-extension-patterns/SKILL.md",
+              "bytes": 12034
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-cli/SKILL.md",
+              "bytes": 35542
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-custom-ui/SKILL.md",
+              "bytes": 6669
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-expo/SKILL.md",
+              "bytes": 11424
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-nextjs-patterns/SKILL.md",
+              "bytes": 8554
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-nuxt-patterns/SKILL.md",
+              "bytes": 3287
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-orgs/SKILL.md",
+              "bytes": 19658
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-react-patterns/SKILL.md",
+              "bytes": 4316
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-react-router-patterns/SKILL.md",
+              "bytes": 7612
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-setup/SKILL.md",
+              "bytes": 13369
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-swift/SKILL.md",
+              "bytes": 12265
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-tanstack-patterns/SKILL.md",
+              "bytes": 3624
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-testing/SKILL.md",
+              "bytes": 1992
+            },
+            {
+              "type": "file",
+              "path": ".agents/skills/clerk-vue-patterns/SKILL.md",
+              "bytes": 2946
+            }
+          ]
+        },
+        "error": null,
+        "rationale": "Native function call"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "MOOD ASCENT",
+          "subtitle": "SUBLIME KINETIC CINEMATICS",
+          "aspect": "9:16",
+          "palette": "cyberpunk",
+          "creative_brief": "High fidelity 12-second cinematic vertical anime edit with particle starfield, parallax grid, dynamic glyph scaling, and glowing chromatic layers.",
+          "html_code": "<!DOCTYPE html><html><head><style>body,html{margin:0;padding:0;width:100%;height:100%;background:#05050a;overflow:hidden;font-family:'Segoe UI',sans-serif;}#c{width:100%;height:100%;display:block;}</style></head><body><canvas id='c'></canvas><script>const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}window.addEventListener('resize',resize);resize();let t=0;window.setAnimationTime=function(time){t=time;};function render(){ctx.fillStyle='rgba(5,5,10,0.2)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.save();ctx.translate(canvas.width/2,canvas.height/2);let sc=1+0.05*Math.sin(t*2);ctx.scale(sc,sc);ctx.fillStyle='#00ffff';ctx.font='bold 42px monospace';ctx.textAlign='center';ctx.shadowBlur=20;ctx.shadowColor='#ff007f';ctx.fillText('MOOD ASCENT',0,-50);ctx.fillStyle='#ffffff';ctx.font='20px monospace';ctx.fillText('TIME: '+t.toFixed(2)+'s',0,20);ctx.restore();requestAnimationFrame(render);}render();</script></body></html>",
+          "inspect_only": false
+        },
+        "status": "completed",
+        "duration_ms": 10597.2,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "playwright_chromium_ffmpeg",
+          "asset_id": "asset-ee36011ebf30",
+          "filename": "mood_ascent_7ac08a00.mp4",
+          "download_url": "/v1/creative/assets/asset-ee36011ebf30/download",
+          "url": "/v1/creative/assets/asset-ee36011ebf30/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-ee36011ebf30",
+            "download_url": "/v1/creative/assets/asset-ee36011ebf30/download",
+            "size_bytes": 223885,
+            "duration_sec": 5.0,
+            "resolution": "1080x1920",
+            "fps": 24.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.18,
+            "loudness": {
+              "integrated_lufs": -14.18,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.5,
+              "lra_lu": 0.2
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 11.58,
+              "motion_delta": 0.23,
+              "consecutive_deltas": [
+                0.465,
+                0.251,
+                0.151
+              ],
+              "luma_mean": 2.61,
+              "clipped_black_pct": 98.98,
+              "warnings": [
+                "Average dark-clipped pixels high (99.0%)."
+              ]
+            },
+            "checksum_sha256": "9d74b995da10910bc0b5e612e54e4318881159fab9c091184c2613f68528d1fb"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "playwright_chromium_ffmpeg",
+            "asset_id": "asset-ee36011ebf30",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-ee36011ebf30_mood_ascent_7ac08a00.mp4",
+            "download_url": "/v1/creative/assets/asset-ee36011ebf30/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 24.0,
+            "duration_s": 5.0,
+            "frame_count": 120,
+            "video_codec": "h264",
+            "size_bytes": 223885,
+            "sha256": "9d74b995da10910bc0b5e612e54e4318881159fab9c091184c2613f68528d1fb",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "auto",
+              "loudness": {
+                "integrated_lufs": -14.18,
+                "true_peak_db": -1.5,
+                "lra_lu": 0.2,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [
+              "Average dark-clipped pixels high (99.0%)."
+            ],
+            "render_seconds": 10.25,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T23:28:14.446486+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 5.00s (120 frames @ 24 fps); 223885 bytes; audio AAC 2ch (-14.18 LUFS); render time 10.25s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-ee36011ebf30_mood_ascent_7ac08a00.mp4. Warnings (1): Average dark-clipped pixels high (99.0%).",
+          "started_at": "2026-11-29T23:28:03.850554+00:00",
+          "completed_at": "2026-11-29T23:28:14.446486+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-ee36011ebf30_mood_ascent_7ac08a00.mp4"
+        },
+        "error": null,
+        "rationale": "Render a verified 9:16 high-end cinematic code animation with custom canvas typography and zero filler."
+      },
+      {
+        "step": 3,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "fps": 30,
+          "subtitle": "PERFECTION LEVEL CINEMATICS",
+          "normalize_audio": true,
+          "height": 1920,
+          "palette": "cyberpunk",
+          "width": 1080,
+          "inspect_only": false,
+          "title": "MOOD ASCENT MASTERPIECE",
+          "duration_seconds": 12.0,
+          "html_code": "<!DOCTYPE html><html><head><style>\nbody,html{margin:0;padding:0;width:100%;height:100%;background:#020205;overflow:hidden;font-family:'Segoe UI',sans-serif;}\n#c{width:100%;height:100%;display:block;}\n</style></head><body>\n<canvas id=\"c\"></canvas>\n<script>\nconst canvas=document.getElementById('c'),ctx=canvas.getContext('2d');\nfunction resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}\nwindow.addEventListener('resize',resize);resize();\n\nlet t=0;\nwindow.setAnimationTime=function(time){t=time;};\n\n// Particles\nconst stars=Array.from({length:80},()=>({x:(Math.random()-0.5)*1200,y:(Math.random()-0.5)*2000,z:Math.random()*1000+100,sz:Math.random()*2+1}));\nconst bokeh=Array.from({length:25},()=>({x:Math.random()*1080,y:Math.random()*1920,r:Math.random()*40+10,vy:(Math.random()*0.5+0.2),alpha:Math.random()*0.4+0.1}));\n\nfunction render(){\n  // Clear with motion trail\n  ctx.fillStyle='rgba(2,2,5,0.3)';\n  ctx.fillRect(0,0,canvas.width,canvas.height);\n\n  ctx.save();\n  ctx.translate(canvas.width/2, canvas.height/2);\n\n  // Background Cyber Grid\n  ctx.strokeStyle='rgba(0,255,255,0.15)';\n  ctx.lineWidth=1.5;\n  const gridOffset=(t*60)%100;\n  for(let y=-1000; y<1000; y+=100){\n    ctx.beginPath();\n    ctx.moveTo(-1000, y + gridOffset - 500);\n    ctx.lineTo(1000, y + gridOffset - 500);\n    ctx.stroke();\n  }\n\n  // Bokeh Orbs\n  bokeh.forEach(b=>{\n    b.y -= b.vy;\n    if(b.y < -960) b.y = 960;\n    ctx.beginPath();\n    ctx.arc(b.x - canvas.width/2, b.y, b.r, 0, Math.PI*2);\n    ctx.fillStyle=`rgba(255,0,127,${b.alpha})`;\n    ctx.shadowBlur=15;\n    ctx.shadowColor='#ff007f';\n    ctx.fill();\n  });\n\n  // Starfield warp\n  stars.forEach(s=>{\n    s.z -= 4;\n    if(s.z < 1) s.z = 1000;\n    let k = 400 / s.z;\n    let px = s.x * k;\n    let py = s.y * k;\n    let sz = s.sz * k;\n    ctx.fillStyle=`rgba(255,255,255,${Math.min(1,k)})`;\n    ctx.fillRect(px, py, sz, sz);\n  });\n\n  // Character Silhouette / Core Aura Pulse\n  let pulse = 1 + 0.1 * Math.sin(t * 5);\n  ctx.save();\n  ctx.scale(pulse, pulse);\n  ctx.beginPath();\n  ctx.arc(0, 100, 180, 0, Math.PI*2);\n  let grad = ctx.createRadialGradient(0, 100, 10, 0, 100, 180);\n  grad.addColorStop(0, 'rgba(0,255,255,0.4)');\n  grad.addColorStop(0.5, 'rgba(120,0,255,0.2)');\n  grad.addColorStop(1, 'transparent');\n  ctx.fillStyle = grad;\n  ctx.fill();\n  ctx.restore();\n\n  // Typography sequence based on time t (12 seconds)\n  ctx.textAlign='center';\n  ctx.textBaseline='middle';\n  \n  if(t < 3.0){\n    // Scene 1: Awakening\n    let sc = Math.min(1.2, 0.5 + (t/3)*0.7);\n    ctx.save();\n    ctx.scale(sc, sc);\n    ctx.shadowBlur = 35;\n    ctx.shadowColor = '#00ffff';\n    ctx.fillStyle = '#ffffff';\n    ctx.font = '900 64px sans-serif';\n    ctx.fillText('FEEL THE', 0, -80);\n    ctx.fillStyle = '#00ffff';\n    ctx.fillText('ECLIPSE', 0, 0);\n    ctx.restore();\n  } else if(t < 7.0){\n    // Scene 2: Mood transformation\n    let localT = t - 3.0;\n    let glitch = Math.sin(t*30) > 0.8 ? (Math.random()*10-5) : 0;\n    ctx.save();\n    ctx.translate(glitch, 0);\n    ctx.shadowBlur = 40;\n    ctx.shadowColor = '#ff007f';\n    ctx.fillStyle = '#ff007f';\n    ctx.font = '900 70px sans-serif';\n    ctx.fillText('PURE MOOD', 0, -50);\n    ctx.fillStyle = '#ffffff';\n    ctx.font = '700 36px sans-serif';\n    ctx.fillText('ELEVATED REALITY', 0, 30);\n    ctx.restore();\n  } else {\n    // Scene 3: Climax cinematic signature\n    let sc = 1 + 0.08 * Math.sin((t-7)*8);\n    ctx.save();\n    ctx.scale(sc, sc);\n    ctx.shadowBlur = 50;\n    ctx.shadowColor = '#7000ff';\n    ctx.fillStyle = '#00ffff';\n    ctx.font = '900 72px sans-serif';\n    ctx.fillText('HINAA', 0, -40);\n    ctx.fillStyle = '#ffffff';\n    ctx.font = '300 28px sans-serif';\n    ctx.fillText('PERFECTION UNLEASHED', 0, 40);\n    ctx.restore();\n  }\n\n  // Cinematic Letterbox Bars\n  ctx.fillStyle='#000000';\n  ctx.fillRect(-canvas.width/2, -canvas.height/2, canvas.width, 140);\n  ctx.fillRect(-canvas.width/2, canvas.height/2 - 140, canvas.width, 140);\n\n  ctx.restore();\n  requestAnimationFrame(render);\n}\nrender();\n</script>\n</body></html>",
+          "creative_brief": "12 second masterpiece anime cinematic with glowing cyberpunk grid, floating bokeh particles, dynamic character silhouette pulses, multi-layered chromatic typography, and beat-reactive glitch sweeps.",
+          "aspect": "9:16"
+        },
+        "status": "completed",
+        "duration_ms": 29362.68,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "playwright_chromium_ffmpeg",
+          "asset_id": "asset-d072408a816a",
+          "filename": "mood_ascent_masterpiece_f7751b32.mp4",
+          "download_url": "/v1/creative/assets/asset-d072408a816a/download",
+          "url": "/v1/creative/assets/asset-d072408a816a/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-d072408a816a",
+            "download_url": "/v1/creative/assets/asset-d072408a816a/download",
+            "size_bytes": 2294188,
+            "duration_sec": 12.0,
+            "resolution": "1080x1920",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.25,
+            "loudness": {
+              "integrated_lufs": -14.25,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.5,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 40.74,
+              "motion_delta": 6.64,
+              "consecutive_deltas": [
+                7.418,
+                6.841,
+                6.247
+              ],
+              "luma_mean": 7.65,
+              "clipped_black_pct": 87.28,
+              "warnings": []
+            },
+            "checksum_sha256": "37c3fa22e273a60f7b61227ab1d2370583983d0a6ec597e05338ffe463e0147a"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "playwright_chromium_ffmpeg",
+            "asset_id": "asset-d072408a816a",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-d072408a816a_mood_ascent_masterpiece_f7751b32.mp4",
+            "download_url": "/v1/creative/assets/asset-d072408a816a/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 30.0,
+            "duration_s": 12.0,
+            "frame_count": 360,
+            "video_codec": "h264",
+            "size_bytes": 2294188,
+            "sha256": "37c3fa22e273a60f7b61227ab1d2370583983d0a6ec597e05338ffe463e0147a",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "auto",
+              "loudness": {
+                "integrated_lufs": -14.25,
+                "true_peak_db": -1.5,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 28.42,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T23:28:50.383876+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 12.00s (360 frames @ 30 fps); 2294188 bytes; audio AAC 2ch (-14.25 LUFS); render time 28.42s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-d072408a816a_mood_ascent_masterpiece_f7751b32.mp4.",
+          "started_at": "2026-11-29T23:28:21.022536+00:00",
+          "completed_at": "2026-11-29T23:28:50.383876+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-d072408a816a_mood_ascent_masterpiece_f7751b32.mp4"
+        },
+        "error": null,
+        "rationale": "Native function call"
+      },
+      {
+        "step": 4,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "normalize_audio": true,
+          "duration_seconds": 12.0,
+          "aspect": "9:16",
+          "height": 1920,
+          "html_code": "<!DOCTYPE html><html><head><style>\nbody,html{margin:0;padding:0;width:100%;height:100%;background:#020205;overflow:hidden;font-family:'Segoe UI',sans-serif;}\n#c{width:100%;height:100%;display:block;}\n</style></head><body>\n<canvas id=\"c\"></canvas>\n<script>\nconst canvas=document.getElementById('c'),ctx=canvas.getContext('2d');\nfunction resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}\nwindow.addEventListener('resize',resize);resize();\n\nlet t=0;\nwindow.setAnimationTime=function(time){t=time;};\n\n// Dense particles & rings\nconst particles=Array.from({length:120},()=>({x:(Math.random()-0.5)*1200,y:(Math.random()-0.5)*2000,z:Math.random()*1000+50,sz:Math.random()*3+1,c:Math.random()>0.5?'#00ffff':'#ff007f'}));\nconst orbs=Array.from({length:40},()=>({x:Math.random()*1080,y:Math.random()*1920,r:Math.random()*60+20,vy:(Math.random()*1.2+0.5),alpha:Math.random()*0.6+0.2,color:Math.random()>0.5?'rgba(0,255,255,':'rgba(255,0,127,'}));\n\nfunction render(){\n  ctx.fillStyle='rgba(2,2,8,0.25)';\n  ctx.fillRect(0,0,canvas.width,canvas.height);\n\n  ctx.save();\n  ctx.translate(canvas.width/2, canvas.height/2);\n\n  // Perspective Cyber Grid Lines\n  ctx.strokeStyle='rgba(0,255,255,0.25)';\n  ctx.lineWidth=2;\n  const gridOffset=(t*80)%120;\n  for(let y=-960; y<960; y+=120){\n    ctx.beginPath();\n    ctx.moveTo(-600, y + gridOffset - 480);\n    ctx.lineTo(600, y + gridOffset - 480);\n    ctx.stroke();\n  }\n\n  // Floating Bokeh Orbs\n  orbs.forEach(o=>{\n    o.y -= o.vy;\n    if(o.y < -960) o.y = 960;\n    ctx.beginPath();\n    ctx.arc(o.x - canvas.width/2, o.y, o.r, 0, Math.PI*2);\n    ctx.fillStyle=o.color + o.alpha + ')';\n    ctx.shadowBlur=25;\n    ctx.shadowColor=o.color.includes('0,255')?'#00ffff':'#ff007f';\n    ctx.fill();\n  });\n\n  // Starfield Warp\n  particles.forEach(p=>{\n    p.z -= 6;\n    if(p.z < 1) p.z = 1000;\n    let k = 500 / p.z;\n    let px = p.x * k;\n    let py = p.y * k;\n    let sz = p.sz * k;\n    ctx.fillStyle=p.c;\n    ctx.shadowBlur=10;\n    ctx.shadowColor=p.c;\n    ctx.fillRect(px, py, sz, sz);\n  });\n\n  // Animated Neon Ritual Rings\n  let ringPulse = 1 + 0.15 * Math.sin(t * 6);\n  ctx.save();\n  ctx.scale(ringPulse, ringPulse);\n  ctx.strokeStyle='rgba(255,0,127,0.8)';\n  ctx.lineWidth=4;\n  ctx.shadowBlur=30;\n  ctx.shadowColor='#ff007f';\n  ctx.beginPath();\n  ctx.arc(0, 0, 240, 0, Math.PI*2);\n  ctx.stroke();\n\n  ctx.strokeStyle='rgba(0,255,255,0.8)';\n  ctx.beginPath();\n  ctx.arc(0, 0, 180, 0, Math.PI*2);\n  ctx.stroke();\n  ctx.restore();\n\n  // Dynamic Typography & Glitch\n  ctx.textAlign='center';\n  ctx.textBaseline='middle';\n  let glitchOffset = (Math.sin(t*35) > 0.85) ? (Math.random()*16 - 8) : 0;\n\n  ctx.save();\n  ctx.translate(glitchOffset, 0);\n\n  if(t < 3.5){\n    // Title 1\n    let sc = Math.min(1.1, 0.6 + (t/3.5)*0.5);\n    ctx.scale(sc, sc);\n    ctx.shadowBlur = 45;\n    ctx.shadowColor = '#00ffff';\n    ctx.fillStyle = '#ffffff';\n    ctx.font = '900 68px sans-serif';\n    ctx.fillText('ELEVATE', 0, -60);\n    ctx.fillStyle = '#00ffff';\n    ctx.fillText('YOUR MOOD', 0, 20);\n  } else if(t < 8.0){\n    // Title 2\n    let sc = 1 + 0.05 * Math.sin((t-3.5)*10);\n    ctx.scale(sc, sc);\n    ctx.shadowBlur = 50;\n    ctx.shadowColor = '#ff007f';\n    ctx.fillStyle = '#ff007f';\n    ctx.font = '900 74px sans-serif';\n    ctx.fillText('PULSE OF', 0, -60);\n    ctx.fillStyle = '#ffffff';\n    ctx.font = '700 42px sans-serif';\n    ctx.fillText('PERFECTION', 0, 30);\n  } else {\n    // Title 3\n    let sc = 1 + 0.1 * Math.sin((t-8)*12);\n    ctx.scale(sc, sc);\n    ctx.shadowBlur = 60;\n    ctx.shadowColor = '#00ffff';\n    ctx.fillStyle = '#00ffff';\n    ctx.font = '900 80px sans-serif';\n    ctx.fillText('HINAA', 0, -40);\n    ctx.fillStyle = '#ffffff';\n    ctx.font = '400 32px sans-serif';\n    ctx.fillText('ABSOLUTE CINEMATIC', 0, 50);\n  }\n  ctx.restore();\n\n  // Cinematic Letterbox\n  ctx.fillStyle='#000000';\n  ctx.fillRect(-canvas.width/2, -canvas.height/2, canvas.width, 160);\n  ctx.fillRect(-canvas.width/2, canvas.height/2 - 160, canvas.width, 160);\n\n  ctx.restore();\n  requestAnimationFrame(render);\n}\nrender();\n</script>\n</body></html>",
+          "fps": 30,
+          "inspect_only": false,
+          "subtitle": "ABSOLUTE MOOD CINEMATIC",
+          "palette": "cyberpunk",
+          "creative_brief": "High fidelity 12-second anime cinematic with dense glowing bokeh particles, animated neon rings, multi-layered chromatic text glitch sweeps, and high energy mood aesthetic.",
+          "title": "HINAA MOOD MASTERPIECE",
+          "width": 1080
+        },
+        "status": "completed",
+        "duration_ms": 35741.49,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "playwright_chromium_ffmpeg",
+          "asset_id": "asset-21835a5d73ab",
+          "filename": "hinaa_mood_masterpiece_23a03bc5.mp4",
+          "download_url": "/v1/creative/assets/asset-21835a5d73ab/download",
+          "url": "/v1/creative/assets/asset-21835a5d73ab/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-21835a5d73ab",
+            "download_url": "/v1/creative/assets/asset-21835a5d73ab/download",
+            "size_bytes": 6499474,
+            "duration_sec": 12.0,
+            "resolution": "1080x1920",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.25,
+            "loudness": {
+              "integrated_lufs": -14.25,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.5,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 63.71,
+              "motion_delta": 28.68,
+              "consecutive_deltas": [
+                36.411,
+                34.888,
+                34.676
+              ],
+              "luma_mean": 23.77,
+              "clipped_black_pct": 67.9,
+              "warnings": []
+            },
+            "checksum_sha256": "de0f2fea20eb4ab39b7300ed34ffe4bf28d6d24274d0f5c2d9f51e291824e1c0"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "playwright_chromium_ffmpeg",
+            "asset_id": "asset-21835a5d73ab",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-21835a5d73ab_hinaa_mood_masterpiece_23a03bc5.mp4",
+            "download_url": "/v1/creative/assets/asset-21835a5d73ab/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 30.0,
+            "duration_s": 12.0,
+            "frame_count": 360,
+            "video_codec": "h264",
+            "size_bytes": 6499474,
+            "sha256": "de0f2fea20eb4ab39b7300ed34ffe4bf28d6d24274d0f5c2d9f51e291824e1c0",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "auto",
+              "loudness": {
+                "integrated_lufs": -14.25,
+                "true_peak_db": -1.5,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 34.56,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T23:29:32.379350+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 12.00s (360 frames @ 30 fps); 6499474 bytes; audio AAC 2ch (-14.25 LUFS); render time 34.56s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-21835a5d73ab_hinaa_mood_masterpiece_23a03bc5.mp4.",
+          "started_at": "2026-11-29T23:28:56.639374+00:00",
+          "completed_at": "2026-11-29T23:29:32.379350+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-21835a5d73ab_hinaa_mood_masterpiece_23a03bc5.mp4"
+        },
+        "error": null,
+        "rationale": "Native function call"
+      },
+      {
+        "step": 5,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "subtitle": "ABSOLUTE MOOD MASTERPIECE",
+          "title": "HINAA MOOD MASTERPIECE V2",
+          "normalize_audio": true,
+          "duration_seconds": 12.0,
+          "height": 1920,
+          "palette": "cyberpunk",
+          "aspect": "9:16",
+          "fps": 30,
+          "width": 1080,
+          "creative_brief": "Ultimate 12-second anime cinematic masterpiece with rich layered neon environments, dramatic glowing aura lighting, pulsing neon ritual rings, and stunning high-contrast typography.",
+          "inspect_only": false,
+          "html_code": "<!DOCTYPE html><html><head><style>\nbody,html{margin:0;padding:0;width:100%;height:100%;background:#020208;overflow:hidden;font-family:'Segoe UI',sans-serif;}\n#c{width:100%;height:100%;display:block;}\n</style></head><body>\n<canvas id=\"c\"></canvas>\n<script>\nconst canvas=document.getElementById('c'),ctx=canvas.getContext('2d');\nfunction resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}\nwindow.addEventListener('resize',resize);resize();\n\nlet t=0;\nwindow.setAnimationTime=function(time){t=time;};\n\nconst stars=Array.from({length:150},()=>({x:(Math.random()-0.5)*1400,y:(Math.random()-0.5)*2200,z:Math.random()*1000+40,sz:Math.random()*3.5+1,c:Math.random()>0.5?'#00ffff':'#ff007f'}));\nconst orbs=Array.from({length:50},()=>({x:Math.random()*1080,y:Math.random()*1920,r:Math.random()*70+25,vy:(Math.random()*1.5+0.6),alpha:Math.random()*0.7+0.3,color:Math.random()>0.5?'rgba(0,255,255,':'rgba(255,0,127,'}));\n\nfunction render(){\n  ctx.fillStyle='rgba(2,2,8,0.3)';\n  ctx.fillRect(0,0,canvas.width,canvas.height);\n\n  ctx.save();\n  ctx.translate(canvas.width/2, canvas.height/2);\n\n  // Deep Background Glow\n  let bgGrad=ctx.createRadialGradient(0,0,50,0,0,700);\n  bgGrad.addColorStop(0,'rgba(20,0,50,0.6)');\n  bgGrad.addColorStop(1,'transparent');\n  ctx.fillStyle=bgGrad;\n  ctx.fillRect(-canvas.width/2,-canvas.height/2,canvas.width,canvas.height);\n\n  // Perspective Cyber Grid Lines\n  ctx.strokeStyle='rgba(0,255,255,0.3)';\n  ctx.lineWidth=2.5;\n  const gridOffset=(t*90)%120;\n  for(let y=-960; y<960; y+=120){\n    ctx.beginPath();\n    ctx.moveTo(-600, y + gridOffset - 480);\n    ctx.lineTo(600, y + gridOffset - 480);\n    ctx.stroke();\n  }\n\n  // Floating Bokeh Orbs\n  orbs.forEach(o=>{\n    o.y -= o.vy;\n    if(o.y < -960) o.y = 960;\n    ctx.beginPath();\n    ctx.arc(o.x - canvas.width/2, o.y, o.r, 0, Math.PI*2);\n    ctx.fillStyle=o.color + o.alpha + ')';\n    ctx.shadowBlur=30;\n    ctx.shadowColor=o.color.includes('0,255')?'#00ffff':'#ff007f';\n    ctx.fill();\n  });\n\n  // Starfield Warp\n  stars.forEach(p=>{\n    p.z -= 7;\n    if(p.z < 1) p.z = 1000;\n    let k = 550 / p.z;\n    let px = p.x * k;\n    let py = p.y * k;\n    let sz = p.sz * k;\n    ctx.fillStyle=p.c;\n    ctx.shadowBlur=12;\n    ctx.shadowColor=p.c;\n    ctx.fillRect(px, py, sz, sz);\n  });\n\n  // Central Character Aura & Neon Ritual Rings\n  let ringPulse = 1 + 0.18 * Math.sin(t * 6);\n  ctx.save();\n  ctx.scale(ringPulse, ringPulse);\n  \n  let aura=ctx.createRadialGradient(0,0,20,0,0,260);\n  aura.addColorStop(0,'rgba(0,255,255,0.4)');\n  aura.addColorStop(0.5,'rgba(255,0,127,0.25)');\n  aura.addColorStop(1,'transparent');\n  ctx.fillStyle=aura;\n  ctx.beginPath();\n  ctx.arc(0,0,260,0,Math.PI*2);\n  ctx.fill();\n\n  ctx.strokeStyle='rgba(255,0,127,0.9)';\n  ctx.lineWidth=5;\n  ctx.shadowBlur=35;\n  ctx.shadowColor='#ff007f';\n  ctx.beginPath();\n  ctx.arc(0, 0, 240, 0, Math.PI*2);\n  ctx.stroke();\n\n  ctx.strokeStyle='rgba(0,255,255,0.9)';\n  ctx.lineWidth=4;\n  ctx.shadowBlur=35;\n  ctx.shadowColor='#00ffff';\n  ctx.beginPath();\n  ctx.arc(0, 0, 180, 0, Math.PI*2);\n  ctx.stroke();\n  ctx.restore();\n\n  // Dynamic Typography & Glitch\n  ctx.textAlign='center';\n  ctx.textBaseline='middle';\n  let glitchOffset = (Math.sin(t*35) > 0.82) ? (Math.random()*18 - 9) : 0;\n\n  ctx.save();\n  ctx.translate(glitchOffset, 0);\n\n  if(t < 3.5){\n    let sc = Math.min(1.15, 0.65 + (t/3.5)*0.5);\n    ctx.scale(sc, sc);\n    ctx.shadowBlur = 50;\n    ctx.shadowColor = '#00ffff';\n    ctx.fillStyle = '#ffffff';\n    ctx.font = '900 76px sans-serif';\n    ctx.fillText('ELEVATE', 0, -70);\n    ctx.fillStyle = '#00ffff';\n    ctx.fillText('YOUR MOOD', 0, 25);\n  } else if(t < 8.0){\n    let sc = 1 + 0.06 * Math.sin((t-3.5)*10);\n    ctx.scale(sc, sc);\n    ctx.shadowBlur = 55;\n    ctx.shadowColor = '#ff007f';\n    ctx.fillStyle = '#ff007f';\n    ctx.font = '900 82px sans-serif';\n    ctx.fillText('PULSE OF', 0, -70);\n    ctx.fillStyle = '#ffffff';\n    ctx.font = '700 48px sans-serif';\n    ctx.fillText('PERFECTION', 0, 35);\n  } else {\n    let sc = 1 + 0.12 * Math.sin((t-8)*12);\n    ctx.scale(sc, sc);\n    ctx.shadowBlur = 65;\n    ctx.shadowColor = '#00ffff';\n    ctx.fillStyle = '#00ffff';\n    ctx.font = '900 88px sans-serif';\n    ctx.fillText('HINAA', 0, -50);\n    ctx.fillStyle = '#ffffff';\n    ctx.font = '400 36px sans-serif';\n    ctx.fillText('ABSOLUTE CINEMATIC', 0, 60);\n  }\n  ctx.restore();\n\n  // Cinematic Letterbox\n  ctx.fillStyle='#000000';\n  ctx.fillRect(-canvas.width/2, -canvas.height/2, canvas.width, 180);\n  ctx.fillRect(-canvas.width/2, canvas.height/2 - 180, canvas.width, 180);\n\n  ctx.restore();\n  requestAnimationFrame(render);\n}\nrender();\n</script>\n</body></html>"
+        },
+        "status": "completed",
+        "duration_ms": 71133.88,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "playwright_chromium_ffmpeg",
+          "asset_id": "asset-3279fec7cae2",
+          "filename": "hinaa_mood_masterpiece_v2_1a2500ab.mp4",
+          "download_url": "/v1/creative/assets/asset-3279fec7cae2/download",
+          "url": "/v1/creative/assets/asset-3279fec7cae2/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-3279fec7cae2",
+            "download_url": "/v1/creative/assets/asset-3279fec7cae2/download",
+            "size_bytes": 5669414,
+            "duration_sec": 12.0,
+            "resolution": "1080x1920",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.25,
+            "loudness": {
+              "integrated_lufs": -14.25,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.5,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 76.21,
+              "motion_delta": 44.22,
+              "consecutive_deltas": [
+                45.052,
+                49.618,
+                50.306
+              ],
+              "luma_mean": 36.37,
+              "clipped_black_pct": 56.81,
+              "warnings": []
+            },
+            "checksum_sha256": "d73e5527c5374b7e3c87d1e28cc066b69120aca75dbd64f0f1cbf313c329a69b"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "playwright_chromium_ffmpeg",
+            "asset_id": "asset-3279fec7cae2",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-3279fec7cae2_hinaa_mood_masterpiece_v2_1a2500ab.mp4",
+            "download_url": "/v1/creative/assets/asset-3279fec7cae2/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 30.0,
+            "duration_s": 12.0,
+            "frame_count": 360,
+            "video_codec": "h264",
+            "size_bytes": 5669414,
+            "sha256": "d73e5527c5374b7e3c87d1e28cc066b69120aca75dbd64f0f1cbf313c329a69b",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "auto",
+              "loudness": {
+                "integrated_lufs": -14.25,
+                "true_peak_db": -1.5,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 67.67,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T23:30:51.013379+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 12.00s (360 frames @ 30 fps); 5669414 bytes; audio AAC 2ch (-14.25 LUFS); render time 67.67s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-3279fec7cae2_hinaa_mood_masterpiece_v2_1a2500ab.mp4.",
+          "started_at": "2026-11-29T23:29:39.881403+00:00",
+          "completed_at": "2026-11-29T23:30:51.013379+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-3279fec7cae2_hinaa_mood_masterpiece_v2_1a2500ab.mp4"
+        },
+        "error": null,
+        "rationale": "Native function call"
+      }
+    ],
+    "artifacts": [
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-ee36011ebf30",
+        "filename": "mood_ascent_7ac08a00.mp4",
+        "download_url": "/v1/creative/assets/asset-ee36011ebf30/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-ee36011ebf30_mood_ascent_7ac08a00.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-ee36011ebf30",
+          "download_url": "/v1/creative/assets/asset-ee36011ebf30/download",
+          "size_bytes": 223885,
+          "duration_sec": 5.0,
+          "resolution": "1080x1920",
+          "fps": 24.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.18,
+          "loudness": {
+            "integrated_lufs": -14.18,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.5,
+            "lra_lu": 0.2
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 11.58,
+            "motion_delta": 0.23,
+            "consecutive_deltas": [
+              0.465,
+              0.251,
+              0.151
+            ],
+            "luma_mean": 2.61,
+            "clipped_black_pct": 98.98,
+            "warnings": [
+              "Average dark-clipped pixels high (99.0%)."
+            ]
+          },
+          "checksum_sha256": "9d74b995da10910bc0b5e612e54e4318881159fab9c091184c2613f68528d1fb"
+        }
+      },
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-d072408a816a",
+        "filename": "mood_ascent_masterpiece_f7751b32.mp4",
+        "download_url": "/v1/creative/assets/asset-d072408a816a/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-d072408a816a_mood_ascent_masterpiece_f7751b32.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-d072408a816a",
+          "download_url": "/v1/creative/assets/asset-d072408a816a/download",
+          "size_bytes": 2294188,
+          "duration_sec": 12.0,
+          "resolution": "1080x1920",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.25,
+          "loudness": {
+            "integrated_lufs": -14.25,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.5,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 40.74,
+            "motion_delta": 6.64,
+            "consecutive_deltas": [
+              7.418,
+              6.841,
+              6.247
+            ],
+            "luma_mean": 7.65,
+            "clipped_black_pct": 87.28,
+            "warnings": []
+          },
+          "checksum_sha256": "37c3fa22e273a60f7b61227ab1d2370583983d0a6ec597e05338ffe463e0147a"
+        }
+      },
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-21835a5d73ab",
+        "filename": "hinaa_mood_masterpiece_23a03bc5.mp4",
+        "download_url": "/v1/creative/assets/asset-21835a5d73ab/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-21835a5d73ab_hinaa_mood_masterpiece_23a03bc5.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-21835a5d73ab",
+          "download_url": "/v1/creative/assets/asset-21835a5d73ab/download",
+          "size_bytes": 6499474,
+          "duration_sec": 12.0,
+          "resolution": "1080x1920",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.25,
+          "loudness": {
+            "integrated_lufs": -14.25,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.5,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 63.71,
+            "motion_delta": 28.68,
+            "consecutive_deltas": [
+              36.411,
+              34.888,
+              34.676
+            ],
+            "luma_mean": 23.77,
+            "clipped_black_pct": 67.9,
+            "warnings": []
+          },
+          "checksum_sha256": "de0f2fea20eb4ab39b7300ed34ffe4bf28d6d24274d0f5c2d9f51e291824e1c0"
+        }
+      },
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-3279fec7cae2",
+        "filename": "hinaa_mood_masterpiece_v2_1a2500ab.mp4",
+        "download_url": "/v1/creative/assets/asset-3279fec7cae2/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-3279fec7cae2_hinaa_mood_masterpiece_v2_1a2500ab.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-3279fec7cae2",
+          "download_url": "/v1/creative/assets/asset-3279fec7cae2/download",
+          "size_bytes": 5669414,
+          "duration_sec": 12.0,
+          "resolution": "1080x1920",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.25,
+          "loudness": {
+            "integrated_lufs": -14.25,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.5,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 76.21,
+            "motion_delta": 44.22,
+            "consecutive_deltas": [
+              45.052,
+              49.618,
+              50.306
+            ],
+            "luma_mean": 36.37,
+            "clipped_black_pct": 56.81,
+            "warnings": []
+          },
+          "checksum_sha256": "d73e5527c5374b7e3c87d1e28cc066b69120aca75dbd64f0f1cbf313c329a69b"
+        }
+      }
+    ],
+    "files_changed": [],
+    "verification_receipts": [
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-ee36011ebf30_mood_ascent_7ac08a00.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 5.0,
+          "size": 223885,
+          "ok": true
+        }
+      },
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-d072408a816a_mood_ascent_masterpiece_f7751b32.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 12.0,
+          "size": 2294188,
+          "ok": true
+        }
+      },
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-21835a5d73ab_hinaa_mood_masterpiece_23a03bc5.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 12.0,
+          "size": 6499474,
+          "ok": true
+        }
+      },
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-3279fec7cae2_hinaa_mood_masterpiece_v2_1a2500ab.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 12.0,
+          "size": 5669414,
+          "ok": true
+        }
+      }
+    ],
+    "pending_approval": null,
+    "elapsed_ms": 177578.21,
+    "blocker": null
+  }
+}

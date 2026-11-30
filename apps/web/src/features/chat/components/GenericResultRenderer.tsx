@@ -160,8 +160,8 @@ export function GenericResultRenderer({ toolName, result, conversationId }: Gene
       return <JarvisReelPlayerCard key={filename} reel={reelData} />;
     }
   }
-  if (['create_motion_video', 'create_lyric_video'].includes(toolName) && data.status === 'success' && typeof data.asset_id === 'string') {
-    return <VideoArtifact key={data.asset_id} assetId={data.asset_id} title={data.editable_spec?.title || data.editable_spec?.prompt || 'Hina video'} scenes={data.editable_spec} />;
+  if (['create_motion_video', 'create_lyric_video', 'render_code_animation', 'editkit_render'].includes(toolName) && data.status === 'success' && typeof data.asset_id === 'string') {
+    return <VideoArtifact key={data.asset_id} assetId={data.asset_id} title={data.editable_spec?.title || data.editable_spec?.prompt || data.filename || 'Hina video'} scenes={data.editable_spec} />;
   }
 
   // Compact Activity Timeline for autonomous filesystem/desktop/browser steps (terminal cards retain dedicated receipt)
@@ -1111,6 +1111,51 @@ export function GenericResultRenderer({ toolName, result, conversationId }: Gene
         </div>
         {data.task && <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6 }}>Task: {data.task}</div>}
         {data.output && <div style={{ fontSize: 12.5, color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>{data.output}</div>}
+      </div>
+    );
+  }
+
+  // Codex Read-Only Review Specialist Card
+  if (toolName === 'codex_review') {
+    const exitCode = typeof data.exit_code === 'number' ? data.exit_code : null;
+    const summaryText = typeof data.summary === 'string'
+      ? data.summary
+      : Array.isArray(data.messages)
+        ? data.messages.join('\n\n')
+        : '';
+    return (
+      <div
+        data-testid="artifact-codex-review-card"
+        style={{
+          marginTop: 12,
+          borderRadius: 12,
+          border: '1px solid rgba(56,189,248,0.3)',
+          background: 'var(--bg-surface-raised)',
+          padding: 14,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <FileCode size={15} color="#38bdf8" />
+            <strong style={{ fontSize: 13, color: 'var(--text-primary)' }}>Codex Review Specialist</strong>
+            <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 999, background: 'rgba(56,189,248,0.16)', color: '#38bdf8', fontWeight: 700 }}>
+              READ-ONLY SANDBOX
+            </span>
+          </div>
+          {exitCode !== null && (
+            <span style={{ fontSize: 11, fontFamily: 'monospace', color: exitCode === 0 ? '#34d399' : '#f87171' }}>
+              exit {exitCode}
+            </span>
+          )}
+        </div>
+        {data.workspace_id && (
+          <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 6 }}>
+            Workspace: <code>{String(data.workspace_id)}</code>
+          </div>
+        )}
+        <div style={{ fontSize: 12.5, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+          {summaryText || 'Review completed.'}
+        </div>
       </div>
     );
   }

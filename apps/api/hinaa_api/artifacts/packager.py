@@ -183,9 +183,9 @@ class ArchivePackager:
 
         with zipfile.ZipFile(buf, "r") as zf:
             for member in zf.infolist():
-                # Security Check: Prevent path traversal
+                # Security Check: Prevent path traversal (including sibling-prefix escapes)
                 dest_path = (target_root / member.filename).resolve()
-                if not str(dest_path).startswith(str(target_root)):
+                if not dest_path.is_relative_to(target_root):
                     raise ArchiveSecurityError(f"Zip slip path traversal detected: {member.filename}")
 
                 if member.is_dir():

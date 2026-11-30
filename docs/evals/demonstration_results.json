@@ -1,7 +1,7 @@
 {
   "I10_memory_quarantine_export": {
     "status": "PASSED",
-    "lesson_id": "lsn-42354630f033",
+    "lesson_id": "lsn-64c47efe2627",
     "quarantine_status": "evaluated_safe",
     "candidate_id": "cand-memory-learn"
   },
@@ -9,7 +9,7 @@
     "status": "PASSED",
     "git_commit": "92df96d6f129f5f4ab2d5c146c69e67df012654b",
     "pdp_verified": true,
-    "duration_ms": 51.18
+    "duration_ms": 29.06
   },
   "I2_sealed_holdout_isolation": {
     "status": "PASSED",

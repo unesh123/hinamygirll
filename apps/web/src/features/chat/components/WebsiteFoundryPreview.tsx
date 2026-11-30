@@ -33,6 +33,11 @@ interface WebsiteFoundryPreviewProps {
     contentSource?: string;
     fileSizeKb?: number;
     summary?: string;
+    verified?: boolean;
+    verification?: {
+      passed?: boolean;
+      errors?: number;
+    };
     [key: string]: any;
   };
 }
@@ -419,7 +424,7 @@ export function WebsiteFoundryPreview({ data }: WebsiteFoundryPreviewProps) {
         )}
       </div>
 
-      {/* ── Visual Critic & Health Status Bar ── */}
+      {/* ── Status Bar (only shows verification badges when real verification ran and passed) ── */}
       <div
         style={{
           display: 'flex',
@@ -433,17 +438,20 @@ export function WebsiteFoundryPreview({ data }: WebsiteFoundryPreviewProps) {
           fontSize: '0.72rem',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#10b981', fontWeight: 600 }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <CheckCircle2 size={13} /> Browser Verified
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#38bdf8' }}>
-            <Sparkles size={13} /> Visual Critic Checked
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#94a3b8' }}>
-            0 Errors
-          </span>
-        </div>
+        {data.verified === true || data.verification?.passed === true ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#10b981', fontWeight: 600 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <CheckCircle2 size={13} /> Verified Preview
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#94a3b8' }}>
+              {`${data.verification?.errors ?? 0} Errors`}
+            </span>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#94a3b8', fontWeight: 500 }}>
+            <span>Sandboxed HTML Preview</span>
+          </div>
+        )}
 
         <button
           type="button"

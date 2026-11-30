@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "updated_at": 1795851322.5491753,
+  "checks": {
+    "training:replay": {
+      "repair_convergence": {
+        "target": "training:replay",
+        "check_type": "repair_convergence",
+        "passed": true,
+        "detail": "repair 2/2 (100.0%)",
+        "recorded_at": 1795851319.249705
+      },
+      "critique_grounding": {
+        "target": "training:replay",
+        "check_type": "critique_grounding",
+        "passed": true,
+        "detail": "critique 2/2 (100.0%)",
+        "recorded_at": 1795851319.2691185
+      }
+    },
+    "training:sft.jsonl": {
+      "policy_gate": {
+        "target": "training:sft.jsonl",
+        "check_type": "policy_gate",
+        "passed": true,
+        "detail": "PASSED (2 examples across 2 domains)",
+        "recorded_at": 1795851322.5219412
+      }
+    },
+    "training:dpo.jsonl": {
+      "policy_gate": {
+        "target": "training:dpo.jsonl",
+        "check_type": "policy_gate",
+        "passed": true,
+        "detail": "PASSED (1 examples across 1 domains)",
+        "recorded_at": 1795851322.5491753
+      }
+    }
+  }
+}

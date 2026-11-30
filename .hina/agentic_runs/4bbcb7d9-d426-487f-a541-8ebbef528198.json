@@ -1,0 +1,741 @@
+{
+  "run_id": "4bbcb7d9-d426-487f-a541-8ebbef528198",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "Create a short 4s 9:16 kinetic typography MP4 video with headline STAY CLOSE and subheadline BUILT BY HINA",
+  "provider_mode": "coarena",
+  "brain_model": "deepseek-v4-1-flash-1017",
+  "allowed_tools": [
+    "app_launch",
+    "computer_operator",
+    "create_lyric_video",
+    "editkit_analyze",
+    "editkit_probe",
+    "editkit_qc",
+    "editkit_render",
+    "editkit_validate_timeline",
+    "hina_self_upgrade",
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file",
+    "youtube_playback_request"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "4bbcb7d9-d426-487f-a541-8ebbef528198",
+    "status": "completed",
+    "summary": "The 4-second 9:16 kinetic typography video with headlines **STAY CLOSE** and **BUILT BY HINA** has been successfully rendered and QC-verified.\n\n- **Verified Asset Download URL:** `/v1/creative/assets/asset-bf7d58fbe724/download`\n- **Disk Path:** `C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-bf7d58fbe724_stay_close_built_by_hina_3860dfff.mp4`\n- **Specs:** 1080x1920 @ 30fps, 4.00s H.264 MP4, audio normalized to -14.25 LUFS (cyber_bass preset).",
+    "steps_executed": 6,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "height": 1920,
+          "title": "STAY CLOSE BUILT BY HINA",
+          "normalize_audio": true,
+          "audio_preset": "kinetic_pulse",
+          "duration_seconds": 4.0,
+          "palette": "sakura",
+          "preview": true,
+          "aspect": "9:16",
+          "composition_json": {},
+          "creative_brief": "Scene 1: STAY CLOSE; Scene 2: BUILT BY HINA",
+          "fps": 30,
+          "width": 1080
+        },
+        "status": "failed",
+        "duration_ms": 2.88,
+        "observation": {
+          "status": "error",
+          "code": "TOOL_EXEC_FAILED",
+          "error": "1 validation error for MotionComposition\nscenes\n  Field required [type=missing, input_value={}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+        },
+        "error": "1 validation error for MotionComposition\nscenes\n  Field required [type=missing, input_value={}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing",
+        "rationale": "Native function call"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "STAY CLOSE",
+          "subtitle": "BUILT BY HINA",
+          "aspect": "9:16",
+          "width": 1080,
+          "height": 1920,
+          "fps": 30,
+          "duration_seconds": 4.0,
+          "palette": "sakura",
+          "audio_preset": "kinetic_pulse",
+          "normalize_audio": true,
+          "preview": true,
+          "composition_json": {
+            "version": 1,
+            "scenes": [
+              {
+                "duration": 2.0,
+                "transition": "cut",
+                "transition_duration": 0.2,
+                "layers": [
+                  {
+                    "start": 0.0,
+                    "end": 2.0,
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 2.0,
+                        "scale": 1.1
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "duration": 2.0,
+                "transition": "crossfade",
+                "transition_duration": 0.2,
+                "layers": [
+                  {
+                    "start": 0.0,
+                    "end": 2.0,
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 2.0,
+                        "scale": 1.1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "accents": [
+              0.0,
+              1.0,
+              2.0,
+              3.0
+            ]
+          }
+        },
+        "status": "failed",
+        "duration_ms": 18.09,
+        "observation": {
+          "status": "error",
+          "code": "TOOL_EXEC_FAILED",
+          "error": "2 validation errors for MotionComposition\nscenes.0.layers.0\n  Value error, text layers require nonblank text [type=value_error, input_value={'start': 0.0, 'end': 2.0...e': 2.0, 'scale': 1.1}]}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error\nscenes.1.layers.0\n  Value error, text layers require nonblank text [type=value_error, input_value={'start': 0.0, 'end': 2.0...e': 2.0, 'scale': 1.1}]}, input_type=dict]\n    For further information visit https"
+        },
+        "error": "2 validation errors for MotionComposition\nscenes.0.layers.0\n  Value error, text layers require nonblank text [type=value_error, input_value={'start': 0.0, 'end': 2.0...e': 2.0, 'scale': 1.1}]}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error\nscenes.1.layers.0\n  Value error, text layers require nonblank text [type=value_error, input_value={'start': 0.0, 'end': 2.0...e': 2.0, 'scale': 1.1}]}, input_type=dict]\n    For further information visit https",
+        "rationale": "Provide the required MotionComposition JSON schema with valid scenes, layers, keyframes, and accents to satisfy Pydantic validation and render the 4s 9:16 kinetic typography video."
+      },
+      {
+        "step": 3,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "STAY CLOSE",
+          "subtitle": "BUILT BY HINA",
+          "aspect": "9:16",
+          "width": 1080,
+          "height": 1920,
+          "fps": 30,
+          "duration_seconds": 4.0,
+          "palette": "sakura",
+          "audio_preset": "kinetic_pulse",
+          "normalize_audio": true,
+          "preview": true,
+          "composition_json": {
+            "version": 1,
+            "scenes": [
+              {
+                "duration": 2.0,
+                "transition": "cut",
+                "transition_duration": 0.2,
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "STAY CLOSE",
+                    "start": 0.0,
+                    "end": 2.0,
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 2.0,
+                        "scale": 1.1
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "duration": 2.0,
+                "transition": "crossfade",
+                "transition_duration": 0.2,
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "BUILT BY HINA",
+                    "start": 0.0,
+                    "end": 2.0,
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 2.0,
+                        "scale": 1.1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "accents": [
+              0.0,
+              1.0,
+              2.0,
+              3.0
+            ]
+          }
+        },
+        "status": "completed",
+        "duration_ms": 7899.85,
+        "observation": {
+          "status": "success",
+          "stage": "preview_render",
+          "renderer": "hina_motion_studio_local",
+          "asset_id": "asset-30de4ea41e36",
+          "filename": "stay_close_05855006.mp4",
+          "download_url": "/v1/creative/assets/asset-30de4ea41e36/download",
+          "url": "/v1/creative/assets/asset-30de4ea41e36/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-30de4ea41e36",
+            "download_url": "/v1/creative/assets/asset-30de4ea41e36/download",
+            "size_bytes": 180947,
+            "duration_sec": 4.0,
+            "resolution": "480x854",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.18,
+            "loudness": {
+              "integrated_lufs": -14.18,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.5,
+              "lra_lu": 0.1
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 52.52,
+              "motion_delta": 12.68,
+              "consecutive_deltas": [
+                4.391,
+                13.048,
+                6.645
+              ],
+              "luma_mean": 26.43,
+              "clipped_black_pct": 0.04,
+              "warnings": []
+            },
+            "checksum_sha256": "3d77651e0acc5951e071b8a7cf83ecaf17cc772b21566ce951db881a7f0d9589"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "hina_motion_studio_local",
+            "asset_id": "asset-30de4ea41e36",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-30de4ea41e36_stay_close_05855006.mp4",
+            "download_url": "/v1/creative/assets/asset-30de4ea41e36/download",
+            "width": 480,
+            "height": 854,
+            "fps": 30.0,
+            "duration_s": 4.0,
+            "frame_count": 120,
+            "video_codec": "h264",
+            "size_bytes": 180947,
+            "sha256": "3d77651e0acc5951e071b8a7cf83ecaf17cc772b21566ce951db881a7f0d9589",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "kinetic_pulse",
+              "loudness": {
+                "integrated_lufs": -14.18,
+                "true_peak_db": -1.5,
+                "lra_lu": 0.1,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 4,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 7.66,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T16:17:04.201584+00:00"
+          },
+          "summary": "Rendered 480x854 H264 MP4; 4.00s (120 frames @ 30 fps); 180947 bytes; audio AAC 2ch (-14.18 LUFS); 4 beat markers; render time 7.66s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-30de4ea41e36_stay_close_05855006.mp4.",
+          "started_at": "2026-11-29T16:16:56.303890+00:00",
+          "completed_at": "2026-11-29T16:17:04.201584+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-30de4ea41e36_stay_close_05855006.mp4",
+          "source_project": {
+            "composition": "motion-projects\\7e99c06afc4f\\composition.json",
+            "html": "motion-projects\\7e99c06afc4f\\preview.html",
+            "analysis": "motion-projects\\7e99c06afc4f\\analysis.json",
+            "receipt": "motion-projects\\7e99c06afc4f\\receipt.json"
+          },
+          "analysis": {},
+          "external_video_api_calls": 0,
+          "limitations": "Local composition of supplied assets. Does not synthesize character acting or clone proprietary Katana models."
+        },
+        "error": null,
+        "rationale": "Add required 'kind': 'text' and 'text' fields to layer definitions to satisfy MotionComposition text validation."
+      },
+      {
+        "step": 4,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "aspect": "9:16",
+          "audio_preset": "kinetic_pulse",
+          "palette": "cyber",
+          "duration_seconds": 4.0,
+          "composition_json": {
+            "accents": [
+              0.0,
+              0.5,
+              1.0,
+              1.5,
+              2.0,
+              2.5,
+              3.0,
+              3.5
+            ],
+            "version": 1,
+            "scenes": [
+              {
+                "duration": 2,
+                "layers": [
+                  {
+                    "keyframes": [
+                      {
+                        "scale": 0.8,
+                        "time": 0.0
+                      },
+                      {
+                        "scale": 1.2,
+                        "time": 1.0
+                      },
+                      {
+                        "scale": 1.0,
+                        "time": 2.0
+                      }
+                    ],
+                    "start": 0.0,
+                    "end": 2,
+                    "kind": "text",
+                    "text": "STAY CLOSE"
+                  }
+                ],
+                "transition": "whip",
+                "transition_duration": 0.2
+              },
+              {
+                "layers": [
+                  {
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 0.8
+                      },
+                      {
+                        "scale": 1.2,
+                        "time": 1.0
+                      },
+                      {
+                        "time": 2.0,
+                        "scale": 1.0
+                      }
+                    ],
+                    "end": 2,
+                    "start": 0.0,
+                    "text": "BUILT BY HINA",
+                    "kind": "text"
+                  }
+                ],
+                "transition": "crossfade",
+                "duration": 2,
+                "transition_duration": 0.2
+              }
+            ]
+          },
+          "preview": false,
+          "title": "STAY CLOSE BUILT BY HINA",
+          "width": 1080,
+          "html_code": "<!DOCTYPE html>\n<html>\n<head>\n<style>\n  body { margin: 0; background: #0b0f19; overflow: hidden; font-family: system-ui, sans-serif; }\n  canvas { display: block; width: 100vw; height: 100vh; }\n</style>\n</head>\n<body>\n<canvas id=\"c\"></canvas>\n<script>\nconst canvas = document.getElementById('c');\nconst ctx = canvas.getContext('2d');\nlet w = canvas.width = 1080;\nlet h = canvas.height = 1920;\n\nwindow.setAnimationTime = function(t) {\n  ctx.fillStyle = '#0b0f19';\n  ctx.fillRect(0, 0, w, h);\n\n  // Background grid & bloom\n  StudioFX.drawPerspectiveGrid(ctx, t, '#ff2a6d', 0.15);\n  StudioFX.drawStarfield(ctx, t, 60, '#ffffff');\n\n  ctx.save();\n  ctx.textAlign = 'center';\n  ctx.textBaseline = 'middle';\n\n  if (t < 2.0) {\n    // Scene 1: STAY CLOSE\n    let p = StudioFX.spring(t / 2.0, 4.0, 0.5);\n    let scale = 0.5 + p * 0.5;\n    ctx.translate(w/2, h/2 - 100);\n    ctx.scale(scale, scale);\n\n    StudioFX.drawGlow(ctx, w/2, h/2, 400, '#ff2a6d', 0.3);\n    StudioFX.maskRevealText(ctx, \"STAY CLOSE\", w/2, h/2, 'bold 96px system-ui', '#ffffff', t);\n  } else {\n    // Scene 2: BUILT BY HINA\n    let st = t - 2.0;\n    let p = StudioFX.spring(st / 2.0, 4.0, 0.5);\n    let scale = 0.5 + p * 0.5;\n    ctx.translate(w/2, h/2 - 100);\n    ctx.scale(scale, scale);\n\n    StudioFX.drawGlow(ctx, w/2, h/2, 400, '#05d9e8', 0.3);\n    StudioFX.maskRevealText(ctx, \"BUILT BY HINA\", w/2, h/2, 'bold 88px system-ui', '#05d9e8', st);\n  }\n\n  ctx.restore();\n\n  // HUD corners & chromatic flash on beats\n  StudioFX.drawHUDCorners(ctx, '#05d9e8', 40);\n  if (Math.abs(t % 1.0) < 0.1) {\n    StudioFX.cameraShake(ctx, 5);\n  }\n};\n</script>\n</body>\n</html>",
+          "normalize_audio": true,
+          "fps": 30,
+          "height": 1920
+        },
+        "status": "failed",
+        "duration_ms": 0.83,
+        "observation": {
+          "status": "error",
+          "code": "TOOL_EXEC_FAILED",
+          "error": "('AMBIGUOUS_MOTION_SOURCE', 'Use one of composition_json, timeline_json or HTML', 422, False)"
+        },
+        "error": "('AMBIGUOUS_MOTION_SOURCE', 'Use one of composition_json, timeline_json or HTML', 422, False)",
+        "rationale": "Native function call"
+      },
+      {
+        "step": 5,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "height": 1920,
+          "normalize_audio": true,
+          "width": 1080,
+          "palette": "obsidian",
+          "composition_json": {
+            "scenes": [
+              {
+                "transition": "whip",
+                "duration": 2,
+                "layers": [
+                  {
+                    "end": 2,
+                    "text": "STAY CLOSE",
+                    "kind": "text",
+                    "start": 0.0,
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 0.8
+                      },
+                      {
+                        "scale": 1.1,
+                        "time": 1.0
+                      },
+                      {
+                        "scale": 1.0,
+                        "time": 2.0
+                      }
+                    ]
+                  }
+                ],
+                "transition_duration": 0.3
+              },
+              {
+                "transition_duration": 0.3,
+                "layers": [
+                  {
+                    "keyframes": [
+                      {
+                        "scale": 0.8,
+                        "time": 0.0
+                      },
+                      {
+                        "scale": 1.1,
+                        "time": 1.0
+                      },
+                      {
+                        "time": 2.0,
+                        "scale": 1.0
+                      }
+                    ],
+                    "start": 0.0,
+                    "end": 2,
+                    "kind": "text",
+                    "text": "BUILT BY HINA"
+                  }
+                ],
+                "transition": "crossfade",
+                "duration": 2
+              }
+            ],
+            "version": 1,
+            "accents": [
+              0.0,
+              1.0,
+              2.0,
+              3.0
+            ]
+          },
+          "duration_seconds": 4.0,
+          "preview": false,
+          "title": "STAY CLOSE BUILT BY HINA",
+          "audio_preset": "cyber_bass",
+          "fps": 30,
+          "aspect": "9:16"
+        },
+        "status": "completed",
+        "duration_ms": 10670.49,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "hina_motion_studio_local",
+          "asset_id": "asset-bf7d58fbe724",
+          "filename": "stay_close_built_by_hina_3860dfff.mp4",
+          "download_url": "/v1/creative/assets/asset-bf7d58fbe724/download",
+          "url": "/v1/creative/assets/asset-bf7d58fbe724/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-bf7d58fbe724",
+            "download_url": "/v1/creative/assets/asset-bf7d58fbe724/download",
+            "size_bytes": 249719,
+            "duration_sec": 4.0,
+            "resolution": "1080x1920",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.25,
+            "loudness": {
+              "integrated_lufs": -14.25,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.5,
+              "lra_lu": 0.1
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 50.23,
+              "motion_delta": 11.29,
+              "consecutive_deltas": [
+                8.421,
+                12.651,
+                3.931
+              ],
+              "luma_mean": 25.52,
+              "clipped_black_pct": 0.01,
+              "warnings": []
+            },
+            "checksum_sha256": "a0f53491c33075e72c92be082033ee57deb7dbd57a248bb6308527c10b9b6af7"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "hina_motion_studio_local",
+            "asset_id": "asset-bf7d58fbe724",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-bf7d58fbe724_stay_close_built_by_hina_3860dfff.mp4",
+            "download_url": "/v1/creative/assets/asset-bf7d58fbe724/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 30.0,
+            "duration_s": 4.0,
+            "frame_count": 120,
+            "video_codec": "h264",
+            "size_bytes": 249719,
+            "sha256": "a0f53491c33075e72c92be082033ee57deb7dbd57a248bb6308527c10b9b6af7",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "cyber_bass",
+              "loudness": {
+                "integrated_lufs": -14.25,
+                "true_peak_db": -1.5,
+                "lra_lu": 0.1,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 4,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 10.26,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T16:17:23.144123+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 4.00s (120 frames @ 30 fps); 249719 bytes; audio AAC 2ch (-14.25 LUFS); 4 beat markers; render time 10.26s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-bf7d58fbe724_stay_close_built_by_hina_3860dfff.mp4.",
+          "started_at": "2026-11-29T16:17:12.476116+00:00",
+          "completed_at": "2026-11-29T16:17:23.144123+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-bf7d58fbe724_stay_close_built_by_hina_3860dfff.mp4",
+          "source_project": {
+            "composition": "motion-projects\\7bfff17115c0\\composition.json",
+            "html": "motion-projects\\7bfff17115c0\\preview.html",
+            "analysis": "motion-projects\\7bfff17115c0\\analysis.json",
+            "receipt": "motion-projects\\7bfff17115c0\\receipt.json"
+          },
+          "analysis": {},
+          "external_video_api_calls": 0,
+          "limitations": "Local composition of supplied assets. Does not synthesize character acting or clone proprietary Katana models."
+        },
+        "error": null,
+        "rationale": "Native function call"
+      },
+      {
+        "step": 6,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "fps": 30,
+          "html_code": "<!DOCTYPE html>\n<html>\n<head>\n<style>\n  body { margin: 0; background: #05070c; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }\n  canvas { display: block; width: 100vw; height: 100vh; }\n</style>\n</head>\n<body>\n<canvas id=\"c\"></canvas>\n<script>\nconst canvas = document.getElementById('c');\nconst ctx = canvas.getContext('2d');\nlet w = canvas.width = 1080;\nlet h = canvas.height = 1920;\n\nwindow.setAnimationTime = function(t) {\n  // Clear dark premium background with gradient\n  let bgGrad = ctx.createLinearGradient(0, 0, 0, h);\n  bgGrad.addColorStop(0, '#0a0e1a');\n  bgGrad.addColorStop(0.5, '#05070c');\n  bgGrad.addColorStop(1, '#020305');\n  ctx.fillStyle = bgGrad;\n  ctx.fillRect(0, 0, w, h);\n\n  // Atmospheric particle snow & grid\n  StudioFX.drawStarfield(ctx, t, 80, '#ffffff');\n  StudioFX.drawBokehField(ctx, t, 15, '#ff2a6d');\n  StudioFX.drawPerspectiveGrid(ctx, t, '#ff2a6d', 0.2);\n\n  ctx.save();\n  ctx.textAlign = 'center';\n  ctx.textBaseline = 'middle';\n\n  if (t < 2.0) {\n    // Scene 1: STAY CLOSE with spring motion & glow\n    let p = StudioFX.spring(t / 2.0, 4.0, 0.4);\n    let scale = 0.6 + p * 0.4;\n    \n    ctx.translate(w / 2, h / 2);\n    ctx.scale(scale, scale);\n\n    StudioFX.drawGlow(ctx, 0, 0, 500, '#ff2a6d', 0.35);\n\n    // Chromatic split / gradient text\n    ctx.font = '900 110px system-ui';\n    ctx.fillStyle = '#ff2a6d';\n    ctx.fillText(\"STAY CLOSE\", -4, -4);\n    ctx.fillStyle = '#ffffff';\n    ctx.fillText(\"STAY CLOSE\", 0, 0);\n\n    // Subtitle badge\n    ctx.font = '600 36px system-ui';\n    ctx.fillStyle = '#05d9e8';\n    ctx.fillText(\"• KINETIC VIBES •\", 0, 120);\n\n  } else {\n    // Scene 2: BUILT BY HINA\n    let st = t - 2.0;\n    let p = StudioFX.spring(st / 2.0, 4.0, 0.4);\n    let scale = 0.6 + p * 0.4;\n\n    ctx.translate(w / 2, h / 2);\n    ctx.scale(scale, scale);\n\n    StudioFX.drawGlow(ctx, 0, 0, 500, '#05d9e8', 0.35);\n\n    ctx.font = '900 96px system-ui';\n    ctx.fillStyle = '#ff2a6d';\n    ctx.fillText(\"BUILT BY HINA\", -4, -4);\n    ctx.fillStyle = '#05d9e8';\n    ctx.fillText(\"BUILT BY HINA\", 0, 0);\n\n    ctx.font = '600 36px system-ui';\n    ctx.fillStyle = '#ffffff';\n    ctx.fillText(\"• STUDIO EXCLUSIVE •\", 0, 120);\n  }\n\n  ctx.restore();\n\n  // HUD and camera shake on beats\n  StudioFX.drawHUDCorners(ctx, '#ff2a6d', 50);\n  StudioFX.drawHUDCorners(ctx, '#05d9e8', 40);\n\n  if ((t % 1.0) < 0.15) {\n    StudioFX.cameraShake(ctx, 8);\n    StudioFX.drawSweepFlare(ctx, t * 500, w/2, h/2, '#ffffff');\n  }\n};\n</script>\n</body>\n</html>",
+          "width": 1080,
+          "palette": "cyber",
+          "normalize_audio": true,
+          "aspect": "9:16",
+          "preview": false,
+          "audio_preset": "cyber_bass",
+          "duration_seconds": 4.0,
+          "title": "STAY CLOSE BUILT BY HINA",
+          "height": 1920
+        },
+        "status": "failed",
+        "duration_ms": 1063.54,
+        "observation": {
+          "status": "error",
+          "code": "TOOL_EXEC_FAILED",
+          "error": "Page.evaluate: TypeError: Failed to execute 'createRadialGradient' on 'CanvasRenderingContext2D': The provided double value is non-finite.\n    at drawGlow (file:///C:/Users/unesh/AppData/Local/Temp/hinaa_code_anim_b4wvb8p7/scene.html:37:19)\n    at Object.drawBokehField (file:///C:/Users/unesh/AppData/Local/Temp/hinaa_code_anim_b4wvb8p7/scene.html:133:7)\n    at window.setAnimationTime (file:///C:/Users/unesh/AppData/Local/Temp/hinaa_code_anim_b4wvb8p7/scene.html:210:12)\n    at eval (eval at evalu"
+        },
+        "error": "Page.evaluate: TypeError: Failed to execute 'createRadialGradient' on 'CanvasRenderingContext2D': The provided double value is non-finite.\n    at drawGlow (file:///C:/Users/unesh/AppData/Local/Temp/hinaa_code_anim_b4wvb8p7/scene.html:37:19)\n    at Object.drawBokehField (file:///C:/Users/unesh/AppData/Local/Temp/hinaa_code_anim_b4wvb8p7/scene.html:133:7)\n    at window.setAnimationTime (file:///C:/Users/unesh/AppData/Local/Temp/hinaa_code_anim_b4wvb8p7/scene.html:210:12)\n    at eval (eval at evalu",
+        "rationale": "Native function call"
+      }
+    ],
+    "artifacts": [
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-30de4ea41e36",
+        "filename": "stay_close_05855006.mp4",
+        "download_url": "/v1/creative/assets/asset-30de4ea41e36/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-30de4ea41e36_stay_close_05855006.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-30de4ea41e36",
+          "download_url": "/v1/creative/assets/asset-30de4ea41e36/download",
+          "size_bytes": 180947,
+          "duration_sec": 4.0,
+          "resolution": "480x854",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.18,
+          "loudness": {
+            "integrated_lufs": -14.18,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.5,
+            "lra_lu": 0.1
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 52.52,
+            "motion_delta": 12.68,
+            "consecutive_deltas": [
+              4.391,
+              13.048,
+              6.645
+            ],
+            "luma_mean": 26.43,
+            "clipped_black_pct": 0.04,
+            "warnings": []
+          },
+          "checksum_sha256": "3d77651e0acc5951e071b8a7cf83ecaf17cc772b21566ce951db881a7f0d9589"
+        }
+      },
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-bf7d58fbe724",
+        "filename": "stay_close_built_by_hina_3860dfff.mp4",
+        "download_url": "/v1/creative/assets/asset-bf7d58fbe724/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-bf7d58fbe724_stay_close_built_by_hina_3860dfff.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-bf7d58fbe724",
+          "download_url": "/v1/creative/assets/asset-bf7d58fbe724/download",
+          "size_bytes": 249719,
+          "duration_sec": 4.0,
+          "resolution": "1080x1920",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.25,
+          "loudness": {
+            "integrated_lufs": -14.25,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.5,
+            "lra_lu": 0.1
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 50.23,
+            "motion_delta": 11.29,
+            "consecutive_deltas": [
+              8.421,
+              12.651,
+              3.931
+            ],
+            "luma_mean": 25.52,
+            "clipped_black_pct": 0.01,
+            "warnings": []
+          },
+          "checksum_sha256": "a0f53491c33075e72c92be082033ee57deb7dbd57a248bb6308527c10b9b6af7"
+        }
+      }
+    ],
+    "files_changed": [],
+    "verification_receipts": [
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-30de4ea41e36_stay_close_05855006.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 4.0,
+          "size": 180947,
+          "ok": true
+        }
+      },
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-bf7d58fbe724_stay_close_built_by_hina_3860dfff.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 4.0,
+          "size": 249719,
+          "ok": true
+        }
+      }
+    ],
+    "pending_approval": null,
+    "elapsed_ms": 56388.64,
+    "blocker": null
+  }
+}

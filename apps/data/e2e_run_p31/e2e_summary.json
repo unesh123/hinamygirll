@@ -1,0 +1,245 @@
+{
+  "api_health": 200,
+  "web_status": 200,
+  "pipeline": {
+    "download": {
+      "status": "success",
+      "url": "https://cdn.example.com/audio/e2e_beat_120.wav",
+      "final_url": "https://cdn.example.com/audio/e2e_beat_120.wav",
+      "path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\data\\downloads\\e830d58e1f3d-e2e_beat_120.wav",
+      "relative_path": "apps/data/downloads/e830d58e1f3d-e2e_beat_120.wav",
+      "filename": "e830d58e1f3d-e2e_beat_120.wav",
+      "sha256": "e830d58e1f3dec7c195fea320a1a059f4eb57a5e7c1029af07c63923891dbcb2",
+      "size_bytes": 1323044,
+      "detected_mime": "audio/wav",
+      "content_type": "audio/wav",
+      "warning": null,
+      "manifest_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\data\\downloads\\manifest.jsonl"
+    },
+    "beat_grid": {
+      "bpm": 120.0,
+      "beats": [
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        2.5,
+        3.0,
+        3.5,
+        4.0,
+        4.5,
+        5.0,
+        5.5,
+        6.0,
+        6.5,
+        7.0,
+        7.5,
+        8.0,
+        8.5,
+        9.0,
+        9.5,
+        10.0,
+        10.5,
+        11.0,
+        11.5,
+        12.0,
+        12.5,
+        13.0,
+        13.5,
+        14.0,
+        14.5
+      ],
+      "downbeats": [
+        0.5,
+        2.5,
+        4.5,
+        6.5,
+        8.5,
+        10.5,
+        12.5,
+        14.5
+      ],
+      "confidence": 1.0,
+      "duration_seconds": 15.0,
+      "cut_timestamps": [
+        4.5,
+        6.5,
+        10.5
+      ],
+      "scene_durations": [
+        4.5,
+        2.0,
+        4.0,
+        4.5
+      ],
+      "cut_mode": "beat_locked",
+      "fallback_reason": null
+    },
+    "lufs": {
+      "lufs_integrated": -14.0,
+      "lra": 0.0,
+      "true_peak_dbtp": null
+    },
+    "critique": {
+      "passed": true,
+      "attempts": 2,
+      "fixed": true,
+      "initial_defects": [
+        "overflow",
+        "contrast"
+      ]
+    },
+    "report": {
+      "status": "success",
+      "title": "HINA Consolidation P22-P31 E2E Run Verification",
+      "slug": "hina_p22_p31_e2e_run",
+      "html_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\reports\\hina_p22_p31_e2e_run.html",
+      "pdf_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\reports\\hina_p22_p31_e2e_run.pdf",
+      "pdf_engine": "chromium-print-pdf",
+      "pageCount": 2,
+      "pdfSizeBytes": 78870,
+      "htmlSizeBytes": 8410,
+      "htmlSha256": "08c17d7c980d1e6ca8aa25c63eb985d871e68c086b952fe6da777082740df28a",
+      "pdfSha256": "ba181ef98feb954e5d534be8008c7c223b08fdf33e2d441bf345829024c08a4a"
+    },
+    "export": {
+      "status": "success",
+      "ts": "2026-11-28T19:48:09.978542+00:00",
+      "export_id": "exp_hina_p31_e2e_ad536d61",
+      "task_id": "e2e_p31_run",
+      "title": "HINA Consolidation E2E Showcase",
+      "filename": "hina_p31_e2e-135c52e2bb58.zip",
+      "zip_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\data\\exports\\hina_p31_e2e-135c52e2bb58.zip",
+      "zip_sha256": "135c52e2bb5895c6651ac1759ca96fd5b95a6530c56146bacfb226d0371f721a",
+      "size_bytes": 434059,
+      "stage_dir": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\data\\exports\\exp_hina_p31_e2e_ad536d61",
+      "share_preview_url": "/api/exports/exp_hina_p31_e2e_ad536d61/preview",
+      "download_url": "/api/exports/exp_hina_p31_e2e_ad536d61/download",
+      "entries": [
+        {
+          "arcname": "index.html",
+          "sha256": "261797322ada90f1f1b713f73b25c1df11d10c8e24d8a6e88e87479802ae887f",
+          "bytes": 787,
+          "mime_type": "text/html"
+        },
+        {
+          "arcname": "hina_p31_e2e_15s.mp4",
+          "sha256": "cb38931380c9dce4fe9d3c8fccd2eb41674348840bd52e6ce94b5335d0157f1b",
+          "bytes": 392076,
+          "mime_type": "video/mp4"
+        },
+        {
+          "arcname": "hina_p22_p31_e2e_run.html",
+          "sha256": "08c17d7c980d1e6ca8aa25c63eb985d871e68c086b952fe6da777082740df28a",
+          "bytes": 8410,
+          "mime_type": "text/html"
+        },
+        {
+          "arcname": "hina_p22_p31_e2e_run.pdf",
+          "sha256": "ba181ef98feb954e5d534be8008c7c223b08fdf33e2d441bf345829024c08a4a",
+          "bytes": 78870,
+          "mime_type": "application/pdf"
+        }
+      ],
+      "manifest_jsonl": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\data\\exports\\manifest.jsonl"
+    }
+  },
+  "browser": {
+    "main_1280": {
+      "status": 200,
+      "console_errors": [],
+      "page_errors": [],
+      "screenshot_repo": "c:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\docs\\evidence\\e2e_main_1280.png",
+      "screenshot_artifact": "C:\\Users\\unesh\\.gemini\\antigravity\\brain\\9679e9c0-134e-472e-b43a-9b447ab8bd27\\e2e_main_1280.png",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "horizontalOverflow": false,
+      "mobileBrand": {
+        "text": "HINA",
+        "visible": false,
+        "left": 0,
+        "right": 0,
+        "width": 0
+      },
+      "desktopBreadcrumb": {
+        "text": "HINA STUDIO/Chat",
+        "visible": false,
+        "left": 0,
+        "right": 0,
+        "width": 0
+      },
+      "connectionPill": {
+        "text": "Connecting",
+        "visible": true,
+        "left": 903,
+        "right": 982,
+        "width": 79
+      },
+      "videoCount": 0,
+      "iframeCount": 0
+    },
+    "main_390": {
+      "status": 200,
+      "console_errors": [],
+      "page_errors": [],
+      "screenshot_repo": "c:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\docs\\evidence\\e2e_main_390.png",
+      "screenshot_artifact": "C:\\Users\\unesh\\.gemini\\antigravity\\brain\\9679e9c0-134e-472e-b43a-9b447ab8bd27\\e2e_main_390.png",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "mobileBrand": {
+        "text": "HINA",
+        "visible": true,
+        "left": 10,
+        "right": 48,
+        "width": 38
+      },
+      "desktopBreadcrumb": {
+        "text": "HINA STUDIO/Chat",
+        "visible": false,
+        "left": 0,
+        "right": 0,
+        "width": 0
+      },
+      "connectionPill": {
+        "text": "Connecting",
+        "visible": true,
+        "left": 266,
+        "right": 340,
+        "width": 74
+      },
+      "videoCount": 0,
+      "iframeCount": 0
+    },
+    "share_1280": {
+      "status": 200,
+      "console_errors": [],
+      "page_errors": [],
+      "screenshot_repo": "c:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\docs\\evidence\\e2e_share_1280.png",
+      "screenshot_artifact": "C:\\Users\\unesh\\.gemini\\antigravity\\brain\\9679e9c0-134e-472e-b43a-9b447ab8bd27\\e2e_share_1280.png",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "horizontalOverflow": false,
+      "mobileBrand": null,
+      "desktopBreadcrumb": null,
+      "connectionPill": null,
+      "videoCount": 1,
+      "iframeCount": 1
+    },
+    "share_390": {
+      "status": 200,
+      "console_errors": [],
+      "page_errors": [],
+      "screenshot_repo": "c:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\docs\\evidence\\e2e_share_390.png",
+      "screenshot_artifact": "C:\\Users\\unesh\\.gemini\\antigravity\\brain\\9679e9c0-134e-472e-b43a-9b447ab8bd27\\e2e_share_390.png",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "mobileBrand": null,
+      "desktopBreadcrumb": null,
+      "connectionPill": null,
+      "videoCount": 1,
+      "iframeCount": 1
+    }
+  }
+}

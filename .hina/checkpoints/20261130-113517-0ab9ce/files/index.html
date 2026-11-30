@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LBEF College Nepal | The First IT College of Excellence</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy: #07111e;
+            --navy-light: #0f223a;
+            --accent: #ff5722;
+            --accent-glow: rgba(255, 87, 34, 0.25);
+            --cyan: #00d2ff;
+            --bg: #030712;
+            --card-bg: rgba(15, 34, 58, 0.7);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg); color: var(--text); overflow-x: hidden; line-height: 1.6; }
+        
+        /* Glassmorphism & Effects */
+        .glass-nav { background: rgba(7, 17, 30, 0.85); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); position: fixed; top: 0; width: 100%; z-index: 1000; transition: all 0.3s ease; }
+        .glass-card { background: var(--card-bg); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 1.25rem; transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease; }
+        .glass-card:hover { transform: translateY(-8px); border-color: var(--accent); box-shadow: 0 20px 40px -15px var(--accent-glow); }
+        
+        .hero-gradient { background: radial-gradient(circle at 50% 20%, rgba(255,87,34,0.15) 0%, rgba(0,210,255,0.08) 35%, transparent 70%), var(--bg); }
+        .text-gradient { background: linear-gradient(135deg, #fff 30%, #00d2ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .btn-primary { background: linear-gradient(135deg, #ff5722 0%, #f4511e 100%); color: white; padding: 0.875rem 2rem; border-radius: 9999px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 10px 25px -5px var(--accent-glow); transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; border: none; }
+        .btn-primary:hover { transform: scale(1.03); box-shadow: 0 15px 30px -5px rgba(255,87,34,0.4); }
+        
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: white; padding: 0.875rem 2rem; border-radius: 9999px; font-weight: 600; text-decoration: none; transition: all 0.2s; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-outline:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.3); }
+
+        .container { max-width: 1280px; margin: 0 auto; padding: 0 2rem; }
+        
+        /* Grid layouts */
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+        
+        /* Hero Canvas */
+        #hero-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        
+        /* Tabs */
+        .tab-btn { background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: var(--text-muted); padding: 0.75rem 1.75rem; border-radius: 9999px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .tab-btn.active { background: var(--accent); color: white; border-color: var(--accent); box-shadow: 0 8px 20px -4px var(--accent-glow); }
+        
+        .tab-panel { display: none; }
+        .tab-panel.active { display: grid; animation: fadeIn 0.5s ease; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        
+        @media(max-width: 768px) {
+            .nav-menu { display: none; }
+            .container { padding: 0 1rem; }
+            .hero-title { font-size: 2.75rem !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Announcement Bar -->
+    <div style="background: linear-gradient(90deg, #ff5722, #00d2ff); color: white; text-align: center; padding: 0.6rem 1rem; font-size: 0.85rem; font-weight: 700; position: relative; z-index: 1001;">
+        <span>⚡ Admissions 2026/2083 Open — QS 5-Stars APU Dual Degree Programs & National ICT Scholarships</span>
+        <a href="#apply" style="color: white; text-decoration: underline; margin-left: 0.75rem;">Apply Now &rarr;</a>
+    </div>
+
+    <!-- Navigation -->
+    <header class="glass-nav">
+        <div class="container" style="height: 84px; display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <div style="width: 42px; height: 42px; background: linear-gradient(135deg, #ff5722, #00d2ff); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.25rem; color: white; box-shadow: 0 8px 16px -4px var(--accent-glow);">L</div>
+                <div>
+                    <div style="font-weight: 800; font-size: 1.1rem; letter-spacing: -0.5px;">LBEF COLLEGE</div>
+                    <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Est. 1998 • Nepal's First IT College</div>
+                </div>
+            </div>
+            <nav class="nav-menu" style="display: flex; gap: 2.5rem; font-weight: 600; font-size: 0.95rem;">
+                <a href="#about" style="color: var(--text-muted); text-decoration: none; transition: color 0.2s;">About</a>
+                <a href="#programs" style="color: var(--text-muted); text-decoration: none; transition: color 0.2s;">Programs</a>
+                <a href="#campus" style="color: var(--text-muted); text-decoration: none; transition: color 0.2s;">Campus Life</a>
+                <a href="#scholarships" style="color: var(--text-muted); text-decoration: none; transition: color 0.2s;">Scholarships</a>
+                <a href="#contact" style="color: var(--text-muted); text-decoration: none; transition: color 0.2s;">Contact</a>
+            </nav>
+            <div style="display: flex; gap: 1rem;">
+                <a href="https://apply.lbef.org/" target="_blank" class="btn-outline" style="padding: 0.6rem 1.25rem; font-size: 0.85rem;">Portal Login</a>
+                <a href="#apply" class="btn-primary" style="padding: 0.6rem 1.25rem; font-size: 0.85rem;">Enquire Now</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-gradient" style="position: relative; min-height: 92vh; display: flex; align-items: center; padding-top: 84px; overflow: hidden;">
+        <canvas id="hero-canvas"></canvas>
+        <div class="container" style="position: relative; z-index: 10; padding-top: 4rem; padding-bottom: 4rem;">
+            <div style="max-width: 840px;">
+                <div style="display: inline-flex; align-items: center; gap: 0.75rem; background: rgba(255,87,34,0.1); border: 1px solid rgba(255,87,34,0.3); padding: 0.4rem 1.25rem; border-radius: 9999px; font-size: 0.875rem; color: #ffab91; font-weight: 600; margin-bottom: 2rem;">
+                    <span>✨ QS 5-Stars Rated Partner University (APU Malaysia)</span>
+                </div>
+                <h1 class="hero-title" style="font-size: clamp(3rem, 6vw, 5rem); font-weight: 800; line-height: 1.1; margin-bottom: 1.5rem; letter-spacing: -1.5px;">
+                    Pioneering <span class="text-gradient">Future-Ready</span> Tech & Innovation in Nepal
+                </h1>
+                <p style="font-size: 1.2rem; color: var(--text-muted); max-width: 38rem; margin-bottom: 2.5rem;">
+                    Shaping 14,000+ global alumni since 1998. Experience world-class British & Malaysian degrees in Artificial Intelligence, Cloud Engineering, Cyber Security, and MBA.
+                </p>
+                <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 4rem;">
+                    <a href="#programs" class="btn-primary">Explore Programs &rarr;</a>
+                    <a href="#apply" class="btn-outline">Book Campus Tour</a>
+                </div>
+
+                <!-- Live Stats Bar -->
+                <div class="grid-4" style="border-top: 1px solid var(--border); padding-top: 2.5rem;">
+                    <div>
+                        <div style="font-size: 2.25rem; font-weight: 800; color: #ff5722;">25+</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Years of Excellence</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 2.25rem; font-weight: 800; color: #00d2ff;">14K+</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Global Alumni Network</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 2.25rem; font-weight: 800; color: #ff5722;">100%</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Assured Internships</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 2.25rem; font-weight: 800; color: #00d2ff;">QS 5★</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">APU Partnership</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Programs Section with Interactive Tabs -->
+    <section id="programs" style="padding: 7rem 0; background: rgba(7,17,30,0.4);">
+        <div class="container">
+            <div style="text-align: center; max-width: 44rem; margin: 0 auto 4rem auto;">
+                <span style="color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1.5px;">World-Class Curriculum</span>
+                <h2 style="font-size: clamp(2.25rem, 3.5vw, 3rem); font-weight: 800; margin: 0.75rem 0 1rem 0; letter-spacing: -1px;">Academic Programs for IR 4.0</h2>
+                <p style="color: var(--text-muted); font-size: 1.05rem;">Delivered in academic collaboration with Asia Pacific University (APU), Malaysia, and Tribhuvan University.</p>
+            </div>
+
+            <!-- Tabs Header -->
+            <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 3.5rem;">
+                <button class="tab-btn active" onclick="switchTab(event, 'it-panel')">Information Technology & AI</button>
+                <button class="tab-btn" onclick="switchTab(event, 'mgmt-panel')">Business & Management</button>
+            </div>
+
+            <!-- IT Panel -->
+            <div id="it-panel" class="tab-panel active grid-3">
+                <div class="glass-card" style="padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="display: inline-block; background: rgba(0,210,255,0.1); color: var(--cyan); padding: 0.3rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 1.5rem;">B.Sc. (Hons) in IT</span>
+                        <h3 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1rem;">Artificial Intelligence</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem;">Master neural networks, deep learning, computer vision, and intelligent automation for enterprise solutions.</p>
+                    </div>
+                    <div style="border-top: 1px solid var(--border); padding-top: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">3 Years • Full Time</span>
+                        <a href="#apply" style="color: var(--cyan); font-weight: 700; font-size: 0.9rem; text-decoration: none;">Curriculum &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="display: inline-block; background: rgba(255,87,34,0.1); color: var(--accent); padding: 0.3rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 1.5rem;">B.Sc. (Hons) CS</span>
+                        <h3 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1rem;">Cyber Security</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem;">Protect digital infrastructures, perform ethical hacking, and master modern cloud network defense strategies.</p>
+                    </div>
+                    <div style="border-top: 1px solid var(--border); padding-top: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">3 Years • Full Time</span>
+                        <a href="#apply" style="color: var(--accent); font-weight: 700; font-size: 0.9rem; text-decoration: none;">Curriculum &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="display: inline-block; background: rgba(147,51,234,0.1); color: #c084fc; padding: 0.3rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 1.5rem;">B.Sc. (Hons) IT</span>
+                        <h3 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1rem;">Cloud Engineering</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem;">Nepal's pioneer cloud program focusing on AWS, Azure, DevOps, Kubernetes, and distributed architecture.</p>
+                    </div>
+                    <div style="border-top: 1px solid var(--border); padding-top: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">3 Years • Full Time</span>
+                        <a href="#apply" style="color: #c084fc; font-weight: 700; font-size: 0.9rem; text-decoration: none;">Curriculum &rarr;</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Management Panel -->
+            <div id="mgmt-panel" class="tab-panel grid-3">
+                <div class="glass-card" style="padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="display: inline-block; background: rgba(0,210,255,0.1); color: var(--cyan); padding: 0.3rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 1.5rem;">Postgraduate</span>
+                        <h3 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1rem;">Master of Business Administration (MBA)</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem;">Develop visionary executive leadership, strategic global management, and digital enterprise transformation skills.</p>
+                    </div>
+                    <div style="border-top: 1px solid var(--border); padding-top: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">2 Years • Flexible</span>
+                        <a href="#apply" style="color: var(--cyan); font-weight: 700; font-size: 0.9rem; text-decoration: none;">Curriculum &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="display: inline-block; background: rgba(255,87,34,0.1); color: var(--accent); padding: 0.3rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 1.5rem;">Postgraduate</span>
+                        <h3 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1rem;">M.Sc. IT Management</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem;">Bridging enterprise technology and executive management for future CTOs and digital project leaders.</p>
+                    </div>
+                    <div style="border-top: 1px solid var(--border); padding-top: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">2 Years • Flexible</span>
+                        <a href="#apply" style="color: var(--accent); font-weight: 700; font-size: 0.9rem; text-decoration: none;">Curriculum &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <span style="display: inline-block; background: rgba(147,51,234,0.1); color: #c084fc; padding: 0.3rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 1.5rem;">Undergraduate</span>
+                        <h3 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1rem;">BBM (Hons) E-Business</h3>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem;">Combine modern business management with e-commerce, digital marketing, and tech startup entrepreneurship.</p>
+                    </div>
+                    <div style="border-top: 1px solid var(--border); padding-top: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">4 Years • Full Time</span>
+                        <a href="#apply" style="color: #c084fc; font-weight: 700; font-size: 0.9rem; text-decoration: none;">Curriculum &rarr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Admission Enquiry Section -->
+    <section id="apply" style="padding: 7rem 0; position: relative;">
+        <div class="container">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 4rem; align-items: center;">
+                <div>
+                    <span style="color: var(--cyan); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1.5px;">Start Your Journey</span>
+                    <h2 style="font-size: clamp(2.25rem, 3.5vw, 3rem); font-weight: 800; margin: 0.75rem 0 1.5rem 0; letter-spacing: -1px;">Secure Your Future with LBEF Admissions</h2>
+                    <p style="color: var(--text-muted); font-size: 1.05rem; margin-bottom: 2rem;">
+                        Our admissions counselors are ready to help you choose the right specialization, explore scholarship opportunities, and plan your career pathway.
+                    </p>
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="width: 36px; height: 36px; background: rgba(255,87,34,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--accent); font-weight: 700;">✓</div>
+                            <span style="font-weight: 600;">National ICT Scholarships with Nepal Police Wives Association</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="width: 36px; height: 36px; background: rgba(0,210,255,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--cyan); font-weight: 700;">✓</div>
+                            <span style="font-weight: 600;">100% Assured Internship & Placement Assistance</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="width: 36px; height: 36px; background: rgba(147,51,234,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #c084fc; font-weight: 700;">✓</div>
+                            <span style="font-weight: 600;">Transfer options to APU Malaysia & Global Campuses</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enquiry Form Card -->
+                <div class="glass-card" style="padding: 3rem;">
+                    <h3 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem;">Instant Admission Enquiry</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem;">Fill out this quick form for an instant call back from our academic advisors.</p>
+                    <form onsubmit="event.preventDefault(); alert('Success! Your enquiry has been routed to LBEF Admissions Office. We will call you within 2 hours.');" style="display: flex; flex-direction: column; gap: 1.25rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Full Name</label>
+                            <input type="text" required placeholder="e.g. Ayush Shrestha" style="width: 100%; padding: 0.875rem 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 0.75rem; color: white; outline: none; font-size: 0.95rem;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Email Address</label>
+                            <input type="email" required placeholder="ayush@example.com" style="width: 100%; padding: 0.875rem 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 0.75rem; color: white; outline: none; font-size: 0.95rem;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Phone Number</label>
+                            <input type="tel" required placeholder="+977 98XXXXXXXX" style="width: 100%; padding: 0.875rem 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 0.75rem; color: white; outline: none; font-size: 0.95rem;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Interested Program</label>
+                            <select style="width: 100%; padding: 0.875rem 1rem; background: #0f223a; border: 1px solid var(--border); border-radius: 0.75rem; color: white; outline: none; font-size: 0.95rem;">
+                                <option>B.Sc. (Hons) IT - Artificial Intelligence</option>
+                                <option>B.Sc. (Hons) CS - Cyber Security</option>
+                                <option>B.Sc. (Hons) IT - Cloud Engineering</option>
+                                <option>Master of Business Administration (MBA)</option>
+                                <option>M.Sc. Information Technology Management</option>
+                                <option>BBM (Hons) E-Business</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 0.5rem;">Submit Enquiry Now</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer style="border-top: 1px solid var(--border); padding: 4rem 0; background: rgba(3,7,18,0.9); text-align: center;">
+        <div class="container">
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">&copy; 2026 Lord Buddha Education Foundation (LBEF College). All Rights Reserved.</p>
+            <p style="color: rgba(148,163,184,0.6); font-size: 0.8rem;">First IT College of Nepal • Academic Collaboration with Asia Pacific University (APU), Malaysia • Maitidevi / Dillibazar, Kathmandu</p>
+        </div>
+    </footer>
+
+    <!-- Interactive JS -->
+    <script>
+        // Tab Switching
+        function switchTab(evt, panelId) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(panelId).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+
+        // Canvas 3D Tech Particle Animation
+        const canvas = document.getElementById('hero-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, particles = [];
+
+        function init() {
+            resize();
+            for(let i = 0; i < 90; i++) {
+                particles.push({
+                    x: (Math.random() - 0.5) * width * 2,
+                    y: (Math.random() - 0.5) * height * 2,
+                    z: Math.random() * width,
+                    size: 1.2 + Math.random() * 2,
+                    color: Math.random() > 0.5 ? '#ff5722' : '#00d2ff'
+                });
+            }
+            animate();
+        }
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            const cx = width / 2;
+            const cy = height / 2;
+
+            particles.forEach(p => {
+                p.z -= 1.5;
+                if(p.z <= 0) p.z = width;
+
+                const scale = 500 / p.z;
+                const x2d = p.x * scale + cx;
+                const y2d = p.y * scale + cy;
+
+                if (x2d >= 0 && x2d <= width && y2d >= 0 && y2d <= height) {
+                    ctx.beginPath();
+                    ctx.arc(x2d, y2d, p.size * scale, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = Math.min(1, scale * 0.4);
+                    ctx.fill();
+                }
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        init();
+    </script>
+</body>
+</html>

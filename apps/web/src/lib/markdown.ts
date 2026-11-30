@@ -123,11 +123,20 @@ export function renderMarkdownHtml(source: string): string {
         i += 1;
       }
       i += 1; // closing fence
-      out.push(
-        `<pre class="hinaa-code"${lang ? ` data-lang="${escapeHtml(lang)}"` : ""}><code>${escapeHtml(
-          code.join("\n"),
-        )}</code></pre>`,
-      );
+      if (lang === "hina-diagnostics" || lang === "diff") {
+        const label = lang === "diff" ? "Code diff details" : "Technical execution details";
+        out.push(
+          `<details class="hinaa-diagnostics"><summary>${label}</summary><pre class="hinaa-code" data-lang="${escapeHtml(
+            lang === "diff" ? "diff" : "diagnostics",
+          )}"><code>${escapeHtml(code.join("\n"))}</code></pre></details>`,
+        );
+      } else {
+        out.push(
+          `<pre class="hinaa-code"${lang ? ` data-lang="${escapeHtml(lang)}"` : ""}><code>${escapeHtml(
+            code.join("\n"),
+          )}</code></pre>`,
+        );
+      }
       continue;
     }
 

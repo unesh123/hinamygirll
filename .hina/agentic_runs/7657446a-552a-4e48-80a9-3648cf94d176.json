@@ -1,0 +1,206 @@
+{
+  "run_id": "7657446a-552a-4e48-80a9-3648cf94d176",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "Can you build those typography type edits like how Claude builds? What type can it build?",
+  "provider_mode": "xkiro",
+  "brain_model": "openai/gpt-6.2-sol",
+  "allowed_tools": [
+    "hina_self_upgrade",
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "7657446a-552a-4e48-80a9-3648cf94d176",
+    "status": "cancelled",
+    "summary": "Task cancelled before next step.",
+    "steps_executed": 1,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "Typography Edit Capability Demo",
+          "creative_brief": "BUILD; WITH; WORDS; THAT; MOVE",
+          "aspect": "9:16",
+          "palette": "obsidian",
+          "duration_seconds": 5.0,
+          "fps": 30,
+          "width": 1080,
+          "height": 1920,
+          "preview": true,
+          "audio_preset": "kinetic_pulse",
+          "normalize_audio": true
+        },
+        "status": "completed",
+        "duration_ms": 23567.19,
+        "observation": {
+          "status": "success",
+          "stage": "preview_render",
+          "renderer": "hina_motion_studio_local",
+          "asset_id": "asset-56cb251e36a2",
+          "filename": "typography_edit_capability_demo_58352886.mp4",
+          "download_url": "/v1/creative/assets/asset-56cb251e36a2/download",
+          "url": "/v1/creative/assets/asset-56cb251e36a2/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-56cb251e36a2",
+            "download_url": "/v1/creative/assets/asset-56cb251e36a2/download",
+            "size_bytes": 365140,
+            "duration_sec": 5.0,
+            "resolution": "480x854",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.18,
+            "loudness": {
+              "integrated_lufs": -14.18,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.5,
+              "lra_lu": 0.2
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 34.37,
+              "motion_delta": 3.99,
+              "consecutive_deltas": [
+                4.795,
+                5.124,
+                3.798
+              ],
+              "luma_mean": 25.03,
+              "clipped_black_pct": 0.0,
+              "warnings": []
+            },
+            "checksum_sha256": "142d3597bc1fb818d00999435a302b0a8d026f6014f28e84b02c62e8ec04638e"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "hina_motion_studio_local",
+            "asset_id": "asset-56cb251e36a2",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-56cb251e36a2_typography_edit_capability_demo_58352886.mp4",
+            "download_url": "/v1/creative/assets/asset-56cb251e36a2/download",
+            "width": 480,
+            "height": 854,
+            "fps": 30.0,
+            "duration_s": 5.0,
+            "frame_count": 150,
+            "video_codec": "h264",
+            "size_bytes": 365140,
+            "sha256": "142d3597bc1fb818d00999435a302b0a8d026f6014f28e84b02c62e8ec04638e",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "kinetic_pulse",
+              "loudness": {
+                "integrated_lufs": -14.18,
+                "true_peak_db": -1.5,
+                "lra_lu": 0.2,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 22.21,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T05:14:50.148836+00:00"
+          },
+          "summary": "Rendered 480x854 H264 MP4; 5.00s (150 frames @ 30 fps); 365140 bytes; audio AAC 2ch (-14.18 LUFS); render time 22.21s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-56cb251e36a2_typography_edit_capability_demo_58352886.mp4.",
+          "started_at": "2026-11-29T05:14:26.584364+00:00",
+          "completed_at": "2026-11-29T05:14:50.148836+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-56cb251e36a2_typography_edit_capability_demo_58352886.mp4",
+          "source_project": {
+            "composition": "motion-projects\\d38a9b862c40\\composition.json",
+            "html": "motion-projects\\d38a9b862c40\\preview.html",
+            "analysis": "motion-projects\\d38a9b862c40\\analysis.json",
+            "receipt": "motion-projects\\d38a9b862c40\\receipt.json"
+          },
+          "analysis": {},
+          "external_video_api_calls": 0,
+          "limitations": "Local composition of supplied assets. Does not synthesize character acting or clone proprietary Katana models."
+        },
+        "error": null,
+        "rationale": "Native tool call"
+      }
+    ],
+    "artifacts": [
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-56cb251e36a2",
+        "filename": "typography_edit_capability_demo_58352886.mp4",
+        "download_url": "/v1/creative/assets/asset-56cb251e36a2/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-56cb251e36a2_typography_edit_capability_demo_58352886.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-56cb251e36a2",
+          "download_url": "/v1/creative/assets/asset-56cb251e36a2/download",
+          "size_bytes": 365140,
+          "duration_sec": 5.0,
+          "resolution": "480x854",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.18,
+          "loudness": {
+            "integrated_lufs": -14.18,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.5,
+            "lra_lu": 0.2
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 34.37,
+            "motion_delta": 3.99,
+            "consecutive_deltas": [
+              4.795,
+              5.124,
+              3.798
+            ],
+            "luma_mean": 25.03,
+            "clipped_black_pct": 0.0,
+            "warnings": []
+          },
+          "checksum_sha256": "142d3597bc1fb818d00999435a302b0a8d026f6014f28e84b02c62e8ec04638e"
+        }
+      }
+    ],
+    "files_changed": [],
+    "verification_receipts": [],
+    "pending_approval": null,
+    "elapsed_ms": 32416.63,
+    "blocker": null
+  }
+}

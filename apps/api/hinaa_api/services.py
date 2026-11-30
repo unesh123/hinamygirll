@@ -62,6 +62,7 @@ from .providers.elevenlabs import (
 )
 from .providers.fish_audio import FishAudioConfig, FishAudioTTSProvider
 from .providers.openai_llm import OpenAILLMProvider
+from .providers.openai_responses import OpenAIResponsesLLMProvider
 from .providers.deepgram_voice import DeepgramTTSProvider, DeepgramSTTProvider
 from .voice_performance import speech_text_for_tts
 from .voice_profiles import resolve_calibration, resolve_voice
@@ -71,6 +72,7 @@ from .voice_fallback import (
     fallback_voice_id,
     is_fallback_worthy,
     note_voice_failure,
+    status_of,
     voice_on_cooldown,
 )
 
@@ -1445,6 +1447,26 @@ class ProviderRouter:
                     user_action_required=True,
                 ) from error
             return OpenAILLMProvider(active_openai_key.get_secret_value(), model)
+        if mode == "openai-responses":
+            self._require_openai_brain()
+            active_openai_key = self.settings.active_openai_key
+            assert active_openai_key
+            try:
+                model = self.settings.resolve_openai_model(brain_model)
+            except ValueError as error:
+                raise HinaaError(
+                    "OPENAI_MODEL_NOT_ALLOWED",
+                    str(error),
+                    422,
+                    retryable=False,
+                    user_action_required=True,
+                ) from error
+            return OpenAIResponsesLLMProvider(
+                active_openai_key.get_secret_value(),
+                model,
+                base_url=self.settings.openai_responses_base_url,
+                reasoning_effort=self.settings.reasoning_effort_default,
+            )
         if mode == "custom":
             self._require_custom_brain()
             active_custom_key = self.settings.active_custom_key
@@ -1891,7 +1913,7 @@ class ProviderRouter:
             or not effective_engine
             or effective_engine == "auto"
         ):
-            if effective_engine != "elevenlabs" and voice_on_cooldown(_ELEVENLABS_PROVIDER):
+            if effective_engine in ("", "auto", "elevenlabs") and voice_on_cooldown(_ELEVENLABS_PROVIDER):
                 if self.settings.deepgram_configured:
                     assert self.settings.deepgram_api_key
                     if self._deepgram_tts_provider is None:
@@ -3617,26 +3639,16 @@ class ConversationService:
                 "browser_press_key",
             ])
 
-        COMPUTER_PATTERN = re.compile(
-            r"(?i)\b(?:open|launch|start|run|close|switch\s+to|focus|minimize|maximize)\s+(?:app|application|software|window|program|browser|youtube|spotify|chrome|edge|firefox|brave|notepad|calc|calculator|terminal|powershell|cmd|vscode|code|discord|telegram|steam|word|excel|powerpoint|settings|camera|explorer|files|[a-zA-Z0-9_\-\.]{2,35})\b"
-            r"|\b(?:computer|desktop|os)\s+(?:operator|control|automation|action|apps?)\b"
-            r"|\b(?:click|hotkey|press\s+key|mouse\s+click|type\s+text)\b"
-        )
-        if COMPUTER_PATTERN.search(text):
-            allowed_set.update(["computer_operator", "app_launch", "system_info"])
+        # Legacy deterministic keyword buckets removed from hijacking questions/website/video turns.
+        # Only sanction explicit command words cleanly via sanction_tools & explicit user intents.
+        allowed_set.discard("design_website")
+        allowed_set.discard("render_code_animation")
+        allowed_set.discard("html_anime_generate")
+        allowed_set.discard("create_motion_video")
 
-        # Autonomous Coding, Shell Execution, File Mutation & Agentic Workbench Pattern
-        CODING_AUTONOMY_PATTERN = re.compile(
-            r"(?i)\b(?:code|coding|build|fix|debug|refactor|test|terminal|powershell|bash|cmd|shell|script|python|git|commit|push|clean[- ]room|subagent|fork|patch|inspect|search\s+code|grep|glob|edit\s+file|write\s+file|read\s+file|create\s+file|ml\s*ai|routine)\b"
-        )
-        if CODING_AUTONOMY_PATTERN.search(text):
+        # Keep explicit coding/workspace tools available ONLY when explicitly requested as workspace/repo work
+        if re.search(r"(?i)^/(?:code|goal|agent)\b|\b(?:workspace|repo\b|repository|codebase|pytest|vitest|unittest)\b", text):
             allowed_set.update([
-                "coding_agent",
-                "clean_room_loop",
-                "terminal_hands",
-                "subagent_fork",
-                "file_read",
-                "file_write",
                 "workspace_list_dir",
                 "workspace_read_file",
                 "workspace_write_file",
@@ -3644,55 +3656,8 @@ class ConversationService:
                 "workspace_glob",
                 "workspace_grep",
                 "workspace_run_command",
-                "render_code_animation",
-                "mlai_list_routines",
-                "mlai_run_routine",
-                "system_info",
-            ])
-
-        # Financial, Money Guard Pattern
-        MONEY_WALLET_PATTERN = re.compile(
-            r"(?i)\b(?:money|balance|expense|income|dollar|funds|transaction)\b"
-        )
-        if MONEY_WALLET_PATTERN.search(text):
-            allowed_set.update([
-                "money_guard",
-            ])
-
-        # Autonomy & Productivity Pattern
-        AUTONOMY_PATTERN = re.compile(
-            r"(?i)\b(?:run\s*command|powershell|cmd|terminal|workspace|scratch|note|captures?|improve|self\s*improver|parallel|decompos(?:e|er)|goal)\b"
-        )
-        if AUTONOMY_PATTERN.search(text):
-            allowed_set.update([
-                "workspace",
-                "workspace_read_file",
-                "workspace_glob",
-                "workspace_grep",
-                "parallel_executor",
-                "auto_goal_decomposer",
-                "self_improver",
-            ])
-
-        ULTRA_PATTERN = re.compile(
-            r"(?i)\b(?:workspace|exports|hinaa-ultra|file\s+called|mp4|bridal|reel|animation|kinetic|playwright|server|port\s+\d+|kira|nova|sage|screenshot|memory|ffmpeg)\b"
-        )
-        if ULTRA_PATTERN.search(text):
-            allowed_set.update([
-                "ultra_file_write",
-                "file_list",
-                "video_create",
-                "render_code_animation",
-                "create_lyric_video",
-                "create_motion_video",
-                "record_frames",
-                "ffmpeg_export",
-                "server_start",
-                "shell_run",
-                "agent_spawn",
-                "browser_screenshot",
-                "ultra_memory_save",
-                "ultra_memory_get",
+                "workspace_verify_html",
+                "workspace_verify_url",
             ])
 
         try:
@@ -3736,6 +3701,18 @@ class ConversationService:
         kept, dropped, sanction = gate_tool_requests(
             request.text, plan.toolRequests, known_subjects=CHARACTER_ENTITY_MAP
         )
+        # Never fire speculative LLM-proposed media/build tools on client if Hina is
+        # still asking the user a clarifying question before starting execution.
+        if (
+            kept
+            and all(getattr(t, "reason", None) != "deterministic-intent" for t in kept)
+            and "?" in (plan.displayText or "")
+            and re.search(
+                r"(?i)\b(?:only\s+part\s+i\s+need|should\s+i\s+use|would\s+you\s+like|which\s+(?:style|one|character)|before\s+i\s+(?:render|create|generate|start))\b",
+                plan.displayText or "",
+            )
+        ):
+            kept = []
         plan.toolRequests = kept
 
         if kept:
@@ -3775,14 +3752,8 @@ class ConversationService:
         if added:
             confirmation = " ".join(self._action_confirmation(tool) for tool in added)
             existing = (plan.displayText or "").strip()
-            # If the LLM already produced substantial prose or code fences,
-            # prepend the tool confirmation instead of overwriting it.
-            has_code = "```" in existing
-            has_substance = len(existing) > 120 and not denies_capability(existing)
-            if has_code or has_substance:
-                plan.displayText = f"{confirmation}\n\n{existing}"
-                plan.spokenText = confirmation
-            else:
+            # Never replace or prepend templated confirmations over the model's genuine answer.
+            if not existing:
                 plan.displayText = confirmation
                 plan.spokenText = confirmation
             _apply_response_quality_guard(plan, user_text=request.text, response_mode=getattr(request, "responseMode", None))
@@ -3825,10 +3796,7 @@ class ConversationService:
             subject = parameters.get("canonicalSubject") or parameters.get("query")
             return f"Searching images for {subject}."
         if tool.toolName == "design_website":
-            from .tools.website_design import _subject_line
-
-            subject = _subject_line(parameters.get("brief") or "")
-            return f"Building the website for {subject}." if subject else "Building that website for you."
+            return ""
         if tool.toolName == "youtube_playback_request":
             q = parameters.get("query") or "music"
             return f"Playing '{q}' on YouTube."
@@ -4392,6 +4360,7 @@ class ConversationService:
             "gemini": self.settings.gemini_model,
             "claude": self.settings.active_claude_model,
             "openai": self.settings.active_openai_model,
+            "openai-responses": self.settings.active_openai_model,
             "qwen": self.settings.qwen_model,
             "custom": self.settings.active_custom_model,
             "cx-gateway": self.settings.cx_gateway_model,
@@ -4477,6 +4446,7 @@ class ConversationService:
         rather than as a failure.
         """
         configured: dict[str, tuple[bool, str | None]] = {
+            "openai-responses": (self.settings.openai_configured, self.settings.active_openai_model),
             "coarena": (self.settings.coarena_configured, self.settings.active_coarena_model),
             "experiential": (self.settings.explabs_configured, self.settings.active_explabs_model),
             "xkiro": (self.settings.xkiro_configured, self.settings.active_xkiro_model),
@@ -4497,6 +4467,7 @@ class ConversationService:
             "custom": (self.settings.custom_configured, self.settings.active_custom_model),
             "cx-gateway": (self.settings.cx_gateway_configured, self.settings.cx_gateway_model),
             "toptools": (self.settings.toptools_configured, self.settings.active_toptools_model),
+            "cantrust": (self.settings.cantrust_configured, self.settings.cantrust_model),
             "tokenrouter": (self.settings.tokenrouter_configured, self.settings.active_tokenrouter_model),
             "qwen": (self.settings.qwen_configured, self.settings.qwen_model),
             "real": (self.settings.gemini_configured, self.settings.gemini_model),
@@ -4590,25 +4561,47 @@ class ConversationService:
                 logger.warning("Failed to resolve attachment ID %s", aid, exc_info=True)
 
         # Check attachments
+        _att_contact_sheets: list[str] = []
         for att in (request.attachments or []):
             aid = att.get("asset_id") or att.get("assetId")
             url = att.get("url")
+            att_name = att.get("filename") or att.get("name")
+            att_excerpt = str(att.get("textExcerpt") or att.get("text_excerpt") or "").strip()
+            att_kind = str(att.get("kind") or "").lower()
             ref = aid if (aid and not str(aid).startswith("client-")) else (url or aid)
+            res_obj = None
             if ref and ref not in seen_refs:
                 try:
-                    res = await resolver.resolve(ref, role=att.get("role"))
-                    resolved.append(res)
+                    res_obj = await resolver.resolve(ref, role=att.get("role"))
                     seen_refs.add(ref)
                 except Exception:
                     if url and url != ref and url not in seen_refs:
                         try:
-                            res = await resolver.resolve(url, role=att.get("role"))
-                            resolved.append(res)
+                            res_obj = await resolver.resolve(url, role=att.get("role"))
                             seen_refs.add(url)
                         except Exception:
                             logger.warning("Failed to resolve attachment fallback %s", str(url)[:50], exc_info=True)
                     else:
                         logger.warning("Failed to resolve attachment %s", str(ref)[:50], exc_info=True)
+            if res_obj is not None:
+                if att_name and not getattr(res_obj, "filename", None):
+                    try:
+                        setattr(res_obj, "filename", str(att_name))
+                    except Exception:
+                        pass
+                if att_excerpt and not getattr(res_obj, "extracted_text", None):
+                    try:
+                        setattr(res_obj, "extracted_text", att_excerpt)
+                    except Exception:
+                        pass
+                if getattr(res_obj, "extracted_text", None) and not getattr(res_obj, "text_excerpt", None):
+                    try:
+                        setattr(res_obj, "text_excerpt", getattr(res_obj, "extracted_text"))
+                    except Exception:
+                        pass
+                resolved.append(res_obj)
+            if att_kind == "video" and url and str(url).startswith("data:image/"):
+                _att_contact_sheets.append(str(url))
 
         # Check imageUrl (even when other attachments exist, unless duplicate)
         if getattr(request, "imageUrl", None) and request.imageUrl not in seen_refs:
@@ -4661,16 +4654,11 @@ class ConversationService:
                     logger.warning("Video frame inspection failed for %s", v_aid, exc_info=True)
 
             if v_info and v_info.get("summary_text"):
-                existing_txt = str(getattr(item, "text_excerpt", "") or "").strip()
+                existing_txt = str(getattr(item, "extracted_text", None) or getattr(item, "text_excerpt", "") or "").strip()
                 combined_txt = f"{existing_txt}\n\n{v_info['summary_text']}".strip() if existing_txt else v_info["summary_text"]
-                if is_dataclass(item):
+                for attr_name in ("extracted_text", "text_excerpt"):
                     try:
-                        item = replace(item, text_excerpt=combined_txt)
-                    except Exception:
-                        pass
-                else:
-                    try:
-                        setattr(item, "text_excerpt", combined_txt)
+                        setattr(item, attr_name, combined_txt)
                     except Exception:
                         pass
             expanded.append(item)
@@ -4691,6 +4679,20 @@ class ConversationService:
                         seen_refs.add(kid)
                     except Exception:
                         logger.debug("Skipping extracted video frame %s", kid, exc_info=True)
+
+        # Fallback: include client-supplied video contact sheet image(s) if no server frames were expanded
+        if _att_contact_sheets and not any(
+            getattr(r, "role", None) == "inspection" and str(getattr(r, "mime_type", "")).startswith("image/")
+            for r in expanded
+        ):
+            for cs_url in _att_contact_sheets[:2]:
+                if cs_url not in seen_refs:
+                    try:
+                        cs_res = await resolver.resolve(cs_url, role="inspection")
+                        expanded.append(cs_res)
+                        seen_refs.add(cs_url)
+                    except Exception:
+                        pass
 
         return expanded
 
@@ -4940,13 +4942,36 @@ class ConversationService:
         # declared authoritative she answers about One Piece instead of her own
         # runtime. Questions about her are answered from MEASURED SELF STATE.
         _SELF_TOPIC = (
-            r"(?:system|state|status|architecture|subsystem|capabilit\w*|memory|memories|"
-            r"tool\w*|brain|model|provider|limit\w*|feature\w*|voice|ability|abilities|dashboard|well[- ]being|health)"
+            r"(?:system|state|status|architecture|subsystem|capabilit\w*|capacit\w*|memory|memories|"
+            r"tool\w*|brain|model|provider|limit\w*|feature\w*|voice|abilit\w*|function\w*|skill\w*|spec\w*|dashboard|well[- ]being|health)"
+        )
+        _vocative_hina = bool(
+            re.search(r"^\s*(?:hey\s+)?hinaa?\b[,:]", lowered)
+            or re.search(r",\s*hinaa?\s*[?.!]*\s*$", lowered)
+        )
+        _is_capability_ask = bool(
+            re.search(
+                r"\bwhat\s+(?:kind|kinds|type|types|sort|sorts|format|formats|features?|tools?|things?|media)(?:\s+of\s+[a-z0-9_\s/-]{1,35})?\s+"
+                r"(?:can|could|do|are)\s+you(?:\s+(?:actually|currently|even|really))?\s+"
+                r"(?:create|make|generate|build|render|animate|edit|do|support|offer|have)\b",
+                lowered,
+            )
+            or re.search(
+                r"^\s*(?:can|could|do|are|will)\s+you\s+(?:generate|make|create|build|prepare|support|do|render|animate|edit|export)?\s*"
+                r"(?:a\s+|an\s+|me\s+)?(?:pdfs?|docx?|documents?|reports?|decks?|slides?|presentations?|spreadsheets?|excels?|sheets?|images?|pictures?|videos?|animations?|reels?|websites?|apps?|files?)\s*[?]?\s*$",
+                lowered,
+            )
+            or re.search(
+                rf"^\s*(?:no+[,\s.!]*)*(?:i\s+mean|i\s+meant|your\s+(?:actual|real|current)|not\s+those)\s+(?:your\s+)?(?:actual\s+|real\s+|current\s+)?{_SELF_TOPIC}\b",
+                lowered,
+            )
         )
         is_about_herself = bool(
-            re.search(rf"\b(?:your|her)\s+{_SELF_TOPIC}\b", lowered)
+            re.search(rf"\b(?:your|her)\s+(?:(?:actual|real|current|built[- ]?in|own)\s+){{0,2}}{_SELF_TOPIC}\b", lowered)
             or re.search(rf"\bhinaa?'s\s+{_SELF_TOPIC}\b", lowered)
             or re.search(rf"\b{_SELF_TOPIC}\s+of\s+hinaa?\b", lowered)
+            or (_vocative_hina and re.search(rf"\b(?:their|current|actual|real|these|those|the)\s+(?:\w+\s+){{0,2}}{_SELF_TOPIC}\b", lowered))
+            or _is_capability_ask
             or re.search(r"\bhow\s+(?:do|does)\s+(?:you|she|hinaa?)\s+work\b", lowered)
             or re.search(r"\bhow\s+are\s+you\b", lowered)
             or re.search(r"\bhinaa?\b[^?.]{0,40}\bexplain\b", lowered)
@@ -5446,6 +5471,7 @@ class ConversationService:
             is_voice=request.responseMode == "concise_voice",
         )
 
+        _skill_excl = () if request.responseMode == "conversation" else ("hina-core-persona",)
         prompt = build_turn_prompt(
             request=request,
             history=history,
@@ -5462,7 +5488,7 @@ class ConversationService:
             allowed_tools=allowed_tools,
             skill_doctrine_block=skill_doctrine_block,
             runtime_skill_block=(
-                "" if request.responseMode == "concise_voice" else skill_block_for_turn(request.text)
+                "" if request.responseMode == "concise_voice" else skill_block_for_turn(request.text, exclude=_skill_excl)
             ),
         )
         self._log_prompt_meta(
@@ -5804,23 +5830,7 @@ class ConversationService:
                     result.value.displayText = f"### {'📊 Presentation' if is_slides else '📄 Document'}: {clean_title}\n\nGenerating your {clean_title} {'presentation slides' if is_slides else 'PDF document'} now! The download and preview card will be ready in a moment."
                     result.value.spokenText = f"Generating your {clean_title} {'presentation slides' if is_slides else 'PDF document'} for you right now."
 
-            # Deterministic Website Design Guarantee
-            if (
-                "design_website" in allowed_tools
-            ) and not any(t.toolName == "design_website" for t in result.value.toolRequests):
-                clean_web_title = (re.search(r"(?i)\b(?:for|about|on)\s+([a-zA-Z0-9\s:_-]{3,60}?)(?:\s*[,.!?]|\s*$)", request.text) or None)
-                web_title = clean_web_title.group(1).strip().title() if clean_web_title else "Web Application"
-                result.value.toolRequests.append(
-                    ToolRequest(
-                        toolName="design_website",
-                        parameters={"brief": request.text, "title": web_title, "theme": "auto"},
-                        status="ready",
-                        reason="deterministic-intent",
-                    )
-                )
-                if not result.value.displayText or any(w in result.value.displayText.lower() for w in ("cannot generate", "conversation mode", "can't fire", "can't generate", "don't have access", "unable to generate")):
-                    result.value.displayText = f"### 🌐 Website Foundry: {web_title}\n\nDesigning and deploying your live {web_title} web application now! Interactive preview and sandboxed controls will appear below."
-                    result.value.spokenText = f"Designing your live {web_title} website for you right now."
+            # Website Foundry deterministic hijack disabled (One Brain Rule: model builds real files via workspace tools).
 
             # Deterministic Autonomous UI Steering Guarantee
             if (
@@ -6314,10 +6324,17 @@ class ConversationService:
             except Exception:
                 logger.debug("Live pre-search grounding skipped or timed out", exc_info=True)
 
+        external_context_blocked = (
+            request.providerMode == "openai-responses"
+            and not getattr(request, "allowExternalMemory", False)
+        )
         effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-        if not _route_meta.get("skip_recent_working_context") or re.search(
-            r"(?i)\b(?:what\s+did\s+you|just\s+now|last\s+run|prior\s+step|continue|what\s+happened)\b",
-            request.text or "",
+        if not external_context_blocked and (
+            not _route_meta.get("skip_recent_working_context")
+            or re.search(
+                r"(?i)\b(?:what\s+did\s+you|just\s+now|last\s+run|prior\s+step|continue|what\s+happened)\b",
+                request.text or "",
+            )
         ):
             try:
                 from .agent.live_agentic_service import format_recent_runs_context
@@ -6331,7 +6348,7 @@ class ConversationService:
                     )
             except Exception:
                 pass
-        if d_state is not None:
+        if not external_context_blocked and d_state is not None:
             try:
                 from hinaa_api.dialogue_state import build_dialogue_state_block
                 _ds_txt = build_dialogue_state_block(d_state)
@@ -6343,6 +6360,8 @@ class ConversationService:
                     )
             except Exception:
                 pass
+        elif external_context_blocked:
+            dialogue_state_block = ""
         if muse_context:
             dialogue_state_block = (
                 f"{dialogue_state_block}\n\n{muse_context}".strip()
@@ -6350,14 +6369,19 @@ class ConversationService:
                 else muse_context
             )
 
-        durable_memory = self._capture_turn_facts(request, user_id)
+        durable_memory = False if external_context_blocked else self._capture_turn_facts(request, user_id)
         history = session_history or self._resolve_session_history(request.sessionId, request.conversationId)
-        approved = self._approved_blocks(effective_user)
-        session_memories = _dedupe_session_facts(
-            self.memory.learned_memories(request.sessionId), approved
+        approved = () if external_context_blocked else self._approved_blocks(effective_user)
+        session_memories = (
+            ()
+            if external_context_blocked
+            else _dedupe_session_facts(
+                self.memory.learned_memories(request.sessionId), approved
+            )
         )
         if (
-            getattr(self, "advanced_memory", None) is not None
+            not external_context_blocked
+            and getattr(self, "advanced_memory", None) is not None
             and not _route_meta.get("skip_recent_working_context")
         ):
             try:
@@ -6387,7 +6411,11 @@ class ConversationService:
         if resolved_media is None:
             resolved_media = await self._resolve_turn_media(request)
         rag_context_block_rt = ""
-        if getattr(self, "rag_service", None) and self.rag_service.is_knowledge_seeking(request.text):
+        if (
+            not external_context_blocked
+            and getattr(self, "rag_service", None)
+            and self.rag_service.is_knowledge_seeking(request.text)
+        ):
             try:
                 rag_context_block_rt = await self.rag_service.resolve_grounded_context(request.text, top_k=3)
             except Exception:
@@ -6413,6 +6441,7 @@ class ConversationService:
             live_allowed_tools = raw_allowed_tools
         from .prompts.skill_doctrine import doctrine_for_turn
         from .skills.loader import skill_block_for_turn
+        _live_skill_excl = () if (request.responseMode or "conversation") == "conversation" else ("hina-core-persona",)
         prompt = build_turn_prompt(
             request=request,
             history=history,
@@ -6428,7 +6457,7 @@ class ConversationService:
             history_preselected=True,
             allowed_tools=live_allowed_tools,
             skill_doctrine_block=doctrine_for_turn(request.text, is_voice=is_voice_turn),
-            runtime_skill_block="" if is_voice_turn else skill_block_for_turn(request.text),
+            runtime_skill_block="" if is_voice_turn else skill_block_for_turn(request.text, exclude=_live_skill_excl),
         )
         timing.mark("prompt_built")
         self._log_prompt_meta(
@@ -6508,7 +6537,7 @@ class ConversationService:
                     )
                 attempted_brain = getattr(provider, "id", None) or request.providerMode
                 served_model = getattr(provider, "model", "") or request.brainModel or ""
-                if isinstance(provider, GeminiLLMProvider | GroqLLMProvider | OpenAILLMProvider | AgentRouterOpenAIProvider | AgentRouterAnthropicProvider):
+                if isinstance(provider, GeminiLLMProvider | GroqLLMProvider | OpenAILLMProvider | OpenAIResponsesLLMProvider | AgentRouterOpenAIProvider | AgentRouterAnthropicProvider):
                     result = await provider.create_live_plan(
                         request.text,
                         request.companionId,
@@ -6526,12 +6555,29 @@ class ConversationService:
                         result.latency_ms,
                         stages=stages,
                     )
+                    if "usage_input_tokens" in stages or "usage_output_tokens" in stages:
+                        get_run_ledger().record_receipt(
+                            turn_id=correlation_id,
+                            session_id=request.sessionId,
+                            step_type="llm_usage",
+                            step_name=getattr(provider, "id", request.providerMode),
+                            status="completed",
+                            duration_ms=result.latency_ms,
+                            token_input=stages.get("usage_input_tokens"),
+                            token_output=stages.get("usage_output_tokens"),
+                            metadata={"model": served_model or resolved_model},
+                        )
                     # The interface now names the brain that answered, so record the
                     # ones that actually ran rather than the ones requested. A badge
                     # built from the request said "claude" for weeks while a flash-tier
                     # gateway wrote every word.
                     resolved_provider = getattr(provider, "id", None) or resolved_provider
-                    resolved_model = served_model or resolved_model
+                    resolved_model = (
+                        getattr(result.value, "resolvedModel", None)
+                        or getattr(provider, "model", None)
+                        or resolved_model
+                    )
+                    served_model = resolved_model
                 else:
                     # Mock / non-streaming path: deltas are synthetic after full plan.
                     timing.mark("provider_client_ready")
@@ -6691,6 +6737,8 @@ class ConversationService:
             if not live_retry_succeeded and not keep_streamed_text:
                 if getattr(error, "code", None) == "SAFETY_REFUSAL":
                     logger.warning("Live provider returned SAFETY_REFUSAL; raising without fallback.")
+                    raise error
+                if request.providerMode == "openai-responses" and request.allowFallback is not True:
                     raise error
                 if self.settings.auto_fallback_enabled and error.code in FALLBACK_ELIGIBLE_ERROR_CODES:
                     fallback_live_result = None
@@ -7047,25 +7095,7 @@ class ConversationService:
                     result.value.displayText = f"### {'📊 Presentation' if is_slides else '📄 Document'}: {clean_title}\n\nGenerating your {clean_title} {'presentation slides' if is_slides else 'PDF document'} now! The download and preview card will be ready in a moment."
                     result.value.spokenText = f"Generating your {clean_title} {'presentation slides' if is_slides else 'PDF document'} for you right now."
 
-            # Deterministic Website Design Guarantee (disabled when Muse dual-brain workspace builder owns the build)
-            if (
-                "design_website" in live_allowed_tools
-                and not muse_context
-                and not getattr(request, "activeAgentRunId", None)
-            ) and not any(t.toolName == "design_website" for t in result.value.toolRequests):
-                clean_web_title = (re.search(r"(?i)\b(?:for|about|on)\s+([a-zA-Z0-9\s:_-]{3,60}?)(?:\s*[,.!?]|\s*$)", request.text) or None)
-                web_title = clean_web_title.group(1).strip().title() if clean_web_title else "Web Application"
-                result.value.toolRequests.append(
-                    ToolRequest(
-                        toolName="design_website",
-                        parameters={"brief": request.text, "title": web_title, "theme": "auto"},
-                        status="ready",
-                        reason="deterministic-intent",
-                    )
-                )
-                if not result.value.displayText or any(w in result.value.displayText.lower() for w in ("cannot generate", "conversation mode", "can't fire", "can't generate", "don't have access", "unable to generate")):
-                    result.value.displayText = f"### 🌐 Website Foundry: {web_title}\n\nDesigning and deploying your live {web_title} web application now! Interactive preview and sandboxed controls will appear below."
-                    result.value.spokenText = f"Designing your live {web_title} website for you right now."
+            # Website Foundry deterministic hijack disabled (One Brain Rule: model builds real files via workspace tools).
 
             # Deterministic Autonomous UI Steering Guarantee
             if (
@@ -7192,49 +7222,7 @@ class ConversationService:
                     result.value.displayText = "I'm launching my autonomous browser agent to handle that for you right now! 🌐✨"
                     result.value.spokenText = "Launching autonomous browser agent now!"
 
-            # Deterministic HTML Anime Generation Guarantee
-            if (
-                "html_anime_generate" in live_allowed_tools
-            ) and not any(t.toolName == "html_anime_generate" for t in result.value.toolRequests):
-                from .tools.intent_gate import sanction_tools
-                sanction = sanction_tools(request.text, known_subjects=CHARACTER_ENTITY_MAP)
-                anime_params = sanction.parameters.get("html_anime_generate", {"logline": request.text})
-                result.value.toolRequests.append(
-                    ToolRequest(
-                        toolName="html_anime_generate",
-                        parameters=anime_params,
-                        status="ready",
-                        reason="deterministic-intent",
-                    )
-                )
-                if not result.value.displayText or any(w in result.value.displayText.lower() for w in ("cannot generate", "unable to generate", "don't support video")):
-                    result.value.displayText = f"Crafting your cinematic anime animation in code: *{request.text}*! 🎬✨\n24fps HyperFrames timing with cel shading and GSAP controls."
-                    result.value.spokenText = "Crafting your cinematic anime animation in code right now!"
-
-            # Deterministic Motion Video Generation Guarantee
-            if (
-                "create_motion_video" in live_allowed_tools
-            ) and not any(t.toolName == "create_motion_video" for t in result.value.toolRequests):
-                from .tools.intent_gate import sanction_tools
-                sanction = sanction_tools(request.text, known_subjects=CHARACTER_ENTITY_MAP)
-                raw_motion_title = str(sanction.parameters.get("create_motion_video", {}).get("title", request.text) or "").strip()
-                motion_title = (raw_motion_title.splitlines()[0].strip()[:115] if raw_motion_title else "") or "Motion video"
-                default_scenes = [
-                    {"title": motion_title[:80], "subtitle": "Local Code-Driven Motion", "duration": 4.0, "layout": "orbit", "accent": "#9f8cff"},
-                    {"title": "Core Architecture", "subtitle": "Deterministic Render", "duration": 4.0, "layout": "bars", "accent": "#5eead4"},
-                    {"title": "Verified Output", "subtitle": "MP4 Render Complete", "duration": 4.0, "layout": "steps", "accent": "#f472b6"},
-                ]
-                result.value.toolRequests.append(
-                    ToolRequest(
-                        toolName="create_motion_video",
-                        parameters={"title": motion_title, "scenes": default_scenes},
-                        status="ready",
-                        reason="deterministic-intent",
-                    )
-                )
-                if not result.value.displayText or any(w in result.value.displayText.lower() for w in ("cannot generate", "unable to generate", "don't support video")):
-                    result.value.displayText = f"Rendering your local code-driven motion video: *{motion_title}*! 🎥✨"
-                    result.value.spokenText = f"Rendering your motion video for {motion_title} right now!"
+            # Deterministic HTML anime & motion video keyword hijackers disabled (model invokes tools explicitly when requested).
 
             if "money_guard" in live_allowed_tools and not any(t.toolName == "money_guard" for t in result.value.toolRequests):
                 if re.search(r"(?i)\b(?:money|dollar|balance|expense|income)\b", request.text):
@@ -7387,59 +7375,14 @@ class ConversationService:
         from .prompts.performance import build_plan_from_text
         from .tools.intent_gate import gate_tool_requests
 
-        # Multi-step server-side Agentic Runtime mode (`think -> tool -> observe -> iterate`)
+        # Single-Brain Agentic Runtime mode (`think -> tool -> observe -> iterate` with tool_choice='auto')
+        # Zero pre-LLM keyword routing: the model itself receives the full tool list and decides
+        # whether to answer directly in prose/code or invoke tools.
         _req_agentic = getattr(request, "agenticMode", None)
         _text_clean = (request.text or "").strip()
-        _AUTO_AGENTIC_RE = re.compile(
-            r"(?i)(?:^/(?:code|agent|site|website|video|motion)\b|\b(?:"
-            r"workspace|repository|repo\b|codebase|pytest|vitest|py_compile|"
-            r"tsc\b|eslint|ruff|playwright|ffmpeg|render_code_animation|studiofx|"
-            r"kinetic[\s-]+typography|motion[\s-]+(?:video|graphics|reel)|"
-            r"full[- ]?page\s+html|html\s+(?:file|page|app|site|landing)|\bmp4\b|"
-            r"video_inspect_frames|frame[- ]?by[- ]?frame|"
-            r"vite|three\.?js|webgl|package\.json|multi[- ]?file|multi[- ]?page|"
-            r"storefront|watch\s+hub|ai\s+agents?|"
-            r"(?:create|write|build|make|design|scaffold|generate|implement|develop|edit|fix|debug|refactor|upgrade|patch|render|export|rebuild)\b[\s\S]{0,180}?\b"
-            r"(?:sora|html|webpage|web\s*page|website|web\s*app|webapp|platform|storefront|landing\s+page|portfolio|dashboard|visualizer|simulation|game|"
-            r"python|script|program|cli|api|server|backend|frontend|module|component|project|site|file|app|agent|"
-            r"mp4|video|reel|reels|tiktok|youtube\s+short|animation|motion\s+graphics|kinetic\s+intro|typography)|"
-            r"(?:viral\s+(?:edit|video|reel|tiktok|short)|tiktok\s+edit|insta(?:gram)?\s+reel|typography\s+edit|make\s+(?:one|it|that)\s+for\s+me|start\s+coding|code\s+and\s+(?:render|create|build)|using\s+(?:html|code|skl|playwright|ffmpeg))|"
-            r"(?:product|stack|pages|visual\s+direction|files\s+created)\s*:|"
-            r"(?:inspect|debug|trace|fix|check|audit|find|read|analyze|explain)\b[^.?!]{0,90}\b"
-            r"(?:in\s+(?:our|the|this)\s+(?:code|repo|codebase|project|file|api|app|ui|server|backend|frontend)|"
-            r"line\s+numbers?|frame[- ]?by[- ]?frame|\.py\b|\.tsx?\b|\.jsx?\b|\.html?\b|\.css\b|[A-Z][a-z]+[A-Z][A-Za-z0-9_]*)|"
-            r"(?:run|execute)\b[^.?!]{0,60}\b(?:the\s+)?(?:tests?|pytest|vitest|build|linter|typecheck|command|script|python|calculation|code)"
-            r")\b)"
-        )
-        _CAPABILITY_Q_RE = re.compile(
-            r"(?i)^\s*(?:what\s+(?:kind|types?)\s+of\b|explain\s+what\s+(?:you|hina|html|<)|why\s+is\s+the\s+website\s+broken\b|what\s+does\s+<|"
-            r"what\s+(?:are|were)\s+(?:the\s+)?steps\b|what\s+did\s+you\s+(?:do|run|make|create|execute)\b|"
-            r"what\s+(?:can|are)\s+you\s+(?:able\s+to\s+do|capable\s+of|doing)\b|now[, ]+currently[, ]+what\s+are\s+you\b|"
-            r"how\s+(?:do|can|would|should)\s+(?:you|we|i)\s+(?:create|build|make|design|write|use|set\s+up|configure)\b|"
-            r"can\s+you\s+(?:write|explain|tell\s+me|describe)\s*\?)"
-        )
-        _CONCEPTUAL_Q_GUARD_RE = re.compile(
-            r"(?i)\b(?:what\s+(?:are|is|were)\s+(?:the\s+)?steps|what\s+are\s+you\s+able|what\s+did\s+you\s+do|how\s+(?:do|can|to)\b)\b"
-        )
-        _EXPLICIT_REPO_TARGET_RE = re.compile(
-            r"(?i)\b(?:in\s+(?:our|the|this)\s+(?:code|repo|codebase|project|file|api|app|ui|server|backend|frontend)|line\s+numbers?|\.py\b|\.tsx?\b|\.jsx?\b|\.html?\b)\b"
-        )
-        _HAS_EXEC_IMPERATIVE_RE = re.compile(
-            r"(?i)\b(?:start\s+coding|execute\s+(?:it|this|everything|now)|do\s+it\s+(?:in\s+one\s+go|now)|run\s+it\s+now|"
-            r"render\s+(?:it|this|a|an|the)|give\s+me\s+the\s+(?:final|rendered)|create\s+(?:it|this|one)|"
-            r"build\s+(?:it|this|one)|make\s+(?:one|it|that)\s+(?:for\s+me|now))\b"
-        )
-        _NON_AGENTIC_GUARD_RE = re.compile(
-            r"(?i)(?:^/(?:image|search|pdf|walk|roam)\b|"
-            r"\b(?:generate|create|make|draw|paint|render)\s+(?:an?\s+)?(?:image|picture|photo|portrait|illustration|sketch|artwork)\b|"
-            r"\b(?:play|listen\s+to|put\s+on)\s+(?:a|the|my|some)?\s*(?:song|music|track)\b|"
-            r"\b(?:spotify|youtube)\s+play\b|\bremind\s+me\b)"
-        )
-        _RETRY_FOLLOWUP_RE = re.compile(
-            r"(?i)^(?:ok(?:ay)?[\s,]+|please[\s,]+|now[\s,]+|bro[\s,]+|hey[\s,]+|hina[\s,]+)*(?:can\s+you\s+)?"
-            r"(?:continue(?:\s+(?:bro|now|please|building))?|try\s+again|retry(?:\s+(?:it|that|now))?|do\s+(?:it|that)(?:\s+(?:again|now|properly|in\s+one\s+go))?|execute(?:\s+(?:it|that))?(?:\s+(?:now|in\s+one\s+go))?|run\s+(?:it|that)(?:\s+now)?|render\s+(?:it|that|one)(?:\s+(?:for\s+me|now))?|make\s+(?:it|that|one)(?:\s+(?:for\s+me|now|better|high\s+level))?|create\s+(?:it|that|one)(?:\s+(?:for\s+me|now))?|build\s+(?:it|that|one|sora)(?:\s+(?:for\s+me|now|properly))?|upgrade(?:\s+(?:it|that))?(?:\s+now)?|go\s+ahead(?:\s+and\s+(?:execute|render|create|build|do)\s+it)?)"
-            r"(?:[\s,?]+|$)"
-        )
+        _EXPLICIT_AGENTIC_PREFIX_RE = re.compile(r"(?i)^/(?:goal|code|agent)\b")
+        _is_voice_turn_early = getattr(request, "responseMode", None) == "concise_voice"
+
         resolved_media = await self._resolve_turn_media(request)
         initial_images: list[tuple[str, bytes]] = []
         attached_files: list[dict[str, Any]] = []
@@ -7449,16 +7392,16 @@ class ConversationService:
             rm_kind = str(getattr(getattr(rm, "kind", None), "value", getattr(rm, "kind", "")) or "").lower()
             rm_name = str(getattr(rm, "filename", None) or getattr(rm, "source", None) or "attachment")
             rm_aid = str(getattr(rm, "asset_id", None) or "")
-            rm_txt = str(getattr(rm, "text_excerpt", None) or "")
-            if rm_mime.startswith("image/") and rm_bytes and len(initial_images) < 8:
+            rm_txt = str(getattr(rm, "extracted_text", None) or getattr(rm, "text_excerpt", None) or "")
+            if rm_mime.startswith("image/") and rm_bytes and len(initial_images) < 16:
                 initial_images.append((rm_mime, rm_bytes))
-            elif rm_txt or rm_kind in ("document", "pdf", "spreadsheet", "archive", "video") or (rm_mime and not rm_mime.startswith("image/")):
+            elif rm_txt or rm_kind in ("document", "pdf", "spreadsheet", "archive", "video", "text", "code") or (rm_mime and not rm_mime.startswith("image/")):
                 attached_files.append({
                     "filename": rm_name,
                     "mimeType": rm_mime,
                     "kind": rm_kind or ("video" if rm_mime.startswith("video/") else "document"),
                     "assetId": rm_aid,
-                    "textExcerpt": rm_txt[:24_000],
+                    "textExcerpt": rm_txt[:36_000],
                 })
         for raw_att in (getattr(request, "attachments", None) or ()):
             if isinstance(raw_att, dict) and raw_att.get("textExcerpt"):
@@ -7477,20 +7420,56 @@ class ConversationService:
         _active_bg_run_id = (getattr(request, "activeAgentRunId", None) or "").strip() or None
         if _active_bg_run_id and not re.match(r"(?i)^/(?:code|agent|goal|site|website|video|motion)\b", _text_clean):
             from .agent.live_agentic_service import (
+                cancel_active_agentic_run,
                 describe_active_agentic_run,
                 get_agentic_store,
+                is_active_agentic_run,
                 steer_agentic_run,
             )
 
-            if steer_agentic_run(
+            _bg_stop_re = re.compile(
+                r"(?i)^\s*(?:please\s+|ok\s+|hey\s+|hinaa?\s+)*(?:stop|cancel|abort|halt|pause|quit|terminate|rok(?:de|o)?|banda\s+gar(?:a)?)(?:\s+(?:it|that|this|now|building|the\s+(?:build|run|task|job)))?[\s!.]*$"
+            )
+            _bg_casual_re = re.compile(
+                r"(?i)^\s*(?:(?:hey+|hi+|hello+|yo|sup|wassup|how\s+are\s+you|what'?s\s+up|thanks?(?:\s+you)?|good\s+(?:morning|night|evening)|tell\s+me\s+a\s+joke|what\s+is\s+(?:the\s+)?(?:capital|weather|time|date)\b|who\s+is\s+|how\s+(?:old|tall|much)\b)[\s\w,'\"?!.-]{0,60})$"
+            )
+            _bg_steer_noun_re = re.compile(
+                r"(?i)\b(?:add|change|edit|fix|update|remove|make|use|color|theme|font|hero|section|nav|button|page|video|pdf|doc|file|dark|light|animation|style|layout|preview|3d|orb)\b"
+            )
+            _bg_store = get_agentic_store()
+
+            if _bg_stop_re.match(_text_clean) and is_active_agentic_run(_active_bg_run_id):
+                if cancel_active_agentic_run(_active_bg_run_id, store=_bg_store):
+                    yield self._event("agent.run.cancelled", {"runId": _active_bg_run_id, "summary": "Stopped by user."})
+                    muse_turn_context = (
+                        f"[BACKGROUND RUN STOPPED]: Background run `{_active_bg_run_id}` was cancelled immediately per user request. "
+                        "Confirm warmly in 1-2 short sentences that the build stopped and ask what they'd like to do next."
+                    )
+                    page_guard = None
+            elif (
+                _bg_casual_re.match(_text_clean)
+                and not _bg_steer_noun_re.search(_text_clean)
+                and not initial_images
+                and not attached_files
+                and is_active_agentic_run(_active_bg_run_id)
+            ):
+                snap = describe_active_agentic_run(_active_bg_run_id, store=_bg_store)
+                muse_turn_context = (
+                    "[CHATTING WHILE WORKING — DO NOT INTERRUPT BUILD]: The user is having a quick casual side-chat while "
+                    f"Background Builder `{_active_bg_run_id}` continues running cleanly in the background. "
+                    "Answer their question directly and warmly without changing the build plan.\n\n"
+                    f"{snap}"
+                )
+                page_guard = None
+            elif steer_agentic_run(
                 _active_bg_run_id,
                 _text_clean,
                 images=initial_images or None,
                 attached_files=attached_files or None,
-                store=get_agentic_store(),
+                store=_bg_store,
             ):
                 yield self._event("agent.steered", {"runId": _active_bg_run_id, "message": _text_clean})
-                snap = describe_active_agentic_run(_active_bg_run_id, store=get_agentic_store())
+                snap = describe_active_agentic_run(_active_bg_run_id, store=_bg_store)
                 muse_turn_context = (
                     "[MUSE DUAL-BRAIN LIVE STEERING MODE — WORKSPACE RUNNER IS ATTACHED]: Your Background Builder Brain IS actively running in the upper-end HUD "
                     "and has just received the user's message (plus any newly attached images/files) as live steering direction (`[LIVE USER DIRECTION]`). "
@@ -7502,95 +7481,35 @@ class ConversationService:
                 )
                 page_guard = None
 
-        _promoted_retry_goal: str | None = None
-        if (
-            not muse_turn_context
-            and _req_agentic is None
-            and bool(_RETRY_FOLLOWUP_RE.match(_text_clean))
-            and bool(_text_clean)
-            and recent_hist
-        ):
-            # Walk backward to locate the latest concrete coding/HTML/video user request in context
-            for r_role, r_content in reversed(recent_hist[-10:]):
-                if r_role != "user":
-                    continue
-                cand = str(r_content or "").strip()
-                if not cand or _RETRY_FOLLOWUP_RE.match(cand):
-                    continue
-                if _AUTO_AGENTIC_RE.search(cand) and not _NON_AGENTIC_GUARD_RE.search(cand):
-                    _promoted_retry_goal = cand
-                    break
-                # Also promote if the user attached a brief or previously got a "no render tool" refusal for video/mp4/html
-            if _promoted_retry_goal is None:
-                for r_role, r_content in reversed(recent_hist[-6:]):
-                    txt_h = str(r_content or "")
-                    if r_role == "assistant" and re.search(
-                        r"(?i)kinetic[\s-]+typography|playwright|ffmpeg|render\s+(?:and\s+attach\s+)?(?:a|the)?\s*(?:video|mp4)|render\s+tool",
-                        txt_h,
-                    ):
-                        # Pick the preceding non-trivial user turn
-                        for u_role, u_content in reversed(recent_hist[-8:]):
-                            uc = str(u_content or "").strip()
-                            if u_role == "user" and uc and not _RETRY_FOLLOWUP_RE.match(uc):
-                                _promoted_retry_goal = uc
-                                break
-                        if not _promoted_retry_goal:
-                            _promoted_retry_goal = "Render the requested kinetic-typography MP4 preview using render_code_animation."
-                        break
-
-        _is_pure_conceptual_question = (
-            bool(_CAPABILITY_Q_RE.search(_text_clean))
-            or (
-                _text_clean.rstrip().endswith("?")
-                and bool(_CONCEPTUAL_Q_GUARD_RE.search(_text_clean))
-                and not bool(_EXPLICIT_REPO_TARGET_RE.search(_text_clean))
+        _has_explicit_agentic_prefix = bool(_EXPLICIT_AGENTIC_PREFIX_RE.match(_text_clean))
+        if request.providerMode == "mock":
+            _use_agentic = (
+                not muse_turn_context
+                and not _is_voice_turn_early
+                and (_req_agentic is True or _has_explicit_agentic_prefix)
             )
-        )
-        _use_agentic = (
-            not muse_turn_context
-            and (
-                _req_agentic is True
-                or (
-                    _req_agentic is None
-                    and (
-                        bool(_promoted_retry_goal)
-                        or (
-                            bool(_AUTO_AGENTIC_RE.search(_text_clean))
-                            and (
-                                not _is_pure_conceptual_question
-                                or bool(_HAS_EXEC_IMPERATIVE_RE.search(_text_clean))
-                            )
-                            and not bool(_NON_AGENTIC_GUARD_RE.search(_text_clean))
-                        )
-                    )
-                )
-            )
-        )
+        else:
+            # One Brain Rule: every typed turn in interactive mode receives the full tool list
+            # (`tool_choice="auto"`); the model itself chooses plain prose vs tool calls.
+            _use_agentic = not muse_turn_context and not _is_voice_turn_early
         if _use_agentic:
             import os as _os
             from .agent.live_agentic_service import (
                 format_agentic_markdown,
-                launch_background_agentic_job,
                 run_agentic_job,
             )
             from .runtime_paths import project_root
 
-            raw_goal = _promoted_retry_goal or _text_clean
-            goal_text = re.sub(r"(?i)^/(?:code|agent|goal|site|website|video|motion)\s+", "", raw_goal).strip() or raw_goal
-            # Expose the clean unified workspace + studio toolset without overlapping legacy :8765 duplicates
+            goal_text = re.sub(r"(?i)^/(?:code|agent|goal)\s+", "", _text_clean).strip() or _text_clean
             _LEGACY_DUPES = frozenset({
-                "shell_run", "file_list", "file_read", "file_write", "ultra_file_write",
+                "design_website", "shell_run", "file_list", "file_read", "file_write", "ultra_file_write",
                 "coding_agent", "clean_room_loop", "terminal_hands", "subagent_fork",
-                "video_create", "ffmpeg_export", "record_frames", "create_motion_video",
+                "video_create", "ffmpeg_export", "record_frames",
                 "html_anime_generate", "workspace", "auto_goal_decomposer", "parallel_executor",
                 "self_improver", "system_info", "agent_spawn", "browser_screenshot",
                 "server_start", "ultra_memory_get", "ultra_memory_save",
             })
             allowed_for_agentic = {
-                t for t in (self._builtin_turn_tool_whitelist(goal_text, None, history=request.history) or ())
-                if t not in _LEGACY_DUPES
-            }
-            allowed_for_agentic.update({
                 "workspace_list_dir",
                 "workspace_read_file",
                 "workspace_write_file",
@@ -7615,55 +7534,40 @@ class ConversationService:
                 "web_extract",
                 "web_answer",
                 "image_search",
+                "image_generate",
+                "magnific_image_generate",
+                "freepik_image_generate",
+                "image_relight",
+                "image_upscale",
+                "pdf_generate",
+                "document_generate",
+                "create_motion_video",
+                "animate_keyframe_motion",
                 "render_code_animation",
+                "editkit_probe",
+                "editkit_analyze",
+                "editkit_validate_timeline",
+                "editkit_render",
+                "editkit_qc",
+                "youtube_playback_request",
+                "computer_operator",
+                "ui_control",
+                "reminder.create",
+                "browser_navigate",
+                "browser_execute_task",
                 "mlai_list_routines",
                 "mlai_run_routine",
-            })
-            if re.search(
-                r"(?i)\b(?:react|vite|three\.?js|webgl|typescript|multi[- ]?file|multi[- ]?page|package\.json|src/|ai\s+agent|full[- ]?stack|backend|frontend|storefront|sora|dashboard|interactive|game|3d|blender|canvas|physics|editor|advanced|full[- ]?fledged)\b",
-                goal_text,
-            ):
-                allowed_for_agentic.discard("design_website")
+            } - _LEGACY_DUPES
             ws_dir = _os.environ.get("HINAA_LOCAL_WORKSPACE_DIR") or str(project_root())
-            _MUSE_COBUILD_RE = re.compile(
-                r"(?i)\b(?:website|web\s*page|webpage|web\s*app|webapp|landing\s*page|ui\b|clone|scrape|merlin|dashboard|portfolio|frontend|old[- ]?new|sora|storefront|platform|ai\s+agents?|agent|vite|react|three\.?js|game|3d)\b"
-            )
-            _EXPLICIT_VIDEO_RENDER_RE = re.compile(
-                r"(?i)\b(?:render_code_animation|kinetic[\s-]+typography|bridal\s+reel|viral\s+(?:edit|reel|tiktok)|insta(?:gram)?\s+reel|tiktok\s+edit|typography\s+edit|(?:create|render|export|make)\s+(?:an?\s+)?(?:\w+\s+){0,3}(?:mp4|motion\s+video|animation\s+reel))\b"
-            )
-            _ONE_GO_RE = re.compile(
-                r"(?i)\b(?:in\s+one\s+(?:go|shot|time|turn|pass)|one\s+time\b|no\s+(?:questions?|clarifications?|asking)|"
-                r"without\s+asking|don'?t\s+ask|do\s+not\s+ask|execute\s+(?:it\s+)?(?:immediately|instantly|right\s+now|now)|"
-                r"start\s+coding|just\s+(?:do|build|create|make|render|run|execute)\s+(?:it|everything|now)|"
-                r"from\s+start\s+to\s+finish|end[- ]?to[- ]?end)\b"
-            )
-            _should_muse_dual_brain = (
-                _req_agentic is None
-                and request.providerMode != "mock"
-                and not bool(_EXPLICIT_VIDEO_RENDER_RE.search(goal_text))
-                and not bool(_ONE_GO_RE.search(goal_text))
-                and bool(_MUSE_COBUILD_RE.search(goal_text))
-            )
-            if _should_muse_dual_brain:
-                allowed_for_agentic.discard("design_website")
+            effective_max_steps = 16 if (_req_agentic is True or _has_explicit_agentic_prefix) else 8
 
-                def _persist_bg_finalized(bg_rec: Any) -> None:
-                    try:
-                        bg_res = getattr(bg_rec, "result", None)
-                        if bg_res is None:
-                            return
-                        bg_md = format_agentic_markdown(bg_res)
-                        bg_plan = build_plan_from_text(
-                            text=bg_md,
-                            companion_id=request.companionId or "hinaa",
-                            language=getattr(request, "language", None) or "en-US",
-                            depth="report",
-                        )
-                        self._persist_turn_records(request, bg_plan, user_id=user_id)
-                    except Exception:
-                        pass
+            ev_queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
 
-                launch_background_agentic_job(
+            async def _on_agentic_event(evt_name: str, evt_payload: dict[str, Any]) -> None:
+                await ev_queue.put((evt_name, evt_payload))
+
+            agentic_task = asyncio.create_task(
+                run_agentic_job(
                     goal=goal_text,
                     router=self.router,
                     settings=self.settings,
@@ -7672,262 +7576,89 @@ class ConversationService:
                     user_id=user_id or "default_user",
                     allowed_tools=allowed_for_agentic,
                     workspace_root=ws_dir,
-                    max_steps=16,
+                    max_steps=effective_max_steps,
                     history=recent_hist,
                     run_id=correlation_id,
+                    on_event=_on_agentic_event,
                     initial_images=initial_images or None,
                     attached_files=attached_files or None,
-                    on_finalized=_persist_bg_finalized,
+                    allow_fallback=request.allowFallback,
                 )
-                yield self._event("agentic.started", {"runId": correlation_id, "goal": goal_text, "maxSteps": 16})
-                yield self._event(
-                    "agentic.background",
-                    {
-                        "runId": correlation_id,
-                        "goal": goal_text,
-                        "status": "running",
-                        "streamUrl": f"/api/v1/agent/agentic-runs/{correlation_id}/stream",
-                        "steerUrl": f"/api/v1/agent/agentic-runs/{correlation_id}/steer",
-                    },
-                )
-                page_guard = None
-                muse_turn_context = (
-                    "[MUSE DUAL-BRAIN CO-CREATOR LAUNCH — WORKSPACE RUNNER IS ATTACHED]:\n"
-                    "You now have TWO active brains working together like Muse AI:\n"
-                    f"1. Background Builder Brain (`{correlation_id}`) IS ATTACHED and just launched in the upper-end HUD to research/scaffold: {goal_text}\n"
-                    "2. YOU are Brain #2 (Muse Co-Creator Chat Brain). NEVER say 'no workspace/file runner attached', and do NOT output raw HTML/code dumps or claim files/URLs are finished yet!\n"
-                    "Respond warmly and crisply in 4-7 sentences with numbered questions:\n"
-                    "- Briefly confirm the background builder just kicked off at the upper bar (with live progress updates) so chat stays live with you.\n"
-                    "- Ask 3 focused, high-leverage clarifying design/product questions (e.g. visual vibe/palette, core interactive UI flows, layout sections/controls) so the user can shape the build.\n"
-                    "- Mention they can reply naturally (even attaching screenshots, videos, or specs) anytime and you'll steer the running builder live."
-                )
-            else:
-                ev_queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
-
-                async def _on_agentic_event(evt_name: str, evt_payload: dict[str, Any]) -> None:
-                    await ev_queue.put((evt_name, evt_payload))
-
-                agentic_task = asyncio.create_task(
-                    run_agentic_job(
-                        goal=goal_text,
-                        router=self.router,
-                        settings=self.settings,
-                        provider_mode=request.providerMode,
-                        brain_model=request.brainModel,
-                        user_id=user_id or "default_user",
-                        allowed_tools=allowed_for_agentic,
-                        workspace_root=ws_dir,
-                        max_steps=16,
-                        history=recent_hist,
-                        run_id=correlation_id,
-                        on_event=_on_agentic_event,
-                        initial_images=initial_images or None,
-                        attached_files=attached_files or None,
-                    )
-                )
-                while not agentic_task.done() or not ev_queue.empty():
-                    try:
-                        item = await asyncio.wait_for(ev_queue.get(), timeout=0.25)
-                        if item is not None:
-                            ev_name, ev_payload = item
-                            yield self._event(ev_name, {"correlationId": correlation_id, **ev_payload})
-                    except asyncio.TimeoutError:
-                        continue
-                persisted = await agentic_task
-                res = persisted.result
-                report_md = format_agentic_markdown(res)
-                clean_spoken = re.sub(r"```[\s\S]*?```", "", res.summary or "").strip()
-                clean_spoken = re.sub(r"\s+", " ", re.sub(r"[`*_#\[\]()]", "", clean_spoken)).strip()
-                if res.status in ("failed", "blocked", "budget_exhausted"):
-                    spoken_short = clean_spoken[:180] or f"Execution stopped ({res.blocker or res.status})."
-                elif any(a.get("kind") == "video" for a in (res.artifacts or [])):
-                    spoken_short = clean_spoken[:180] or "Rendered your MP4 animation and loaded it in chat."
-                elif res.files_changed:
-                    spoken_short = clean_spoken[:180] or f"Updated {len(res.files_changed)} workspace file(s) cleanly."
-                else:
-                    spoken_short = clean_spoken[:180] or "Finished executing the workspace task."
-                agentic_plan = build_plan_from_text(
-                    text=report_md,
-                    companion_id=request.companionId or "hinaa",
-                    language=getattr(request, "language", None) or "en-US",
-                    depth="report",
-                )
-                agentic_plan.spokenText = spoken_short
-                agentic_plan.requestedProvider = request.providerMode
-                agentic_plan.requestedModel = request.brainModel
-                agentic_plan.resolvedProvider = request.providerMode
-                agentic_plan.resolvedModel = request.brainModel
-                self._persist_turn_records(request, agentic_plan, user_id=user_id)
-                yield _make_delta_event(spoken_short)
-                elapsed_ms = int((time.time() - start_time) * 1000)
-                yield self._event("planning.completed", {"step": res.steps_executed or 1, "durationMs": elapsed_ms, "correlationId": correlation_id})
-                yield self._event("plan", {"plan": agentic_plan.model_dump(), "provider": f"{request.providerMode}:agentic"})
-                yield self._event("usage", {"latencyMs": elapsed_ms, "stepsExecuted": res.steps_executed})
-                yield self._event("run.completed", {
-                    "runId": correlation_id,
-                    "status": res.status,
-                    "stepsExecuted": res.steps_executed,
-                    "artifacts": res.artifacts,
-                    "filesChanged": res.files_changed,
-                    "latencyMs": elapsed_ms,
-                    "totalDurationMs": elapsed_ms,
-                })
-                return
-
-        _INSTANT_ACTION_TOOLS = frozenset({
-            "computer_operator",
-            "reminder.create",
-            "youtube_playback_request",
-            "ui_control",
-            "browser_cloud_agent",
-            "browser_navigate",
-            "browser_execute_task",
-            "browser_press_key",
-            "browser_scroll",
-        })
-        instant_requests, _, _instant_sanction = gate_tool_requests(
-            request.text, [], known_subjects=CHARACTER_ENTITY_MAP
-        )
-        if (
-            instant_requests
-            and not request.text.rstrip().endswith("?")
-            and all(getattr(req, "reason", None) == "deterministic-intent" for req in instant_requests)
-            and all(req.toolName in _INSTANT_ACTION_TOOLS for req in instant_requests)
-            and not re.search(
-                r"(?i)\b(?:show|write|explain|give|display|print|output|generate)\b[^.?!]*\b(?:code|script|program|function|class|snippet|example|html|css|js|python|svg)\b",
-                request.text,
             )
-        ):
-            # Server-executed local deterministic code animation (Playwright + FFmpeg + ffprobe QC)
-            if any(req.toolName == "render_code_animation" for req in instant_requests):
-                from .tools.code_animation_tool import RenderCodeAnimationParams, render_code_animation_handler
-
-                req_anim = next(r for r in instant_requests if r.toolName == "render_code_animation")
-                tool_run_id = str(uuid.uuid4())
-                yield self._event("planning.completed", {
-                    "step": 1,
-                    "durationMs": int((time.time() - start_time) * 1000),
-                    "correlationId": correlation_id,
-                })
-                yield self._event("tool.started", {
-                    "toolRunId": tool_run_id,
-                    "toolName": "render_code_animation",
-                    "step": 1,
-                    "totalSteps": 1,
-                    "parameters": req_anim.parameters,
-                    "correlationId": correlation_id,
-                })
-                yield self._event("tool.progress", {
-                    "toolRunId": tool_run_id,
-                    "toolName": "render_code_animation",
-                    "message": "Rendering animation frames in Playwright + FFmpeg & running ffprobe QC...",
-                })
+            last_keepalive = time.monotonic()
+            while not agentic_task.done() or not ev_queue.empty():
                 try:
-                    render_res = await render_code_animation_handler(
-                        RenderCodeAnimationParams(**(req_anim.parameters or {}))
-                    )
-                    out_meta = render_res.get("output") or {}
-                    dl_url = render_res.get("download_url") or ""
-                    reply_text = (
-                        f"Rendered **{out_meta.get('resolution', '')}** MP4 "
-                        f"({out_meta.get('duration_sec', '')}s @ {out_meta.get('fps', '')} fps, "
-                        f"codec `{out_meta.get('video_codec', 'h264')}`, "
-                        f"{out_meta.get('size_bytes', 0):,} bytes, `sha256:{str(out_meta.get('checksum_sha256', ''))[:12]}`).\n\n"
-                        f"[Download / Play MP4]({dl_url})"
-                    )
-                    yield self._event("tool.completed", {
-                        "toolRunId": tool_run_id,
-                        "toolName": "render_code_animation",
-                        "status": "completed",
-                        "output": render_res,
-                    })
-                    yield self._event("artifact.ready", {
-                        "toolRunId": tool_run_id,
-                        "kind": "video",
-                        "assetId": render_res.get("asset_id"),
-                        "downloadUrl": dl_url,
-                        "output": out_meta,
-                    })
-                except Exception as render_exc:
-                    reply_text = f"Render failed cleanly: {render_exc}"
-                    yield self._event("tool.failed", {
-                        "toolRunId": tool_run_id,
-                        "toolName": "render_code_animation",
-                        "error": str(render_exc),
-                    })
-                anim_plan = build_plan_from_text(
-                    text=reply_text,
-                    companion_id=request.companionId or "hinaa",
-                    language=getattr(request, "language", None) or "en-US",
-                    depth="detailed",
-                )
-                anim_plan.toolRequests = list(instant_requests)
-                yield _make_delta_event(reply_text)
-                elapsed_ms = int((time.time() - start_time) * 1000)
-                yield self._event("plan", {"plan": anim_plan.model_dump(), "provider": "local:playwright-ffmpeg"})
-                yield self._event("usage", {"latencyMs": elapsed_ms})
-                yield self._event("run.completed", {
-                    "runId": correlation_id,
-                    "status": "completed",
-                    "latencyMs": elapsed_ms,
-                    "totalDurationMs": elapsed_ms,
-                })
-                return
+                    item = await asyncio.wait_for(ev_queue.get(), timeout=0.25)
+                    if item is not None:
+                        ev_name, ev_payload = item
+                        yield self._event(ev_name, {"correlationId": correlation_id, **ev_payload})
+                        last_keepalive = time.monotonic()
+                except asyncio.TimeoutError:
+                    now_ka = time.monotonic()
+                    if not agentic_task.done() and (now_ka - last_keepalive) >= 15.0:
+                        last_keepalive = now_ka
+                        yield self._event("thinking", {"correlationId": correlation_id})
+                    continue
+            persisted = await agentic_task
+            res = persisted.result
+            report_md = format_agentic_markdown(res)
+            clean_spoken = re.sub(r"```[\s\S]*?```", "", res.summary or "").strip()
+            clean_spoken = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", clean_spoken)
+            clean_spoken = re.sub(r"(?:https?://|/v\d+/)[^\s)]+", "", clean_spoken)
+            clean_spoken = re.sub(r"\s+", " ", re.sub(r"[`*_#\[\]()|]", " ", clean_spoken)).strip()
 
-            confirmation = " ".join(self._action_confirmation(req) for req in instant_requests)
-            instant_plan = build_plan_from_text(
-                text=confirmation,
+            def _trim_spoken(val: str, limit: int = 340) -> str:
+                if len(val) <= limit:
+                    return val
+                clipped = val[:limit]
+                for sep in (". ", "! ", "? "):
+                    idx = clipped.rfind(sep)
+                    if idx >= 110:
+                        return clipped[: idx + 1].strip()
+                word_end = clipped.rfind(" ")
+                return (clipped[:word_end] if word_end > 90 else clipped).rstrip(" ,;:-") + "."
+
+            if res.status in ("failed", "blocked", "budget_exhausted"):
+                spoken_short = _trim_spoken(clean_spoken) or f"Execution stopped ({res.blocker or res.status})."
+            elif any(a.get("kind") == "video" for a in (res.artifacts or [])):
+                spoken_short = _trim_spoken(clean_spoken) or "Rendered your MP4 animation and loaded it in chat."
+            elif res.files_changed:
+                spoken_short = _trim_spoken(clean_spoken) or f"Updated {len(res.files_changed)} workspace file(s) cleanly."
+            else:
+                spoken_short = _trim_spoken(clean_spoken) or "Done."
+
+            resolved_prov = getattr(res, "resolved_provider", None) or request.providerMode
+            resolved_mod = getattr(res, "resolved_model", None) or request.brainModel
+            agentic_plan = build_plan_from_text(
+                text=spoken_short or report_md,
                 companion_id=request.companionId or "hinaa",
                 language=getattr(request, "language", None) or "en-US",
-                depth="conversational",
+                depth="report",
             )
-            instant_plan.toolRequests = list(instant_requests)
-            yield _make_delta_event(confirmation)
-            instant_elapsed_ms = int((time.time() - start_time) * 1000)
-            yield self._event("planning.completed", {
-                "step": 1,
-                "durationMs": instant_elapsed_ms,
-                "correlationId": correlation_id,
-            })
-            instant_total = len(instant_requests)
-            for idx, tool_req in enumerate(instant_requests, 1):
-                tool_run_id = str(uuid.uuid4())
-                yield self._event("tool.started", {
-                    "toolRunId": tool_run_id,
-                    "toolName": tool_req.toolName,
-                    "step": idx,
-                    "totalSteps": instant_total,
-                    "parameters": tool_req.parameters,
-                    "correlationId": correlation_id,
-                })
-                yield self._event("tool.progress", {
-                    "toolRunId": tool_run_id,
-                    "toolName": tool_req.toolName,
-                    "message": f"Processing {tool_req.toolName}...",
-                })
-                yield self._event("tool.proposed", {
-                    "toolRunId": tool_run_id,
-                    "toolName": tool_req.toolName,
-                    "parameters": tool_req.parameters,
-                    "correlationId": correlation_id,
-                })
-                yield self._event("tool.completed", {
-                    "toolRunId": tool_run_id,
-                    "toolName": tool_req.toolName,
-                    "status": "ready",
-                })
-            yield self._event("plan", {
-                "plan": instant_plan.model_dump(),
-                "provider": "deterministic-intent",
-            })
-            yield self._event("usage", {"latencyMs": instant_elapsed_ms})
+            agentic_plan.displayText = report_md
+            agentic_plan.spokenText = spoken_short
+            agentic_plan.requestedProvider = request.providerMode
+            agentic_plan.requestedModel = request.brainModel
+            agentic_plan.resolvedProvider = resolved_prov
+            agentic_plan.resolvedModel = resolved_mod
+            self._persist_turn_records(request, agentic_plan, user_id=user_id)
+            yield _make_delta_event(report_md)
+            elapsed_ms = int((time.time() - start_time) * 1000)
+            yield self._event("planning.completed", {"step": res.steps_executed or 1, "durationMs": elapsed_ms, "correlationId": correlation_id})
+            yield self._event("plan", {"plan": agentic_plan.model_dump(), "provider": f"{resolved_prov}:{resolved_mod or 'agentic'}"})
+            yield self._event("usage", {"latencyMs": elapsed_ms, "stepsExecuted": res.steps_executed})
             yield self._event("run.completed", {
                 "runId": correlation_id,
-                "status": "completed",
-                "latencyMs": instant_elapsed_ms,
-                "totalDurationMs": int((time.time() - start_time) * 1000),
+                "status": res.status,
+                "stepsExecuted": res.steps_executed,
+                "artifacts": res.artifacts,
+                "filesChanged": res.files_changed,
+                "latencyMs": elapsed_ms,
+                "totalDurationMs": elapsed_ms,
             })
             return
+
+        # Pre-LLM regex instant-action interception disabled (model decides tools via One Brain path).
 
         import inspect as _inspect_sig
 
@@ -8062,6 +7793,10 @@ class ConversationService:
                 turn_task.cancel()
 
         plan_elapsed_ms = int((time.time() - start_time) * 1000)
+        plan_thought = (getattr(result.value, "thinking", None) or "").strip()
+        if plan_thought:
+            yield self._event("thought.delta", {"correlationId": correlation_id, "text": plan_thought})
+            yield self._event("thought.done", {"correlationId": correlation_id, "summary": plan_thought[:200]})
         yield self._event("planning.completed", {
             "step": 1,
             "durationMs": plan_elapsed_ms,
@@ -8330,6 +8065,10 @@ class ConversationService:
         if voice_on_cooldown(_ELEVENLABS_PROVIDER):
             # The account already refused us inside this window; do not make the
             # owner wait through the same vendor timeout before she speaks.
+            if re.search(r"[\u0900-\u097F]", text):
+                edge_dev = await self._synthesize_edge_neural(text, companion_id)
+                if edge_dev is not None:
+                    return edge_dev
             cooled = await self._deepgram_voice(
                 text=text, companion_id=companion_id, turn_id=turn_id
             )
@@ -8338,7 +8077,8 @@ class ConversationService:
         ledger = get_run_ledger()
         started = time.perf_counter()
         try:
-            async with asyncio.timeout(max(15.0, self.settings.provider_timeout_seconds)):
+            el_timeout = min(6.0, max(4.5, float(self.settings.provider_timeout_seconds)))
+            async with asyncio.timeout(el_timeout):
                 result = await provider.synthesize_full(
                     text,
                     voice=voice_id,
@@ -8375,6 +8115,12 @@ class ConversationService:
             )
             if fallback is not None:
                 return fallback
+            if status_of(error) in ("voiceUnsupported", "modelUnsupported"):
+                dg_or_edge = await self._deepgram_voice(
+                    text=text, companion_id=companion_id, turn_id=turn_id
+                )
+                if dg_or_edge is not None:
+                    return dg_or_edge
             raise HinaaError(
                 "TTS_FAILED", f"ElevenLabs TTS failed: {error}", 503, True
             ) from error
@@ -8406,6 +8152,10 @@ class ConversationService:
         turn_id: str | None = None,
     ) -> ProviderResult[bytes] | None:
         """Speak with the configured Aura fallback voice, or Edge Neural if it fails."""
+        if re.search(r"[\u0900-\u097F]", text):
+            edge_dev = await self._synthesize_edge_neural(text, companion_id)
+            if edge_dev is not None:
+                return edge_dev
         if not self.settings.deepgram_configured:
             return await self._synthesize_edge_neural(text, companion_id)
         assert self.settings.deepgram_api_key

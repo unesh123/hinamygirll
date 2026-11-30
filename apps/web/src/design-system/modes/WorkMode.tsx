@@ -52,6 +52,8 @@ import { CodingTaskCard } from "../components/task/CodingTaskCard";
 import { ArtifactCardV6 } from "../components/artifact/ArtifactCardV6";
 import { ResponseEnvelopeRenderer } from "../components/response/ResponseEnvelopeRenderer";
 import { CompanionDock, type DockMode } from "./CompanionDock";
+import { LivePreviewDock } from "./LivePreviewDock";
+import type { LivePreviewState } from "../../features/companion/useCompanionController";
 import { PowerUpMentions, type ContextItem, type CommandItem } from "../../components/ui/PowerUpMentions";
 import { SourceCard, type SourceItem } from "../../components/ui/SourceCard";
 import { HinaBrainThinking } from "../../components/ui/HinaBrainThinking";
@@ -78,139 +80,6 @@ function _stripInjectedGoalContext(raw: string | undefined | null): string {
     .replace(/\n*\[(?:Prior conversation context|ATTACHED REFERENCE FILES|ATTACHED VISUAL REFERENCES)[\s\S]*$/i, "")
     .trim();
 }
-
-const _HinaOsCommandStrip = memo(function HinaOsCommandStrip({
-  isDark,
-  isMobile,
-}: {
-  isDark: boolean;
-  isMobile: boolean;
-}) {
-  const [telemetry, setTelemetry] = useState<{
-    cpuPct?: number;
-    activeJobs?: number;
-    ownerAutoApprove?: boolean;
-  } | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    const load = () => {
-      fetch("/api/v1/cockpit/telemetry")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (!mounted || !d?.ok) return;
-          setTelemetry({
-            cpuPct: typeof d.system?.cpu_percent === "number" ? d.system.cpu_percent : undefined,
-            activeJobs: typeof d.counts?.active_jobs === "number" ? d.counts.active_jobs : undefined,
-            ownerAutoApprove: Boolean(d.owner_auto_approve),
-          });
-        })
-        .catch(() => {});
-    };
-    load();
-    const timer = window.setInterval(load, 15000);
-    return () => {
-      mounted = false;
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  const links = [
-    { href: "/os", label: "Hina OS", icon: Cpu },
-    { href: "/trendclip", label: "TrendClip", icon: Film },
-    { href: "/scraper", label: "Maps Scraper", icon: MapPin },
-    { href: "/integrations", label: telemetry?.ownerAutoApprove ? "Auto-Approve ON" : "Tools Policy", icon: ShieldCheck },
-  ];
-
-  return (
-    <div
-      data-testid="hina-os-live-strip"
-      style={{
-        flexShrink: 0,
-        margin: isMobile ? "6px 10px 0" : "8px clamp(20px, 4vw, 56px) 0",
-        padding: isMobile ? "6px 10px" : "6px 12px",
-        borderRadius: 10,
-        border: isDark ? "1px solid rgba(148, 163, 184, 0.16)" : "1px solid rgba(15, 23, 42, 0.08)",
-        background: isDark ? "rgba(15, 23, 42, 0.62)" : "rgba(255, 255, 255, 0.88)",
-        backdropFilter: "blur(10px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-        flexWrap: "wrap",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 5,
-            fontSize: 11,
-            fontWeight: 700,
-            color: isDark ? "#e2e8f0" : "#0f172a",
-          }}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              background: telemetry?.ownerAutoApprove ? "#10b981" : "#38bdf8",
-              boxShadow: telemetry?.ownerAutoApprove ? "0 0 8px rgba(16,185,129,0.65)" : "0 0 8px rgba(56,189,248,0.5)",
-            }}
-          />
-          <span>Hina OS</span>
-        </span>
-        {!isMobile && telemetry && (
-          <span style={{ fontSize: 11, color: isDark ? "#94a3b8" : "#64748b", whiteSpace: "nowrap" }}>
-            {telemetry.cpuPct !== undefined ? `CPU ${Math.round(telemetry.cpuPct)}%` : "Ready"}
-            {telemetry.activeJobs ? ` · ${telemetry.activeJobs} active job(s)` : ""}
-            {telemetry.ownerAutoApprove ? " · Unattended Owner Mode" : ""}
-          </span>
-        )}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-        {links.map((item) => {
-          const Icon = item.icon;
-          const isPolicyOn = item.href === "/integrations" && telemetry?.ownerAutoApprove;
-          return (
-            <a
-              key={item.href}
-              href={item.href}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                padding: isMobile ? "3px 7px" : "3px 9px",
-                borderRadius: 999,
-                fontSize: 11,
-                fontWeight: 650,
-                textDecoration: "none",
-                border: isPolicyOn
-                  ? "1px solid rgba(16, 185, 129, 0.35)"
-                  : isDark
-                    ? "1px solid rgba(255,255,255,0.12)"
-                    : "1px solid #e2e8f0",
-                background: isPolicyOn
-                  ? isDark
-                    ? "rgba(16, 185, 129, 0.14)"
-                    : "#ecfdf5"
-                  : isDark
-                    ? "rgba(255,255,255,0.05)"
-                    : "#f8fafc",
-                color: isPolicyOn ? (isDark ? "#6ee7b7" : "#047857") : isDark ? "#cbd5e1" : "#334155",
-              }}
-            >
-              <Icon size={11} />
-              <span>{item.label}</span>
-            </a>
-          );
-        })}
-      </div>
-    </div>
-  );
-});
 
 const _BrainOrchestrationInline = memo(function BrainOrchestrationInline({
   agentSteps,
@@ -288,13 +157,14 @@ import { LazyAvatarPresence as AvatarPresence } from "../../features/avatar/Lazy
 import { ModelControlBar } from "../layout/ModelControlBar";
 import type { PresenceMode } from "../../components/ui/AvatarPresence";
 import type { ExecutiveMode } from "../layout/TopBarV6";
-import { AdobeMotionTimeline } from "./AdobeMotionTimeline";
 import { playStreamChunkSound } from "../../lib/uiSound";
 import { PersonaModeSelector, type PersonaMode } from "../../features/persona";
 
 function getProviderDisplayName(mode?: string): string {
   if (!mode) return "Provider";
   switch (mode) {
+    case "openai-responses": return "OpenAI Responses";
+    case "openai": return "OpenAI";
     case "cx-gateway": return "CX Gateway";
     case "anthropic-direct": return "Claude Direct";
     case "groq": return "Groq";
@@ -352,6 +222,8 @@ interface WorkModeProps {
     detail?: string;
     status: "pending" | "active" | "done" | "error" | "cancelled";
   }>;
+  liveThoughtText?: string;
+  renderProgress?: { shot: string; pct: number; thumb?: string; toolName?: string } | null;
   currentAgentRunId?: string;
   currentAgentConfirmationStepId?: string;
   backgroundBuild?: {
@@ -365,6 +237,7 @@ interface WorkModeProps {
     previewUrls?: string[];
     filesChanged?: string[];
     summary?: string;
+    renderProgress?: { shot: string; pct: number; thumb?: string; toolName?: string } | null;
   } | null;
   pendingApproval?: { stepId: string; actionName: string; command?: string; detail?: string } | null;
   approvalPending?: boolean;
@@ -422,6 +295,8 @@ interface WorkModeProps {
   isDark?: boolean;
   executiveMode?: ExecutiveMode;
   onExecutiveModeChange?: (mode: ExecutiveMode) => void;
+  livePreview?: LivePreviewState | null;
+  onClearLivePreview?: () => void;
 }
 
 export function WorkMode({
@@ -448,6 +323,8 @@ export function WorkMode({
   onOpenVault,
   onResolveTool,
   agentSteps,
+  liveThoughtText = "",
+  renderProgress = null,
   currentAgentRunId,
   currentAgentConfirmationStepId,
   backgroundBuild = null,
@@ -500,6 +377,8 @@ export function WorkMode({
   conversationId,
   executiveMode,
   onExecutiveModeChange,
+  livePreview = null,
+  onClearLivePreview,
 }: WorkModeProps) {
   const { scrollRef, endRef, showJump, scrollToBottom } = useAutoScroll([messages, streamingText, partialTranscript]);
   const [visibleWindowCount, setVisibleWindowCount] = useState(80);
@@ -698,16 +577,35 @@ export function WorkMode({
 
   const [goalModeEnabled, setGoalModeEnabled] = useState<boolean>(() => {
     try {
-      return localStorage.getItem("hinaa_goal_mode") === "true";
+      const saved = localStorage.getItem("hinaa_goal_mode_v2");
+      return saved !== "false";
     } catch {
-      return false;
+      return true;
     }
   });
+  const [rightPaneMode, setRightPaneMode] = useState<"companion" | "preview">(() =>
+    livePreview ? "preview" : "companion",
+  );
+  const lastPreviewRevRef = useRef<number>(livePreview?.revision ?? 0);
+  useEffect(() => {
+    if (!livePreview) {
+      lastPreviewRevRef.current = 0;
+      setRightPaneMode("companion");
+      return;
+    }
+    if (livePreview.revision > lastPreviewRevRef.current) {
+      lastPreviewRevRef.current = livePreview.revision;
+      setRightPaneMode("preview");
+      if (dockMode === "hidden") {
+        handleDockModeChange("right");
+      }
+    }
+  }, [livePreview, dockMode, handleDockModeChange]);
   const toggleGoalMode = useCallback(() => {
     setGoalModeEnabled((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem("hinaa_goal_mode", String(next));
+        localStorage.setItem("hinaa_goal_mode_v2", String(next));
       } catch {}
       return next;
     });
@@ -877,7 +775,7 @@ export function WorkMode({
         }
       }
 
-      if ((isGoal || mode === "goal") && !text.startsWith("/goal")) {
+      if (mode === "goal" && !text.startsWith("/goal")) {
         text = `/goal ${text}`;
       } else if (mode === "research" && !text.startsWith("/search") && !text.startsWith("/research")) {
         text = `/search ${text}`;
@@ -885,12 +783,15 @@ export function WorkMode({
         text = `/code ${text}`;
       }
 
-      const explicitAgentic = mode === "code" || isGoal || mode === "goal";
-      if (explicitAgentic) {
+      const explicitAgentic = mode === "code" || mode === "goal";
+      const agenticOverride: boolean | undefined = explicitAgentic
+        ? true
+        : (!isGoal ? false : undefined);
+      if (agenticOverride !== undefined) {
         if (extraMedia && extraMedia.length > 0) {
-          onSend(text, options?.attachmentRole, true, extraMedia);
+          onSend(text, options?.attachmentRole, agenticOverride, extraMedia);
         } else {
-          onSend(text, options?.attachmentRole, true);
+          onSend(text, options?.attachmentRole, agenticOverride);
         }
       } else if (extraMedia && extraMedia.length > 0) {
         onSend(text, options?.attachmentRole, undefined, extraMedia);
@@ -1127,6 +1028,20 @@ export function WorkMode({
 
   const renderCompanionPanel = () => {
     if (dockMode === "hidden") return null;
+    if (rightPaneMode === "preview" && livePreview) {
+      return (
+        <LivePreviewDock
+          livePreview={livePreview}
+          isDark={isDark}
+          dockOrder={dockMode === "left" ? -1 : 1}
+          onShowCompanion={() => setRightPaneMode("companion")}
+          onClose={() => {
+            setRightPaneMode("companion");
+            onClearLivePreview?.();
+          }}
+        />
+      );
+    }
     return (
       <CompanionDock
         dockMode={dockMode}
@@ -1167,12 +1082,14 @@ export function WorkMode({
         isDark={isDark}
         isWalking={isWalking}
         onToggleWalk={handleToggleWalk}
+        hasLivePreview={Boolean(livePreview)}
+        onShowLivePreview={() => setRightPaneMode("preview")}
       />
     );
   };
 
   return (
-    <div
+      <div
       data-testid="work-mode"
       className="hinaa-work-surface"
       style={{
@@ -1181,7 +1098,9 @@ export function WorkMode({
         height: "100%",
         minHeight: 0,
         overflow: "hidden",
-        background: "var(--bg-canvas)",
+        background: isDark
+          ? "radial-gradient(ellipse 80% 50% at 50% 0%, rgba(56, 189, 248, 0.06), transparent 60%), #090d16"
+          : "var(--bg-canvas)",
       }}
     >
       {/* ── Mobile View Switcher: [💬 Chat] [🌸 3D Avatar] ── */}
@@ -1248,26 +1167,49 @@ export function WorkMode({
         </div>
       )}
 
-      {/* ── Adobe 3D Motion Timeline & Telemetry Scrubber (Desktop Only) ── */}
-      {!isMobile && (
-        <AdobeMotionTimeline
-          isDark={isDark}
-          activeModel={activeProviderModel || activeProviderMode || "qwen3.8-max"}
-          latencyMs={plan?.latencyMs ?? undefined}
-          tokensUsed={messages.reduce((acc, m) => acc + Math.round((m.content?.length || 0) / 4), 1420)}
-          totalTokens={128000}
-          isWalking={isWalking}
-          onToggleWalk={handleToggleWalk}
-          onOpenTerminal={() => onOpenTerminal?.()}
-          isVoiceActive={isVoiceActive}
-          companionState={companionState}
-          messageCount={messages.length}
-          showCompanionButton={Boolean(avatarModel) && dockMode === "hidden"}
-          onShowCompanion={() => handleDockModeChange("right")}
-        />
-      )}
-
       {/* ── Voice Active Banner ───────────────────────── */}
+      {!isMobile && (messages.length > 0 || (Boolean(avatarModel) && dockMode === "hidden")) && (
+        <div
+          data-testid="work-subbar"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 10,
+            padding: "4px 16px",
+            fontSize: 11,
+            color: isDark ? "#64748b" : "#94a3b8",
+            flexShrink: 0,
+          }}
+        >
+          {messages.length > 0 && (
+            <span>{`${messages.length} ${messages.length === 1 ? "message" : "messages"}`}</span>
+          )}
+          {Boolean(avatarModel) && dockMode === "hidden" && (
+            <button
+              type="button"
+              aria-label="Show companion panel"
+              onClick={() => handleDockModeChange("right")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "3px 9px",
+                borderRadius: 999,
+                border: isDark ? "1px solid rgba(255,255,255,0.12)" : "1px solid #cbd5e1",
+                background: isDark ? "rgba(255,255,255,0.05)" : "#ffffff",
+                color: isDark ? "#e2e8f0" : "#334155",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              <Sparkles size={11} />
+              <span>Companion</span>
+            </button>
+          )}
+        </div>
+      )}
       {isVoiceActive && (
         <div
           role="status"
@@ -1490,16 +1432,18 @@ export function WorkMode({
         <>
           <div style={{ flex: 1, minHeight: 0, display: "flex", overflow: "hidden", position: "relative", zIndex: 1 }}>
         <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-          <_HinaOsCommandStrip isDark={isDark} isMobile={isMobile} />
           {(() => {
+            const hasActiveBuild =
+              Boolean(backgroundBuild) &&
+              (backgroundBuild!.status === "running" ||
+                backgroundBuild!.status === "awaiting_approval" ||
+                (backgroundBuild!.status === "completed" &&
+                  Boolean(backgroundBuild!.previewUrls?.length) &&
+                  dismissedBuildRunId !== backgroundBuild!.runId));
             const showDock =
               Boolean(pendingApproval) ||
               Boolean(approvalError) ||
-              (Boolean(backgroundBuild) &&
-                (backgroundBuild!.status === "running" ||
-                  backgroundBuild!.status === "awaiting_approval" ||
-                  dismissedBuildRunId !== backgroundBuild!.runId)) ||
-              (isExecutionLive && convertedActivitySteps.length > 0);
+              hasActiveBuild;
             if (!showDock) return null;
             const isRunning =
               backgroundBuild?.status === "running" ||
@@ -1812,7 +1756,7 @@ export function WorkMode({
             contain: "content",
             transform: "translateZ(0)",
             willChange: "scroll-position",
-            padding: isMobile ? "8px 10px 14px" : "var(--space-4) clamp(20px, 4vw, 56px) var(--space-2)",
+            padding: isMobile ? "12px 10px 14px" : "var(--space-4) clamp(20px, 4vw, 56px) var(--space-2)",
             display: "flex",
             flexDirection: "column",
             maxWidth: "100%",
@@ -1859,17 +1803,17 @@ export function WorkMode({
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span style={{ fontSize: "0.78rem", fontWeight: 700, color: executiveMode === "deep-reasoning" ? "#a855f7" : executiveMode === "research" ? "#10b981" : "#3b82f6" }}>
                     {executiveMode === "deep-reasoning"
-                      ? "Deep Reasoning Matrix Active"
+                      ? `Reasoning Mode (${activeProviderModel || activeProviderMode || "auto"})`
                       : executiveMode === "research"
-                      ? "Autonomous Deep Research Active"
-                      : "Executive Report & Synthesis Active"}
+                      ? "Research Mode"
+                      : "Report & Synthesis Mode"}
                   </span>
                   <span style={{ fontSize: "0.72rem", color: isDark ? "#94a3b8" : "#64748b" }}>
                     · {executiveMode === "deep-reasoning"
-                      ? "Multi-step chain-of-thought & formal logic"
+                      ? "Model reasoning effort >= medium when supported"
                       : executiveMode === "research"
-                      ? "Multi-source deep search & synthesis"
-                      : "Document layout & synthesis"}
+                      ? "Web search & citation synthesis"
+                      : "Structured document formatting"}
                   </span>
                 </div>
               </div>
@@ -2028,6 +1972,7 @@ export function WorkMode({
               isActive={isExecutionLive}
               runId={currentAgentRunId}
               steps={convertedActivitySteps}
+              renderProgress={renderProgress}
               onCancel={() => {
                 onCancelAgentRun?.();
                 onStop?.();
@@ -2084,6 +2029,7 @@ export function WorkMode({
                 }
                 isStreaming={Boolean(streamingText)}
                 isThinkingLive={isThinking && !streamingText}
+                liveThoughtText={liveThoughtText}
                 isSearchingLive={isSearching}
                 searchQueryLive={searchQuery}
                 isDark={isDark}
@@ -2145,8 +2091,8 @@ export function WorkMode({
           </button>
         )}
 
-        {/* Desktop Companion Panel */}
-        {!isMobile && avatarModel && dockMode !== "hidden" && renderCompanionPanel()}
+        {/* Desktop Companion / Live Site Preview Panel */}
+        {!isMobile && (avatarModel || (rightPaneMode === "preview" && Boolean(livePreview))) && dockMode !== "hidden" && renderCompanionPanel()}
       </div>
 
       {/* ── Composer (attached to bottom) ─────────── */}
@@ -2163,7 +2109,7 @@ export function WorkMode({
           background: "var(--bg-surface)",
         }}
       >
-        {/* Provider recovery prompt / micro-status line */}
+        {/* Provider recovery prompt / subtle micro-status line */}
         {!isMobile && Boolean(activeProviderMode) && (
           <div
             data-testid="provider-micro-status"
@@ -2171,9 +2117,10 @@ export function WorkMode({
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              padding: "4px 8px 6px",
-              fontSize: "0.72rem",
+              padding: "1px 6px 4px",
+              fontSize: "0.69rem",
               color: "var(--text-tertiary)",
+              opacity: providerHealth === "unavailable" || providerHealth === "degraded" ? 1 : 0.75,
             }}
           >
             <div
@@ -2497,6 +2444,7 @@ export const WorkMessage = React.memo(function WorkMessage({
   message,
   isStreaming,
   isThinkingLive,
+  liveThoughtText,
   isSearchingLive,
   searchQueryLive,
   isDark = false,
@@ -2506,6 +2454,7 @@ export const WorkMessage = React.memo(function WorkMessage({
   message: TranscriptMessage;
   isStreaming?: boolean;
   isThinkingLive?: boolean;
+  liveThoughtText?: string;
   isSearchingLive?: boolean;
   searchQueryLive?: string;
   isDark?: boolean;
@@ -2529,7 +2478,13 @@ export const WorkMessage = React.memo(function WorkMessage({
   const [exportingPptx, setExportingPptx] = useState(false);
 
   const plan = message.plan;
-  const answeredBy = plan?.resolvedModel || plan?.resolvedProvider || null;
+  const rawResolvedProvider = plan?.resolvedProvider?.trim() || "";
+  const displayResolvedProvider = rawResolvedProvider === "real" ? "gemini" : rawResolvedProvider;
+  const displayResolvedModel = plan?.resolvedModel?.trim() || "";
+  const answeredBy =
+    displayResolvedProvider && displayResolvedModel
+      ? `${displayResolvedProvider} · ${displayResolvedModel}`
+      : displayResolvedModel || displayResolvedProvider || null;
   const requestedBrain = plan?.requestedModel || plan?.requestedProvider || null;
   const answeredByLabel = answeredBy
     ? `${answeredBy}${plan?.latencyMs ? ` · ${Math.round(plan.latencyMs / 100) / 10}s` : ""}`
@@ -2538,8 +2493,8 @@ export const WorkMessage = React.memo(function WorkMessage({
   // Automatically extract internal reasoning / thinking process, clean response text, and sources
   const { thought, cleanText, sources: extractedSources } = useMemo(() => {
     if (isUser) return { thought: "", cleanText: message.text, sources: [] };
-    return extractBrainThought(message.text, plan?.thinking);
-  }, [isUser, message.text, plan?.thinking]);
+    return extractBrainThought(message.text, plan?.thinking || liveThoughtText);
+  }, [isUser, message.text, plan?.thinking, liveThoughtText]);
 
   const handleCopy = async () => {
     try {
@@ -2883,12 +2838,12 @@ export const WorkMessage = React.memo(function WorkMessage({
         style={{
           width: isUser ? "auto" : "100%",
           maxWidth: isUser ? 580 : "100%",
-          padding: isUser ? "12px 18px" : "4px 0 8px 34px",
-          borderRadius: isUser ? "18px 18px 4px 18px" : "0",
-          background: isUser ? (isDark ? "#2b7fff" : "#1a232b") : "transparent",
-          border: "none",
-          boxShadow: isUser ? (isDark ? "0 2px 12px rgba(43, 127, 255, 0.3)" : "0 1px 3px rgba(0,0,0,0.1)") : "none",
-          color: isUser ? "#ffffff" : (isDark ? "#ffffff" : "#334155"),
+          padding: isUser ? "11px 16px" : "4px 0 8px 34px",
+          borderRadius: isUser ? "16px 16px 4px 16px" : "0",
+          background: isUser ? (isDark ? "rgba(37, 99, 235, 0.24)" : "#1a232b") : "transparent",
+          border: isUser && isDark ? "1px solid rgba(96, 165, 250, 0.34)" : "none",
+          boxShadow: isUser ? (isDark ? "0 4px 18px rgba(15, 23, 42, 0.35)" : "0 1px 3px rgba(0,0,0,0.1)") : "none",
+          color: isUser ? "#f8fafc" : (isDark ? "#f1f5f9" : "#334155"),
           fontSize: 14,
           lineHeight: 1.65,
           whiteSpace: isUser ? "pre-wrap" : "normal",
@@ -3095,7 +3050,7 @@ function StatusDot({ state }: { state: CompanionState }) {
   );
 }
 
-/* ── Welcome Screen ──────────────────────────────────────── */
+/* ── Welcome Screen (HINA OS — Adaptive Pro) ───────────────── */
 function WorkWelcome({
   onAction,
   isDark = false,
@@ -3103,8 +3058,6 @@ function WorkWelcome({
   onAction: (action: string) => void;
   isDark?: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
-  const [liked, setLiked] = useState(false);
   const [briefing, setBriefing] = useState<{
     greeting?: string;
     suggestions?: Array<{ id: string; title: string; subtitle: string; prompt: string }>;
@@ -3119,9 +3072,8 @@ function WorkWelcome({
 
   const hour = new Date().getHours();
   const daypart = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
-  const defaultGreetingText = isDark
-    ? "Midnight sky through glass sculpture. Ask anything, orchestrate deep reasoning, or compose live intelligence."
-    : `Good ${daypart} — I'm Hina, your AI workspace companion. Ask me anything, research the live web with citations, create documents and images, or switch brains anytime from the model menu.`;
+  const defaultGreetingText =
+    "I can research the live web, write and test software, edit beat-synced EditKit videos, and orchestrate autonomous tasks across your workspace.";
 
   useEffect(() => {
     let mounted = true;
@@ -3150,162 +3102,178 @@ function WorkWelcome({
 
   const activeGreeting = briefing?.greeting || defaultGreetingText;
 
-  const defaultSuggestions = [
-    { label: "Explain a concept", prompt: "Explain Retrieval-Augmented Generation in simple terms with an example: " },
-    { label: "Research live", prompt: "Research the latest developments in " },
-    { label: "Create a document", prompt: "Create a comprehensive document about " },
-    { label: "Create an illustration", prompt: "Generate a beautiful illustration of " },
+  const starterActions = [
+    {
+      label: "Build software",
+      desc: "Inspect files, scaffold apps & verify UI",
+      prompt: "/code ",
+      icon: Sparkles,
+      accent: "#38bdf8",
+    },
+    {
+      label: "Deep research",
+      desc: "Live web investigation with citations",
+      prompt: "/deepresearch ",
+      icon: Globe,
+      accent: "#34d399",
+    },
+    {
+      label: "Create EditKit video",
+      desc: "9:16 kinetic reels & beat-locked cuts",
+      prompt: "/video Create a 15s 9:16 EditKit motion video on ",
+      icon: Film,
+      accent: "#f472b6",
+    },
+    {
+      label: "Analyze & Report",
+      desc: "Structured tables, charts & PDF exports",
+      prompt: "/analyze ",
+      icon: FileText,
+      accent: "#a78bfa",
+    },
   ];
 
-  const activeSuggestions = useMemo(() => {
-    const base = briefing?.suggestions?.length
-      ? briefing.suggestions.map((s) => ({ label: s.title, prompt: s.prompt }))
-      : defaultSuggestions;
-    if (sessionBootstrap?.has_prior_session) {
-      return [
-        {
-          label: "Resume prior session",
-          prompt: "Let's pick up where we left off. What was our last state and what should we tackle next?",
-        },
-        ...base,
-      ];
-    }
-    return base;
-  }, [briefing, sessionBootstrap]);
+  const studioShortcuts = [
+    { href: "/os", title: "Hina OS", icon: Cpu },
+    { href: "/studio", title: "Motion Studio", icon: Film },
+    { href: "/trendclip", title: "TrendClip", icon: Sparkles },
+    { href: "/scraper", title: "Maps Scraper", icon: MapPin },
+  ];
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(activeGreeting);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  };
-
-  if (isDark) {
-    return (
-      <div style={{ maxWidth: 820, width: "100%", margin: "20px 0 28px 0" }}>
-        {/* Air Hero Section: Anton 900 + Caveat cursive */}
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
-            <h1
-              style={{
-                fontFamily: "var(--font-control-compressed, 'Anton', sans-serif)",
-                fontSize: "clamp(2.6rem, 6.5vw, 4rem)",
-                fontWeight: 900,
-                letterSpacing: "0.04em",
-                textTransform: "uppercase",
-                lineHeight: 0.95,
-                color: "#ffffff",
-                margin: 0,
-              }}
-            >
-              MAKE IT
-            </h1>
-            <span
-              style={{
-                fontFamily: "var(--font-control-cursive, 'Caveat', cursive)",
-                fontSize: "clamp(3rem, 7.5vw, 4.6rem)",
-                fontStyle: "italic",
-                fontWeight: 600,
-                color: "#ffffff",
-                lineHeight: 0.9,
-              }}
-            >
-              real.
-            </span>
-          </div>
-          <p
-            style={{
-              fontFamily: "var(--font-control, 'Inter', sans-serif)",
-              fontSize: 14.5,
-              lineHeight: 1.6,
-              color: "rgba(255, 255, 255, 0.7)",
-              maxWidth: 620,
-              margin: 0,
-            }}
-          >
-            {activeGreeting}
-          </p>
-        </div>
-
-        {/* Active Session Continuity Card */}
-        {sessionBootstrap?.has_prior_session && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: "12px 18px",
-              borderRadius: 14,
-              background: "rgba(37, 99, 235, 0.15)",
-              border: "1px solid rgba(96, 165, 250, 0.35)",
-              backdropFilter: "blur(12px)",
-              marginBottom: 16,
-              gap: 12,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-              <div
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
-                  background: "#60a5fa",
-                  boxShadow: "0 0 10px #3b82f6",
-                  flexShrink: 0,
-                }}
-              />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#93c5fd", letterSpacing: "0.06em", textTransform: "uppercase" }}>
-                  Active Session Continuity
-                </div>
-                <div
-                  style={{
-                    fontSize: 13,
-                    color: "rgba(255, 255, 255, 0.9)",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {sessionBootstrap.last_session_summary
-                    ? sessionBootstrap.last_session_summary.slice(0, 95) + "..."
-                    : "Previous workspace telemetry and task history loaded"}
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => onAction("Let's pick up where we left off. What was our last state and what should we tackle next?")}
-              style={{
-                padding: "6px 14px",
-                borderRadius: 8,
-                fontSize: 12.5,
-                fontWeight: 650,
-                background: "#2563eb",
-                color: "#ffffff",
-                border: "none",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                flexShrink: 0,
-                boxShadow: "0 2px 8px rgba(37, 99, 235, 0.4)",
-              }}
-            >
-              Resume Context →
-            </button>
-          </div>
-        )}
-
-        {/* Air Pure Haze Cards Grid (#f5f5f5) */}
+  return (
+    <div
+      data-testid="work-welcome-adaptive"
+      style={{
+        maxWidth: 780,
+        width: "100%",
+        margin: "clamp(24px, 6vh, 64px) auto 28px auto",
+        padding: "0 4px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 20,
+      }}
+    >
+      {/* Eyebrow & Hero */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div
           style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 12,
-            marginTop: 18,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            alignSelf: "flex-start",
+            padding: "4px 10px",
+            borderRadius: 999,
+            border: isDark ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(15, 23, 42, 0.08)",
+            background: isDark ? "rgba(255, 255, 255, 0.04)" : "rgba(15, 23, 42, 0.03)",
+            fontSize: 11,
+            fontWeight: 600,
+            letterSpacing: "0.04em",
+            color: isDark ? "#cbd5e1" : "#475569",
           }}
         >
-          {activeSuggestions.map((s, idx) => (
+          <span
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: "50%",
+              background: "#10b981",
+              boxShadow: "0 0 8px rgba(16, 185, 129, 0.65)",
+            }}
+          />
+          <span>HINA OS · Adaptive Pro</span>
+        </div>
+
+        <h1
+          style={{
+            fontFamily: "var(--font-control, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif)",
+            fontSize: "clamp(1.7rem, 3.2vw, 2.35rem)",
+            fontWeight: 700,
+            letterSpacing: "-0.025em",
+            lineHeight: 1.15,
+            color: isDark ? "#f8fafc" : "#0f172a",
+            margin: 0,
+          }}
+        >
+          {`Good ${daypart}. What shall we create?`}
+        </h1>
+
+        <p
+          style={{
+            fontSize: 14,
+            lineHeight: 1.55,
+            color: isDark ? "#94a3b8" : "#475569",
+            maxWidth: 640,
+            margin: 0,
+          }}
+        >
+          {activeGreeting}
+        </p>
+      </div>
+
+      {/* Slim Single-Row Session Continuity Pill */}
+      {sessionBootstrap?.has_prior_session && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "9px 14px",
+            borderRadius: 12,
+            background: isDark ? "rgba(56, 189, 248, 0.08)" : "rgba(37, 99, 235, 0.06)",
+            border: isDark ? "1px solid rgba(56, 189, 248, 0.2)" : "1px solid rgba(37, 99, 235, 0.16)",
+            gap: 12,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: isDark ? "#7dd3fc" : "#1d4ed8", whiteSpace: "nowrap" }}>
+              Prior thread
+            </span>
+            <span
+              style={{
+                fontSize: 12.5,
+                color: isDark ? "#cbd5e1" : "#334155",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {sessionBootstrap.last_session_summary
+                ? sessionBootstrap.last_session_summary.slice(0, 90)
+                : "Workspace context ready to resume"}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onAction("Let's pick up where we left off. What was our last state and what should we tackle next?")}
+            style={{
+              padding: "5px 11px",
+              borderRadius: 8,
+              fontSize: 11.5,
+              fontWeight: 650,
+              background: isDark ? "rgba(56, 189, 248, 0.16)" : "#2563eb",
+              color: isDark ? "#e0f2fe" : "#ffffff",
+              border: isDark ? "1px solid rgba(56, 189, 248, 0.3)" : "none",
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+              flexShrink: 0,
+            }}
+          >
+            Resume →
+          </button>
+        </div>
+      )}
+
+      {/* 4 Adaptive Pro Action Tiles */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(172px, 1fr))",
+          gap: 10,
+        }}
+      >
+        {starterActions.map((s) => {
+          const Icon = s.icon;
+          return (
             <button
               key={s.label}
               type="button"
@@ -3314,285 +3282,63 @@ function WorkWelcome({
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "flex-start",
-                justifyContent: "space-between",
-                padding: "16px 18px",
-                minHeight: 104,
-                borderRadius: 14,
-                background: "#f5f5f5",
-                border: "1px solid rgba(255, 255, 255, 0.6)",
-                color: "#1b1b1b",
+                gap: 6,
+                padding: "13px 14px",
+                borderRadius: 12,
+                background: isDark ? "rgba(255, 255, 255, 0.035)" : "#ffffff",
+                border: isDark ? "1px solid rgba(255, 255, 255, 0.09)" : "1px solid #e2e8f0",
+                color: isDark ? "#f8fafc" : "#0f172a",
                 textAlign: "left",
                 cursor: "pointer",
-                boxShadow: "0 4px 20px -2px rgba(0, 0, 0, 0.35)",
-                transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                transition: "border-color 0.15s ease, background 0.15s ease, transform 0.15s ease",
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateY(-2px)";
-                e.currentTarget.style.boxShadow = "0 8px 24px -2px rgba(0, 0, 0, 0.45)";
+                e.currentTarget.style.borderColor = isDark ? "rgba(255, 255, 255, 0.22)" : "#cbd5e1";
+                e.currentTarget.style.background = isDark ? "rgba(255, 255, 255, 0.06)" : "#f8fafc";
+                e.currentTarget.style.transform = "translateY(-1px)";
               }}
               onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = isDark ? "rgba(255, 255, 255, 0.09)" : "#e2e8f0";
+                e.currentTarget.style.background = isDark ? "rgba(255, 255, 255, 0.035)" : "#ffffff";
                 e.currentTarget.style.transform = "none";
-                e.currentTarget.style.boxShadow = "0 4px 20px -2px rgba(0, 0, 0, 0.35)";
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", marginBottom: 8 }}>
-                <span
-                  style={{
-                    fontSize: 10.5,
-                    fontWeight: 700,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    color: "#426188",
-                  }}
-                >
-                  0{idx + 1} // PROMPT
-                </span>
-                <span style={{ fontSize: 13, color: "#2b7fff", fontWeight: 700 }}>→</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 7, width: "100%" }}>
+                <Icon size={14} color={s.accent} />
+                <span style={{ fontSize: 13, fontWeight: 650 }}>{s.label}</span>
               </div>
-              <div
-                style={{
-                  fontFamily: "var(--font-control, 'Inter', sans-serif)",
-                  fontSize: 14,
-                  fontWeight: 650,
-                  color: "#1b1b1b",
-                  lineHeight: 1.3,
-                }}
-              >
-                {s.label}
+              <div style={{ fontSize: 11.5, color: isDark ? "#94a3b8" : "#64748b", lineHeight: 1.35 }}>
+                {s.desc}
               </div>
             </button>
-          ))}
-        </div>
-
-        {/* Hina OS Quick-Launch Modules */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: 10, marginTop: 14 }}>
-          {[
-            { href: "/os", title: "Hina OS Cockpit", sub: "Telemetry, approvals & jobs", icon: Cpu },
-            { href: "/trendclip", title: "TrendClip Studio", sub: "YT discovery, whisper & 9:16", icon: Film },
-            { href: "/scraper", title: "Google Maps Scraper", sub: "Managed B2B leads & CSV", icon: MapPin },
-            { href: "/integrations", title: "Tools & Auto-Approve", sub: "Connectors & owner policy", icon: ShieldCheck },
-          ].map((mod) => {
-            const Icon = mod.icon;
-            return (
-              <a
-                key={mod.href}
-                href={mod.href}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  padding: "10px 12px",
-                  borderRadius: 12,
-                  border: "1px solid rgba(255,255,255,0.14)",
-                  background: "rgba(15, 23, 42, 0.55)",
-                  color: "#f8fafc",
-                  textDecoration: "none",
-                }}
-              >
-                <Icon size={15} color="#38bdf8" />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 700 }}>{mod.title}</div>
-                  <div style={{ fontSize: 11, color: "#94a3b8" }}>{mod.sub}</div>
-                </div>
-              </a>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ maxWidth: 768, width: "100%", margin: "16px 0 24px 0" }}>
-      {/* Header line */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div
-            style={{
-              width: 26,
-              height: 26,
-              borderRadius: 8,
-              background: "#1a232b",
-              color: "#ffffff",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Sparkles size={13} />
-          </div>
-          <span style={{ fontWeight: 700, fontSize: 13, letterSpacing: "0.04em", color: "#1e293b" }}>
-            HINA
-          </span>
-          <span style={{ fontSize: 11, color: "#94a3b8" }}>
-            {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-          </span>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <button
-            type="button"
-            onClick={handleCopy}
-            title="Copy message"
-            style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", padding: 4 }}
-          >
-            {copied ? <Check size={14} color="#10b981" /> : <Copy size={14} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => onAction("research")}
-            title="Regenerate"
-            style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", padding: 4 }}
-          >
-            <RefreshCw size={14} />
-          </button>
-        </div>
+          );
+        })}
       </div>
 
-      {/* Greeting text */}
-      <div
-        style={{
-          padding: "6px 0 12px 34px",
-          fontSize: 14,
-          lineHeight: 1.65,
-          color: "#334155",
-        }}
-      >
-        {activeGreeting}
-      </div>
-
-      {/* Subtle feedback reaction buttons */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, paddingLeft: 34 }}>
-        <button
-          type="button"
-          onClick={() => setLiked(!liked)}
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: liked ? "#10b981" : "#94a3b8",
-            display: "flex",
-            alignItems: "center",
-            padding: 2,
-          }}
-          title="Good response"
-        >
-          <ThumbsUp size={13} />
-        </button>
-        <button
-          type="button"
-          onClick={handleCopy}
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: "#94a3b8",
-            display: "flex",
-            alignItems: "center",
-            padding: 2,
-          }}
-          title="Copy"
-        >
-          <Copy size={13} />
-        </button>
-      </div>
-
-      {/* Active Session Continuity Card (Light Mode) */}
-      {sessionBootstrap?.has_prior_session && (
-        <div
-          style={{
-            margin: "12px 0 0 34px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "10px 14px",
-            borderRadius: 10,
-            background: "#eff6ff",
-            border: "1px solid #bfdbfe",
-            gap: 12,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-            <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#2563eb", flexShrink: 0 }} />
-            <span style={{ fontSize: 13, color: "#1e40af", fontWeight: 550, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              Prior session state active: {sessionBootstrap.last_session_summary ? sessionBootstrap.last_session_summary.slice(0, 75) + "..." : "Workspace context preserved"}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onAction("Let's pick up where we left off. What was our last state and what should we tackle next?")}
-            style={{
-              padding: "4px 10px",
-              borderRadius: 6,
-              fontSize: 12,
-              fontWeight: 600,
-              background: "#2563eb",
-              color: "#ffffff",
-              border: "none",
-              cursor: "pointer",
-              whiteSpace: "nowrap",
-              flexShrink: 0,
-            }}
-          >
-            Resume Context →
-          </button>
-        </div>
-      )}
-
-      {/* Starter suggestion chips — real prompts, one click to start */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, paddingLeft: 34, marginTop: 14 }}>
-        {activeSuggestions.map((s) => (
-          <button
-            key={s.label}
-            type="button"
-            onClick={() => onAction(s.prompt)}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 999,
-              border: "1px solid var(--border-default, #e2e8f0)",
-              background: "var(--bg-surface, #ffffff)",
-              color: "var(--text-secondary, #475569)",
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Hina OS Quick-Launch Modules (Light Mode) */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))", gap: 10, paddingLeft: 34, marginTop: 16 }}>
-        {[
-          { href: "/os", title: "Hina OS Cockpit", sub: "Live telemetry & queue", icon: Cpu, tint: "#2563eb" },
-          { href: "/trendclip", title: "TrendClip Studio", sub: "YouTube -> 9:16 reels", icon: Film, tint: "#7c3aed" },
-          { href: "/scraper", title: "Maps Scraper", sub: "B2B lead extractor", icon: MapPin, tint: "#059669" },
-          { href: "/integrations", title: "Tools & Policy", sub: "Owner auto-approve", icon: ShieldCheck, tint: "#0284c7" },
-        ].map((mod) => {
+      {/* Quiet Studio Quick Pills */}
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+        {studioShortcuts.map((mod) => {
           const Icon = mod.icon;
           return (
             <a
               key={mod.href}
               href={mod.href}
               style={{
-                display: "flex",
+                display: "inline-flex",
                 alignItems: "center",
-                gap: 10,
-                padding: "10px 12px",
-                borderRadius: 12,
-                border: "1px solid #e2e8f0",
-                background: "#ffffff",
-                color: "#0f172a",
+                gap: 6,
+                padding: "5px 11px",
+                borderRadius: 999,
+                border: isDark ? "1px solid rgba(255, 255, 255, 0.08)" : "1px solid #e2e8f0",
+                background: isDark ? "rgba(255, 255, 255, 0.025)" : "#f8fafc",
+                color: isDark ? "#94a3b8" : "#475569",
+                fontSize: 11.5,
+                fontWeight: 550,
                 textDecoration: "none",
-                boxShadow: "0 1px 3px rgba(15,23,42,0.05)",
               }}
             >
-              <Icon size={15} color={mod.tint} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700 }}>{mod.title}</div>
-                <div style={{ fontSize: 11, color: "#64748b" }}>{mod.sub}</div>
-              </div>
+              <Icon size={12} />
+              <span>{mod.title}</span>
             </a>
           );
         })}

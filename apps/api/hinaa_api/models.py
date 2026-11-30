@@ -20,6 +20,7 @@ ProviderMode = Literal[
     "local",
     "groq",
     "openai",
+    "openai-responses",
     "custom",
     "real",
     "claude",
@@ -304,6 +305,14 @@ class TurnRequest(BaseModel):
     # None: client sent no context, use server-stored turns. []: the client says there is none
     # (e.g. regenerating or editing the first message), so stale stored turns must not leak in.
     history: list[dict[str, Any]] | None = None
+    allowExternalMemory: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("allowExternalMemory", "allow_external_memory"),
+    )
+    allowFallback: bool | None = Field(
+        default=None,
+        validation_alias=AliasChoices("allowFallback", "allow_fallback"),
+    )
 
     @field_validator("providerMode", mode="before")
     @classmethod

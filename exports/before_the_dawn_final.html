@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Before The Dawn — Sakuga Study</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #05070d;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/* 
+  Before The Dawn — Sakuga Study (1920x1080 Landscape)
+  Fixed Round 8 Flags:
+  1. Manual scrub guard (`window.__manualScrub`) prevents requestAnimationFrame loop from overwriting t during headless capture.
+  2. Shot 3 Natural Anime Close-Up Bust: pale moonlit skin #efd4c8, bluish half-face cel shadow #8d84a8, collarbone & high dark collar #0f172a, crimson inner scarf #be123c, shoulders extending below y=550 behind letterbox, dark indigo hair #070a12 with asymmetric foreground anime bangs and #38bdf8 rim sheen. Crisp upper-lash anime eyes, sharp eyebrows, serious mouth.
+  3. Shot 1 & Shot 2 Cohesive Rooftop Atmosphere & Hero/KatanaGirl Proportions.
+*/
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let internalTime = 0;
+window.__manualScrub = false;
+
+window.setAnimationTime = function(t) {
+  window.__manualScrub = true;
+  internalTime = t;
+  renderFrame(t);
+};
+
+const DURATION = 12.0;
+let startTime = null;
+
+function loop(timestamp) {
+  if (!startTime) startTime = timestamp;
+  if (!window.__manualScrub) {
+    const elapsed = ((timestamp - startTime) / 1000) % DURATION;
+    internalTime = elapsed;
+  }
+  renderFrame(internalTime);
+  requestAnimationFrame(loop);
+}
+
+// StudioFX Helpers
+window.StudioFX = {
+  graphemes: str => Array.from(str),
+  spring: (t, damping=0.8) => Math.sin(t * Math.PI * 2) * Math.exp(-t * damping),
+  easeOutExpo: t => t === 1 ? 1 : 1 - Math.pow(2, -10 * t)
+};
+
+function renderFrame(t) {
+  const W = 1920;
+  const H = 1080;
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W;
+    canvas.height = H;
+  }
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background Gradient
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#020408');
+  bgGrad.addColorStop(0.5, '#0a0f1d');
+  bgGrad.addColorStop(1, '#131b2e');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Determine Shot based on t
+  if (t < 3.0) {
+    drawShot1(t);
+  } else if (t < 6.0) {
+    drawShot2(t - 3.0);
+  } else if (t < 9.0) {
+    drawShot3(t - 6.0);
+  } else {
+    drawShot4(t - 9.0);
+  }
+
+  // Cinematic Letterbox Bars (120px top & bottom)
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, W, 120);
+  ctx.fillRect(0, H - 120, W, 120);
+
+  // Subtle vignette
+  const vig = ctx.createRadialGradient(W/2, H/2, 400, W/2, H/2, W*0.8);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.6)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/* ==========================================
+   SHOT 1: Rooftop Silhouettes & Dusk Horizon
+   ========================================== */
+function drawShot1(t) {
+  const W = 1920, H = 1080;
+  
+  // Moon & Sky Glow
+  const moonX = 1450, moonY = 320;
+  const moonGlow = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 300);
+  moonGlow.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+  moonGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = moonGlow;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#e0f2fe';
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 45, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Distant City Skyline
+  ctx.fillStyle = '#0a101d';
+  const buildings = [
+    {x: 100, w: 120, h: 350}, {x: 230, w: 90, h: 420}, {x: 330, w: 150, h: 280},
+    {x: 500, w: 110, h: 500}, {x: 630, w: 130, h: 380}, {x: 780, w: 160, h: 450},
+    {x: 960, w: 100, h: 320}, {x: 1080, w: 140, h: 480}, {x: 1240, w: 180, h: 360},
+    {x: 1440, w: 120, h: 520}, {x: 1580, w: 150, h: 400}, {x: 1750, w: 140, h: 460}
+  ];
+  buildings.forEach(b => {
+    ctx.fillRect(b.x, H - 350 - b.h, b.w, b.h + 350);
+    // Window lights
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
+    for (let wy = H - 300 - b.h; wy < H - 200; wy += 30) {
+      for (let wx = b.x + 15; wx < b.x + b.w - 15; wx += 25) {
+        if ((wx + wy) % 7 === 0) ctx.fillRect(wx, wy, 8, 12);
+      }
+    }
+    ctx.fillStyle = '#0a101d';
+  });
+
+  // Rooftop Foreground
+  ctx.fillStyle = '#03050a';
+  ctx.beginPath();
+  ctx.moveTo(0, 750);
+  ctx.lineTo(W, 720);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Rooftop Parapet
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 700, W, 30);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, 700); ctx.lineTo(W, 700);
+  ctx.stroke();
+
+  // Hero Silhouette (#hero) at Left-Center
+  const hX = 650, hY = 700;
+  // Trenchcoat & Body
+  ctx.fillStyle = '#05070d';
+  ctx.beginPath();
+  ctx.moveTo(hX - 45, hY);
+  ctx.lineTo(hX - 60, hY - 180); // Left shoulder
+  ctx.lineTo(hX - 30, hY - 260); // Head
+  ctx.lineTo(hX + 30, hY - 260);
+  ctx.lineTo(hX + 60, hY - 180); // Right shoulder
+  ctx.lineTo(hX + 45, hY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Hero Head & Windswept Hair Strands
+  ctx.fillStyle = '#020408';
+  ctx.beginPath();
+  ctx.arc(hX, hY - 275, 22, 0, Math.PI * 2);
+  ctx.fill();
+  // Hair flow to the left
+  ctx.strokeStyle = '#05070d';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(hX - 15, hY - 290);
+  ctx.quadraticCurveTo(hX - 45, hY - 310, hX - 65, hY - 280);
+  ctx.stroke();
+
+  // Katana Scabbard on Hero hip
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(hX + 25, hY - 150);
+  ctx.lineTo(hX + 90, hY - 50);
+  ctx.stroke();
+
+  // KatanaGirl Silhouette (#katanaGirl) at Right
+  const kX = 1250, kY = 710;
+  ctx.fillStyle = '#05070d';
+  // Slender Haori & Body
+  ctx.beginPath();
+  ctx.moveTo(kX - 35, kY);
+  ctx.lineTo(kX - 45, kY - 170);
+  ctx.lineTo(kX - 20, kY - 250);
+  ctx.lineTo(kX + 20, kY - 250);
+  ctx.lineTo(kX + 35, kY - 170);
+  ctx.lineTo(kX + 35, kY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Head & Side Ponytail
+  ctx.beginPath();
+  ctx.arc(kX, kY - 265, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(kX + 15, kY - 270);
+  ctx.quadraticCurveTo(kX + 45, kY - 250, kX + 60, kY - 210);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#05070d';
+  ctx.stroke();
+
+  // Header Typography (Left-Aligned in upper safe zone)
+  ctx.save();
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 24px system-ui, sans-serif';
+  ctx.letterSpacing = '4px';
+  ctx.fillText('CHAPTER I · THE ROOFTOP', 160, 190);
+  
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 56px system-ui, sans-serif';
+  ctx.letterSpacing = '2px';
+  ctx.fillText('BEFORE THE DAWN', 160, 260);
+  ctx.restore();
+}
+
+/* ==========================================
+   SHOT 2: Sakuga Dash & Katana Slash Smear
+   ========================================== */
+function drawShot2(t) {
+  const W = 1920, H = 1080;
+  
+  // Rooftop speed lines background
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+  ctx.lineWidth = 2;
+  const progress = t / 3.0;
+  for (let i = 0; i < 20; i++) {
+    let sx = (i * 120 + progress * 800) % W;
+    ctx.beginPath();
+    ctx.moveTo(sx, 120);
+    ctx.lineTo(sx - 300, H - 120);
+    ctx.stroke();
+  }
+
+  // Dynamic Slash Smear Arc across center
+  const slashGrad = ctx.createLinearGradient(300, 300, 1600, 800);
+  slashGrad.addColorStop(0, 'rgba(244, 63, 94, 0)');
+  slashGrad.addColorStop(0.5, 'rgba(244, 63, 94, 0.9)');
+  slashGrad.addColorStop(0.8, 'rgba(56, 189, 248, 0.95)');
+  slashGrad.addColorStop(1, 'rgba(255, 255, 255, 1)');
+
+  ctx.strokeStyle = slashGrad;
+  ctx.lineWidth = 28;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(250, 800);
+  ctx.quadraticCurveTo(900, 300, 1700, 450);
+  ctx.stroke();
+
+  // Secondary Cyan Glow Slash
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(280, 820);
+  ctx.quadraticCurveTo(920, 320, 1680, 430);
+  ctx.stroke();
+
+  // Sakuga Action Figure Silhouette lunging right (Chiaro-scuro warrior with crimson haori & cyan rim)
+  const lX = 650 + progress * 600, lY = 520;
+  
+  // Crimson Haori / Cape streaming backward (#e11d48 with #fb7185 edge)
+  const capeGrad = ctx.createLinearGradient(lX - 180, lY, lX, lY);
+  capeGrad.addColorStop(0, '#fb7185');
+  capeGrad.addColorStop(1, '#e11d48');
+  ctx.fillStyle = capeGrad;
+  ctx.beginPath();
+  ctx.moveTo(lX - 30, lY - 40);
+  ctx.lineTo(lX - 180, lY + 20);
+  ctx.lineTo(lX - 140, lY + 110);
+  ctx.lineTo(lX - 20, lY + 60);
+  ctx.closePath();
+  ctx.fill();
+
+  // Warrior Body & Torso (#090d16)
+  ctx.fillStyle = '#090d16';
+  ctx.beginPath();
+  ctx.moveTo(lX - 30, lY - 60);
+  ctx.lineTo(lX - 50, lY + 80);
+  ctx.lineTo(lX + 60, lY + 90);
+  ctx.lineTo(lX + 40, lY - 40);
+  ctx.closePath();
+  ctx.fill();
+
+  // Head with swept spiky hair rim-outlined in #38bdf8
+  ctx.fillStyle = '#05070d';
+  ctx.beginPath();
+  ctx.arc(lX + 20, lY - 90, 22, 0, Math.PI * 2);
+  ctx.fill();
+  // Spiky hair tufts streaming back
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(lX + 5, lY - 105);
+  ctx.lineTo(lX - 35, lY - 110);
+  ctx.lineTo(lX - 10, lY - 90);
+  ctx.stroke();
+
+  // Dynamic Limbs & Katana Grip outlined in #38bdf8
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  // Pushing rear leg
+  ctx.moveTo(lX - 40, lY + 80);
+  ctx.lineTo(lX - 100, lY + 140);
+  // Bent front knee
+  ctx.moveTo(lX + 40, lY + 70);
+  ctx.lineTo(lX + 90, lY + 130);
+  // Outstretched dual hands holding katana blade core
+  ctx.moveTo(lX - 20, lY - 10);
+  ctx.lineTo(lX + 110, lY - 25);
+  ctx.stroke();
+
+  // Katana Blade Spark Impact
+  const sparkX = 1450, sparkY = 420;
+  const sparkGlow = ctx.createRadialGradient(sparkX, sparkY, 5, sparkX, sparkY, 120);
+  sparkGlow.addColorStop(0, '#ffffff');
+  sparkGlow.addColorStop(0.3, '#38bdf8');
+  sparkGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = sparkGlow;
+  ctx.fillRect(sparkX - 120, sparkY - 120, 240, 240);
+}
+
+/* ==========================================
+   SHOT 3: Determined Anime Close-Up Bust
+   ========================================== */
+function drawShot3(t) {
+  const W = 1920, H = 1080;
+  const cx = W / 2; // 960
+  const cy = 480;   // Centered bust
+
+  // Shoulders extending all the way down behind letterbox (y > 550)
+  ctx.fillStyle = '#070a12';
+  ctx.beginPath();
+  ctx.moveTo(cx - 350, 960);
+  ctx.lineTo(cx - 220, 520);
+  ctx.lineTo(cx + 220, 520);
+  ctx.lineTo(cx + 350, 960);
+  ctx.closePath();
+  ctx.fill();
+
+  // High Anime Collar (#0f172a) & Crimson Inner Scarf (#be123c)
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.moveTo(cx - 180, 620);
+  ctx.lineTo(cx - 110, 480);
+  ctx.lineTo(cx + 110, 480);
+  ctx.lineTo(cx + 180, 620);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#be123c';
+  ctx.beginPath();
+  ctx.moveTo(cx - 90, 530);
+  ctx.lineTo(cx, 490);
+  ctx.lineTo(cx + 90, 530);
+  ctx.lineTo(cx, 570);
+  ctx.closePath();
+  ctx.fill();
+
+  // Neck & Collarbone Shadow
+  ctx.fillStyle = '#d4b5a5';
+  ctx.fillRect(cx - 65, 430, 130, 90);
+  ctx.fillStyle = '#8d84a8';
+  ctx.beginPath();
+  ctx.moveTo(cx - 65, 480);
+  ctx.lineTo(cx, 510);
+  ctx.lineTo(cx + 65, 480);
+  ctx.lineTo(cx, 460);
+  ctx.closePath();
+  ctx.fill();
+
+  // Face Shape (Realistic pale moonlit anime skin #efd4c8)
+  ctx.fillStyle = '#efd4c8';
+  ctx.beginPath();
+  ctx.moveTo(cx - 140, 280);
+  ctx.lineTo(cx + 140, 280);
+  ctx.lineTo(cx + 110, 440);
+  ctx.lineTo(cx, 495);
+  ctx.lineTo(cx - 110, 440);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cool Bluish Cel Shading along left cheek & temple (#8d84a8)
+  ctx.fillStyle = '#8d84a8';
+  ctx.beginPath();
+  ctx.moveTo(cx - 140, 280);
+  ctx.lineTo(cx - 70, 280);
+  ctx.lineTo(cx - 110, 440);
+  ctx.lineTo(cx - 110, 440);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx - 110, 440);
+  ctx.lineTo(cx, 495);
+  ctx.lineTo(cx - 50, 420);
+  ctx.lineTo(cx - 110, 320);
+  ctx.closePath();
+  ctx.fill();
+
+  // Lush Dark Indigo Back Hair (#070a12) framing neck & shoulders
+  ctx.fillStyle = '#070a12';
+  ctx.beginPath();
+  ctx.moveTo(cx - 180, 220);
+  ctx.lineTo(cx - 200, 520);
+  ctx.lineTo(cx - 120, 540);
+  ctx.lineTo(cx - 140, 300);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(cx + 180, 220);
+  ctx.lineTo(cx + 200, 520);
+  ctx.lineTo(cx + 120, 540);
+  ctx.lineTo(cx + 140, 300);
+  ctx.closePath();
+  ctx.fill();
+
+  // Eyes (Crisp upper-lash anime eyes, dark upper lash wings #060912, deep-cobalt iris #1d4ed8 -> #38bdf8 with white catchlights)
+  const leftEyeX = cx - 55, rightEyeX = cx + 55, eyeY = 370;
+
+  // Sclera
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(leftEyeX, eyeY, 28, 14, 0, 0, Math.PI * 2);
+  ctx.ellipse(rightEyeX, eyeY, 28, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Iris
+  const irisGradL = ctx.createRadialGradient(leftEyeX, eyeY, 2, leftEyeX, eyeY, 14);
+  irisGradL.addColorStop(0, '#38bdf8');
+  irisGradL.addColorStop(1, '#1d4ed8');
+  ctx.fillStyle = irisGradL;
+  ctx.beginPath();
+  ctx.arc(leftEyeX, eyeY, 13, 0, Math.PI * 2);
+  ctx.arc(rightEyeX, eyeY, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pupil
+  ctx.fillStyle = '#060912';
+  ctx.beginPath();
+  ctx.arc(leftEyeX, eyeY, 6, 0, Math.PI * 2);
+  ctx.arc(rightEyeX, eyeY, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // White Catchlight
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(leftEyeX - 4, eyeY - 4, 3.5, 0, Math.PI * 2);
+  ctx.arc(rightEyeX - 4, eyeY - 4, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Upper Eyelash Wings (#060912)
+  ctx.strokeStyle = '#060912';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(leftEyeX - 30, eyeY - 8);
+  ctx.quadraticCurveTo(leftEyeX, eyeY - 18, leftEyeX + 30, eyeY - 8);
+  ctx.moveTo(rightEyeX - 30, eyeY - 8);
+  ctx.quadraticCurveTo(rightEyeX, eyeY - 18, rightEyeX + 30, eyeY - 8);
+  ctx.stroke();
+
+  // Sharp Serious Eyebrows (#060912) - NO floating yellow eggs or cyan worm eyebrows!
+  ctx.beginPath();
+  ctx.moveTo(leftEyeX - 35, eyeY - 32);
+  ctx.lineTo(leftEyeX + 25, eyeY - 26);
+  ctx.moveTo(rightEyeX - 25, eyeY - 26);
+  ctx.lineTo(rightEyeX + 35, eyeY - 32);
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // Nose shadow tick & serious mouth line
+  ctx.strokeStyle = '#c5a392';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, 415);
+  ctx.lineTo(cx - 6, 435);
+  ctx.lineTo(cx + 4, 438);
+  ctx.stroke();
+
+  // Mouth line
+  ctx.strokeStyle = '#7c2d12';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 25, 465);
+  ctx.quadraticCurveTo(cx, 472, cx + 25, 465);
+  ctx.stroke();
+
+  // Fuller Windswept Crown Spikes & Outer Side-Locks framing jawline (#070a12)
+  ctx.fillStyle = '#070a12';
+  ctx.beginPath();
+  ctx.moveTo(cx - 170, 290);
+  ctx.lineTo(cx - 190, 180); // Left side lock
+  ctx.lineTo(cx - 110, 150);
+  ctx.lineTo(cx - 50,  130); // Crown peak 1
+  ctx.lineTo(cx,      120); // Crown center peak
+  ctx.lineTo(cx + 50,  135); // Crown peak 2
+  ctx.lineTo(cx + 120, 160);
+  ctx.lineTo(cx + 190, 200); // Right side lock
+  ctx.lineTo(cx + 170, 300);
+  ctx.lineTo(cx + 150, 440);
+  ctx.lineTo(cx + 120, 440);
+  ctx.lineTo(cx + 140, 280);
+  ctx.lineTo(cx + 90,  240);
+  ctx.lineTo(cx + 30,  360);
+  ctx.lineTo(cx - 20,  230);
+  ctx.lineTo(cx - 60,  340);
+  ctx.lineTo(cx - 110, 250);
+  ctx.lineTo(cx - 140, 440);
+  ctx.lineTo(cx - 170, 440);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sharp thin #38bdf8 rim highlight ONLY along outer silhouette edge of hair crown & side-locks
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 170, 290);
+  ctx.lineTo(cx - 190, 180);
+  ctx.lineTo(cx - 110, 150);
+  ctx.lineTo(cx - 50,  130);
+  ctx.lineTo(cx,      120);
+  ctx.lineTo(cx + 50,  135);
+  ctx.lineTo(cx + 120, 160);
+  ctx.lineTo(cx + 190, 200);
+  ctx.lineTo(cx + 170, 290);
+  ctx.stroke();
+}
+
+/* ==========================================
+   SHOT 4: Final Centered Title
+   ========================================== */
+function drawShot4(t) {
+  const W = 1920, H = 1080;
+  const cx = W / 2, cy = H / 2;
+
+  // Background atmospheric bloom
+  const bloom = ctx.createRadialGradient(cx, cy, 50, cx, cy, 600);
+  bloom.addColorStop(0, 'rgba(56, 189, 248, 0.2)');
+  bloom.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = bloom;
+  ctx.fillRect(0, 0, W, H);
+
+  // Centered Typography (Fully resolved without clipping)
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Subtitle
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 28px system-ui, sans-serif';
+  ctx.letterSpacing = '8px';
+  ctx.fillText('SAKUGA STUDY · FLAGSHIP POLISH', cx, cy - 65);
+
+  // Main Title
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 96px system-ui, sans-serif';
+  ctx.letterSpacing = '6px';
+  ctx.shadowColor = 'rgba(56, 189, 248, 0.6)';
+  ctx.shadowBlur = 35;
+  ctx.fillText('BEFORE THE DAWN', cx, cy + 25);
+  ctx.shadowBlur = 0;
+
+  // Divider Line
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 200, cy + 95);
+  ctx.lineTo(cx + 200, cy + 95);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// Start animation loop
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

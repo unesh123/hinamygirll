@@ -15,6 +15,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { useCapabilities } from "../../features/providers/hooks/useCapabilities";
+import { useShell } from "../../shell/store";
 
 export type NavSection =
   | "talk"
@@ -58,6 +59,7 @@ export function NavigationRail({
   onToggleTheme,
   hasClaudeAnswered,
 }: NavigationRailProps) {
+  const hosted = useShell((s) => s.hosted);
   const isChatActive = active === "chat";
   const isTalkActive = active === "talk" || active === "voice";
   const { capabilities, loading: capsLoading, error: capsError } = useCapabilities();
@@ -162,55 +164,57 @@ export function NavigationRail({
       data-testid="executive-nav-sidebar"
       aria-label="HINAA navigation"
       style={{
-        width: 260,
+        width: 236,
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: isDark ? "rgba(0, 0, 0, 0.82)" : "#ffffff",
-        borderRight: isDark ? "1px solid rgba(255, 255, 255, 0.08)" : "1px solid #e2e8f0",
+        background: isDark ? "rgba(11, 15, 25, 0.94)" : "#ffffff",
+        borderRight: isDark ? "1px solid rgba(148, 163, 184, 0.12)" : "1px solid #e2e8f0",
         backdropFilter: isDark ? "blur(20px)" : "none",
         WebkitBackdropFilter: isDark ? "blur(20px)" : "none",
-        padding: "16px 14px",
+        padding: hosted ? "12px 12px" : "16px 14px",
         flexShrink: 0,
         zIndex: 30,
         userSelect: "none",
         fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
       }}
     >
-      {/* ── Brand / Header ──────────────────────────── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 6px 16px 6px" }}>
-        <div
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 10,
-            background: isDark ? "#ffffff" : "#1a232b",
-            color: isDark ? "#000000" : "#ffffff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: isDark ? "0 2px 10px rgba(255, 255, 255, 0.2)" : "0 2px 6px rgba(26, 35, 43, 0.2)",
-          }}
-        >
-          <Sparkles size={16} />
-        </div>
-        <div>
+      {/* ── Brand / Header (standalone only; ShellBar owns brand header when hosted) ── */}
+      {!hosted && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 6px 16px 6px" }}>
           <div
             style={{
-              fontWeight: 800,
-              fontSize: 14,
-              letterSpacing: "0.14em",
-              color: isDark ? "#ffffff" : "#0f172a",
-              lineHeight: 1.1,
+              width: 32,
+              height: 32,
+              borderRadius: 10,
+              background: isDark ? "#ffffff" : "#1a232b",
+              color: isDark ? "#000000" : "#ffffff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxShadow: isDark ? "0 2px 10px rgba(255, 255, 255, 0.2)" : "0 2px 6px rgba(26, 35, 43, 0.2)",
             }}
           >
-            H I N A
+            <Sparkles size={16} />
           </div>
-          <div style={{ fontSize: 10, color: isDark ? "#426188" : "#94a3b8", fontWeight: 500, letterSpacing: "0.02em" }}>
-            Intelligence OS
+          <div>
+            <div
+              style={{
+                fontWeight: 800,
+                fontSize: 14,
+                letterSpacing: "0.14em",
+                color: isDark ? "#ffffff" : "#0f172a",
+                lineHeight: 1.1,
+              }}
+            >
+              H I N A
+            </div>
+            <div style={{ fontSize: 10, color: isDark ? "#94a3b8" : "#94a3b8", fontWeight: 500, letterSpacing: "0.02em" }}>
+              Intelligence OS
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* ── Profile Card ────────────────────────────── */}
       <div
@@ -262,8 +266,8 @@ export function NavigationRail({
         </div>
       </div>
 
-      {/* ── Measured exposure state ─────────────────── */}
-      {!capsLoading && !capsError && runtime.privateDataOpen && !dismissedAuthNotice && (
+      {/* ── Measured exposure state (only surface yellow alert when exposed off-loopback) ── */}
+      {!capsLoading && !capsError && runtime.privateDataOpen && !dismissedAuthNotice && typeof window !== "undefined" && !["127.0.0.1", "localhost", "::1"].includes(window.location.hostname) && (
         <div
           style={{
             fontSize: 10.5,
@@ -322,13 +326,13 @@ export function NavigationRail({
             alignItems: "center",
             justifyContent: "space-between",
             padding: "9px 12px",
-            background: isDark ? "#f5f5f5" : "#1a232b",
-            color: isDark ? "#1b1b1b" : "#ffffff",
+            background: isDark ? "rgba(56, 189, 248, 0.12)" : "#1a232b",
+            color: isDark ? "#f8fafc" : "#ffffff",
             borderRadius: 12,
-            border: "none",
+            border: isDark ? "1px solid rgba(56, 189, 248, 0.28)" : "none",
             cursor: "pointer",
             marginBottom: 14,
-            boxShadow: isDark ? "0 4px 14px rgba(255, 255, 255, 0.15)" : "0 2px 4px rgba(26, 35, 43, 0.15)",
+            boxShadow: isDark ? "0 2px 12px rgba(2, 6, 23, 0.45), inset 0 1px rgba(255, 255, 255, 0.06)" : "0 2px 4px rgba(26, 35, 43, 0.15)",
             transition: "all 0.15s ease",
           }}
         >
@@ -342,8 +346,8 @@ export function NavigationRail({
               fontWeight: 600,
               padding: "1px 6px",
               borderRadius: 5,
-              background: isDark ? "rgba(0, 0, 0, 0.08)" : "rgba(255, 255, 255, 0.15)",
-              color: isDark ? "#555555" : "rgba(255, 255, 255, 0.8)",
+              background: isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(255, 255, 255, 0.15)",
+              color: isDark ? "#cbd5e1" : "rgba(255, 255, 255, 0.8)",
             }}
           >
             ⌘N
@@ -475,7 +479,7 @@ export function NavigationRail({
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: "0.08em",
-            color: isDark ? "#426188" : "#94a3b8",
+            color: isDark ? "#94a3b8" : "#94a3b8",
             textTransform: "uppercase",
             padding: "4px 8px 8px 8px",
           }}
@@ -489,7 +493,7 @@ export function NavigationRail({
               key={src.label}
               style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: isDark ? "rgba(255, 255, 255, 0.7)" : "#475569" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: isDark ? "rgba(226, 232, 240, 0.8)" : "#475569" }}>
                 <span
                   style={{
                     width: 6,
@@ -504,7 +508,7 @@ export function NavigationRail({
               <span
                 style={{
                   fontSize: 10,
-                  color: !capsLoading && src.ready ? (isDark ? "#2b7fff" : "#10b981") : (isDark ? "#426188" : "#94a3b8"),
+                  color: !capsLoading && src.ready ? (isDark ? "#38bdf8" : "#10b981") : (isDark ? "#94a3b8" : "#94a3b8"),
                   fontWeight: 500,
                 }}
               >
@@ -552,7 +556,7 @@ export function NavigationRail({
             {status.headline}
           </span>
         </div>
-        <div style={{ fontSize: 10, color: isDark ? "#426188" : "#94a3b8", paddingLeft: 19 }}>{status.detail}</div>
+        <div style={{ fontSize: 10, color: isDark ? "#94a3b8" : "#94a3b8", paddingLeft: 19 }}>{status.detail}</div>
 
         <button
           type="button"

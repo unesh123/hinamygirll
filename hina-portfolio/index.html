@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HINA — Motion Director &amp; Creative Developer</title>
+<meta name="description" content="Hina — motion director and creative developer building cinematic interfaces, real-time 3D and brand systems. Kathmandu to worldwide.">
+<meta name="theme-color" content="#07070a">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/motion.css">
+</head>
+<body>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="scan" aria-hidden="true"></div>
+
+<div class="cursor" id="cursor" aria-hidden="true"><span class="cursor__dot"></span><span class="cursor__ring"></span></div>
+
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader__inner">
+    <div class="loader__mark">H</div>
+    <div class="loader__meta">
+      <span class="loader__label">Loading the room</span>
+      <span class="loader__count" id="loaderCount">00</span>
+    </div>
+    <div class="loader__bar"><i id="loaderBar"></i></div>
+  </div>
+</div>
+
+<header class="nav" id="nav">
+  <a class="nav__brand" href="#top" data-cursor="link">
+    <span class="nav__glyph">H</span>
+    <span class="nav__name">HINA<em>studio</em></span>
+  </a>
+  <nav class="nav__links" aria-label="Primary">
+    <a href="#work" data-cursor="link"><i>01</i>Work</a>
+    <a href="#studio" data-cursor="link"><i>02</i>Studio</a>
+    <a href="#craft" data-cursor="link"><i>03</i>Craft</a>
+    <a href="#contact" data-cursor="link"><i>04</i>Contact</a>
+  </nav>
+  <div class="nav__right">
+    <span class="nav__status"><b></b>Open for 2026</span>
+    <a class="nav__cta" href="#contact" data-cursor="link" data-magnetic>Start a project</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero" id="hero">
+    <div class="hero__meta hero__meta--left">
+      <span>Motion Director</span>
+      <span>Creative Developer</span>
+    </div>
+    <div class="hero__meta hero__meta--right">
+      <span>Kathmandu, NP</span>
+      <span id="clock">--:--:--</span>
+    </div>
+
+    <div class="hero__stage">
+      <p class="hero__eyebrow" data-reveal>Portfolio — Vol. 04 / 2026</p>
+      <h1 class="hero__title" aria-label="Hina">
+        <span class="hero__word" data-split>HINA</span>
+      </h1>
+      <div class="hero__rule" data-reveal></div>
+      <p class="hero__sub" data-reveal>
+        I build cinematic digital worlds — real-time 3D, motion systems and interfaces
+        that feel like film and behave like software.
+      </p>
+      <div class="hero__actions" data-reveal>
+        <a class="btn btn--solid" href="#work" data-cursor="link" data-magnetic>
+          <span>View selected work</span><i class="btn__arrow">↘</i>
+        </a>
+        <a class="btn btn--ghost" href="#contact" data-cursor="link" data-magnetic>
+          <span>Book a call</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="hero__foot">
+      <span class="hero__scroll"><i></i>Scroll to enter</span>
+      <span class="hero__tag">Real-time · Film · Interface</span>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee__track">
+      <span>Art Direction</span><b>✳</b><span>Real-time 3D</span><b>✳</b><span>Motion Systems</span><b>✳</b>
+      <span>Creative Development</span><b>✳</b><span>Brand Worlds</span><b>✳</b><span>Sound &amp; Light</span><b>✳</b>
+      <span>Art Direction</span><b>✳</b><span>Real-time 3D</span><b>✳</b><span>Motion Systems</span><b>✳</b>
+      <span>Creative Development</span><b>✳</b><span>Brand Worlds</span><b>✳</b><span>Sound &amp; Light</span><b>✳</b>
+    </div>
+  </div>
+
+  <section class="statement" id="studio">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-head__idx">02</span>
+        <span class="sec-head__label">The Studio</span>
+      </div>
+      <h2 class="statement__text" data-lines>
+        I design the space between|a brand and a feeling —|then I build it in the browser|at sixty frames a second.
+      </h2>
+      <div class="statement__grid">
+        <p data-reveal>
+          Eight years of directing motion for studios and founders. My work sits where cinematography
+          meets engineering: light, weight, timing, and a codebase that never drops a frame.
+        </p>
+        <p data-reveal>
+          I work small and deliberate — one project at a time, from first frame to final deploy.
+          No handoffs, no drift between the pitch and the product.
+        </p>
+      </div>
+      <dl class="stats">
+        <div class="stat" data-reveal><dt>08</dt><dd>Years directing</dd></div>
+        <div class="stat" data-reveal><dt>42</dt><dd>Projects shipped</dd></div>
+        <div class="stat" data-reveal><dt>12</dt><dd>Awards &amp; features</dd></div>
+        <div class="stat" data-reveal><dt>60</dt><dd>Frames per second</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="work" id="work">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-head__idx">01</span>
+        <span class="sec-head__label">Selected Work</span>
+        <span class="sec-head__note">2023 — 2026</span>
+      </div>
+
+      <article class="card" data-tilt data-cursor="view">
+        <div class="card__art card__art--1"><span class="card__orb"></span><span class="card__ring"></span></div>
+        <div class="card__body">
+          <div class="card__top"><span>01</span><span>Brand Film · WebGL</span></div>
+          <h3>Aether</h3>
+          <p>A real-time launch film for a spatial audio platform. One shader, zero video files, 4.2M plays.</p>
+          <ul class="card__tags"><li>Direction</li><li>GLSL</li><li>Sound Design</li></ul>
+        </div>
+        <span class="card__go">↗</span>
+      </article>
+
+      <article class="card card--flip" data-tilt data-cursor="view">
+        <div class="card__art card__art--2"><span class="card__orb"></span><span class="card__ring"></span></div>
+        <div class="card__body">
+          <div class="card__top"><span>02</span><span>Identity · Motion System</span></div>
+          <h3>Nepal 2081</h3>
+          <p>A living identity for a cultural archive — 240 glyphs, one motion grammar, built to survive translation.</p>
+          <ul class="card__tags"><li>Identity</li><li>Type</li><li>Toolkit</li></ul>
+        </div>
+        <span class="card__go">↗</span>
+      </article>
+
+      <article class="card" data-tilt data-cursor="view">
+        <div class="card__art card__art--3"><span class="card__orb"></span><span class="card__ring"></span></div>
+        <div class="card__body">
+          <div class="card__top"><span>03</span><span>Product · Interface</span></div>
+          <h3>Hina OS</h3>
+          <p>An interface for an AI companion that had to feel warm without pretending to be human.</p>
+          <ul class="card__tags"><li>Product</li><li>Motion</li><li>Front-end</li></ul>
+        </div>
+        <span class="card__go">↗</span>
+      </article>
+
+      <article class="card card--flip" data-tilt data-cursor="view">
+        <div class="card__art card__art--4"><span class="card__orb"></span><span class="card__ring"></span></div>
+        <div class="card__body">
+          <div class="card__top"><span>04</span><span>Installation · Audio-reactive</span></div>
+          <h3>Monsoon</h3>
+          <p>Three projectors, one microphone, rain rendered as light. Shown in Kathmandu and Berlin.</p>
+          <ul class="card__tags"><li>Installation</li><li>TouchDesigner</li><li>Live</li></ul>
+        </div>
+        <span class="card__go">↗</span>
+      </article>
+    </div>
+  </section>
+
+  <section class="craft" id="craft">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-head__idx">03</span>
+        <span class="sec-head__label">Craft</span>
+      </div>
+      <ul class="rows">
+        <li class="row" data-cursor="link">
+          <span class="row__idx">01</span>
+          <span class="row__name">Art Direction</span>
+          <span class="row__desc">Frames, palettes, tone. The film before the file.</span>
+          <span class="row__arrow">↗</span>
+        </li>
+        <li class="row" data-cursor="link">
+          <span class="row__idx">02</span>
+          <span class="row__name">Real-time 3D</span>
+          <span class="row__desc">GLSL, WebGL, Three.js. Light that responds.</span>
+          <span class="row__arrow">↗</span>
+        </li>
+        <li class="row" data-cursor="link">
+          <span class="row__idx">03</span>
+          <span class="row__name">Motion Systems</span>
+          <span class="row__desc">Easing libraries, tokens, rules that scale.</span>
+          <span class="row__arrow">↗</span>
+        </li>
+        <li class="row" data-cursor="link">
+          <span class="row__idx">04</span>
+          <span class="row__name">Creative Development</span>
+          <span class="row__desc">React, TypeScript, performance budgets.</span>
+          <span class="row__arrow">↗</span>
+        </li>
+        <li class="row" data-cursor="link">
+          <span class="row__idx">05</span>
+          <span class="row__name">Sound &amp; Light</span>
+          <span class="row__desc">Score, foley, and the timing between them.</span>
+          <span class="row__arrow">↗</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="awards">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-head__idx">04</span>
+        <span class="sec-head__label">Recognition</span>
+      </div>
+      <ul class="awards__list">
+        <li data-reveal><span>Awwwards</span><span>Site of the Day ×3</span><span>2024 — 2026</span></li>
+        <li data-reveal><span>FWA</span><span>Site of the Day</span><span>2025</span></li>
+        <li data-reveal><span>CSS Design Awards</span><span>Best Innovation</span><span>2025</span></li>
+        <li data-reveal><span>Behance</span><span>Featured — Motion</span><span>2024</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-head__idx">05</span>
+        <span class="sec-head__label">Contact</span>
+      </div>
+      <h2 class="contact__title" data-lines>Let's make something|that outlives the scroll.</h2>
+      <div class="contact__grid">
+        <a class="contact__mail" href="mailto:hello@hina.studio" data-cursor="link" data-magnetic>hello@hina.studio</a>
+        <div class="contact__side">
+          <p>Two project slots open for Q2 2026. Send a paragraph, a reference, and a deadline.</p>
+          <div class="contact__socials">
+            <a href="#top" data-cursor="link">Instagram</a>
+            <a href="#top" data-cursor="link">Behance</a>
+            <a href="#top" data-cursor="link">Vimeo</a>
+            <a href="#top" data-cursor="link">GitHub</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="contact__ghost" aria-hidden="true">HINA</div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span>© 2026 Hina Studio</span>
+  <span>Designed &amp; built in Kathmandu</span>
+  <span class="foot__top"><a href="#top" data-cursor="link">Back to top ↑</a></span>
+</footer>
+
+<script src="js/gl.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

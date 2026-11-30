@@ -66,6 +66,7 @@ LOCAL_EFFECT_TOOLS: frozenset[str] = frozenset(
         "system_info",
         "build_with_ide",
         "coding_agent",
+        "codex_review",
         "workspace_write_file",
         "workspace_edit_file",
         "workspace_delete_file",
@@ -283,12 +284,19 @@ def check_arguments(tool_name: str, parameters: dict[str, Any] | None) -> None:
 
     WhatsApp layer 2: whatever the caller, whichever dispatch path, a send to
     anything but an allow-listed chat is refused here before the handler runs.
+    Git write guard: destructive git operations (--amend, reset --hard, clean -fd,
+    rebase, force/plus push) are unconditionally refused even with confirmation.
     """
+    params = parameters or {}
+    if tool_name in {"git_diff_stat", "git_branch", "git_commit", "git_push"}:
+        from .git_write import validate_git_operation_safety
+
+        validate_git_operation_safety(tool_name, args=params)
+        return
     if tool_name != "whatsapp_send":
         return
     from ..integrations.whatsapp_guard import validate_message, validate_recipient
 
-    params = parameters or {}
     validate_recipient(params.get("recipient"))
     validate_message(params.get("message"))
 

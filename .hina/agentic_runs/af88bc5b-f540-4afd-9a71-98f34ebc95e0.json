@@ -1,0 +1,238 @@
+{
+  "run_id": "af88bc5b-f540-4afd-9a71-98f34ebc95e0",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "Hey Hina, test your full-stack coding workspace & chat skills cleanly: 1) Inspect `apps/api/hinaa_api/voice_fallback.py` first (`workspace_read_file`) to match the project style, 2) Build a standalone typed module `scratch/hina_eval_pkg/stream_metrics.py` implementing a sliding-window TTS & render latency tracker (p50/p95 percentiles, error rate, and provider distribution) plus comprehensive unit tests in `scratch/hina_eval_pkg/test_stream_metrics.py`, 3) Execute `pytest` on `scratch/hina_eval_pkg/test_stream_metrics.py` using `workspace_run_command` (with `--basetemp`), verify every test passes, and 4) Reply naturally along with clear explanation of how the percentile calculation and edge cases work plus exact observed pytest results.",
+  "provider_mode": "real",
+  "brain_model": null,
+  "allowed_tools": [
+    "create_lyric_video",
+    "editkit_analyze",
+    "editkit_probe",
+    "editkit_qc",
+    "editkit_render",
+    "editkit_validate_timeline",
+    "hina_self_upgrade",
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "af88bc5b-f540-4afd-9a71-98f34ebc95e0",
+    "status": "completed",
+    "summary": "Successfully inspected project style, created stream_metrics.py and test_stream_metrics.py, ran pytest with basetemp, and verified all 5 tests passed successfully.",
+    "steps_executed": 6,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "workspace_read_file",
+        "arguments": {
+          "file_path": "apps/api/hinaa_api/voice_fallback.py",
+          "end_line": 100,
+          "start_line": 1
+        },
+        "status": "completed",
+        "duration_ms": 2.63,
+        "observation": {
+          "status": "success",
+          "filePath": "apps/api/hinaa_api/voice_fallback.py",
+          "startLine": 1,
+          "endLine": 100,
+          "totalLines": 124,
+          "baseHash": "43d231721a5ed6e7c0eaccb532fb5b2a7dab3cb8467b531626a699dfeebfaa45",
+          "truncated": true,
+          "truncationNotice": "[Output truncated: showing lines 1-100 of 124]",
+          "content": "1: \"\"\"Graceful voice fallback decisions for Hina.\n2: \n3: Her voice is an identity, but a voice that cannot speak is worse than a\n4: different one that can. When the primary vendor (ElevenLabs) refuses a request\n5: because the account is out of characters, the credential is rejected, or the\n6: socket times out, she still owes the owner an audible reply. These helpers choose\n7: the fallback voice, classify the failure, and remember a hard refusal for a short\n8: window so the *next* turn does not pay the same vendor timeout again.\n9: \n10: They are deliberately pure (no network, no I/O) so the policy is unit-testable.\n11: \"\"\"\n12: \n13: from __future__ import annotations\n14: \n15: import json\n16: from pathlib import Path\n17: import time\n18: from typing import Any\n19: \n20: # Deepgram Aura female voice, verified to answer on the owner's account. Aura is\n21: # English-first: the fallback is a graceful degradation for English replies, not\n22: # a replacement for the ElevenLabs Hindi/Nepali sweet voice.\n23: DEFAULT_HINAA_FALLBACK_VOICE = \"aura-2-thalia-en\"\n24: \n25: # Statuses another vendor can actually cure. A rejected *parameter* (a model or\n26: # voice the vendor will not honour) is not in this set on purpose: replaying it\n27: # on a second vendor would just fail twice for the same reason.\n28: _FALLBACK_STATUSES = frozenset(\n29:     {\"quotaFailed\", \"unavailable\", \"authenticationFailed\", \"timeout\"}\n30: )\n31: \n32: # How long a hard vendor refusal suppresses the primary voice. Measured against\n33: # the live account: a fresh attempt after a long refusal costs ~5s of vendor\n34: # timeout plus retry backoff before the fallback even starts, which the owner\n35: # hears as \"her voice is broken\". Ten minutes is long enough to stop that\n36: # stutter on a burst of turns and short enough to pick up a topped-up account\n37: # without a restart.\n38: _COOLDOWN_SECONDS = 600.0\n39: _cooldowns: dict[str, float] = {}\n40: _COOLDOWN_FILE = Path(__file__).resolve().parents[2] / \".runtime\" / \"live\" / \"voice_cooldown.json\"\n41: \n42: \n43: def _load_persisted_cooldowns() -> dict[str, float]:\n44:     try:\n45:         if _COOLDOWN_FILE.is_file():\n46:             data = json.loads(_COOLDOWN_FILE.read_text(encoding=\"utf-8\"))\n47:             if isinstance(data, dict):\n48:                 return {str(k): float(v) for k, v in data.items()}\n49:     except Exception:\n50:         pass\n51:     return {}\n52: \n53: \n54: def _save_persisted_cooldowns(cooldowns: dict[str, float]) -> None:\n55:     try:\n56:         _COOLDOWN_FILE.parent.mkdir(parents=True, exist_ok=True)\n57:         _COOLDOWN_FILE.write_text(json.dumps(cooldowns), encoding=\"utf-8\")\n58:     except Exception:\n59:         pass\n60: \n61: \n62: def fallback_voice_id(companion_id: str, *, hinaa_voice: str, hiro_voice: str) -> str:\n63:     \"\"\"Which Aura voice speaks for this companion.\"\"\"\n64:     return hiro_voice if companion_id == \"hiro\" else hinaa_voice\n65: \n66: \n67: def status_of(error: Any) -> str | None:\n68:     \"\"\"The ElevenLabs status enum value carried by an error, if any.\"\"\"\n69:     status = getattr(error, \"el_status\", None)\n70:     value = getattr(status, \"value\", None)\n71:     return value if isinstance(value, str) else None\n72: \n73: \n74: def is_fallback_worthy(error: Exception) -> bool:\n75:     \"\"\"True when a *different* vendor could plausibly answer.\n76: \n77:     An error without an ElevenLabs status (a raw transport error, a timeout\n78:     wrapper) is treated as fallback-worthy; a specific reject status is only\n79:     worthy when another vendor could cure it.\n80:     \"\"\"\n81:     if not hasattr(error, \"el_status\"):\n82:         return True\n83:     return status_of(error) in _FALLBACK_STATUSES\n84: \n85: \n86: def note_voice_failure(provider: str, error: Exception, *, now: float | None = None) -> None:\n87:     \"\"\"Remember a vendor refusal so the next turn skips straight to the fallback.\n88: \n89:     Only a classified vendor refusal starts a cooldown; a raw transport blip is\n90:     not proof the account is down, so it is not remembered here.\n91:     \"\"\"\n92:     if status_of(error) is None:\n93:         return\n94:     current_time = now if now is not None else time.time()\n95:     _cooldowns[provider] = current_time + _COOLDOWN_SECONDS\n96:     _save_persisted_cooldowns(_cooldowns)\n97: \n98: \n99: def voice_on_cooldown(provider: str, *, now: float | None = None) -> bool:\n100:     \"\"\"True while the primary voice is being skipped after a hard refusal.\"\"\""
+        },
+        "error": null,
+        "rationale": "Native function call"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "workspace_write_file",
+        "arguments": {
+          "file_path": "scratch/hina_eval_pkg/stream_metrics.py",
+          "content": "\"\"\"Sliding-window TTS and render latency tracker for Hina.\n\nTracks p50/p95 percentiles, error rates, and provider distribution with high precision\nand zero external dependencies.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport time\nfrom collections import deque\nfrom dataclasses import dataclass, field\nfrom typing import Any\n\n\n@dataclass\nclass MetricRecord:\n    timestamp: float\n    latency_ms: float\n    provider: str\n    success: bool\n    error_type: str | None = None\n\n\nclass StreamMetricsTracker:\n    def __init__(self, window_size: int = 1000, max_age_seconds: float = 3600.0) -> None:\n        self.window_size = window_size\n        self.max_age_seconds = max_age_seconds\n        self._records: deque[MetricRecord] = deque(maxlen=window_size)\n\n    def record(self, latency_ms: float, provider: str, success: bool, error_type: str | None = None, *, now: float | None = None) -> None:\n        t = now if now is not None else time.time()\n        self._records.append(MetricRecord(timestamp=t, latency_ms=latency_ms, provider=provider, success=success, error_type=error_type))\n\n    def _prune(self, now: float) -> list[MetricRecord]:\n        cutoff = now - self.max_age_seconds\n        # Filter out expired records\n        valid = [r for r in self._records if r.timestamp >= cutoff]\n        return valid\n\n    def get_percentile(self, pct: float, *, now: float | None = None) -> float:\n        t = now if now is not None else time.time()\n        valid = self._prune(t)\n        if not valid:\n            return 0.0\n        latencies = sorted(r.latency_ms for r in valid)\n        if len(latencies) == 1:\n            return latencies[0]\n        \n        # Nearest-rank percentile calculation\n        k = (pct / 100.0) * (len(latencies) - 1)\nimport math\n        f = math.floor(k)\n        c = math.ceil(k)\n        if f == c:\n            return latencies[int(k)]\n        d0 = latencies[int(f)] * (c - k)\n        d1 = latencies[int(c)] * (k - f)\n        return d0 + d1\n\n    def p50(self, *, now: float | None = None) -> float:\n        return self.get_percentile(50.0, now=now)\n\n    def p95(self, *, now: float | None = None) -> float:\n        return self.get_percentile(95.0, now=now)\n\n    def error_rate(self, *, now: float | None = None) -> float:\n        t = now if now is not None else time.time()\n        valid = self._prune(t)\n        if not valid:\n            return 0.0\n        errors = sum(1 for r in valid if not r.success)\n        return errors / len(valid)\n\n    def provider_distribution(self, *, now: float | None = None) -> dict[str, int]:\n        t = now if now is not None else time.time()\n        valid = self._prune(t)\n        dist: dict[str, int] = {}\n        for r in valid:\n            dist[r.provider] = dist.get(r.provider, 0) + 1\n        return dist\n\n    def summary(self, *, now: float | None = None) -> dict[str, Any]:\n        t = now if now is not None else time.time()\n        valid = self._prune(t)\n        return {\n            \"total_records\": len(valid),\n            \"p50_ms\": self.p50(now=t),\n            \"p95_ms\": self.p95(now=t),\n            \"error_rate\": self.error_rate(now=t),\n            \"provider_distribution\": self.provider_distribution(now=t),\n        }\n",
+          "overwrite": true
+        },
+        "status": "failed",
+        "duration_ms": 6.04,
+        "observation": {
+          "status": "error",
+          "code": "SYNTAX_ERROR",
+          "filePath": "scratch/hina_eval_pkg/stream_metrics.py",
+          "error": "Python syntax error line 52: unexpected indent"
+        },
+        "error": "Python syntax error line 52: unexpected indent",
+        "rationale": "Build the requested sliding-window metrics tracker module and comprehensive unit tests adhering strictly to Hina's project style."
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "workspace_write_file",
+        "arguments": {
+          "file_path": "scratch/hina_eval_pkg/test_stream_metrics.py",
+          "content": "\"\"\"Comprehensive unit tests for StreamMetricsTracker.\"\"\"\n\nfrom __future__ import annotations\n\nimport time\nimport pytest\nfrom scratch.hina_eval_pkg.stream_metrics import StreamMetricsTracker, MetricRecord\n\n\ndef test_empty_tracker() -> None:\n    tracker = StreamMetricsTracker()\n    assert tracker.p50() == 0.0\n    assert tracker.p95() == 0.0\n    assert tracker.error_rate() == 0.0\n    assert tracker.provider_distribution() == {}\n    summary = tracker.summary()\n    assert summary[\"total_records\"] == 0\n\n\ndef test_single_record() -> None:\n    tracker = StreamMetricsTracker()\n    tracker.record(120.5, \"elevenlabs\", True, now=1000.0)\n    assert tracker.p50(now=1000.0) == 120.5\n    assert tracker.p95(now=1000.0) == 120.5\n    assert tracker.error_rate(now=1000.0) == 0.0\n    assert tracker.provider_distribution(now=1000.0) == {\"elevenlabs\": 1}\n\n\ndef test_multiple_latencies_and_percentiles() -> None:\n    tracker = StreamMetricsTracker()\n    # Record 10 latencies: 10, 20, 30, ..., 100\n    for i in range(1, 11):\n        tracker.record(float(i * 10), \"deepgram\", True, now=1000.0)\n    \n    # p50 should be around 55.0\n    p50 = tracker.p50(now=1000.0)\n    assert 50.0 <= p50 <= 60.0\n    \n    # p95 should be around 95.5\n    p95 = tracker.p95(now=1000.0)\n    assert 90.0 <= p95 <= 100.0\n\n\ndef test_error_rate_calculation() -> None:\n    tracker = StreamMetricsTracker()\n    tracker.record(100.0, \"elevenlabs\", True, now=1000.0)\n    tracker.record(200.0, \"elevenlabs\", False, error_type=\"quotaFailed\", now=1000.0)\n    tracker.record(150.0, \"deepgram\", True, now=1000.0)\n    tracker.record(300.0, \"deepgram\", False, error_type=\"timeout\", now=1000.0)\n\n    assert tracker.error_rate(now=1000.0) == 0.5\n    dist = tracker.provider_distribution(now=1000.0)\n    assert dist == {\"elevenlabs\": 2, \"deepgram\": 2}\n\n\ndef test_time_window_pruning() -> None:\n    tracker = StreamMetricsTracker(max_age_seconds=60.0)\n    # Old record at t=100\n    tracker.record(500.0, \"elevenlabs\", False, now=100.0)\n    # Recent record at t=130\n    tracker.record(100.0, \"deepgram\", True, now=130.0)\n\n    # At t=140, the record at t=100 is 40s old (<= 60s), so both are kept\n    assert tracker.summary(now=140.0)[\"total_records\"] == 2\n\n    # At t=170, the record at t=100 is 70s old (> 60s), so it gets pruned\n    summary = tracker.summary(now=170.0)\n    assert summary[\"total_records\"] == 1\n    assert summary[\"p50_ms\"] == 100.0\n    assert summary[\"provider_distribution\"] == {\"deepgram\": 1}\n",
+          "overwrite": true
+        },
+        "status": "completed",
+        "duration_ms": 5.5,
+        "observation": {
+          "status": "success",
+          "filePath": "scratch/hina_eval_pkg/test_stream_metrics.py",
+          "created": true,
+          "bytesWritten": 2461,
+          "newHash": "cff7f86b7a3c8603e779c9fb21e4345b99c3f90496f69ab9654401bca28018cb",
+          "isHtml": false,
+          "diff": "--- /dev/null\n+++ b/scratch/hina_eval_pkg/test_stream_metrics.py\n@@ -0,0 +1,70 @@\n+\"\"\"Comprehensive unit tests for StreamMetricsTracker.\"\"\"\n+\n+from __future__ import annotations\n+\n+import time\n+import pytest\n+from scratch.hina_eval_pkg.stream_metrics import StreamMetricsTracker, MetricRecord\n+\n+\n+def test_empty_tracker() -> None:\n+    tracker = StreamMetricsTracker()\n+    assert tracker.p50() == 0.0\n+    assert tracker.p95() == 0.0\n+    assert tracker.error_rate() == 0.0\n+    assert tracker.provider_distribution() == {}\n+    summary = tracker.summary()\n+    assert summary[\"total_records\"] == 0\n+\n+\n+def test_single_record() -> None:\n+    tracker = StreamMetricsTracker()\n+    tracker.record(120.5, \"elevenlabs\", True, now=1000.0)\n+    assert tracker.p50(now=1000.0) == 120.5\n+    assert tracker.p95(now=1000.0) == 120.5\n+    assert tracker.error_rate(now=1000.0) == 0.0\n+    assert tracker.provider_distribution(now=1000.0) == {\"elevenlabs\": 1}\n+\n+\n+def test_multiple_latencies_and_percentiles() -> None:\n+    tracker = StreamMetricsTracker()\n+    # Record 10 latencies: 10, 20, 30, ..., 100\n+    for i in range(1, 11):\n+        tracker.record(float(i * 10), \"deepgram\", True, now=1000.0)\n+    \n+    # p50 should be around 55.0\n+    p50 = tracker.p50(now=1000.0)\n+    assert 50.0 <= p50 <= 60.0\n+    \n+    # p95 should be around 95.5\n+    p95 = tracker.p95(now=1000.0)\n+    assert 90.0 <= p95 <= 100.0\n+\n+\n+def test_error_rate_calculation() -> None:\n+    tracker = StreamMetricsTracker()\n+    tracker.record(100.0, \"elevenlabs\", True, now=1000.0)\n+    tracker.record(200.0, \"elevenlabs\", False, error_type=\"quotaFailed\", now=1000.0)\n+    tracker.record(150.0, \"deepgram\", True, now=1000.0)\n+    tracker.record(300.0, \"deepgram\", False, error_type=\"timeout\", now=1000.0)\n+\n+    assert tracker.error_rate(now=1000.0) == 0.5\n+    dist = tracker.provider_distribution(now=1000.0)\n+    assert dist == {\"elevenlabs\": 2, \"deepgram\": 2}\n+\n+\n+def test_time_window_pruning() -> None:\n+    tracker = StreamMetricsTracker(max_age_seconds=60.0)\n+    # Old record at t=100\n+    tracker.record(500.0, \"elevenlabs\", False, now=100.0)\n+    # Recent record at t=130\n+    tracker.record(100.0, \"deepgram\", True, now=130.0)\n+\n+    # At t=140, the record at t=100 is 40s old (<= 60s), so both are kept\n+    assert tracker.summary(now=140.0)[\"total_records\"] == 2\n+\n+    # At t=170, the record at t=100 is 70s old (> 60s), so it gets pruned\n+    summary = tracker.summary(now=170.0)\n+    assert summary[\"total_records\"] == 1\n+    assert summary[\"p50_ms\"] == 100.0\n+    assert summary[\"provider_distribution\"] == {\"deepgram\": 1}\n"
+        },
+        "error": null,
+        "rationale": "Build the requested sliding-window metrics tracker module and comprehensive unit tests adhering strictly to Hina's project style."
+      },
+      {
+        "step": 3,
+        "action": "call_tool",
+        "tool": "workspace_write_file",
+        "arguments": {
+          "file_path": "scratch/hina_eval_pkg/stream_metrics.py",
+          "content": "\"\"\"Sliding-window TTS and render latency tracker for Hina.\n\nTracks p50/p95 percentiles, error rates, and provider distribution with high precision\nand zero external dependencies.\n\"\"\"\n\nfrom __future__ import annotations\nimport math\n\nimport time\nfrom collections import deque\nfrom dataclasses import dataclass, field\nfrom typing import Any\n\n\n@dataclass\nclass MetricRecord:\n    timestamp: float\n    latency_ms: float\n    provider: str\n    success: bool\n    error_type: str | None = None\n\n\nclass StreamMetricsTracker:\n    def __init__(self, window_size: int = 1000, max_age_seconds: float = 3600.0) -> None:\n        self.window_size = window_size\n        self.max_age_seconds = max_age_seconds\n        self._records: deque[MetricRecord] = deque(maxlen=window_size)\n\n    def record(self, latency_ms: float, provider: str, success: bool, error_type: str | None = None, *, now: float | None = None) -> None:\n        t = now if now is not None else time.time()\n        self._records.append(MetricRecord(timestamp=t, latency_ms=latency_ms, provider=provider, success=success, error_type=error_type))\n\n    def _prune(self, now: float) -> list[MetricRecord]:\n        cutoff = now - self.max_age_seconds\n        valid = [r for r in self._records if r.timestamp >= cutoff]\n        return valid\n\n    def get_percentile(self, pct: float, *, now: float | None = None) -> float:\n        t = now if now is not None else time.time()\n        valid = self._prune(t)\n        if not valid:\n            return 0.0\n        latencies = sorted(r.latency_ms for r in valid)\n        if len(latencies) == 1:\n            return latencies[0]\n        \n        k = (pct / 100.0) * (len(latencies) - 1)\n        f = math.floor(k)\n        c = math.ceil(k)\n        if f == c:\n            return latencies[int(k)]\n        d0 = latencies[int(f)] * (c - k)\n        d1 = latencies[int(c)] * (k - f)\n        return d0 + d1\n\n    def p50(self, *, now: float | None = None) -> float:\n        return self.get_percentile(50.0, now=now)\n\n    def p95(self, *, now: float | None = None) -> float:\n        return self.get_percentile(95.0, now=now)\n\n    def error_rate(self, *, now: float | None = None) -> float:\n        t = now if now is not None else time.time()\n        valid = self._prune(t)\n        if not valid:\n            return 0.0\n        errors = sum(1 for r in valid if not r.success)\n        return errors / len(valid)\n\n    def provider_distribution(self, *, now: float | None = None) -> dict[str, int]:\n        t = now if now is not None else time.time()\n        valid = self._prune(t)\n        dist: dict[str, int] = {}\n        for r in valid:\n            dist[r.provider] = dist.get(r.provider, 0) + 1\n        return dist\n\n    def summary(self, *, now: float | None = None) -> dict[str, Any]:\n        t = now if now is not None else time.time()\n        valid = self._prune(t)\n        return {\n            \"total_records\": len(valid),\n            \"p50_ms\": self.p50(now=t),\n            \"p95_ms\": self.p95(now=t),\n            \"error_rate\": self.error_rate(now=t),\n            \"provider_distribution\": self.provider_distribution(now=t),\n        }\n",
+          "overwrite": true
+        },
+        "status": "completed",
+        "duration_ms": 4.62,
+        "observation": {
+          "status": "success",
+          "filePath": "scratch/hina_eval_pkg/stream_metrics.py",
+          "created": true,
+          "bytesWritten": 3107,
+          "newHash": "afa93ca7ed9028bb1b68368a5eb3484410325916ba088c594a70b634a70e207f",
+          "isHtml": false,
+          "diff": "--- /dev/null\n+++ b/scratch/hina_eval_pkg/stream_metrics.py\n@@ -0,0 +1,89 @@\n+\"\"\"Sliding-window TTS and render latency tracker for Hina.\n+\n+Tracks p50/p95 percentiles, error rates, and provider distribution with high precision\n+and zero external dependencies.\n+\"\"\"\n+\n+from __future__ import annotations\n+import math\n+\n+import time\n+from collections import deque\n+from dataclasses import dataclass, field\n+from typing import Any\n+\n+\n+@dataclass\n+class MetricRecord:\n+    timestamp: float\n+    latency_ms: float\n+    provider: str\n+    success: bool\n+    error_type: str | None = None\n+\n+\n+class StreamMetricsTracker:\n+    def __init__(self, window_size: int = 1000, max_age_seconds: float = 3600.0) -> None:\n+        self.window_size = window_size\n+        self.max_age_seconds = max_age_seconds\n+        self._records: deque[MetricRecord] = deque(maxlen=window_size)\n+\n+    def record(self, latency_ms: float, provider: str, success: bool, error_type: str | None = None, *, now: float | None = None) -> None:\n+        t = now if now is not None else time.time()\n+        self._records.append(MetricRecord(timestamp=t, latency_ms=latency_ms, provider=provider, success=success, error_type=error_type))\n+\n+    def _prune(self, now: float) -> list[MetricRecord]:\n+        cutoff = now - self.max_age_seconds\n+        valid = [r for r in self._records if r.timestamp >= cutoff]\n+        return valid\n+\n+    def get_percentile(self, pct: float, *, now: float | None = None) -> float:\n+        t = now if now is not None else time.time()\n+        valid = self._prune(t)\n+        if not valid:\n+            return 0.0\n+        latencies = sorted(r.latency_ms for r in valid)\n+        if len(latencies) == 1:\n+            return latencies[0]\n+        \n+        k = (pct / 100.0) * (len(latencies) - 1)\n+        f = math.floor(k)\n+        c = math.ceil(k)\n+        if f == c:\n+            return latencies[int(k)]\n+        d0 = latencies[int(f)] * (c - k)\n+        d1 = latencies[int(c)] * (k - f)\n+        return d0 + d1\n+\n+    def p50(self, *, now: float | None = None) -> float:\n+        return self.get_percentile(50.0, now=now)\n+\n+    def p95(self, *, now: float | None = None) -> float:\n+        return self.get_percentile(95.0, now=now)\n+\n+    def error_rate(self, *, now: float | None = None) -> float:\n+        t = now if now is not None else time.time()\n+        valid = self._prune(t)\n+        if not valid:\n+            return 0.0\n+        errors = sum(1 for r in valid if not r.success)\n+        return errors / len(valid)\n+\n+    def provider_distribution(self, *, now: float | None = None) -> dict[str, int]:\n+        t = now if now is not None else time.time()\n+        valid = self._prune(t)\n+        dist: dict[str, int] = {}\n+        for r in valid:\n+            dist[r.provider] = dist.get(r.provider, 0) + 1\n+        return dist\n+\n+    def summary(self, *, now: float | None = None) -> dict[str, Any]:\n+        t = now if now is not None else time.time()\n+        valid = self._prune(t)\n+        return {\n+            \"total_records\": len(valid),\n+            \"p50_ms\": self.p50(now=t),\n+            \"p95_ms\": self.p95(now=t),\n+            \"error_rate\": self.error_rate(now=t),\n+            \"provider_distribution\": self.provider_distribution(now=t),\n+        }\n"
+        },
+        "error": null,
+        "rationale": "Fix syntax error (misplaced math import) in stream_metrics.py"
+      },
+      {
+        "step": 4,
+        "action": "call_tool",
+        "tool": "workspace_run_command",
+        "arguments": {
+          "command": "pytest",
+          "args": [
+            "scratch/hina_eval_pkg/test_stream_metrics.py",
+            "--basetemp=.pytest_basetemp"
+          ]
+        },
+        "status": "completed",
+        "duration_ms": 1083.9,
+        "observation": {
+          "status": "success",
+          "code": null,
+          "command": "pytest scratch/hina_eval_pkg/test_stream_metrics.py --basetemp=.pytest_basetemp",
+          "exitCode": 0,
+          "durationMs": 1082.94,
+          "stdout": "============================= test session starts =============================\nplatform win32 -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0\nrootdir: C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\nconfigfile: pyproject.toml\nplugins: anyio-4.14.2, asyncio-1.4.0\nasyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 5 items\n\nscratch\\hina_eval_pkg\\test_stream_metrics.py .....                       [100%]\n\n============================== 5 passed in 0.12s ==============================\n",
+          "stderr": "",
+          "error": null
+        },
+        "error": null,
+        "rationale": "Execute pytest on the newly implemented sliding-window TTS and render latency tracker unit tests to verify correctness."
+      },
+      {
+        "step": 5,
+        "action": "call_tool",
+        "tool": "workspace_checkpoint",
+        "arguments": {
+          "action": "create",
+          "checkpoint_id": "stream_metrics_complete",
+          "label": "Stream metrics evaluation module and tests verified successfully"
+        },
+        "status": "completed",
+        "duration_ms": 1234.67,
+        "observation": {
+          "status": "success",
+          "action": "create",
+          "checkpointId": "20261130-080309-bb5c27",
+          "label": "Stream metrics evaluation module and tests verified successfully",
+          "fileCount": 600,
+          "truncated": true
+        },
+        "error": null,
+        "rationale": "Checkpoint the successfully verified StreamMetricsTracker code and unit tests."
+      }
+    ],
+    "artifacts": [
+      {
+        "kind": "diff",
+        "tool": "workspace_write_file",
+        "filePath": "scratch/hina_eval_pkg/test_stream_metrics.py",
+        "newHash": "cff7f86b7a3c8603e779c9fb21e4345b99c3f90496f69ab9654401bca28018cb",
+        "diff": "--- /dev/null\n+++ b/scratch/hina_eval_pkg/test_stream_metrics.py\n@@ -0,0 +1,70 @@\n+\"\"\"Comprehensive unit tests for StreamMetricsTracker.\"\"\"\n+\n+from __future__ import annotations\n+\n+import time\n+import pytest\n+from scratch.hina_eval_pkg.stream_metrics import StreamMetricsTracker, MetricRecord\n+\n+\n+def test_empty_tracker() -> None:\n+    tracker = StreamMetricsTracker()\n+    assert tracker.p50() == 0.0\n+    assert tracker.p95() == 0.0\n+    assert tracker.error_rate() == 0.0\n+    assert tracker.provider_distribution() == {}\n+    summary = tracker.summary()\n+    assert summary[\"total_records\"] == 0\n+\n+\n+def test_single_record() -> None:\n+    tracker = StreamMetricsTracker()\n+    tracker.record(120.5, \"elevenlabs\", True, now=1000.0)\n+    assert tracker.p50(now=1000.0) == 120.5\n+    assert tracker.p95(now=1000.0) == 120.5\n+    assert tracker.error_rate(now=1000.0) == 0.0\n+    assert tracker.provider_distribution(now=1000.0) == {\"elevenlabs\": 1}\n+\n+\n+def test_multiple_latencies_and_percentiles() -> None:\n+    tracker = StreamMetricsTracker()\n+    # Record 10 latencies: 10, 20, 30, ..., 100\n+    for i in range(1, 11):\n+        tracker.record(float(i * 10), \"deepgram\", True, now=1000.0)\n+    \n+    # p50 should be around 55.0\n+    p50 = tracker.p50(now=1000.0)\n+    assert 50.0 <= p50 <= 60.0\n+    \n+    # p95 should be around 95.5\n+    p95 = tracker.p95(now=1000.0)\n+    assert 90.0 <= p95 <= 100.0\n+\n+\n+def test_error_rate_calculation() -> None:\n+    tracker = StreamMetricsTracker()\n+    tracker.record(100.0, \"elevenlabs\", True, now=1000.0)\n+    tracker.record(200.0, \"elevenlabs\", False, error_type=\"quotaFailed\", now=1000.0)\n+    tracker.record(150.0, \"deepgram\", True, now=1000.0)\n+    tracker.record(300.0, \"deepgram\", False, error_type=\"timeout\", now=1000.0)\n+\n+    assert tracker.error_rate(now=1000.0) == 0.5\n+    dist = tracker.provider_distribution(now=1000.0)\n+    assert dist == {\"elevenlabs\": 2, \"deepgram\": 2}\n+\n+\n+def test_time_window_pruning() -> None:\n+    tracker = StreamMetricsTracker(max_age_seconds=60.0)\n+    # Old record at t=100\n+    tracker.record(500.0, \"elevenlabs\", False, now=100.0)\n+    # Recent record at t=130\n+    tracker.record(100.0, \"deepgram\", True, now=130.0)\n+\n+    # At t=140, the record at t=100 is 40s old (<= 60s), so both are kept\n+    assert tracker.summary(now=140.0)[\"total_records\"] == 2\n+\n+    # At t=170, the record at t=100 is 70s old (> 60s), so it gets pruned\n+    summary = tracker.summary(now=170.0)\n+    assert summary[\"total_records\"] == 1\n+    assert summary[\"p50_ms\"] == 100.0\n+    assert summary[\"provider_distribution\"] == {\"deepgram\": 1}\n",
+        "verifiedOnDisk": true
+      },
+      {
+        "kind": "diff",
+        "tool": "workspace_write_file",
+        "filePath": "scratch/hina_eval_pkg/stream_metrics.py",
+        "newHash": "afa93ca7ed9028bb1b68368a5eb3484410325916ba088c594a70b634a70e207f",
+        "diff": "--- /dev/null\n+++ b/scratch/hina_eval_pkg/stream_metrics.py\n@@ -0,0 +1,89 @@\n+\"\"\"Sliding-window TTS and render latency tracker for Hina.\n+\n+Tracks p50/p95 percentiles, error rates, and provider distribution with high precision\n+and zero external dependencies.\n+\"\"\"\n+\n+from __future__ import annotations\n+import math\n+\n+import time\n+from collections import deque\n+from dataclasses import dataclass, field\n+from typing import Any\n+\n+\n+@dataclass\n+class MetricRecord:\n+    timestamp: float\n+    latency_ms: float\n+    provider: str\n+    success: bool\n+    error_type: str | None = None\n+\n+\n+class StreamMetricsTracker:\n+    def __init__(self, window_size: int = 1000, max_age_seconds: float = 3600.0) -> None:\n+        self.window_size = window_size\n+        self.max_age_seconds = max_age_seconds\n+        self._records: deque[MetricRecord] = deque(maxlen=window_size)\n+\n+    def record(self, latency_ms: float, provider: str, success: bool, error_type: str | None = None, *, now: float | None = None) -> None:\n+        t = now if now is not None else time.time()\n+        self._records.append(MetricRecord(timestamp=t, latency_ms=latency_ms, provider=provider, success=success, error_type=error_type))\n+\n+    def _prune(self, now: float) -> list[MetricRecord]:\n+        cutoff = now - self.max_age_seconds\n+        valid = [r for r in self._records if r.timestamp >= cutoff]\n+        return valid\n+\n+    def get_percentile(self, pct: float, *, now: float | None = None) -> float:\n+        t = now if now is not None else time.time()\n+        valid = self._prune(t)\n+        if not valid:\n+            return 0.0\n+        latencies = sorted(r.latency_ms for r in valid)\n+        if len(latencies) == 1:\n+            return latencies[0]\n+        \n+        k = (pct / 100.0) * (len(latencies) - 1)\n+        f = math.floor(k)\n+        c = math.ceil(k)\n+        if f == c:\n+            return latencies[int(k)]\n+        d0 = latencies[int(f)] * (c - k)\n+        d1 = latencies[int(c)] * (k - f)\n+        return d0 + d1\n+\n+    def p50(self, *, now: float | None = None) -> float:\n+        return self.get_percentile(50.0, now=now)\n+\n+    def p95(self, *, now: float | None = None) -> float:\n+        return self.get_percentile(95.0, now=now)\n+\n+    def error_rate(self, *, now: float | None = None) -> float:\n+        t = now if now is not None else time.time()\n+        valid = self._prune(t)\n+        if not valid:\n+            return 0.0\n+        errors = sum(1 for r in valid if not r.success)\n+        return errors / len(valid)\n+\n+    def provider_distribution(self, *, now: float | None = None) -> dict[str, int]:\n+        t = now if now is not None else time.time()\n+        valid = self._prune(t)\n+        dist: dict[str, int] = {}\n+        for r in valid:\n+            dist[r.provider] = dist.get(r.provider, 0) + 1\n+        return dist\n+\n+    def summary(self, *, now: float | None = None) -> dict[str, Any]:\n+        t = now if now is not None else time.time()\n+        valid = self._prune(t)\n+        return {\n+            \"total_records\": len(valid),\n+            \"p50_ms\": self.p50(now=t),\n+            \"p95_ms\": self.p95(now=t),\n+            \"error_rate\": self.error_rate(now=t),\n+            \"provider_distribution\": self.provider_distribution(now=t),\n+        }\n",
+        "verifiedOnDisk": true
+      },
+      {
+        "kind": "command",
+        "tool": "workspace_run_command",
+        "command": "pytest scratch/hina_eval_pkg/test_stream_metrics.py --basetemp=.pytest_basetemp",
+        "job_id": null,
+        "exitCode": 0,
+        "durationMs": 1082.94,
+        "stdout": "============================= test session starts =============================\nplatform win32 -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0\nrootdir: C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\nconfigfile: pyproject.toml\nplugins: anyio-4.14.2, asyncio-1.4.0\nasyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 5 items\n\nscratch\\hina_eval_pkg\\test_stream_metrics.py .....                       [100%]\n\n============================== 5 passed in 0.12s ==============================\n",
+        "stderr": ""
+      }
+    ],
+    "files_changed": [
+      "scratch/hina_eval_pkg/test_stream_metrics.py",
+      "scratch/hina_eval_pkg/stream_metrics.py"
+    ],
+    "verification_receipts": [
+      {
+        "check": "python_ast",
+        "target": "scratch/hina_eval_pkg/test_stream_metrics.py",
+        "passed": true
+      },
+      {
+        "check": "python_ast",
+        "target": "scratch/hina_eval_pkg/stream_metrics.py",
+        "passed": true
+      }
+    ],
+    "pending_approval": null,
+    "elapsed_ms": 32012.53,
+    "blocker": null
+  }
+}

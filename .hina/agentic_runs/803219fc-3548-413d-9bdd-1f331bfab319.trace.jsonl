@@ -1,0 +1,2 @@
+{"ts": "2026-11-30T18:03:42.255733+00:00", "runId": "803219fc-3548-413d-9bdd-1f331bfab319", "event": "run.started", "payload": {"goal": "Namaste", "providerMode": "groq", "brainModel": null}}
+{"ts": "2026-11-30T18:03:42.260366+00:00", "runId": "803219fc-3548-413d-9bdd-1f331bfab319", "event": "run.finalized", "payload": {"status": "failed", "stepsExecuted": 0, "filesChanged": [], "verificationReceipts": [], "blocker": "('PROVIDER_CONFIGURATION_MISSING', 'Groq mode is not configured. Missing backend variable: GROQ_API_KEY.', 503)", "elapsedMs": 3.58}}

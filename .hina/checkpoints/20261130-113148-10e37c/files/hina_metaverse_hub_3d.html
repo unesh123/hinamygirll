@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HINA // Advanced Immersive 3D Metaverse Hub</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html { width: 100vw; height: 100vh; overflow: hidden; background: #030305; font-family: 'Space Grotesk', system-ui, sans-serif; color: #00f0ff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  
+  .ui-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    display: grid;
+    grid-template-rows: 80px 1fr 70px;
+    padding: 32px;
+    z-index: 10;
+  }
+  .nav { display: flex; justify-content: space-between; align-items: center; pointer-events: auto; }
+  .brand { font-size: 24px; font-weight: 900; letter-spacing: 6px; color: #fff; text-shadow: 0 0 20px rgba(0,240,255,0.8); }
+  .brand span { color: #ff007f; }
+  .nav-links { display: flex; gap: 32px; font-size: 13px; font-weight: 600; letter-spacing: 2px; color: #8892b0; }
+  .nav-links a { color: inherit; text-decoration: none; transition: color 0.2s; cursor: pointer; }
+  .nav-links a:hover { color: #00f0ff; text-shadow: 0 0 10px #00f0ff; }
+
+  .center-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .hero-badge { background: rgba(0,240,255,0.1); border: 1px solid rgba(0,240,255,0.4); padding: 8px 20px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 4px; color: #00f0ff; margin-bottom: 20px; backdrop-filter: blur(8px); box-shadow: 0 0 20px rgba(0,240,255,0.2); }
+  .hero-title { font-size: 64px; font-weight: 900; color: #fff; letter-spacing: 12px; margin-bottom: 16px; text-shadow: 0 0 40px rgba(255,0,127,0.6); }
+  .hero-desc { font-size: 15px; color: #8892b0; max-width: 600px; line-height: 1.6; letter-spacing: 1px; margin-bottom: 36px; }
+  
+  .action-btn {
+    background: linear-gradient(135deg, #00f0ff, #ff007f);
+    border: none;
+    color: #fff;
+    padding: 18px 48px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    cursor: pointer;
+    border-radius: 6px;
+    pointer-events: auto;
+    box-shadow: 0 0 30px rgba(0,240,255,0.5);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .action-btn:hover { transform: scale(1.06); box-shadow: 0 0 50px rgba(255,0,127,0.9); }
+
+  .footer-hud { display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; color: #8892b0; letter-spacing: 2px; }
+  .telemetry { display: flex; gap: 24px; }
+  .telemetry b { color: #00f0ff; }
+
+  .modal-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(3,3,5,0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(16px);
+    transition: opacity 0.6s ease;
+  }
+  .modal-overlay.fade-out { opacity: 0; pointer-events: none; }
+  .modal-overlay h1 { font-size: 52px; font-weight: 900; color: #fff; letter-spacing: 10px; margin-bottom: 12px; text-shadow: 0 0 30px rgba(0,240,255,0.8); }
+  .modal-overlay p { font-size: 14px; color: #8892b0; margin-bottom: 40px; letter-spacing: 3px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<div class="modal-overlay" id="welcomeModal">
+  <h1>HINA // METAVERSE</h1>
+  <p>Advanced Raymarched 3D Experience &amp; Neural Portal</p>
+  <button class="action-btn" id="enterPortalBtn">INITIALIZE REAL-TIME 3D</button>
+</div>
+
+<div class="ui-overlay">
+  <div class="nav">
+    <div class="brand">HINA<span>.3D</span></div>
+    <div class="nav-links">
+      <a>NEURAL HUB</a>
+      <a>CYBER DOME</a>
+      <a>HOLOSCALE</a>
+      <a>SECURE CHat</a>
+    </div>
+  </div>
+  <div class="center-stage" id="mainContent" style="opacity: 0; transition: opacity 1s ease;">
+    <div class="hero-badge">IMMERSIVE WEBGL 3D ENGINE</div>
+    <div class="hero-title">CYBERPUNK NEXUS</div>
+    <div class="hero-desc">Experience high-end cinematic 3D web environments featuring dynamic lighting, particle vortexes, and real-time interactive procedural geometry.</div>
+    <button class="action-btn" id="pulseBtn">TRIGGER NEURAL PULSE</button>
+  </div>
+  <div class="footer-hud">
+    <div class="telemetry">
+      <div>FPS: <b id="fpsCount">60</b></div>
+      <div>LATENCY: <b style="color:#00ff66">0.8ms</b></div>
+      <div>SHADERS: <b>ACTIVE</b></div>
+    </div>
+    <div>SYSTEM // V2.9 SECURE</div>
+  </div>
+</div>
+
+<canvas id="webglCanvas"></canvas>
+
+<script>
+/* Advanced WebGL Raymarching & 3D Particle Hologram Engine */
+(function() {
+  const canvas = document.getElementById('webglCanvas');
+  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  if (!gl) {
+    alert('WebGL not supported!');
+    return;
+  }
+
+  let width = canvas.width = window.innerWidth;
+  let height = canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+    gl.viewport(0, 0, width, height);
+  });
+
+  const vsSource = `
+    attribute vec2 aPosition;
+    void main() {
+      gl_Position = vec4(aPosition, 0.0, 1.0);
+    }
+  `;
+
+  const fsSource = `
+    precision highp float;
+    uniform vec2 u_resolution;
+    uniform float u_time;
+    uniform vec2 u_mouse;
+    uniform float u_pulse;
+
+    // Rotation matrix
+    mat2 rot(float a) {
+      float c = cos(a), s = sin(a);
+      return mat2(c, -s, s, c);
+    }
+
+    // Smooth minimum
+    float smin(float d1, float d2, float k) {
+      float h = clamp(0.5 + 0.5 * (d2 - d1) / k, 0.0, 1.0);
+      return mix(d2, d1, h) - k * h * (1.0 - h);
+    }
+
+    // Distance Estimator for 3D Cyber Scene
+    float map(vec3 p) {
+      // Infinite grid twisting
+      p.xy *= rot(u_time * 0.1);
+      p.xz *= rot(u_time * 0.15);
+
+      vec3 q = fract(p) - 0.5;
+      float box = length(max(abs(q) - 0.25, 0.0)) - 0.05;
+
+      // Central glowing orb
+      vec3 p2 = p;
+      float sphere = length(p2) - (1.5 + u_pulse * 0.5);
+
+      // Torus ring
+      vec2 t = vec2(2.5, 0.3);
+      vec3 p3 = p;
+      p3.xz *= rot(u_time * 0.5);
+      float torus = length(vec2(length(p3.xz) - t.x, p3.y)) - t.y;
+
+      return smin(sphere, smin(box, torus, 0.8), 0.5);
+    }
+
+    void main() {
+      vec2 uv = (gl_FragCoord.xy * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+
+      // Camera setup
+      vec3 ro = vec3(0.0, 0.0, -5.0 + sin(u_time * 0.2) * 1.0);
+      vec3 rd = normalize(vec3(uv, 1.2));
+
+      // Mouse rotation
+      rd.xy *= rot(u_mouse.x * 2.0);
+      rd.yz *= rot(u_mouse.y * 2.0);
+
+      float t = 0.0;
+      int steps = 0;
+      for (int i = 0; i < 64; i++) {
+        vec3 p = ro + rd * t;
+        float d = map(p);
+        if (d < 0.001 || t > 20.0) break;
+        t += d;
+        steps++;
+      }
+
+      vec3 col = vec3(0.03, 0.03, 0.05);
+      if (t < 20.0) {
+        vec3 p = ro + rd * t;
+        float glow = float(steps) / 64.0;
+        vec3 neonCyan = vec3(0.0, 0.94, 1.0);
+        vec3 neonPink = vec3(1.0, 0.0, 0.49);
+        col = mix(neonCyan, neonPink, sin(p.x + u_time) * 0.5 + 0.5);
+        col *= (1.0 - glow * 0.7);
+      } else {
+        // Background starfield / grid glow
+        col += vec3(0.0, 0.2, 0.3) * (1.0 - length(uv) * 0.5);
+      }
+
+      // Vignette
+      col *= 1.0 - length(uv) * 0.3;
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  function createShader(gl, type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(shader));
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  const vertShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
+  const fragShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
+  const program = gl.createProgram();
+  gl.attachShader(program, vertShader);
+  gl.attachShader(program, fragShader);
+  gl.linkProgram(program);
+
+  const positionBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+    -1, -1,  1, -1, -1,  1,
+    -1,  1,  1, -1,  1,  1,
+  ]), gl.STATIC_DRAW);
+
+  const aPositionLocation = gl.getAttribLocation(program, "aPosition");
+  const uResolutionLocation = gl.getUniformLocation(program, "u_resolution");
+  const uTimeLocation = gl.getUniformLocation(program, "u_time");
+  const uMouseLocation = gl.getUniformLocation(program, "u_mouse");
+  const uPulseLocation = gl.getUniformLocation(program, "u_pulse");
+
+  let mouseX = 0, mouseY = 0;
+  window.addEventListener('mousemove', e => {
+    mouseX = (e.clientX / width) - 0.5;
+    mouseY = (e.clientY / height) - 0.5;
+  });
+
+  let pulseVal = 0;
+  document.getElementById('pulseBtn').addEventListener('click', () => {
+    pulseVal = 2.0;
+  });
+
+  let running = false;
+  document.getElementById('enterPortalBtn').addEventListener('click', () => {
+    document.getElementById('welcomeModal').classList.add('fade-out');
+    document.getElementById('mainContent').style.opacity = '1';
+    running = true;
+  });
+
+  let startTime = performance.now();
+  let frameCount = 0;
+  let lastFpsUpdate = startTime;
+
+  function render(now) {
+    if (pulseVal > 0) pulseVal -= 0.03;
+
+    if (running) {
+      frameCount++;
+      if (now - lastFpsUpdate >= 1000) {
+        document.getElementById('fpsCount').textContent = Math.round((frameCount * 1000) / (now - lastFpsUpdate));
+        frameCount = 0;
+        lastFpsUpdate = now;
+      }
+    }
+
+    gl.viewport(0, 0, width, height);
+    gl.clearColor(0.0, 0.0, 0.0, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    gl.useProgram(program);
+
+    gl.uniform2f(uResolutionLocation, width, height);
+    gl.uniform1f(uTimeLocation, (now - startTime) * 0.001);
+    gl.uniform2f(uMouseLocation, mouseX, mouseY);
+    gl.uniform1f(uPulseLocation, Math.max(0, pulseVal));
+
+    gl.enableVertexAttribArray(aPositionLocation);
+    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+    gl.vertexAttribPointer(aPositionLocation, 2, gl.FLOAT, false, 0, 0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

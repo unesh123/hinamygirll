@@ -11,6 +11,11 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
+from ..errors import HinaaError
+
+MIN_WAKEUP_DELAY_SECONDS = 300        # 5 minutes minimum
+MAX_WAKEUP_HORIZON_SECONDS = 30 * 86400  # 30 days maximum
+
 from .contracts import (
     AutopilotEvent,
     Job,
@@ -191,6 +196,99 @@ class AutopilotService:
 
     def delete_schedule(self, schedule_id: str) -> bool:
         return self.store.delete_schedule(schedule_id)
+
+    # -------------------------------------------------------------------------
+    # DURABLE WAKE-UPS (P29)
+    # -------------------------------------------------------------------------
+    def schedule_wakeup(
+        self,
+        *,
+        run_id: str,
+        delay_seconds: int,
+        resume_goal: str,
+        resume_payload: Optional[Dict[str, Any]] = None,
+        tenant_id: str = "default",
+        owner_user_id: str = "owner",
+        now_utc: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Schedule a single durable JSON wake-up for a run (5m min interval, 30d max, max 1 pending/run)."""
+        import json
+
+        clean_run = str(run_id or "").strip()
+        if not clean_run:
+            raise HinaaError("WAKEUP_INVALID_RUN", "run_id is required to schedule a wake-up.", 400, False)
+        delay = int(delay_seconds)
+        if delay < MIN_WAKEUP_DELAY_SECONDS or delay > MAX_WAKEUP_HORIZON_SECONDS:
+            raise HinaaError(
+                "WAKEUP_BOUNDS_ERROR",
+                f"Wake-up delay must be between {MIN_WAKEUP_DELAY_SECONDS}s (5m) and {MAX_WAKEUP_HORIZON_SECONDS}s (30d); got {delay}s.",
+                422,
+                False,
+            )
+
+        payload = {} if resume_payload is None else resume_payload
+        if not isinstance(payload, dict):
+            raise HinaaError("WAKEUP_PAYLOAD_INVALID", "resume_payload must be a JSON-serializable object.", 422, False)
+        try:
+            json.dumps(payload, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise HinaaError(
+                "WAKEUP_PAYLOAD_NOT_SERIALIZABLE",
+                f"resume_payload must be strictly JSON-serializable (no closures or functions): {exc}",
+                422,
+                False,
+            ) from exc
+
+        existing = self.store.list_wakeups(tenant_id, run_id=clean_run, status="PENDING")
+        if existing:
+            raise HinaaError(
+                "WAKEUP_LIMIT_EXCEEDED",
+                f"Run '{clean_run}' already has a pending wake-up ({existing[0]['wakeup_id']}); max 1 pending wake-up per run.",
+                409,
+                False,
+            )
+
+        now = float(now_utc if now_utc is not None else time.time())
+        wakeup_id = f"wkp-{uuid.uuid4().hex[:12]}"
+        record: Dict[str, Any] = {
+            "wakeup_id": wakeup_id,
+            "run_id": clean_run,
+            "tenant_id": tenant_id,
+            "owner_user_id": owner_user_id,
+            "delay_seconds": delay,
+            "fire_at_utc": now + delay,
+            "status": "PENDING",
+            "resume_goal": str(resume_goal or "").strip() or f"Resume run {clean_run}",
+            "resume_payload": payload,
+            "fired_job_id": None,
+            "created_at_utc": now,
+            "updated_at_utc": now,
+            "fired_at_utc": None,
+        }
+        self.store.save_wakeup(record)
+        self.store.append_event(
+            event_id=f"evt-{uuid.uuid4().hex[:10]}",
+            tenant_id=tenant_id,
+            event_type="wakeup.scheduled",
+            payload={"wakeup_id": wakeup_id, "run_id": clean_run, "fire_at_utc": record["fire_at_utc"]},
+            trace_id=f"trc-{uuid.uuid4().hex[:8]}",
+        )
+        return record
+
+    def list_wakeups(
+        self,
+        *,
+        tenant_id: str = "default",
+        run_id: Optional[str] = None,
+        status: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        return self.store.list_wakeups(tenant_id, run_id=run_id, status=status)
+
+    def cancel_wakeup(self, wakeup_id: str, *, tenant_id: str = "default", now_utc: Optional[float] = None) -> bool:
+        existing = self.store.get_wakeup(wakeup_id)
+        if not existing or existing["tenant_id"] != tenant_id:
+            return False
+        return self.store.cancel_wakeup(wakeup_id, now_utc=now_utc)
 
     # -------------------------------------------------------------------------
     # JOB MANAGEMENT

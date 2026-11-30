@@ -1,0 +1,240 @@
+{
+  "run_id": "41efd8ab-7731-4832-862c-17a2d54f5718",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "Create a 10s 9:16 2D animated music cinematic with two anime characters on a dawn city rooftop, drifting cherry petals, melodic piano music (no tuk-tuk beat), and subtle DAWN ECHOES typography\n\nAgreed scene direction:\n**Completed** — Successfully created the 10s 9:16 2D animated music cinematic 'DAWN ECHOES' featuring two anime characters on a dawn city rooftop, drifting cherry blossom petals, melodic piano audio preset (-14.02 LUFS), cinematic letterboxing, and elegant typography. Rendered and verified as asset-549e2540d461 (1080x1920 @ 30fps H.264 MP4).\n\n**Rendered MP4 (1080x1920 · 30.0 fps · 10.00s · h264 · aac audio · sha256:c937d34da2eb):** [Download / Play MP4](/v1/creative/assets/asset-549e2540d461/download)\n\n```hina-diagnostics\nIntermediate preview_render: asset-7bb807df4e1c (480x854 · 30.0 fps · 10.00s · h264 · aac audio · sha256:9fe31793b895)\nExecuted Steps (2):\n- Step 1: render_code_animation [OK] (20841 ms)\n- Step 2: render_code_animation [OK] (29082 ms)\nVerification Checks: 2/2 passed\n```\n\nUser instruction now: Create an even better one, add glowing dawn clouds and keep melodic piano",
+  "provider_mode": "real",
+  "brain_model": "gemini-3.5-flash-lite",
+  "allowed_tools": [
+    "create_lyric_video",
+    "editkit_analyze",
+    "editkit_probe",
+    "editkit_qc",
+    "editkit_render",
+    "editkit_validate_timeline",
+    "hina_self_upgrade",
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file",
+    "youtube_playback_request"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "41efd8ab-7731-4832-862c-17a2d54f5718",
+    "status": "completed",
+    "summary": "**Completed** — Successfully created and verified the enhanced 10s 9:16 2D animated music cinematic 'DAWN ECHOES' featuring two anime characters on a dawn city rooftop, enhanced glowing dawn clouds, drifting cherry blossom petals, melodic piano audio preset (-14.02 LUFS), and cinematic typography. Rendered and verified as asset-2dacf53a4941 (1080x1920 @ 30fps H.264 MP4).\n\n**Rendered MP4 (1080x1920 · 30.0 fps · 10.00s · h264 · aac audio · sha256:e750b4e0af27):** [Download / Play MP4](/v1/creative/assets/asset-2dacf53a4941/download)",
+    "steps_executed": 2,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "width": 1080,
+          "fps": 30,
+          "normalize_audio": true,
+          "duration_seconds": 10.0,
+          "height": 1920,
+          "composition_json": {},
+          "preview": true,
+          "html_code": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  body, html { width: 100vw; height: 100vh; overflow: hidden; background: #0a0b10; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }\n  #canvas { width: 1080px; height: 1920px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); transform-origin: center center; }\n</style>\n</head>\n<body>\n<canvas id=\"canvas\" width=\"1080\" height=\"1920\"></canvas>\n<script>\nconst canvas = document.getElementById('canvas');\nconst ctx = canvas.getContext('2d');\n\nlet animTime = 0;\nwindow.setAnimationTime = function(t) {\n  animTime = Math.max(0, Math.min(10, t));\n  renderFrame(animTime);\n};\n\n// Sakura petals array\nconst petals = Array.from({ length: 45 }, (_, i) => ({\n  x: (i * 137.5) % 1080,\n  y: (i * 91.3) % 1920,\n  size: 12 + (i % 8) * 2,\n  speedY: 1.5 + (i % 5) * 0.4,\n  speedX: -1.0 + (i % 3) * 0.8,\n  rot: i * 0.5,\n  rotSpeed: 0.02 + (i % 4) * 0.01,\n  opacity: 0.6 + (i % 4) * 0.1\n}));\n\n// Cloud particles for glowing dawn\nconst dawnClouds = Array.from({ length: 12 }, (_, i) => ({\n  x: -200 + i * 140,\n  y: 300 + (i % 4) * 120,\n  w: 350 + (i % 3) * 150,\n  h: 90 + (i % 2) * 40,\n  speed: 0.2 + (i % 3) * 0.1\n}));\n\nfunction renderFrame(t) {\n  ctx.clearRect(0, 0, 1080, 1920);\n\n  // 1. Sky Gradient (Dawn transition: deep indigo/violet to warm golden orange & pink)\n  const dawnProgress = Math.min(1, t / 8);\n  const grad = ctx.createLinearGradient(0, 0, 0, 1400);\n  grad.addColorStop(0.0, '#100c1c');\n  grad.addColorStop(0.3, '#301838');\n  grad.addColorStop(0.55, '#8c3b52');\n  grad.addColorStop(0.75, '#e07a5f');\n  grad.addColorStop(1.0, '#f4d35e');\n  ctx.fillStyle = grad;\n  ctx.fillRect(0, 0, 1080, 1920);\n\n  // 2. Glowing Dawn Sun / Horizon Glow\n  ctx.save();\n  const sunGlow = ctx.createRadialGradient(540, 1050, 50, 540, 1050, 600);\n  sunGlow.addColorStop(0, 'rgba(255, 240, 180, 0.85)');\n  sunGlow.addColorStop(0.4, 'rgba(244, 162, 97, 0.45)');\n  sunGlow.addColorStop(1, 'rgba(224, 122, 95, 0)');\n  ctx.fillStyle = sunGlow;\n  ctx.fillRect(0, 400, 1080, 1200);\n  ctx.restore();\n\n  // 3. Glowing Dawn Clouds drifting slowly\n  ctx.save();\n  dawnClouds.forEach((cloud, idx) => {\n    const cx = (cloud.x + t * cloud.speed * 40) % 1400 - 200;\n    const cy = cloud.y + Math.sin(t * 0.5 + idx) * 15;\n    const cgrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, cloud.w * 0.6);\n    cgrad.addColorStop(0, 'rgba(255, 225, 200, 0.45)');\n    cgrad.addColorStop(0.5, 'rgba(242, 133, 0, 0.2)');\n    cgrad.addColorStop(1, 'rgba(242, 133, 0, 0)');\n    ctx.fillStyle = cgrad;\n    ctx.beginPath();\n    ctx.ellipse(cx, cy, cloud.w, cloud.h, 0, 0, Math.PI * 2);\n    ctx.fill();\n  });\n  ctx.restore();\n\n  // 4. City Skyline Silhouettes (distant & midground)\n  // Far skyline\n  ctx.fillStyle = '#1e1124';\n  ctx.fillRect(0, 1250, 1080, 670);\n  \n  // Buildings with warm glowing dawn windows\n  const buildings = [\n    {x: 40, w: 90, h: 420}, {x: 140, w: 120, h: 500}, {x: 280, w: 110, h: 380},\n    {x: 410, w: 140, h: 580}, {x: 570, w: 100, h: 460}, {x: 690, w: 130, h: 530},\n    {x: 840, w: 110, h: 410}, {x: 970, w: 90, h: 480}\n  ];\n  buildings.forEach(b => {\n    ctx.fillStyle = '#180e20';\n    ctx.fillRect(b.x, 1850 - b.h, b.w, b.h);\n    \n    // Windows grid\n    ctx.fillStyle = 'rgba(255, 220, 150, 0.35)';\n    for (let wy = 1850 - b.h + 30; wy < 1820; wy += 45) {\n      for (let wx = b.x + 15; wx < b.x + b.w - 15; wx += 25) {\n        if ((wx + wy) % 7 !== 0) {\n          ctx.fillRect(wx, wy, 12, 22);\n        }\n      }\n    }\n  });\n\n  // 5. Rooftop Foreground Floor & Railing\n  ctx.fillStyle = '#100814';\n  ctx.fillRect(0, 1600, 1080, 320);\n  \n  // Rooftop edge line with warm highlight\n  ctx.strokeStyle = '#e07a5f';\n  ctx.lineWidth = 6;\n  ctx.beginPath();\n  ctx.moveTo(0, 1600);\n  ctx.lineTo(1080, 1600);\n  ctx.stroke();\n\n  // Rooftop railing bars\n  ctx.strokeStyle = '#2b1b36';\n  ctx.lineWidth = 8;\n  for (let rx = 50; rx < 1080; rx += 120) {\n    ctx.beginPath();\n    ctx.moveTo(rx, 1420);\n    ctx.lineTo(rx, 1600);\n    ctx.stroke();\n  }\n  ctx.beginPath();\n  ctx.moveTo(0, 1460);\n  ctx.lineTo(1080, 1460);\n  ctx.stroke();\n\n  // 6. Two Anime Characters on Rooftop (Left & Right, looking at dawn)\n  // Character 1 (Left - Girl with flowing twin tails/hair)\n  ctx.save();\n  const c1x = 360;\n  const c1y = 1600;\n  // Body / Outfit (Dark blue sailor uniform with light trim)\n  ctx.fillStyle = '#222831';\n  ctx.beginPath();\n  ctx.moveTo(c1x - 35, c1y);\n  ctx.lineTo(c1x - 20, c1y - 140);\n  ctx.lineTo(c1x + 25, c1y - 140);\n  ctx.lineTo(c1x + 35, c1y);\n  ctx.closePath();\n  ctx.fill();\n  // Collar accent\n  ctx.fillStyle = '#f8f9fa';\n  ctx.beginPath();\n  ctx.moveTo(c1x - 25, c1y - 130);\n  ctx.lineTo(c1x, c1y - 110);\n  ctx.lineTo(c1x + 25, c1y - 130);\n  ctx.lineTo(c1x + 15, c1y - 140);\n  ctx.lineTo(c1x - 15, c1y - 140);\n  ctx.closePath();\n  ctx.fill();\n\n  // Head & Hair (Dark indigo with gentle hair sway in wind)\n  const hairSway = Math.sin(t * 3) * 6;\n  ctx.fillStyle = '#16192b';\n  ctx.beginPath();\n  ctx.arc(c1x, c1y - 180, 38, 0, Math.PI * 2);\n  ctx.fill();\n  // Flowing twin tail right\n  ctx.beginPath();\n  ctx.moveTo(c1x + 25, c1y - 190);\n  ctx.quadraticCurveTo(c1x + 60 + hairSway, c1y - 140, c1x + 50 + hairSway * 1.5, c1y - 80);\n  ctx.quadraticCurveTo(c1x + 30, c1y - 120, c1x + 25, c1y - 170);\n  ctx.fill();\n\n  // Face / Skin tone\n  ctx.fillStyle = '#fde2e4';\n  ctx.beginPath();\n  ctx.arc(c1x, c1y - 180, 26, 0, Math.PI * 2);\n  ctx.fill();\n  ctx.restore();\n\n  // Character 2 (Right - Boy leaning slightly next to her)\n  ctx.save();\n  const c2x = 680;\n  const c2y = 1600;\n  // Jacket / Outfit\n  ctx.fillStyle = '#1b263b';\n  ctx.beginPath();\n  ctx.moveTo(c2x - 40, c2y);\n  ctx.lineTo(c2x - 25, c2y - 150);\n  ctx.lineTo(c2x + 30, c2y - 150);\n  ctx.lineTo(c2x + 45, c2y);\n  ctx.closePath();\n  ctx.fill();\n\n  // Head & Hair (Messy layered dark hair)\n  ctx.fillStyle = '#0d1b2a';\n  ctx.beginPath();\n  ctx.arc(c2x, c2y - 190, 40, 0, Math.PI * 2);\n  ctx.fill();\n  // Face / Skin tone\n  ctx.fillStyle = '#faedcd';\n  ctx.beginPath();\n  ctx.arc(c2x, c2y - 190, 28, 0, Math.PI * 2);\n  ctx.fill();\n  ctx.restore();\n\n\n  // 7. Drifting Cherry Blossom Petals (Foreground & Midground)\n  ctx.save();\n  petals.forEach((p, idx) => {\n    const px = (p.x + t * p.speedX * 35 + Math.sin(t + idx) * 30 + 1080) % 1080;\n    const py = (p.y + t * p.speedY * 50) % 1920;\n    const currentRot = p.rot + t * p.rotSpeed;\n\n    ctx.save();\n    ctx.translate(px, py);\n    ctx.rotate(currentRot);\n    ctx.fillStyle = 'rgba(255, 183, 197, 0.85)';\n    ctx.beginPath();\n    ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, Math.PI * 2);\n    ctx.fill();\n    ctx.restore();\n  });\n  ctx.restore();\n\n\n  // 8. Cinematic Letterboxing (Top & Bottom black bars)\n  ctx.fillStyle = '#000000';\n  ctx.fillRect(0, 0, 1080, 180);\n  ctx.fillRect(0, 1740, 1080, 180);\n\n\n  // 9. Subtle Typography: DAWN ECHOES\n  const textFadeIn = Math.min(1, Math.max(0, (t - 1.0) / 1.5));\n  if (textFadeIn > 0) {\n    ctx.save();\n    ctx.globalAlpha = textFadeIn;\n    \n    // Main Title\n    ctx.font = '700 72px -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif';\n    ctx.textAlign = 'center';\n    ctx.textBaseline = 'middle';\n    \n    // Soft glowing text shadow\n    ctx.shadowColor = 'rgba(244, 162, 97, 0.8)';\n    ctx.shadowBlur = 25;\n    ctx.fillStyle = '#fffdf9';\n    ctx.fillText('DAWN ECHOES', 540, 260);\n\n    // Subtitle / Mood\n    ctx.font = '300 24px -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif';\n    ctx.letterSpacing = '8px';\n    ctx.fillStyle = 'rgba(255, 230, 210, 0.85)';\n    ctx.shadowBlur = 10;\n    ctx.fillText('M E L O D I C   P I A N O   •   R O O F T O P   D A W N', 540, 330);\n\n    ctx.restore();\n  }\n\n  // 10. Subtle Vignette & Light Leaks\n  ctx.save();\n  const vignette = ctx.createRadialGradient(540, 960, 600, 540, 960, 1100);\n  vignette.addColorStop(0, 'rgba(0,0,0,0)');\n  vignette.addColorStop(1, 'rgba(10, 5, 20, 0.6)');\n  ctx.fillStyle = vignette;\n  ctx.fillRect(0, 0, 1080, 1920);\n  ctx.restore();\n}\n\n// Initial render test\nrenderFrame(0);\n</script>\n</body>\n</html>\n",
+          "audio_preset": "melodic_piano",
+          "creative_brief": "Scene 1: DAWN ECHOES; Scene 2: GLOWING DAWN CLOUDS; Scene 3: TWO ANIME FIGURES ON ROOFTOP; Scene 4: MELODIC PIANO MUSIC",
+          "title": "DAWN ECHOES"
+        },
+        "status": "failed",
+        "duration_ms": 0.75,
+        "observation": {
+          "status": "error",
+          "code": "TOOL_EXEC_FAILED",
+          "error": "('AMBIGUOUS_MOTION_SOURCE', 'Use one of composition_json, timeline_json or HTML', 422, False)"
+        },
+        "error": "('AMBIGUOUS_MOTION_SOURCE', 'Use one of composition_json, timeline_json or HTML', 422, False)",
+        "rationale": "Native function call"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "DAWN ECHOES",
+          "aspect": "9:16",
+          "fps": 30,
+          "duration_seconds": 10.0,
+          "preview": false,
+          "normalize_audio": true,
+          "audio_preset": "melodic_piano",
+          "html_code": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  body, html { width: 100vw; height: 100vh; overflow: hidden; background: #0a0b10; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }\n  #canvas { width: 1080px; height: 1920px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); transform-origin: center center; }\n</style>\n</head>\n<body>\n<canvas id=\"canvas\" width=\"1080\" height=\"1920\"></canvas>\n<script>\nconst canvas = document.getElementById('canvas');\nconst ctx = canvas.getContext('2d');\n\nlet animTime = 0;\nwindow.setAnimationTime = function(t) {\n  animTime = Math.max(0, Math.min(10, t));\n  renderFrame(animTime);\n};\n\n// Sakura petals array\nconst petals = Array.from({ length: 50 }, (_, i) => ({\n  x: (i * 137.5) % 1080,\n  y: (i * 91.3) % 1920,\n  size: 12 + (i % 8) * 2,\n  speedY: 1.5 + (i % 5) * 0.4,\n  speedX: -1.0 + (i % 3) * 0.8,\n  rot: i * 0.5,\n  rotSpeed: 0.02 + (i % 4) * 0.01,\n  opacity: 0.6 + (i % 4) * 0.1\n}));\n\n// Glowing Dawn Clouds array\nconst dawnClouds = Array.from({ length: 16 }, (_, i) => ({\n  x: -200 + (i * 120) % 1400,\n  y: 250 + (i % 5) * 110,\n  w: 380 + (i % 3) * 160,\n  h: 110 + (i % 2) * 50,\n  speed: 0.25 + (i % 3) * 0.12,\n  opacity: 0.5 + (i % 3) * 0.15\n}));\n\nfunction renderFrame(t) {\n  ctx.clearRect(0, 0, 1080, 1920);\n\n  // 1. Sky Gradient (Dawn transition: deep indigo/violet to warm golden orange & pink)\n  const grad = ctx.createLinearGradient(0, 0, 0, 1400);\n  grad.addColorStop(0.0, '#100c1c');\n  grad.addColorStop(0.25, '#301838');\n  grad.addColorStop(0.5, '#8c3b52');\n  grad.addColorStop(0.75, '#e07a5f');\n  grad.addColorStop(1.0, '#f4d35e');\n  ctx.fillStyle = grad;\n  ctx.fillRect(0, 0, 1080, 1920);\n\n  // 2. Glowing Dawn Sun / Horizon Glow\n  ctx.save();\n  const sunGlow = ctx.createRadialGradient(540, 1050, 50, 540, 1050, 650);\n  sunGlow.addColorStop(0, 'rgba(255, 245, 200, 0.9)');\n  sunGlow.addColorStop(0.35, 'rgba(244, 162, 97, 0.55)');\n  sunGlow.addColorStop(0.7, 'rgba(230, 100, 100, 0.2)');\n  sunGlow.addColorStop(1, 'rgba(224, 122, 95, 0)');\n  ctx.fillStyle = sunGlow;\n  ctx.fillRect(0, 300, 1080, 1300);\n  ctx.restore();\n\n  // 3. Glowing Dawn Clouds drifting slowly with soft luminescence\n  ctx.save();\n  dawnClouds.forEach((cloud, idx) => {\n    const cx = (cloud.x + t * cloud.speed * 45) % 1400 - 200;\n    const cy = cloud.y + Math.sin(t * 0.4 + idx) * 18;\n    const cgrad = ctx.createRadialGradient(cx, cy, 15, cx, cy, cloud.w * 0.65);\n    cgrad.addColorStop(0, 'rgba(255, 235, 210, 0.6)');\n    cgrad.addColorStop(0.4, 'rgba(245, 140, 60, 0.35)');\n    cgrad.addColorStop(0.8, 'rgba(200, 80, 120, 0.1)');\n    cgrad.addColorStop(1, 'rgba(200, 80, 120, 0)');\n    ctx.fillStyle = cgrad;\n    ctx.beginPath();\n    ctx.ellipse(cx, cy, cloud.w, cloud.h, 0, 0, Math.PI * 2);\n    ctx.fill();\n  });\n  ctx.restore();\n\n  // 4. City Skyline Silhouettes (distant & midground)\n  ctx.fillStyle = '#1e1124';\n  ctx.fillRect(0, 1250, 1080, 670);\n  \n  const buildings = [\n    {x: 40, w: 90, h: 420}, {x: 140, w: 120, h: 500}, {x: 280, w: 110, h: 380},\n    {x: 410, w: 140, h: 580}, {x: 570, w: 100, h: 460}, {x: 690, w: 130, h: 530},\n    {x: 840, w: 110, h: 410}, {x: 970, w: 90, h: 480}\n  ];\n  buildings.forEach(b => {\n    ctx.fillStyle = '#180e20';\n    ctx.fillRect(b.x, 1850 - b.h, b.w, b.h);\n    \n    // Windows grid with warm dawn light\n    ctx.fillStyle = 'rgba(255, 220, 160, 0.4)';\n    for (let wy = 1850 - b.h + 30; wy < 1820; wy += 45) {\n      for (let wx = b.x + 15; wx < b.x + b.w - 15; wx += 25) {\n        if ((wx + wy) % 7 !== 0) {\n          ctx.fillRect(wx, wy, 12, 22);\n        }\n      }\n    }\n  });\n\n  // 5. Rooftop Foreground Floor & Railing\n  ctx.fillStyle = '#100814';\n  ctx.fillRect(0, 1600, 1080, 320);\n  \n  ctx.strokeStyle = '#e07a5f';\n  ctx.lineWidth = 6;\n  ctx.beginPath();\n  ctx.moveTo(0, 1600);\n  ctx.lineTo(1080, 1600);\n  ctx.stroke();\n\n  ctx.strokeStyle = '#2b1b36';\n  ctx.lineWidth = 8;\n  for (let rx = 50; rx < 1080; rx += 120) {\n    ctx.beginPath();\n    ctx.moveTo(rx, 1420);\n    ctx.lineTo(rx, 1600);\n    ctx.stroke();\n  }\n  ctx.beginPath();\n  ctx.moveTo(0, 1460);\n  ctx.lineTo(1080, 1460);\n  ctx.stroke();\n\n  // 6. Two Anime Characters on Rooftop\n  // Character 1 (Left - Girl with flowing twin tails)\n  ctx.save();\n  const c1x = 360;\n  const c1y = 1600;\n  ctx.fillStyle = '#222831';\n  ctx.beginPath();\n  ctx.moveTo(c1x - 35, c1y);\n  ctx.lineTo(c1x - 20, c1y - 140);\n  ctx.lineTo(c1x + 25, c1y - 140);\n  ctx.lineTo(c1x + 35, c1y);\n  ctx.closePath();\n  ctx.fill();\n  \n  ctx.fillStyle = '#f8f9fa';\n  ctx.beginPath();\n  ctx.moveTo(c1x - 25, c1y - 130);\n  ctx.lineTo(c1x, c1y - 110);\n  ctx.lineTo(c1x + 25, c1y - 130);\n  ctx.lineTo(c1x + 15, c1y - 140);\n  ctx.lineTo(c1x - 15, c1y - 140);\n  ctx.closePath();\n  ctx.fill();\n\n  const hairSway = Math.sin(t * 3) * 6;\n  ctx.fillStyle = '#16192b';\n  ctx.beginPath();\n  ctx.arc(c1x, c1y - 180, 38, 0, Math.PI * 2);\n  ctx.fill();\n  \n  ctx.beginPath();\n  ctx.moveTo(c1x + 25, c1y - 190);\n  ctx.quadraticCurveTo(c1x + 60 + hairSway, c1y - 140, c1x + 50 + hairSway * 1.5, c1y - 80);\n  ctx.quadraticCurveTo(c1x + 30, c1y - 120, c1x + 25, c1y - 170);\n  ctx.fill();\n\n  ctx.fillStyle = '#fde2e4';\n  ctx.beginPath();\n  ctx.arc(c1x, c1y - 180, 26, 0, Math.PI * 2);\n  ctx.fill();\n  ctx.restore();\n\n  // Character 2 (Right - Boy leaning)\n  ctx.save();\n  const c2x = 680;\n  const c2y = 1600;\n  ctx.fillStyle = '#1b263b';\n  ctx.beginPath();\n  ctx.moveTo(c2x - 40, c2y);\n  ctx.lineTo(c2x - 25, c2y - 150);\n  ctx.lineTo(c2x + 30, c2y - 150);\n  ctx.lineTo(c2x + 45, c2y);\n  ctx.closePath();\n  ctx.fill();\n\n  ctx.fillStyle = '#0d1b2a';\n  ctx.beginPath();\n  ctx.arc(c2x, c2y - 190, 40, 0, Math.PI * 2);\n  ctx.fill();\n  \n  ctx.fillStyle = '#faedcd';\n  ctx.beginPath();\n  ctx.arc(c2x, c2y - 190, 28, 0, Math.PI * 2);\n  ctx.fill();\n  ctx.restore();\n\n  // 7. Drifting Cherry Blossom Petals\n  ctx.save();\n  petals.forEach((p, idx) => {\n    const px = (p.x + t * p.speedX * 35 + Math.sin(t + idx) * 30 + 1080) % 1080;\n    const py = (p.y + t * p.speedY * 50) % 1920;\n    const currentRot = p.rot + t * p.rotSpeed;\n\n    ctx.save();\n    ctx.translate(px, py);\n    ctx.rotate(currentRot);\n    ctx.fillStyle = 'rgba(255, 183, 197, 0.85)';\n    ctx.beginPath();\n    ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, Math.PI * 2);\n    ctx.fill();\n    ctx.restore();\n  });\n  ctx.restore();\n\n  // 8. Cinematic Letterboxing\n  ctx.fillStyle = '#000000';\n  ctx.fillRect(0, 0, 1080, 180);\n  ctx.fillRect(0, 1740, 1080, 180);\n\n  // 9. Subtle Typography: DAWN ECHOES\n  const textFadeIn = Math.min(1, Math.max(0, (t - 1.0) / 1.5));\n  if (textFadeIn > 0) {\n    ctx.save();\n    ctx.globalAlpha = textFadeIn;\n    \n    ctx.font = '700 72px -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif';\n    ctx.textAlign = 'center';\n    ctx.textBaseline = 'middle';\n    \n    ctx.shadowColor = 'rgba(244, 162, 97, 0.8)';\n    ctx.shadowBlur = 25;\n    ctx.fillStyle = '#fffdf9';\n    ctx.fillText('DAWN ECHOES', 540, 260);\n\n    ctx.font = '300 24px -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif';\n    ctx.fillStyle = 'rgba(255, 230, 210, 0.85)';\n    ctx.shadowBlur = 10;\n    ctx.fillText('M E L O D I C   P I A N O   •   G L O W I N G   D A W N', 540, 330);\n\n    ctx.restore();\n  }\n\n  // 10. Vignette\n  ctx.save();\n  const vignette = ctx.createRadialGradient(540, 960, 600, 540, 960, 1100);\n  vignette.addColorStop(0, 'rgba(0,0,0,0)');\n  vignette.addColorStop(1, 'rgba(10, 5, 20, 0.6)');\n  ctx.fillStyle = vignette;\n  ctx.fillRect(0, 0, 1080, 1920);\n  ctx.restore();\n}\n\nrenderFrame(0);\n</script>\n</body>\n</html>\n"
+        },
+        "status": "completed",
+        "duration_ms": 39119.92,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "playwright_chromium_ffmpeg",
+          "asset_id": "asset-2dacf53a4941",
+          "filename": "dawn_echoes_1145d0af.mp4",
+          "download_url": "/v1/creative/assets/asset-2dacf53a4941/download",
+          "url": "/v1/creative/assets/asset-2dacf53a4941/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-2dacf53a4941",
+            "download_url": "/v1/creative/assets/asset-2dacf53a4941/download",
+            "size_bytes": 1431243,
+            "duration_sec": 10.0,
+            "resolution": "1080x1920",
+            "fps": 30.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.02,
+            "loudness": {
+              "integrated_lufs": -14.02,
+              "target_lufs": -14.0,
+              "true_peak_db": -4.92,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 94.36,
+              "motion_delta": 10.65,
+              "consecutive_deltas": [
+                6.005,
+                5.562,
+                5.006
+              ],
+              "luma_mean": 85.19,
+              "clipped_black_pct": 18.76,
+              "warnings": []
+            },
+            "checksum_sha256": "e750b4e0af27668b52fa3c8bdb1d752b8c517e36b1d613b6e9af6e6615392287"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "playwright_chromium_ffmpeg",
+            "asset_id": "asset-2dacf53a4941",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-2dacf53a4941_dawn_echoes_1145d0af.mp4",
+            "download_url": "/v1/creative/assets/asset-2dacf53a4941/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 30.0,
+            "duration_s": 10.0,
+            "frame_count": 300,
+            "video_codec": "h264",
+            "size_bytes": 1431243,
+            "sha256": "e750b4e0af27668b52fa3c8bdb1d752b8c517e36b1d613b6e9af6e6615392287",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "melodic_piano",
+              "loudness": {
+                "integrated_lufs": -14.02,
+                "true_peak_db": -4.92,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 38.41,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T23:57:03.061597+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 10.00s (300 frames @ 30 fps); 1431243 bytes; audio AAC 2ch (-14.02 LUFS); render time 38.41s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-2dacf53a4941_dawn_echoes_1145d0af.mp4.",
+          "started_at": "2026-11-29T23:56:23.943094+00:00",
+          "completed_at": "2026-11-29T23:57:03.061597+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-2dacf53a4941_dawn_echoes_1145d0af.mp4"
+        },
+        "error": null,
+        "rationale": "Render the enhanced 10s 9:16 anime cinematic featuring glowing dawn clouds, two characters on a rooftop, drifting cherry petals, and melodic piano audio."
+      }
+    ],
+    "artifacts": [
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "stage": "final_render",
+        "asset_id": "asset-2dacf53a4941",
+        "filename": "dawn_echoes_1145d0af.mp4",
+        "download_url": "/v1/creative/assets/asset-2dacf53a4941/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-2dacf53a4941_dawn_echoes_1145d0af.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-2dacf53a4941",
+          "download_url": "/v1/creative/assets/asset-2dacf53a4941/download",
+          "size_bytes": 1431243,
+          "duration_sec": 10.0,
+          "resolution": "1080x1920",
+          "fps": 30.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.02,
+          "loudness": {
+            "integrated_lufs": -14.02,
+            "target_lufs": -14.0,
+            "true_peak_db": -4.92,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 94.36,
+            "motion_delta": 10.65,
+            "consecutive_deltas": [
+              6.005,
+              5.562,
+              5.006
+            ],
+            "luma_mean": 85.19,
+            "clipped_black_pct": 18.76,
+            "warnings": []
+          },
+          "checksum_sha256": "e750b4e0af27668b52fa3c8bdb1d752b8c517e36b1d613b6e9af6e6615392287"
+        }
+      }
+    ],
+    "files_changed": [],
+    "verification_receipts": [
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-2dacf53a4941_dawn_echoes_1145d0af.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 10.0,
+          "size": 1431243,
+          "ok": true
+        }
+      }
+    ],
+    "pending_approval": null,
+    "elapsed_ms": 90881.42,
+    "blocker": null
+  }
+}

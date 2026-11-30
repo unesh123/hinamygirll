@@ -627,6 +627,21 @@ class SlotResolver:
 # DialogueStateService — loads and persists ConversationTurnState
 # ─────────────────────────────────────────────────────────────────────────────
 
+_CORRECTION_REJECT_RE = re.compile(
+    r"(?i)^(?:\s*(?:no+|nope|nah|wrong|wait\s+no|stop)[,\s.!]*)+"
+    r"(?:i\s+mean\b|i\s+meant\b|your\s+(?:actual|real|current)\b|not\s+that\b|not\s+those\b|you\s+misunderstood\b|actually\b)?"
+)
+_SELF_CAPABILITY_RE = re.compile(
+    r"(?ix)"
+    r"\b(?:your|their)\s+(?:(?:actual|real|current|built[- ]?in|own)\s+){0,2}"
+    r"(?:capabilit\w*|capacit\w*|feature\w*|function\w*|skill\w*|tool\w*|abilit\w*|system|architecture)\b"
+    r"|\bwhat\s+(?:kind|kinds|type|types|sort|sorts|format|formats|features?|tools?|things?)(?:\s+of\s+[a-z0-9_\s/-]{1,35})?\s+"
+    r"(?:can|could|do|are)\s+you(?:\s+(?:actually|currently|even|really))?\s+"
+    r"(?:create|make|generate|build|render|animate|edit|do|support|offer|have)\b"
+    r"|(?:no+[,\s.!]*)+(?:i\s+mean|i\s+meant)\s+(?:your\s+)?(?:features?|capacit\w*|capabilit\w*|tools?|skills?)\b"
+)
+
+
 class DialogueStateService:
     """Manages per-conversation durable dialogue state.
 
@@ -730,11 +745,29 @@ class DialogueStateService:
         state: ConversationTurnState,
         text: str,
     ) -> None:
-        """Update active topic dynamically, handling negation of characters and assistant name stripping."""
+        """Update active topic dynamically, clearing stale state on correction or self-capability turns."""
         if not text:
             return
         cleaned = text.strip()
         lowered = cleaned.lower()
+
+        is_self_cap = bool(_SELF_CAPABILITY_RE.search(cleaned))
+        is_explicit_correction = bool(_CORRECTION_REJECT_RE.match(cleaned)) and (
+            is_self_cap
+            or bool(re.search(r"(?i)\b(?:no+[\s,!.]*no+|i\s+mean|i\s+meant|your\s+actual|not\s+that|not\s+those|wrong)\b", lowered))
+        )
+        if is_explicit_correction or is_self_cap:
+            # Drop stale web/tool result sets so wrong entity results (e.g. unrelated search hits)
+            # cannot poison subsequent turns after the user clarifies or asks about HINA herself.
+            state.tool_result_sets = []
+            state.pending_question = None
+            state.unresolved_refs = []
+            if is_explicit_correction:
+                state.active_topic = None
+            if is_self_cap:
+                state.active_intent = "self_capability_inquiry"
+                state.active_topic = None
+                return
 
         # Handle negation of previous character/topic and strip from text
         for alias, canonical in sorted(CHARACTER_CANONICAL_MAP.items(), key=lambda x: -len(x[0])):
@@ -752,16 +785,21 @@ class DialogueStateService:
                     state.active_topic = None
                 state.active_entities = [e for e in state.active_entities if e.get("name") != canonical]
 
-        # Strip assistant vocatives, commands, and noise
+        # Strip correction prefixes + assistant vocatives, commands, and noise
+        topic_text = _CORRECTION_REJECT_RE.sub("", cleaned).strip()
         topic_text = re.sub(
             r"(?i)\b(?:hina|hinaa|hiro|babe|baby|bro|buddy|sweetheart|yaar|suno|please|can\s+you|could\s+you|tell\s+me\s+about|what\s+about|details\s+about|full\s+description\s+about|full\s+description|description\s+about|description|fetch\s+some\s+images\s+of|fetch\s+images\s+of|show\s+images\s+of|find\s+some\s+details\s+about|talk\s+about|search\s+about|search\s+for|check\s+about|about)\b",
             "",
-            cleaned,
+            topic_text,
         )
         topic_text = re.sub(r"^[ ,!?:;.-]+|[ ,!?:;.-]+$", "", topic_text).strip()
 
-        # If user explicitly provides a substantive real-world topic (>= 4 chars) and not a pronoun
-        if len(topic_text) >= 4 and topic_text.lower() not in ("it", "this", "that", "them", "her", "him", "his", "she", "he", "their", "me", "image", "images", "details", "photo", "photos", "something"):
+        # If user explicitly provides a substantive real-world topic (>= 4 chars) and not a pronoun or generic filler
+        if len(topic_text) >= 4 and topic_text.lower() not in (
+            "it", "this", "that", "them", "her", "him", "his", "she", "he", "their", "me",
+            "image", "images", "details", "photo", "photos", "something",
+            "features", "actual features", "your actual features", "i mean features",
+        ):
             state.active_topic = topic_text
 
     @staticmethod

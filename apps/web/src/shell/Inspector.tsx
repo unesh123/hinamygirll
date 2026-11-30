@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { LibreChatWorkspaceCard } from "../features/integrations/LibreChatWorkspaceCard";
 import { Badge, Button } from "../design-system/hud";
 import { groupMemory, useConnectors, useMemoryItems, useTools } from "./data";
 import { shell, useShell, type InspectorTab } from "./store";
@@ -73,16 +74,19 @@ function MemoryTab() {
 function IntegrationsTab() {
   const connectors = useConnectors();
   return (
-    <ResourceState status={connectors.status} error={connectors.error} empty={connectors.items.length === 0} noun="connectors" onRetry={connectors.reload}>
-      <ul className="shell-list">
-        {connectors.items.map((c) => (
-          <li key={c.id} className="shell-card__row">
-            <span>{c.name}</span>
-            <Badge tone={c.configured ? "success" : "neutral"} dot>{c.configured ? "On" : "Off"}</Badge>
-          </li>
-        ))}
-      </ul>
-    </ResourceState>
+    <div style={{ display: "grid", gap: 10 }}>
+      <ResourceState status={connectors.status} error={connectors.error} empty={connectors.items.length === 0} noun="connectors" onRetry={connectors.reload}>
+        <ul className="shell-list">
+          {connectors.items.map((c) => (
+            <li key={c.id} className="shell-card__row">
+              <span>{c.name}</span>
+              <Badge tone={c.configured ? "success" : "neutral"} dot>{c.configured ? "On" : "Off"}</Badge>
+            </li>
+          ))}
+        </ul>
+      </ResourceState>
+      <LibreChatWorkspaceCard />
+    </div>
   );
 }
 

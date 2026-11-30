@@ -13,8 +13,8 @@ import re
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Request, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from ..harness.agent_step import build_llm_agent_step, list_pending_approvals, resolve_approval
@@ -409,3 +409,133 @@ async def list_loop_attachments(task_id: str) -> Dict[str, Any]:
         "task_id": task_id,
         "attachments": [m.model_dump(exclude={"stored_path"}) for m in items],
     }
+
+
+def _resolve_task_workspace(task_id: str) -> Path:
+    engine = get_loop_engine()
+    spec_path = _spec_file(engine, task_id)
+    if spec_path.is_file():
+        try:
+            raw = json.loads(spec_path.read_text(encoding="utf-8"))
+            if raw.get("workspace_dir"):
+                return Path(raw["workspace_dir"]).resolve()
+        except Exception:
+            pass
+    return project_root().resolve()
+
+
+@router.get("/{task_id}/preview-file")
+async def preview_loop_file(task_id: str, path: str) -> Response:
+    """Serve a workspace-confined artifact updated during a loop run (HTML/MP4/PDF/CSS/JS)."""
+    import mimetypes
+
+    _validate_task_id(task_id)
+    ws = _resolve_task_workspace(task_id)
+    rel = Path(path.replace("\\", "/").lstrip("/"))
+    if rel.is_absolute():
+        raise HTTPException(status_code=403, detail="Absolute preview paths are forbidden")
+    candidate = (ws / rel).resolve()
+    if ws not in candidate.parents and candidate != ws:
+        raise HTTPException(status_code=403, detail="Preview path escapes workspace")
+    if not candidate.is_file():
+        raise HTTPException(status_code=404, detail="Artifact file not found")
+    mime, _ = mimetypes.guess_type(candidate.name)
+    return Response(candidate.read_bytes(), media_type=mime or "application/octet-stream")
+
+
+class ExportTaskZipBody(BaseModel):
+    title: Optional[str] = None
+    files: Optional[List[str]] = None
+    slug: Optional[str] = None
+
+
+@router.post("/{task_id}/export-zip")
+async def export_loop_task_zip(task_id: str, body: Optional[ExportTaskZipBody] = Body(default=None)) -> Dict[str, Any]:
+    """Build a self-contained ZIP + Share Preview bundle from a run's artifacts and log to manifest.jsonl."""
+    from ..harness.share_export import build_share_export_bundle
+
+    _validate_task_id(task_id)
+    ws = _resolve_task_workspace(task_id)
+    requested_files = (body.files if body else None) or []
+    bundle_files: List[tuple[str, Path]] = []
+    for raw in requested_files:
+        p = Path(raw)
+        cand = (ws / p).resolve() if not p.is_absolute() else p.resolve()
+        if ws not in cand.parents and cand != ws:
+            data_root = (project_root() / "apps" / "data").resolve()
+            reports_root = (project_root() / "reports").resolve()
+            if data_root not in cand.parents and reports_root not in cand.parents:
+                continue
+        if cand.is_file():
+            bundle_files.append((cand.name, cand))
+    if not bundle_files:
+        for cand in sorted(ws.glob("*")):
+            if cand.is_file() and cand.suffix.lower() in (".html", ".css", ".js", ".mp4", ".pdf"):
+                bundle_files.append((cand.name, cand))
+    if not bundle_files:
+        raise HTTPException(status_code=404, detail="No exportable workspace artifacts found for task")
+    title = (body.title if body else None) or f"Run {task_id} Share Bundle"
+    slug = (body.slug if body else None) or task_id
+    return build_share_export_bundle(title=title, files=bundle_files, slug=slug, task_id=task_id)
+
+
+exports_router = APIRouter(prefix="/api/exports", tags=["HINA Share Exports"])
+
+
+@exports_router.get("/manifest")
+async def list_export_manifest() -> Dict[str, Any]:
+    from ..harness.share_export import load_export_manifest
+
+    items = load_export_manifest()
+    return {"count": len(items), "exports": items}
+
+
+@exports_router.get("/{export_id}/preview")
+async def get_share_export_preview(export_id: str) -> HTMLResponse:
+    from ..harness.share_export import get_export_record
+
+    rec = get_export_record(export_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Export bundle not found")
+    preview_file = Path(rec["stage_dir"]) / "share_preview.html"
+    if not preview_file.is_file():
+        raise HTTPException(status_code=404, detail="Share preview HTML missing")
+    return HTMLResponse(preview_file.read_text(encoding="utf-8", errors="replace"))
+
+
+@exports_router.get("/{export_id}/files/{rel_path:path}")
+async def get_share_export_file(export_id: str, rel_path: str) -> Response:
+    import mimetypes
+    from ..harness.share_export import get_export_record
+
+    rec = get_export_record(export_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Export bundle not found")
+    stage = Path(rec["stage_dir"]).resolve()
+    target = (stage / rel_path.lstrip("/")).resolve()
+    if stage not in target.parents:
+        raise HTTPException(status_code=403, detail="Export file path escapes bundle")
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="Bundled asset not found")
+    mime, _ = mimetypes.guess_type(target.name)
+    return Response(target.read_bytes(), media_type=mime or "application/octet-stream")
+
+
+@exports_router.get("/{export_id}/download")
+async def download_share_export_zip(export_id: str) -> Response:
+    from ..harness.share_export import get_export_record
+
+    rec = get_export_record(export_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Export bundle not found")
+    zip_path = Path(rec["zip_path"])
+    if not zip_path.is_file():
+        raise HTTPException(status_code=404, detail="Export ZIP file missing")
+    return Response(
+        zip_path.read_bytes(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{rec["filename"]}"',
+            "X-HINAA-Sha256": str(rec.get("zip_sha256") or ""),
+        },
+    )

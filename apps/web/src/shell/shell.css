@@ -8,13 +8,19 @@
 
 .shell-bar {
   flex: none; display: flex; align-items: center; gap: var(--ds-space-2); min-height: 48px; padding: 0 var(--ds-space-3);
-  background: var(--ds-bg-raised); border-bottom: 1px solid var(--ds-border); position: relative; z-index: 20;
+  background: var(--ds-bg-raised); border-bottom: 1px solid var(--ds-border); position: relative; z-index: 3000;
 }
 .shell-bar__brand { font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ds-accent); text-decoration: none; padding: 4px 6px; border-radius: var(--ds-radius-sm); }
-.shell-bar__nav { display: flex; gap: 1px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.shell-bar__link { padding: 4px 5.5px; border-radius: var(--ds-radius-md); color: var(--ds-text-muted); text-decoration: none; font-size: 11.5px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.shell-bar__nav { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; overflow: visible; }
+.shell-bar__link { padding: 4px 7px; border-radius: var(--ds-radius-md); color: var(--ds-text-muted); text-decoration: none; font-size: 11.5px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
 .shell-bar__link:hover { background: var(--ds-surface-hover); color: var(--ds-text); }
 .shell-bar__link.is-active { color: var(--ds-accent); background: var(--ds-accent-soft); }
+.shell-bar__more { position: relative; flex-shrink: 0; }
+.shell-bar__more-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; cursor: pointer; font-family: inherit; }
+.shell-bar__more-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 184px; padding: 6px; border-radius: var(--ds-radius-md); background: var(--ds-bg-raised); border: 1px solid var(--ds-border-strong); box-shadow: var(--ds-elev-3); display: flex; flex-direction: column; gap: 2px; z-index: 3010; }
+.shell-bar__more-item { padding: 7px 10px; border-radius: var(--ds-radius-sm); color: var(--ds-text-muted); text-decoration: none; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.shell-bar__more-item:hover { background: var(--ds-surface-hover); color: var(--ds-text); }
+.shell-bar__more-item.is-active { color: var(--ds-accent); background: var(--ds-accent-soft); }
 .shell-bar__tools { display: flex; align-items: center; gap: var(--ds-space-2); margin-left: auto; }
 .shell-bar a:focus-visible { outline: none; box-shadow: var(--ds-focus-ring); }
 
@@ -25,8 +31,9 @@
 
 .shell-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; outline: none; }
 .shell-host { position: absolute; inset: 0; display: flex; }
-.shell-host__app { position: relative; flex: 1; min-width: 0; }
-.shell-host__app .hinaa-shell { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shell-host__app { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.shell-host__app .hinaa-shell,
+.shell-host__app .sakura-app-shell { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; min-width: 0; }
 
 /* Inspector */
 .shell-inspector { flex: none; width: 340px; display: flex; flex-direction: column; background: var(--ds-bg-raised); border-left: 1px solid var(--ds-border); z-index: 40; }
@@ -65,7 +72,7 @@
 .shell-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--ds-space-3); flex: 1; min-width: 240px; }
 
 /* Command palette */
-.shell-palette-backdrop { position: fixed; inset: 0; z-index: 1000; background: var(--ds-overlay); display: flex; align-items: flex-start; justify-content: center; padding: 12vh var(--ds-space-3) 0; }
+.shell-palette-backdrop { position: fixed; inset: 0; z-index: 4000; background: var(--ds-overlay); display: flex; align-items: flex-start; justify-content: center; padding: 12vh var(--ds-space-3) 0; }
 .shell-palette { width: min(620px, 100%); background: var(--ds-surface); border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-elev-3), var(--ds-glow); overflow: hidden; color: var(--ds-text); }
 .shell-palette__input { width: 100%; padding: var(--ds-space-4); background: transparent; border: 0; border-bottom: 1px solid var(--ds-border); color: var(--ds-text); font: inherit; font-size: var(--ds-fs-lg); }
 .shell-palette__input:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--ds-accent); }

@@ -1,0 +1,200 @@
+[
+  {
+    "snapshot_id": "snap_1795459656_e3779447",
+    "original_path": ".runtime/test-state/424eaffbb5a34c1d9050e74ebdbe71b7/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795459656_e3779447/notes.txt",
+    "timestamp": 1795459656.424354,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795459687_8d6b117f",
+    "original_path": ".runtime/test-state/b06546fc928f44f6b85ea76f1b4157f2/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795459687_8d6b117f/notes.txt",
+    "timestamp": 1795459687.415467,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795460368_ab82eaab",
+    "original_path": ".runtime/test-state/40ca8b035559441ca0e2268c5fe8aeb2/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795460368_ab82eaab/notes.txt",
+    "timestamp": 1795460368.8412776,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795461257_4aac4e2b",
+    "original_path": ".runtime/test-state/b86c7a092a3349189d10fe548ad5ce0f/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795461257_4aac4e2b/notes.txt",
+    "timestamp": 1795461257.8944826,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795461515_cf7fffb8",
+    "original_path": ".runtime/test-state/d0993c0f88e0431685a4f924071d8490/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795461515_cf7fffb8/notes.txt",
+    "timestamp": 1795461515.5338488,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795461756_c43a4246",
+    "original_path": ".runtime/test-state/ef95748540be46c5b4b13ff999274b6c/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795461756_c43a4246/notes.txt",
+    "timestamp": 1795461756.04598,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795462113_27421d44",
+    "original_path": ".runtime/test-state/314f656399934f9594de418006d627d5/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795462113_27421d44/notes.txt",
+    "timestamp": 1795462113.1153605,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795462293_11a349fa",
+    "original_path": ".runtime/test-state/3a183f82861f460a966c093781ba26b0/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795462293_11a349fa/notes.txt",
+    "timestamp": 1795462293.0424395,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795462473_8dfd940a",
+    "original_path": ".runtime/test-state/29a58066313444528b095cb72e73e305/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795462473_8dfd940a/notes.txt",
+    "timestamp": 1795462473.5369372,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795462671_cc794424",
+    "original_path": ".runtime/test-state/8d032e4f665e407faaa6ca704774189c/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795462671_cc794424/notes.txt",
+    "timestamp": 1795462671.5758083,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795468227_ec1aa44e",
+    "original_path": "test_module/sample.py",
+    "backup_path": ".hina/snapshots/snap_1795468227_ec1aa44e/sample.py",
+    "timestamp": 1795468227.4144142,
+    "file_size_bytes": 70,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795468419_805ea622",
+    "original_path": "test_module/sample.py",
+    "backup_path": ".hina/snapshots/snap_1795468419_805ea622/sample.py",
+    "timestamp": 1795468419.6578798,
+    "file_size_bytes": 87,
+    "operation": "write_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795468419_0edda76a",
+    "original_path": "test_module/sample.py",
+    "backup_path": ".hina/snapshots/snap_1795468419_0edda76a/sample.py",
+    "timestamp": 1795468419.68916,
+    "file_size_bytes": 70,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795470662_d41f6d3f",
+    "original_path": "test_module/sample.py",
+    "backup_path": ".hina/snapshots/snap_1795470662_d41f6d3f/sample.py",
+    "timestamp": 1795470662.9850788,
+    "file_size_bytes": 70,
+    "operation": "write_file",
+    "restored": false
+  },
+  {
+    "snapshot_id": "snap_1795470663_e02469e9",
+    "original_path": "test_module/sample.py",
+    "backup_path": ".hina/snapshots/snap_1795470663_e02469e9/sample.py",
+    "timestamp": 1795470663.0109315,
+    "file_size_bytes": 70,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795471706_acb393b4",
+    "original_path": "test_undo_target.txt",
+    "backup_path": ".hina/snapshots/snap_1795471706_acb393b4/test_undo_target.txt",
+    "timestamp": 1795471706.283478,
+    "file_size_bytes": 41,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795492131_1f103a47",
+    "original_path": "test_undo_target.txt",
+    "backup_path": ".hina/snapshots/snap_1795492131_1f103a47/test_undo_target.txt",
+    "timestamp": 1795492131.1443932,
+    "file_size_bytes": 41,
+    "operation": "write_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795492131_0be9e631",
+    "original_path": "test_undo_target.txt",
+    "backup_path": ".hina/snapshots/snap_1795492131_0be9e631/test_undo_target.txt",
+    "timestamp": 1795492131.1564386,
+    "file_size_bytes": 41,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795493814_db5b0bbc",
+    "original_path": ".runtime/test-state/7072e03645d9483e9d7fd5a23ede610a/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795493814_db5b0bbc/notes.txt",
+    "timestamp": 1795493814.9891012,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795495512_d17b0c66",
+    "original_path": ".runtime/test-state/5a7b7cc8789c44e08080002e0ea6ee2f/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795495512_d17b0c66/notes.txt",
+    "timestamp": 1795495512.8438394,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795495566_1e520cbe",
+    "original_path": ".runtime/test-state/7b04be4ced0b473ea35578e38285fe78/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795495566_1e520cbe/notes.txt",
+    "timestamp": 1795495566.4523332,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  },
+  {
+    "snapshot_id": "snap_1795495807_7ab23f29",
+    "original_path": ".runtime/test-state/32b3f41e09124b8ab766b16975818f29/workspace/.runtime/test_undo_run/notes.txt",
+    "backup_path": ".hina/snapshots/snap_1795495807_7ab23f29/notes.txt",
+    "timestamp": 1795495807.5742383,
+    "file_size_bytes": 22,
+    "operation": "edit_file",
+    "restored": true
+  }
+]

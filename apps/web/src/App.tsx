@@ -4,7 +4,8 @@ import { browserSpeechLocale, resolveConversationLocale } from "./features/audio
 import { ProgressiveSpeech } from "./features/audio/progressiveSpeech";
 import { cleanSpeechText } from "./features/audio/streamingSpeechText";
 import { PhraseDetector } from "./features/audio/phraseDetector";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazyWithRetry, SafeLazyPanel } from "./lib/lazyWithRetry";
 import { SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/react";
 import "./App.css";
 import { motion, AnimatePresence } from "framer-motion";
@@ -78,13 +79,12 @@ import { DesktopTitleBar } from "./features/desktop/DesktopTitleBar";
 import { CameraPip, useCompanionVision, type VisionReaction } from "./features/vision/companionVision";
 import { FloatingCompanionIsland } from "./features/desktop/FloatingCompanionIsland";
 
-const AvatarPresence = lazy(() => import("./components/ui/AvatarPresence").then((module) => ({ default: module.AvatarPresence })));
-const ContextWorkspace = lazy(() => import("./components/ui/ContextWorkspace").then((module) => ({ default: module.ContextWorkspace })));
-const LocalProjectWorkspace = lazy(() => import("./components/ui/LocalProjectWorkspace").then((module) => ({ default: module.LocalProjectWorkspace })));
-const MagnificImageStudio = lazy(() => import("./components/ui/MagnificImageStudio").then((module) => ({ default: module.MagnificImageStudio })));
-const AvatarLab = lazy(() => import("./components/ui/AvatarLab").then((module) => ({ default: module.AvatarLab })));
-const HumanizerStudio = lazy(() => import("./features/tools/HumanizerStudio").then((module) => ({ default: module.HumanizerStudio })));
-const VIPCollegeVault = lazy(() => import("./features/college/VIPCollegeVault").then((module) => ({ default: module.VIPCollegeVault })));
+const ContextWorkspace = lazyWithRetry(() => import("./components/ui/ContextWorkspace").then((module) => ({ default: module.ContextWorkspace })));
+const LocalProjectWorkspace = lazyWithRetry(() => import("./components/ui/LocalProjectWorkspace").then((module) => ({ default: module.LocalProjectWorkspace })));
+const MagnificImageStudio = lazyWithRetry(() => import("./components/ui/MagnificImageStudio").then((module) => ({ default: module.MagnificImageStudio })));
+const AvatarLab = lazyWithRetry(() => import("./components/ui/AvatarLab").then((module) => ({ default: module.AvatarLab })));
+const HumanizerStudio = lazyWithRetry(() => import("./features/tools/HumanizerStudio").then((module) => ({ default: module.HumanizerStudio })));
+const VIPCollegeVault = lazyWithRetry(() => import("./features/college/VIPCollegeVault").then((module) => ({ default: module.VIPCollegeVault })));
 import { AppOverlays } from "./components/overlays/AppOverlays";
 
 function ClerkAuthWrapper() {
@@ -601,16 +601,13 @@ export default function App() {
     try {
       const prefs = localStorage.getItem("hinaa-model-prefs");
       const saved = prefs ? JSON.parse(prefs).voiceEngine : undefined;
-      if (!saved || saved === "auto" || saved.startsWith("deepgram")) {
-        return "elevenlabs";
-      }
-      return saved;
+      return saved || "auto";
     } catch {
-      return "elevenlabs";
+      return "auto";
     }
   });
   const handleSelectVoiceEngine = useCallback((engine: string) => {
-    const effective = (engine === "auto" || !engine || engine.startsWith("deepgram")) ? "elevenlabs" : engine;
+    const effective = engine || "auto";
     setVoiceEngine(effective);
     try {
       const raw = localStorage.getItem("hinaa-model-prefs");
@@ -798,7 +795,7 @@ export default function App() {
       const companionId = controller.companionId;
       const mode = controller.routing.activeMode || "agent-router";
       const effectiveMode = (!mode || mode === "mock") ? "agent-router" : mode;
-      const effectiveEngine = (voiceEngine === "auto" || !voiceEngine || voiceEngine.startsWith("deepgram")) ? "elevenlabs" : voiceEngine;
+      const effectiveEngine = (!voiceEngine || voiceEngine === "auto") ? "auto" : voiceEngine;
       try {
         const speech = await synthesizeSpeech(
           text.slice(0, 400),
@@ -903,16 +900,28 @@ export default function App() {
       let browserFirst = true;
       let generating = true;
       playback.beginSpeechStream();
-      const effectiveEngine = (voiceEngine === "auto" || !voiceEngine || voiceEngine.startsWith("deepgram")) ? "elevenlabs" : voiceEngine;
+      const effectiveEngine = (!voiceEngine || voiceEngine === "auto") ? "auto" : voiceEngine;
+      // Lock each spoken turn to the provider that actually succeeded on chunk 1
+      // (or browser fallback) so a multi-phrase reply never changes voice mid-sentence.
+      let lockedEngine = effectiveEngine;
+      let lockBrowserOnly = false;
+      const lockEngineFromProvider = (providerName: string) => {
+        if (lockedEngine !== "auto" && lockedEngine !== "elevenlabs") return;
+        const p = (providerName || "").toLowerCase();
+        if (p.includes("deepgram")) lockedEngine = "deepgram";
+        else if (p.includes("edge")) lockedEngine = "edge";
+        else if (p.includes("elevenlabs")) lockedEngine = "elevenlabs";
+      };
       const queue = new ProgressiveSpeech({
         synthesize: async (phrase, signal) => {
-          if (playback.muted) return null;
+          if (playback.muted || lockBrowserOnly) return null;
           const effectiveMode = (!mode || mode === "mock") ? "agent-router" : mode;
           try {
             const locale = resolveConversationLocale(phrase, settings.language.activePolicy);
+            const turnEngine = lockedEngine;
             const speech = await withSpeechFallback<SpeechAudio>(signal, async synthesisSignal => {
               const isTestEnv = typeof import.meta !== "undefined" && import.meta.env?.MODE === "test";
-              if (isTestEnv && effectiveEngine === "elevenlabs" && (window.AudioContext || (window as unknown as {webkitAudioContext?: unknown}).webkitAudioContext)) {
+              if (isTestEnv && turnEngine === "elevenlabs" && (window.AudioContext || (window as unknown as {webkitAudioContext?: unknown}).webkitAudioContext)) {
                 return synthesizeSpeechStream(phrase, companionId, effectiveMode, synthesisSignal, locale);
               }
               if (!isTestEnv) {
@@ -923,7 +932,7 @@ export default function App() {
                   synthesisSignal,
                   locale,
                   true,
-                  effectiveEngine,
+                  turnEngine,
                 );
                 return { blob: plain.blob, provider: plain.provider, latencyMs: plain.latencyMs };
               }
@@ -934,7 +943,7 @@ export default function App() {
                 synthesisSignal,
                 locale,
                 true,
-                effectiveEngine,
+                turnEngine,
               );
               return {
                 blob: timed.blob,
@@ -951,14 +960,22 @@ export default function App() {
                 synthesisSignal,
                 locale,
                 true,
-                effectiveEngine,
+                turnEngine,
               );
               return { blob: plain.blob, provider: plain.provider, latencyMs: plain.latencyMs };
             });
             runtimeMeasurements.synthesized(speech.latencyMs);
-            return /placeholder|mock/i.test(speech.provider) ? null : speech;
+            if (/placeholder|mock/i.test(speech.provider)) {
+              lockBrowserOnly = true;
+              return null;
+            }
+            lockEngineFromProvider(speech.provider);
+            return speech;
           } catch (err) {
             console.warn("[HINAA] Neural speech synthesis failed for phrase:", phrase, err);
+            if (!signal.aborted) {
+              lockBrowserOnly = true;
+            }
             return null;
           }
         },
@@ -1036,6 +1053,10 @@ export default function App() {
           });
         }
       }
+      const defaultGoalActive = (() => {
+        try { return localStorage.getItem("hinaa_goal_mode_v2") !== "false"; } catch { return true; }
+      })();
+      const effectiveAgenticMode = agenticMode !== undefined ? agenticMode : defaultGoalActive;
       const result = await controller.sendText(text, {
         imageUrl: imageData || undefined,
         attachment_ids: compiledIds.length > 0 ? compiledIds : undefined,
@@ -1043,7 +1064,7 @@ export default function App() {
         reference_images: extraRefImages.length > 0 ? extraRefImages : undefined,
         responseMode: requestResponseMode,
         persona_mode: personaMode,
-        agenticMode,
+        agenticMode: effectiveAgenticMode,
         voiceEngine: effectiveEngine,
         historyBase: resend?.historyBase,
         onSentenceChunk: phrase => {
@@ -1145,7 +1166,7 @@ export default function App() {
   const openAvatarLab = () => {
     setDrawerMode("info");
     setDrawerTitle("Avatar Lab");
-    setDrawerContent(<Suspense fallback={lazyPanelFallback}><AvatarLab
+    setDrawerContent(<SafeLazyPanel label="Avatar Lab" fallback={lazyPanelFallback}><AvatarLab
       tracker={faceTrack}
       selectedModelUrl={avatarModel}
       mode={avatarMode}
@@ -1156,28 +1177,28 @@ export default function App() {
       trackingMode={avatarTrackingMode}
       onTrackingModeChange={setAvatarTrackingMode}
       onClose={() => setDrawerOpen(false)}
-    /></Suspense>);
+    /></SafeLazyPanel>);
     setDrawerOpen(true);
   };
 
   const openImageStudio = () => {
     setDrawerMode("image");
     setDrawerTitle("Hinaa Image Studio · Magnific FLUX");
-    setDrawerContent(<Suspense fallback={lazyPanelFallback}><MagnificImageStudio onClose={() => setDrawerOpen(false)} /></Suspense>);
+    setDrawerContent(<SafeLazyPanel label="Image Studio" fallback={lazyPanelFallback}><MagnificImageStudio onClose={() => setDrawerOpen(false)} /></SafeLazyPanel>);
     setDrawerOpen(true);
   };
 
   const openHumanizerStudio = () => {
     setDrawerMode("info");
     setDrawerTitle("Text Humanizer Studio");
-    setDrawerContent(<Suspense fallback={lazyPanelFallback}><HumanizerStudio onClose={() => setDrawerOpen(false)} /></Suspense>);
+    setDrawerContent(<SafeLazyPanel label="Text Humanizer" fallback={lazyPanelFallback}><HumanizerStudio onClose={() => setDrawerOpen(false)} /></SafeLazyPanel>);
     setDrawerOpen(true);
   };
 
   const openProjectWorkspace = () => {
     setDrawerMode("code");
     setDrawerTitle("Local Project Workspace");
-    setDrawerContent(<Suspense fallback={lazyPanelFallback}><LocalProjectWorkspace active={true} /></Suspense>);
+    setDrawerContent(<SafeLazyPanel label="Project Workspace" fallback={lazyPanelFallback}><LocalProjectWorkspace active={true} /></SafeLazyPanel>);
     setDrawerOpen(true);
   };
 
@@ -1625,6 +1646,8 @@ export default function App() {
                 onResolveTool={controller.resolveToolRequest}
                 autoRunTools={settings.automation.autoRunTools}
                 agentSteps={agentSteps}
+                liveThoughtText={controller.liveThoughtText}
+                renderProgress={controller.renderProgress}
                 currentAgentRunId={controller.currentAgentRunId}
                 currentAgentConfirmationStepId={controller.currentAgentConfirmationStepId}
                 backgroundBuild={controller.backgroundBuild}
@@ -1641,6 +1664,8 @@ export default function App() {
                 onImageAttach={setAttachedImage}
                 executiveMode={executiveMode}
                 onExecutiveModeChange={changeExecutiveMode}
+                livePreview={controller.livePreview}
+                onClearLivePreview={controller.clearLivePreview}
                 // Companion & 3D Avatar
                 avatarModel={avatarModel}
                 avatarMode={avatarMode}
@@ -1758,12 +1783,12 @@ export default function App() {
             )}
 
             {sakuraView === "vault" && (
-              <Suspense fallback={lazyPanelFallback}>
+              <SafeLazyPanel label="College Vault" fallback={lazyPanelFallback}>
                 <VIPCollegeVault
                   onOpenTerminal={openTerminalHands}
                   onNavigateHome={() => setSakuraView("work")}
                 />
-              </Suspense>
+              </SafeLazyPanel>
             )}
           </AppShell>
 

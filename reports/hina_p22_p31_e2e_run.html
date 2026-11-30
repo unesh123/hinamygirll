@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HINA Consolidation P22-P31 E2E Run Verification</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm;
+    }
+    :root {
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      --bg: #ffffff;
+      --fg: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #4f46e5;
+      --code-bg: #f8fafc;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --fg: #f8fafc;
+        --muted: #cbd5e1;
+        --border: #334155;
+        --code-bg: #1e293b;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0 auto;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      color: var(--fg);
+      background-color: var(--bg);
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+    body {
+      max-width: 780px;
+      padding: 2rem 1.5rem;
+    }
+    .report-meta { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+    h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin-top: 1.35em; margin-bottom: 0.5em; font-weight: 600; break-after: avoid; page-break-after: avoid; }
+    h1 { font-size: 2rem; border-bottom: 2px solid var(--border); padding-bottom: 0.3em; margin-top: 0; }
+    h2 { font-size: 1.45rem; border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
+    h3 { font-size: 1.15rem; }
+    code { font-family: var(--font-mono); background: var(--code-bg); padding: 0.15em 0.35em; border-radius: 4px; font-size: 0.88em; }
+    pre { background: var(--code-bg); border: 1px solid var(--border); padding: 0.85rem; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; break-inside: avoid; page-break-inside: avoid; }
+    pre code { background: none; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; break-inside: avoid; page-break-inside: avoid; }
+    thead { display: table-header-group; }
+    th, td { border: 1px solid var(--border); padding: 0.6rem; text-align: left; font-size: 0.92rem; }
+    th { background: var(--code-bg); font-weight: 600; }
+    figure, .chart-block { margin: 1.25rem 0; padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; break-inside: avoid; page-break-inside: avoid; background: #ffffff; color: #0f172a; }
+    figcaption { font-size: 0.9rem; color: #334155; margin-bottom: 0.5rem; }
+    img, svg { max-width: 100%; height: auto; }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+    .callout { border-left: 4px solid #3b82f6; background: rgba(59, 130, 246, 0.08); padding: 0.9rem; border-radius: 0 8px 8px 0; margin: 1.2rem 0; break-inside: avoid; page-break-inside: avoid; }
+    .callout-tip { border-color: #10b981; background: rgba(16, 185, 129, 0.08); }
+    .callout-important { border-color: #8b5cf6; background: rgba(139, 92, 246, 0.08); }
+    .callout-warning { border-color: #f59e0b; background: rgba(245, 158, 11, 0.08); }
+    .callout-caution { border-color: #ef4444; background: rgba(239, 68, 68, 0.08); }
+    .page-break { break-after: page; page-break-after: always; }
+    @media print {
+      :root {
+        --bg: #ffffff;
+        --fg: #0f172a;
+        --muted: #334155;
+        --border: #cbd5e1;
+        --code-bg: #f8fafc;
+      }
+      body { max-width: 100%; width: 100%; padding: 0; font-size: 10.5pt; color: #0f172a; background: #ffffff; }
+      .page-break { break-after: page; page-break-after: always; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>HINA Consolidation P22-P31 E2E Run Verification</h1>
+  <p class="report-meta">Author: HINAA AI Studio · Category: Report · Source: verified-run</p>
+</header>
+<main>
+<h2 id="pipeline-run-summary">Pipeline Run Summary</h2>
+<p>This report documents a verified end-to-end execution across asset download, 3-track 15-second beat-locked MP4 rendering, automated Playwright render-critique repair, paired A4 HTML/PDF reporting, and self-contained Share Preview ZIP export.</p>
+<table>
+  <thead><tr><th>Step</th><th>Outcome</th><th>Measured Artifact</th></tr></thead>
+  <tbody>
+    <tr><td>Asset Download</td><td>Passed</td><td><code>e830d58e1f3d-e2e_beat_120.wav</code> (1323044 B)</td></tr>
+    <tr><td>Beat-Locked 15s Render</td><td>Passed (beat_locked)</td><td>120.0 BPM, Cuts=[4.5, 6.5, 10.5]</td></tr>
+    <tr><td>EBU R128 Normalization</td><td>Passed</td><td>-14.0 LUFS (target -14.0 LUFS)</td></tr>
+    <tr><td>Render Critique Auto-Fix</td><td>Passed in 2 attempts</td><td>Initial defects=[&#x27;overflow&#x27;, &#x27;contrast&#x27;]</td></tr>
+  </tbody>
+</table>
+<h2>Charts &amp; Data Tables</h2>
+<figure class="chart-block">
+  <figcaption><strong>Measured Pipeline Metrics</strong> · Source: Local HINA E2E verification run (P31)</figcaption>
+  <svg viewBox="0 0 640 260" role="img" aria-label="Measured Pipeline Metrics" style="width:100%;max-width:640px;height:auto;display:block;margin:0.5rem auto;"><title>Measured Pipeline Metrics</title><rect x="0" y="0" width="640" height="260" fill="#ffffff" rx="6" /><line x1="72" y1="34" x2="72" y2="202" stroke="#475569" stroke-width="1.5" /><line x1="72" y1="202" x2="616" y2="202" stroke="#475569" stroke-width="1.5" /><text x="16" y="118.0" fill="#334155" font-size="11" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 118.0)">Value</text><text x="344.0" y="252" fill="#334155" font-size="11" font-family="sans-serif" text-anchor="middle">Metric</text><line x1="72" y1="202.0" x2="616" y2="202.0" stroke="#e2e8f0" stroke-width="1" /><text x="64" y="206.0" fill="#475569" font-size="10" font-family="sans-serif" text-anchor="end">0</text><line x1="72" y1="118.0" x2="616" y2="118.0" stroke="#e2e8f0" stroke-width="1" /><text x="64" y="122.0" fill="#475569" font-size="10" font-family="sans-serif" text-anchor="end">60</text><line x1="72" y1="34.0" x2="616" y2="34.0" stroke="#e2e8f0" stroke-width="1" /><text x="64" y="38.0" fill="#475569" font-size="10" font-family="sans-serif" text-anchor="end">120</text><rect x="108.0" y="34.0" width="64.0" height="168.0" fill="#4f46e5" rx="3" /><text x="140.0" y="44.0" fill="#0f172a" font-size="10" font-family="sans-serif" text-anchor="middle">120</text><text x="140.0" y="218.0" fill="#334155" font-size="10" font-family="sans-serif" text-anchor="middle">Detected BPM</text><rect x="244.0" y="182.4" width="64.0" height="19.6" fill="#4f46e5" rx="3" /><text x="276.0" y="178.4" fill="#0f172a" font-size="10" font-family="sans-serif" text-anchor="middle">14</text><text x="276.0" y="218.0" fill="#334155" font-size="10" font-family="sans-serif" text-anchor="middle">Loudness |LUFS|</text><rect x="380.0" y="199.2" width="64.0" height="2.8" fill="#4f46e5" rx="3" /><text x="412.0" y="195.2" fill="#0f172a" font-size="10" font-family="sans-serif" text-anchor="middle">2</text><text x="412.0" y="218.0" fill="#334155" font-size="10" font-family="sans-serif" text-anchor="middle">Critique Passes</text><rect x="516.0" y="200.0" width="64.0" height="2.0" fill="#4f46e5" rx="3" /><text x="548.0" y="196.0" fill="#0f172a" font-size="10" font-family="sans-serif" text-anchor="middle">0</text><text x="548.0" y="218.0" fill="#334155" font-size="10" font-family="sans-serif" text-anchor="middle">Remote AI Calls</text></svg>
+  <table><thead><tr><th>Metric</th><th>Value</th><th>Source</th></tr></thead><tbody><tr><td>Detected BPM</td><td>120</td><td>Local HINA E2E verification run (P31)</td></tr><tr><td>Loudness |LUFS|</td><td>14</td><td>Local HINA E2E verification run (P31)</td></tr><tr><td>Critique Passes</td><td>2</td><td>Local HINA E2E verification run (P31)</td></tr><tr><td>Remote AI Calls</td><td>0</td><td>Local HINA E2E verification run (P31)</td></tr></tbody></table>
+</figure>
+<section class="citations"><h2>Sources &amp; Citations</h2><ol><li>apps/data/downloads/manifest.jsonl — Verified asset download ledger</li><li>apps/data/exports/manifest.jsonl — Verified self-contained export ZIP ledger</li><li>FFmpeg EBU R128 post-encode measurement pass</li></ol></section>
+</main>
+</body>
+</html>

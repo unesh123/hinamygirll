@@ -32,4 +32,13 @@ describe("top bar voice menu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
+
+  it("keeps the mobile brand label and workspace connection pill accessible without desktop-only hiding", () => {
+    render(<TopBarV6 {...base} />);
+    expect(screen.getByText("HINA")).toBeInTheDocument();
+    const connBtn = screen.getByRole("button", { name: /Workspace connected/i });
+    expect(connBtn).toBeInTheDocument();
+    expect(connBtn.className).toContain("workspace-connection");
+    expect(connBtn.className).not.toContain("topbar-v6__desktop-only");
+  });
 });

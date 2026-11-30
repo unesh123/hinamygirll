@@ -1,0 +1,11 @@
+{"ts": "2026-11-30T16:32:22.192464+00:00", "runId": "corr-b-7501", "event": "run.started", "payload": {"goal": "OKY CRETE A ADVANE TYPE OF CLEN 3D BASED WORKING TYPE LBEF.ORG NEW WEBSITE FULL COMPLETED OKY", "providerMode": "mock", "brainModel": null}}
+{"ts": "2026-11-30T16:32:22.193022+00:00", "runId": "corr-b-7501", "event": "agentic.started", "payload": {"runId": "corr-b-7501", "goal": "OKY CRETE A ADVANE TYPE OF CLEN 3D BASED WORKING TYPE LBEF.ORG NEW WEBSITE FULL COMPLETED OKY", "maxSteps": 16}}
+{"ts": "2026-11-30T16:32:22.193373+00:00", "runId": "corr-b-7501", "event": "agent.step.started", "payload": {"runId": "corr-b-7501", "step": 1, "maxSteps": 16}}
+{"ts": "2026-11-30T16:32:22.194679+00:00", "runId": "corr-b-7501", "event": "thought.delta", "payload": {"runId": "corr-b-7501", "step": 1, "text": "Discover workspace Python files in mock mode."}}
+{"ts": "2026-11-30T16:32:22.194954+00:00", "runId": "corr-b-7501", "event": "thought.done", "payload": {"runId": "corr-b-7501", "step": 1, "summary": "Discover workspace Python files in mock mode."}}
+{"ts": "2026-11-30T16:32:22.195507+00:00", "runId": "corr-b-7501", "event": "tool.started", "payload": {"runId": "corr-b-7501", "step": 1, "toolName": "workspace_glob", "arguments": {"pattern": "*.py", "max_results": 10}, "label": "Finding files", "target": "*.py", "lane": "files"}}
+{"ts": "2026-11-30T16:32:22.196838+00:00", "runId": "corr-b-7501", "event": "tool.completed", "payload": {"runId": "corr-b-7501", "step": 1, "toolName": "workspace_glob", "durationMs": 1.07, "status": "success", "label": "Finding files", "target": "*.py", "lane": "files"}}
+{"ts": "2026-11-30T16:32:22.197125+00:00", "runId": "corr-b-7501", "event": "agent.step.completed", "payload": {"runId": "corr-b-7501", "step": 1, "maxSteps": 16}}
+{"ts": "2026-11-30T16:32:22.197363+00:00", "runId": "corr-b-7501", "event": "agent.step.started", "payload": {"runId": "corr-b-7501", "step": 2, "maxSteps": 16}}
+{"ts": "2026-11-30T16:32:22.197825+00:00", "runId": "corr-b-7501", "event": "agentic.completed", "payload": {"runId": "corr-b-7501", "steps": 1, "artifacts": 0, "verifications": 0}}
+{"ts": "2026-11-30T16:32:22.198248+00:00", "runId": "corr-b-7501", "event": "run.finalized", "payload": {"status": "completed", "stepsExecuted": 1, "filesChanged": [], "verificationReceipts": [], "blocker": null, "elapsedMs": 5.29}}

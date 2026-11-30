@@ -47,4 +47,13 @@ describe("ResponseMarkdown video playback & new tool metadata", () => {
     expect(markup).toContain("Expand");
     expect(markup).toContain("h-[520px]");
   });
+
+  it("collapses hina-diagnostics fences into a closed details drawer instead of an open HINA code block", () => {
+    const md = "Done cleanly.\n\n```hina-diagnostics\nExecuted Steps (2):\n- Step 1: editkit_render [OK]\n```";
+    const markup = renderToStaticMarkup(<ResponseMarkdown text={md} />);
+    expect(markup).toContain('data-testid="hina-diagnostics-drawer"');
+    expect(markup).toContain("<details");
+    expect(markup).toContain("Worked · 2 steps &amp; verification trace");
+    expect(markup).not.toContain('aria-label="Code block"');
+  });
 });

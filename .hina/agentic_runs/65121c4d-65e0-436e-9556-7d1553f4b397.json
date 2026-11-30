@@ -1,0 +1,615 @@
+{
+  "run_id": "65121c4d-65e0-436e-9556-7d1553f4b397",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "Can you create high-level, advanced typography NMA-based, elite-level, film cinematics motion graphics, After Effects level?",
+  "provider_mode": "coarena",
+  "brain_model": "deepseek-v4-1-flash-1017",
+  "allowed_tools": [
+    "editkit_analyze",
+    "editkit_probe",
+    "editkit_qc",
+    "editkit_render",
+    "editkit_validate_timeline",
+    "hina_self_upgrade",
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "65121c4d-65e0-436e-9556-7d1553f4b397",
+    "status": "cancelled",
+    "summary": "Task cancelled before next step.",
+    "steps_executed": 3,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "preview": true,
+          "creative_brief": "Scene 1: FRONTISPIECE COGNITION; Scene 2: FRONTIER AGENT HARNESS; Scene 3: UNCOMPROMISING PRECISION; Scene 4: AUTONOMOUS KINETIC EXCELLENCE",
+          "width": 1080,
+          "composition_json": {},
+          "aspect": "9:16",
+          "title": "HINAA Elite Motion Cinematics",
+          "html_code": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap');\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  body {\n    width: 1080px; height: 1920px; overflow: hidden;\n    background: #030408; font-family: 'Space Grotesk', sans-serif;\n    color: #f1f5f9; display: flex; align-items: center; justify-content: center;\n  }\n  canvas { position: absolute; top: 0; left: 0; width: 1080px; height: 1920px; }\n  .stage {\n    position: relative; width: 1080px; height: 1920px;\n    display: flex; flex-direction: column; align-items: center; justify-content: center;\n    z-index: 10; pointer-events: none;\n  }\n  .hud-frame {\n    position: absolute; top: 60px; left: 60px; right: 60px; bottom: 60px;\n    border: 1px solid rgba(139, 92, 246, 0.2);\n    pointer-events: none;\n    display: flex; flex-direction: column; justify-content: space-between; padding: 40px;\n  }\n  .hud-top, .hud-bottom { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 22px; color: #a78bfa; letter-spacing: 3px; text-transform: uppercase; }\n  .caption-box {\n    position: absolute; bottom: 220px; width: 900px; text-align: center;\n    font-size: 64px; font-weight: 900; line-height: 1.1; text-transform: uppercase;\n    letter-spacing: -2px;\n  }\n  .sub-caption {\n    position: absolute; bottom: 140px; font-family: 'JetBrains Mono', monospace;\n    font-size: 26px; color: #38bdf8; letter-spacing: 6px; text-transform: uppercase;\n  }\n</style>\n</head>\n<body>\n<canvas id=\"fx\" width=\"1080\" height=\"1920\"></canvas>\n<div class=\"hud-frame\">\n  <div class=\"hud-top\"><span>[HINAA.OS]</span><span>SYS.CORE.V9</span></div>\n  <div class=\"hud-bottom\"><span>SECURE COGNITION</span><span>SEC: 012.4</span></div>\n</div>\n<div class=\"stage\">\n  <div id=\"caption\" class=\"caption-box\"></div>\n  <div id=\"subcaption\" class=\"sub-caption\"></div>\n</div>\n<script>\nconst canvas = document.getElementById('fx');\nconst ctx = canvas.getContext('2d');\n\nlet currentTime = 0;\nwindow.setAnimationTime = function(t) {\n  currentTime = t;\n  renderFrame(t);\n};\n\n// StudioFX helper library simulation\nwindow.StudioFX = {\n  spring: (t, omega=12, zeta=0.7) => 1 - Math.exp(-zeta * omega * t) * Math.cos(omega * Math.sqrt(1 - zeta*zeta) * t),\n  graphemes: (str) => Array.from(str)\n};\n\nconst scenes = [\n  { start: 0, end: 3.2, title: \"COGNITION\", sub: \"ELITE SYSTEM ARCHITECTURE\" },\n  { start: 3.2, end: 6.4, title: \"AUTONOMOUS\", sub: \"AGENT HARNESS & RECURSION\" },\n  { start: 6.4, end: 9.6, title: \"PRECISION\", sub: \"SUB-MILLIMETER KINETICS\" },\n  { start: 9.6, end: 12.0, title: \"CINEMATIC\", sub: \"AFTER EFFECTS GRADE\" }\n];\n\nfunction renderFrame(t) {\n  ctx.fillStyle = '#030408';\n  ctx.fillRect(0, 0, 1080, 1920);\n\n  // Background starfield & grid\n  ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';\n  ctx.lineWidth = 1;\n  const gridSize = 60;\n  const offset = (t * 30) % gridSize;\n  for (let x = 0; x <= 1080; x += gridSize) {\n    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1920); ctx.stroke();\n  }\n  for (let y = offset; y <= 1920; y += gridSize) {\n    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1080, y); ctx.stroke();\n  }\n\n  // Active scene lookup\n  let active = scenes[scenes.length - 1];\n  for (let s of scenes) {\n    if (t >= s.start && t < s.end) { active = s; break; }\n  }\n\n  const localT = t - active.start;\n  const progress = localT / (active.end - active.start);\n\n  // Chromatic flash on beat or start\n  const flash = Math.max(0, 1 - localT * 3);\n  if (flash > 0) {\n    ctx.fillStyle = `rgba(139, 92, 246, ${flash * 0.15})`;\n    ctx.fillRect(0, 0, 1080, 1920);\n  }\n\n  // Draw central glowing rings\n  ctx.save();\n  ctx.translate(540, 960);\n  const scale = 1 + Math.sin(t * 2) * 0.05;\n  ctx.scale(scale, scale);\n\n  const grad = ctx.createRadialGradient(0, 0, 50, 0, 0, 600);\n  grad.addColorStop(0, 'rgba(139, 92, 246, 0.18)');\n  grad.addColorStop(1, 'transparent');\n  ctx.fillStyle = grad;\n  ctx.beginPath(); ctx.arc(0, 0, 600, 0, Math.PI * 2); ctx.fill();\n\n  // Rotating HUD circle\n  ctx.rotate(t * 0.5);\n  ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';\n  ctx.lineWidth = 3;\n  ctx.setLineDash([20, 15, 5, 15]);\n  ctx.beginPath(); ctx.arc(0, 0, 380, 0, Math.PI * 2); ctx.stroke();\n  ctx.restore();\n\n  // Typography update\n  const capEl = document.getElementById('caption');\n  const subEl = document.getElementById('subcaption');\n\n  const entrySpring = Math.min(1, localT * 4);\n  capEl.style.transform = `scale(${0.9 + entrySpring * 0.1}) translateY(${(1 - entrySpring) * 30}px)`;\n  capEl.style.opacity = entrySpring;\n  \n  // Gradient text fill\n  capEl.innerHTML = `<span style=\"background: linear-gradient(135deg, #fff 0%, #a78bfa 50%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 10px 30px rgba(139,92,246,0.5));\">${active.title}</span>`;\n  subEl.textContent = active.sub;\n  subEl.style.opacity = Math.min(1, localT * 3);\n}\n\nrenderFrame(0);\n</script>\n</body>\n</html>",
+          "duration_seconds": 12.0,
+          "fps": 30,
+          "height": 1920,
+          "audio_preset": "cyber_bass"
+        },
+        "status": "failed",
+        "duration_ms": 2.46,
+        "observation": {
+          "status": "error",
+          "code": "TOOL_EXEC_FAILED",
+          "error": "('AMBIGUOUS_MOTION_SOURCE', 'Use one of composition_json, timeline_json or HTML', 422, False)"
+        },
+        "error": "('AMBIGUOUS_MOTION_SOURCE', 'Use one of composition_json, timeline_json or HTML', 422, False)",
+        "rationale": "Native function call"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "HINAA Elite Motion Cinematics",
+          "subtitle": "After Effects Level Motion Graphics",
+          "aspect": "9:16",
+          "palette": "cyberpunk",
+          "preview": true,
+          "composition_json": {
+            "version": 2,
+            "scenes": [
+              {
+                "duration": 3.0,
+                "transition": "whip",
+                "transition_duration": 0.4,
+                "atmosphere": "stars",
+                "post_fx": [
+                  "vignette",
+                  "chromatic_aberration",
+                  "grain"
+                ],
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "FRONTISPIECE",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.45,
+                    "font_size": 72,
+                    "text_effect": {
+                      "gradient": [
+                        "#FFFFFF",
+                        "#A78BFA",
+                        "#38BDF8"
+                      ]
+                    },
+                    "motion": "scale_blur_in",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 0.8
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.05
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "text",
+                    "text": "COGNITION ENGINE",
+                    "start": 0.4,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.55,
+                    "font_size": 28,
+                    "text_effect": {
+                      "gradient": [
+                        "#38BDF8",
+                        "#818CF8"
+                      ]
+                    },
+                    "motion": "flip_up",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 2.6,
+                        "scale": 1.0
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "duration": 3.0,
+                "transition": "crossfade",
+                "transition_duration": 0.4,
+                "atmosphere": "grid",
+                "post_fx": [
+                  "scanlines",
+                  "vignette",
+                  "motion_blur"
+                ],
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "AUTONOMOUS",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.45,
+                    "font_size": 76,
+                    "text_effect": {
+                      "gradient": [
+                        "#FFFFFF",
+                        "#F472B6",
+                        "#A78BFA"
+                      ]
+                    },
+                    "motion": "slice_in",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 0.9
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.1
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "particles",
+                    "particle_preset": "sparks",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.0
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "duration": 3.0,
+                "transition": "diagonal",
+                "transition_duration": 0.4,
+                "atmosphere": "bokeh",
+                "post_fx": [
+                  "grain",
+                  "chromatic_aberration"
+                ],
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "UNCOMPROMISING",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.45,
+                    "font_size": 64,
+                    "text_effect": {
+                      "gradient": [
+                        "#FFFFFF",
+                        "#34D399",
+                        "#38BDF8"
+                      ]
+                    },
+                    "motion": "blinds",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.05
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "duration": 3.0,
+                "transition": "iris",
+                "transition_duration": 0.5,
+                "atmosphere": "stars",
+                "post_fx": [
+                  "vignette",
+                  "scanlines",
+                  "motion_blur"
+                ],
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "KINETIC EXCELLENCE",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.45,
+                    "font_size": 68,
+                    "text_effect": {
+                      "gradient": [
+                        "#FFFFFF",
+                        "#FBBF24",
+                        "#F472B6"
+                      ]
+                    },
+                    "motion": "wave_in",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 0.95
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.02
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "accents": [
+              0.0,
+              3.0,
+              6.0,
+              9.0
+            ]
+          }
+        },
+        "status": "failed",
+        "duration_ms": 3.03,
+        "observation": {
+          "status": "error",
+          "code": "TOOL_EXEC_FAILED",
+          "error": "9 validation errors for MotionComposition\nscenes.0.layers.0.font_size\n  Extra inputs are not permitted [type=extra_forbidden, input_value=72, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nscenes.0.layers.1.font_size\n  Extra inputs are not permitted [type=extra_forbidden, input_value=28, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nscenes.0.post_fx\n  Extra inputs are not permitted [type="
+        },
+        "error": "9 validation errors for MotionComposition\nscenes.0.layers.0.font_size\n  Extra inputs are not permitted [type=extra_forbidden, input_value=72, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nscenes.0.layers.1.font_size\n  Extra inputs are not permitted [type=extra_forbidden, input_value=28, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden\nscenes.0.post_fx\n  Extra inputs are not permitted [type=",
+        "rationale": "Render elite 12s After Effects grade motion graphics using structured composition_json v2 with atmospheric layers, gradients, and kinetic text motions."
+      },
+      {
+        "step": 3,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "HINAA Elite Motion Cinematics",
+          "subtitle": "After Effects Level Motion Graphics",
+          "aspect": "9:16",
+          "palette": "cyberpunk",
+          "preview": true,
+          "composition_json": {
+            "version": 2,
+            "scenes": [
+              {
+                "duration": 3.0,
+                "transition": "whip",
+                "transition_duration": 0.4,
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "FRONTISPIECE",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.45,
+                    "motion": "scale_blur_in",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 0.8
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.05
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "text",
+                    "text": "COGNITION ENGINE",
+                    "start": 0.4,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.55,
+                    "motion": "flip_up",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 2.6,
+                        "scale": 1.0
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "duration": 3.0,
+                "transition": "crossfade",
+                "transition_duration": 0.4,
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "AUTONOMOUS",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.45,
+                    "motion": "slice_in",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 0.9
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.1
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "particles",
+                    "particle_preset": "sparks",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.0
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "duration": 3.0,
+                "transition": "diagonal",
+                "transition_duration": 0.4,
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "UNCOMPROMISING",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.45,
+                    "motion": "blinds",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 1.0
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.05
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "duration": 3.0,
+                "transition": "iris",
+                "transition_duration": 0.5,
+                "layers": [
+                  {
+                    "kind": "text",
+                    "text": "KINETIC EXCELLENCE",
+                    "start": 0.0,
+                    "end": 3.0,
+                    "x": 0.5,
+                    "y": 0.45,
+                    "motion": "wave_in",
+                    "keyframes": [
+                      {
+                        "time": 0.0,
+                        "scale": 0.95
+                      },
+                      {
+                        "time": 3.0,
+                        "scale": 1.02
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "accents": [
+              0.0,
+              3.0,
+              6.0,
+              9.0
+            ]
+          }
+        },
+        "status": "completed",
+        "duration_ms": 17776.23,
+        "observation": {
+          "status": "success",
+          "stage": "preview_render",
+          "renderer": "hina_motion_studio_local",
+          "asset_id": "asset-11020e512b96",
+          "filename": "hinaa_elite_motion_cinematics_4bf7c5cd.mp4",
+          "download_url": "/v1/creative/assets/asset-11020e512b96/download",
+          "url": "/v1/creative/assets/asset-11020e512b96/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-11020e512b96",
+            "download_url": "/v1/creative/assets/asset-11020e512b96/download",
+            "size_bytes": 542126,
+            "duration_sec": 12.0,
+            "resolution": "480x854",
+            "fps": 24.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.25,
+            "loudness": {
+              "integrated_lufs": -14.25,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.5,
+              "lra_lu": 0.3
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 54.86,
+              "motion_delta": 16.83,
+              "consecutive_deltas": [
+                13.785,
+                3.761,
+                11.183
+              ],
+              "luma_mean": 23.6,
+              "clipped_black_pct": 0.05,
+              "warnings": []
+            },
+            "checksum_sha256": "2cf27a14465b590550dcdf0bcc796e920b698fe3f982eac533563e7bc4257b5d"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "hina_motion_studio_local",
+            "asset_id": "asset-11020e512b96",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-11020e512b96_hinaa_elite_motion_cinematics_4bf7c5cd.mp4",
+            "download_url": "/v1/creative/assets/asset-11020e512b96/download",
+            "width": 480,
+            "height": 854,
+            "fps": 24.0,
+            "duration_s": 12.0,
+            "frame_count": 288,
+            "video_codec": "h264",
+            "size_bytes": 542126,
+            "sha256": "2cf27a14465b590550dcdf0bcc796e920b698fe3f982eac533563e7bc4257b5d",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "auto",
+              "loudness": {
+                "integrated_lufs": -14.25,
+                "true_peak_db": -1.5,
+                "lra_lu": 0.3,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 4,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 17.42,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T23:25:02.330482+00:00"
+          },
+          "summary": "Rendered 480x854 H264 MP4; 12.00s (288 frames @ 24 fps); 542126 bytes; audio AAC 2ch (-14.25 LUFS); 4 beat markers; render time 17.42s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-11020e512b96_hinaa_elite_motion_cinematics_4bf7c5cd.mp4.",
+          "started_at": "2026-11-29T23:24:44.556538+00:00",
+          "completed_at": "2026-11-29T23:25:02.330482+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-11020e512b96_hinaa_elite_motion_cinematics_4bf7c5cd.mp4",
+          "source_project": {
+            "composition": "motion-projects\\0bbb114ae319\\composition.json",
+            "html": "motion-projects\\0bbb114ae319\\preview.html",
+            "analysis": "motion-projects\\0bbb114ae319\\analysis.json",
+            "receipt": "motion-projects\\0bbb114ae319\\receipt.json"
+          },
+          "analysis": {},
+          "external_video_api_calls": 0,
+          "limitations": "Local composition of supplied assets. Does not synthesize character acting or clone proprietary Katana models."
+        },
+        "error": null,
+        "rationale": "Correct Pydantic schema validation errors by removing unallowed extra fields (`font_size` and `post_fx`) from composition_json while retaining v2 multi-scene structure, particle layers, and advanced text motion animations."
+      }
+    ],
+    "artifacts": [
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-11020e512b96",
+        "filename": "hinaa_elite_motion_cinematics_4bf7c5cd.mp4",
+        "download_url": "/v1/creative/assets/asset-11020e512b96/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-11020e512b96_hinaa_elite_motion_cinematics_4bf7c5cd.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-11020e512b96",
+          "download_url": "/v1/creative/assets/asset-11020e512b96/download",
+          "size_bytes": 542126,
+          "duration_sec": 12.0,
+          "resolution": "480x854",
+          "fps": 24.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.25,
+          "loudness": {
+            "integrated_lufs": -14.25,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.5,
+            "lra_lu": 0.3
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 54.86,
+            "motion_delta": 16.83,
+            "consecutive_deltas": [
+              13.785,
+              3.761,
+              11.183
+            ],
+            "luma_mean": 23.6,
+            "clipped_black_pct": 0.05,
+            "warnings": []
+          },
+          "checksum_sha256": "2cf27a14465b590550dcdf0bcc796e920b698fe3f982eac533563e7bc4257b5d"
+        }
+      }
+    ],
+    "files_changed": [],
+    "verification_receipts": [],
+    "pending_approval": null,
+    "elapsed_ms": 34564.82,
+    "blocker": null
+  }
+}

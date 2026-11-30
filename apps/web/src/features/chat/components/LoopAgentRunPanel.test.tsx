@@ -123,4 +123,49 @@ describe("LoopAgentRunPanel", () => {
     vi.unstubAllGlobals();
     vi.stubGlobal("EventSource", MockEventSource);
   });
+
+  it("updates Run Preview live on SSE artifact_updated events and supports Export ZIP + Share Preview", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        export_id: "exp_demo_1234",
+        share_preview_url: "/api/exports/exp_demo_1234/preview",
+        download_url: "/api/exports/exp_demo_1234/download",
+        filename: "demo-1234.zip",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<LoopAgentRunPanel taskId="loop_sse_preview" />);
+    const source = MockEventSource.instances[0];
+    source.emit("artifact_updated", {
+      turn: 1,
+      tool: "write_file",
+      path: "dist/index.html",
+      kind: "html",
+      url: "/api/loop/loop_sse_preview/preview-file?path=dist/index.html",
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTitle("Foundry Preview")).toHaveAttribute(
+        "src",
+        "/api/loop/loop_sse_preview/preview-file?path=dist/index.html",
+      );
+      expect(screen.getByText(/artifact updated/)).toBeInTheDocument();
+    });
+
+    screen.getByRole("button", { name: /Export ZIP/i }).click();
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/loop/loop_sse_preview/export-zip",
+        expect.objectContaining({ method: "POST" }),
+      );
+      expect(screen.getByRole("link", { name: /Share Preview/i })).toHaveAttribute(
+        "href",
+        "/api/exports/exp_demo_1234/preview",
+      );
+    });
+    vi.unstubAllGlobals();
+    vi.stubGlobal("EventSource", MockEventSource);
+  });
 });

@@ -69,6 +69,11 @@ DEFAULT_AGENTIC_TOOLS: frozenset[str] = frozenset({
     "render_code_animation",
     "create_lyric_video",
     "create_motion_video",
+    "editkit_probe",
+    "editkit_analyze",
+    "editkit_validate_timeline",
+    "editkit_render",
+    "editkit_qc",
     "mlai_list_routines",
     "mlai_run_routine",
 })
@@ -159,6 +164,10 @@ class AgenticRunResult(BaseModel):
     pending_approval: PendingApprovalRecord | None = None
     elapsed_ms: float = 0.0
     blocker: str | None = None
+    resolved_provider: str | None = None
+    resolved_model: str | None = None
+    last_raw_output: str | None = None
+    last_prompt_snapshot: dict[str, Any] | None = None
 
 
 def _hash_args(tool_name: str, args: dict[str, Any]) -> str:
@@ -622,13 +631,35 @@ class AgenticLoopRunner:
                     except Exception:
                         pass
                 if html_src.strip():
+                    norm_fp = fp.replace("\\", "/").lstrip("/")
                     artifacts.append({
                         "kind": "html",
                         "tool": tool_name,
                         "filePath": fp,
+                        "previewUrl": f"/api/v1/workspace/preview/{norm_fp}",
                         "language": "svg" if fp.lower().endswith(".svg") else "html",
                         "content": html_src,
                     })
+        elif tool_name == "workspace_verify_html":
+            fp = str(obs.get("file_path") or obs.get("filePath") or args.get("file_path") or "").strip()
+            if fp and fp.lower().endswith((".html", ".htm")):
+                norm_fp = fp.replace("\\", "/").lstrip("/")
+                artifacts.append({
+                    "kind": "preview",
+                    "tool": tool_name,
+                    "filePath": fp,
+                    "previewUrl": f"/api/v1/workspace/preview/{norm_fp}",
+                })
+        elif tool_name == "workspace_start_process":
+            url_val = str(obs.get("url") or obs.get("previewUrl") or "").strip()
+            if not url_val and obs.get("ready_port"):
+                url_val = f"http://127.0.0.1:{int(obs['ready_port'])}/"
+            if url_val:
+                artifacts.append({
+                    "kind": "preview",
+                    "tool": tool_name,
+                    "previewUrl": url_val,
+                })
         elif tool_name in ("workspace_run_command", "workspace_async_command", "workspace_bootstrap_repo"):
             artifacts.append({
                 "kind": "command",
@@ -640,21 +671,38 @@ class AgenticLoopRunner:
                 "stdout": str(obs.get("stdout") or obs.get("message") or "")[:2000],
                 "stderr": str(obs.get("stderr") or "")[:1200],
             })
-        elif obs.get("download_url") or obs.get("asset_id"):
+        elif obs.get("download_url") or obs.get("downloadUrl") or obs.get("asset_id") or obs.get("docId"):
+            dl_url = str(obs.get("download_url") or obs.get("downloadUrl") or "").strip()
+            fmt = str(obs.get("format") or "").lower().strip()
+            fn = str(obs.get("filename") or "").strip()
+            is_video = obs.get("mime_type") == "video/mp4" or "video" in tool_name or "animation" in tool_name
+            is_pdf = fmt == "pdf" or fn.lower().endswith(".pdf") or tool_name == "pdf_generate"
+            is_doc = tool_name == "document_generate" or fmt in ("docx", "pptx", "xlsx", "md", "html")
+            kind = "video" if is_video else ("pdf" if is_pdf else ("document" if is_doc else "file"))
             raw_out = obs.get("output")
             out_dict = raw_out if isinstance(raw_out, dict) else {
-                k: obs.get(k) for k in ("width", "height", "duration_seconds", "fps") if obs.get(k) is not None
+                k: obs.get(k)
+                for k in ("width", "height", "duration_seconds", "fps", "pageCount", "fileSizeKb", "theme", "style", "format")
+                if obs.get(k) is not None
             }
-            artifacts.append({
-                "kind": "video" if (obs.get("mime_type") == "video/mp4" or "video" in tool_name or "animation" in tool_name) else "file",
+            preview_u = str(obs.get("previewUrl") or "").strip()
+            if not preview_u and dl_url and (is_pdf or fmt == "html"):
+                preview_u = f"{dl_url}?inline=1"
+            art_entry: dict[str, Any] = {
+                "kind": kind,
                 "tool": tool_name,
-                "asset_id": obs.get("asset_id"),
-                "filename": obs.get("filename"),
-                "download_url": obs.get("download_url"),
+                "stage": obs.get("stage"),
+                "asset_id": obs.get("asset_id") or obs.get("docId"),
+                "filename": fn or None,
+                "title": obs.get("title"),
+                "download_url": dl_url or None,
                 "disk_path": obs.get("disk_path") or obs.get("output_path"),
-                "mime_type": obs.get("mime_type") or ("video/mp4" if "video" in tool_name or "animation" in tool_name else "application/octet-stream"),
+                "mime_type": obs.get("mime_type") or obs.get("mimeType") or ("video/mp4" if is_video else ("application/pdf" if is_pdf else "application/octet-stream")),
                 "output": out_dict,
-            })
+            }
+            if preview_u:
+                art_entry["previewUrl"] = preview_u
+            artifacts.append(art_entry)
 
     def _maybe_record_training_trace(self, *, goal: str, result: AgenticRunResult) -> None:
         """Opt-in non-blocking JSONL trajectory logger when HINAA_TRAINING_TRACE_DIR is set."""
@@ -781,7 +829,21 @@ class AgenticLoopRunner:
                     logger.debug("Agentic callback %s failed", evt_type, exc_info=True)
 
         pending_vision_images: list[tuple[str, bytes]] = list(initial_images or [])[:8]
-        await _emit("agentic.started", {"goal": goal[:300], "maxSteps": self.max_steps})
+        started_emitted = False
+        step_started_for = 0
+
+        async def _ensure_started_events(cur_step: int, thought_txt: str = "") -> None:
+            nonlocal started_emitted, step_started_for
+            if not started_emitted:
+                await _emit("agentic.started", {"goal": goal[:300], "maxSteps": self.max_steps})
+                started_emitted = True
+            if step_started_for != cur_step:
+                await _emit("agent.step.started", {"step": cur_step, "maxSteps": self.max_steps})
+                step_started_for = cur_step
+                if thought_txt:
+                    await _emit("thought.delta", {"step": cur_step, "text": thought_txt})
+                    await _emit("thought.done", {"step": cur_step, "summary": thought_txt[:200]})
+
         _dispatch_agentic_hook("session_start", rid, goal=goal[:300], max_steps=self.max_steps)
 
         async def _call_planner(cur_step: int) -> str | dict[str, Any]:
@@ -943,6 +1005,7 @@ class AgenticLoopRunner:
 
         for step_num in range(1, self.max_steps + 1):
             if cancel_event is not None and cancel_event.is_set():
+                await _emit("agent.run.cancelled", {"summary": "Task cancelled before next step."})
                 return AgenticRunResult(
                     run_id=rid,
                     status="cancelled",
@@ -996,10 +1059,12 @@ class AgenticLoopRunner:
                 if len(pending_vision_images) > 8:
                     pending_vision_images = pending_vision_images[-8:]
 
-            await _emit("agent.step.started", {"step": step_num, "maxSteps": self.max_steps})
+            if step_num > 1:
+                await _ensure_started_events(step_num)
             try:
                 raw_decision = await _call_planner(step_num)
                 pending_vision_images.clear()
+                last_raw_output = str(raw_decision) if raw_decision is not None else ""
                 decision = _extract_decision_json(raw_decision)
             except Exception as exc:
                 pending_vision_images.clear()
@@ -1026,10 +1091,11 @@ class AgenticLoopRunner:
                     else ""
                 )
             ).strip()
-            if raw_thought and action != "_parse_error":
+            if started_emitted and raw_thought and action != "_parse_error":
                 await _emit("thought.delta", {"step": step_num, "text": raw_thought})
                 await _emit("thought.done", {"step": step_num, "summary": raw_thought[:200]})
             if action == "_parse_error":
+                await _ensure_started_events(step_num)
                 err_txt = str(decision.get("error") or "Invalid tool call format.")
                 steps.append(AgenticStepRecord(
                     step=step_num, action="format_retry", status="failed", error=err_txt,
@@ -1059,7 +1125,7 @@ class AgenticLoopRunner:
             if action in ("final", "done", "answer") or (
                 not decision.get("tool") and not decision.get("calls") and "summary" in decision
             ):
-                summary = str(decision.get("summary") or "Completed.").strip()
+                summary = str(decision.get("summary") or "").strip()
                 executed_tool_steps = [
                     s for s in steps if s.action == "call_tool" and s.status == "completed"
                 ]
@@ -1073,15 +1139,20 @@ class AgenticLoopRunner:
                         "workspace_run_command",
                     )
                 )
-                is_action_goal = bool(
-                    re.search(
-                        r"(?i)\b(?:create|render|make|build|write|edit|fix|debug|run|execute|generate|export|tiktok|reel|mp4|video|animation|html|script)\b",
-                        goal,
+                is_question_or_explain = bool(
+                    goal.strip().endswith("?")
+                    or re.match(
+                        r"(?i)^\s*(?:(?:hey+|hi+|hello|yo|sup|ok|okay|hinaa?)[,!.\s]*)+$",
+                        goal.strip(),
+                    )
+                    or re.match(
+                        r"(?i)^\s*(?:(?:hey+|hi+|hello|hinaa?)[,\s]+)*(?:explain|how\s+(?:do|to|does|can|would)|what\s+(?:is|are|did|was|were|kind|types)|why\b|when\b|where\b|who\b|describe|compare|teach|summarize|are\s+you\s+able|can\s+you\s+(?:explain|tell|describe|show\s+me\s+how|create|build|make))\b",
+                        goal.strip(),
                     )
                 )
                 deferral_match = bool(
                     re.search(
-                        r"(?i)(?:^|\b)(?:the\s+user\s+wants|let\s+me\s+(?:first|stop\s+talking|pull|check|plan|write|build|create|render|inspect)|let'?s\s+(?:first|check|plan|write|build|create)|(?:checking|pulling)\s+the\s+(?:workspace|exact\s+composition|files?)|i\s+(?:will|need\s+to|should)\s+(?:first|write|create|check|render)|reasoning\s+ran\s+out|no\s+tool\s+runner\s+(?:is\s+)?(?:active|attached)|flip\s+the\s+runner\s+on)",
+                        r"(?i)(?:^|\b)(?:let\s+me\s+(?:first|stop\s+talking|pull|check|plan|write|build|create|render|inspect)\b|let'?s\s+(?:first|check|plan|write|build|create)\b|i\s+(?:will|need\s+to|should)\s+(?:first|write|create|check|render)\b|no\s+tool\s+runner\s+(?:is\s+)?(?:active|attached))",
                         summary,
                     )
                 )
@@ -1091,17 +1162,14 @@ class AgenticLoopRunner:
                     and (
                         not summary
                         or summary.count("```") % 2 == 1
-                        or deferral_match
-                        or ("<script>" in summary and "window.setAnimationTime" in summary)
-                        or "```html" in summary.lower()
-                        or "```javascript" in summary.lower()
-                        or (is_action_goal and step_num <= min(3, max(1, self.max_steps - 1)))
+                        or (deferral_match and not is_question_or_explain)
                     )
                 )
                 if looks_like_planning_or_truncated_code and step_num < self.max_steps:
+                    await _ensure_started_events(step_num, raw_thought)
                     err_txt = (
-                        "Do not answer with planning prose, excuses, or unexecuted code before calling tools. "
-                        "Call the real tool immediately (e.g. render_code_animation or workspace_write_file / workspace_read_file)."
+                        "You deferred action or returned incomplete output instead of executing or answering completely. "
+                        "Either call the needed tool(s) now or return the complete direct answer."
                     )
                     retry_obs = {"status": "error", "code": "TOOL_REQUIRED", "error": err_txt}
                     steps.append(AgenticStepRecord(
@@ -1109,8 +1177,8 @@ class AgenticLoopRunner:
                     ))
                     transcript.append({"role": "tool_observation", "trusted": False, "observation": retry_obs, "result": retry_obs})
                     continue
-                if not executed_tool_steps and has_exec_tools and (deferral_match or is_action_goal):
-                    err_txt = "Planner produced prose instead of executing any tool."
+                if not executed_tool_steps and has_exec_tools and not is_question_or_explain and (not summary or deferral_match):
+                    err_txt = "Planner deferred action instead of completing or calling a tool."
                     return AgenticRunResult(
                         run_id=rid,
                         status="failed",
@@ -1121,6 +1189,7 @@ class AgenticLoopRunner:
                         files_changed=files_changed,
                         elapsed_ms=round((time.perf_counter() - t0) * 1000, 2),
                         blocker="NO_TOOL_EXECUTED",
+                        last_raw_output=locals().get("last_raw_output"),
                     )
                 self._verify_artifacts_on_disk(artifacts)
                 ver_receipts, ver_errors = await self._verify_outputs_before_final(
@@ -1157,22 +1226,26 @@ class AgenticLoopRunner:
                         verification_receipts=ver_receipts,
                         elapsed_ms=round((time.perf_counter() - t0) * 1000, 2),
                         blocker="VERIFICATION_FAILED",
+                        last_raw_output=locals().get("last_raw_output"),
                     )
 
                 _dispatch_agentic_hook("session_close", rid, status="completed", steps=len(steps))
-                await _emit("agentic.completed", {"steps": len(steps), "artifacts": len(artifacts), "verifications": len(ver_receipts)})
+                if started_emitted:
+                    await _emit("agentic.completed", {"steps": len(steps), "artifacts": len(artifacts), "verifications": len(ver_receipts)})
                 return AgenticRunResult(
                     run_id=rid,
                     status="completed",
-                    summary=summary or "Completed.",
+                    summary=summary,
                     steps_executed=len(steps),
                     steps=steps,
                     artifacts=artifacts,
                     files_changed=files_changed,
                     verification_receipts=ver_receipts,
                     elapsed_ms=round((time.perf_counter() - t0) * 1000, 2),
+                    last_raw_output=locals().get("last_raw_output"),
                 )
 
+            await _ensure_started_events(step_num, raw_thought)
             if action == "call_tools" and isinstance(decision.get("calls"), list):
                 raw_calls = [c for c in decision["calls"][:6] if isinstance(c, dict)]
             else:
@@ -1318,6 +1391,16 @@ class AgenticLoopRunner:
             )
             parallel_group = f"batch-{step_num}" if can_parallel else None
 
+            _RENDER_PROGRESS_TOOLS = frozenset({
+                "render_code_animation",
+                "animate_keyframe_motion",
+                "create_motion_video",
+                "editkit_render",
+                "pdf_generate",
+                "document_generate",
+                "workspace_verify_html",
+                "workspace_verify_url",
+            })
             for tool_name, args, _rat, _tdef in validated_calls:
                 meta = describe_tool_call(tool_name, args)
                 started_payload: dict[str, Any] = {
@@ -1331,6 +1414,16 @@ class AgenticLoopRunner:
                 if parallel_group:
                     started_payload["parallelGroup"] = parallel_group
                 await _emit("tool.started", started_payload)
+                if tool_name in _RENDER_PROGRESS_TOOLS:
+                    await _emit(
+                        "render.progress",
+                        {
+                            "shot": meta["label"],
+                            "pct": 0.2,
+                            "toolName": tool_name,
+                            "step": step_num,
+                        },
+                    )
             if can_parallel:
                 batch_results = await asyncio.gather(
                     *(_exec_tool_item(td, a) for _, a, _, td in validated_calls)
@@ -1358,10 +1451,12 @@ class AgenticLoopRunner:
                     rationale=rationale,
                 ))
                 if not is_err:
+                    prev_art_len = len(artifacts)
                     self._collect_artifacts(tool_name, args, safe_obs, artifacts, files_changed)
                     last_error_sig = None
                     consecutive_same_errors = 0
                     meta = describe_tool_call(tool_name, args)
+                    latest_art = artifacts[-1] if len(artifacts) > prev_art_len else None
                     await _emit(
                         "tool.completed",
                         {
@@ -1372,10 +1467,27 @@ class AgenticLoopRunner:
                             "label": meta["label"],
                             "target": meta["target"],
                             "lane": meta["lane"],
+                            **({"previewUrl": latest_art["previewUrl"]} if isinstance(latest_art, dict) and latest_art.get("previewUrl") else {}),
                         },
                     )
-                    if artifacts:
-                        await _emit("artifact.ready", {"step": step_num, "artifact": artifacts[-1]})
+                    if tool_name in _RENDER_PROGRESS_TOOLS:
+                        render_thumb = (
+                            safe_obs.get("thumbnail_url")
+                            or safe_obs.get("storyboard_url")
+                            or safe_obs.get("screenshotDataUrl")
+                            or (latest_art.get("previewUrl") if isinstance(latest_art, dict) else None)
+                        )
+                        render_evt: dict[str, Any] = {
+                            "shot": meta["label"],
+                            "pct": 1.0,
+                            "toolName": tool_name,
+                            "step": step_num,
+                        }
+                        if isinstance(render_thumb, str) and render_thumb.strip():
+                            render_evt["thumb"] = render_thumb.strip()
+                        await _emit("render.progress", render_evt)
+                    if latest_art is not None:
+                        await _emit("artifact.ready", {"step": step_num, "artifact": latest_art})
                 else:
                     meta = describe_tool_call(tool_name, args)
                     await _emit(

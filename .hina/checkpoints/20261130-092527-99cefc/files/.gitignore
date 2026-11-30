@@ -1,0 +1,161 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+apps/api/.env.local
+**/.env.local
+
+# Python
+.venv/
+**/__pycache__/
+.pytest_cache/
+.pytest_tmp/
+**/.pytest_tmp/
+.mypy_cache/
+.ruff_cache/
+*.py[cod]
+.Python
+
+# Node / web
+node_modules/
+apps/web/dist/
+apps/web/dev-dist/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Playwright / test artifacts
+apps/web/test-results/
+apps/web/playwright-report/
+apps/web/blob-report/
+**/test-results/
+**/playwright-report/
+*.webm
+*.mp4
+
+# Databases and local state
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+*.tfstate
+*.tfstate.*
+.terraform/
+crash.log
+crash.*.log
+.hina/*.db
+.hina/*.db-wal
+.hina/*.db-shm
+.hina/*.db-journal
+
+# Git bundles and offline backups
+*.bundle
+**/*.bundle
+.hina/backup*
+
+# Certificates, keys, logs, audio captures
+*.log
+*.key
+*.pem
+*.p12
+*.pfx
+*.wav
+*.pcm
+backups/
+data/private/
+apps/api/data/images/
+apps/api/data/documents/
+apps/api/data/freepik_usage.json
+apps/api/data/creative_assets/
+apps/api/data/creative_jobs.json
+apps/api/hinaa_api/data/documents/
+apps/api/hinaa_api/data/college/
+apps/api/hinaa_api/data/brain_outcomes.json
+.cert/
+.runtime/
+logs/
+
+# Quarantined / unlicensed local assets (do not ship)
+*.vrm
+*.zip
+52blendshapes-for-VRoid-face-main/
+AnimationClipToVrmaSample-main/
+5447297406763866907.vrm
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Local test/audit scratch outputs (regenerated on every run)
+/*.pdf
+vitest-out.txt
+vitest-*.txt
+apps/web/vitest-*.txt
+apps/web/run-vitest.cmd
+apps/web/.audit-out/
+scratch/
+
+!apps/web/public/models/*.vrm
+.vercel
+cloudflared.exe
+.hina/sessions/
+.hina/lake/
+.hina/worktrees/
+**/.hina/worktrees/
+**/.hina/sessions/
+**/.hina/lake/
+apps/api/.hina/
+
+
+# API process-local cognitive memory
+apps/api/.hina/
+
+.env.production
+!/.env.production.example
+
+# Private desktop captures and mail credentials
+apps/api/data/screenshots/
+*.dpapi
+
+# Provider circuit-breaker benches (runtime state, per live instance)
+apps/api/hinaa_api/data/circuit_breakers*.json
+
+apps/data/browser_artifacts/
+apps/data/browser_downloads/
+
+# Files the API test suite writes into apps/api when run from there
+apps/api/output_*.txt
+apps/api/workspace/
+workspace/
+# Neural Lab experiment outputs (written by /v1/neural-lab/train)
+apps/api/hinaa_api/neural_lab/experiments/
+
+# Runtime data and local debug output written by the API (never commit user data)
+apps/api/data/renders/
+apps/api/data/*.txt
+apps/api/data/*.err
+apps/api/persona_check_output.txt
+# Root-level screenshots / installers from local sessions
+/*.png
+/*.exe
+apps/web/*.png
+apps/web/scratch/
+
+# Test runs launched from apps/api write here
+apps/api/apps/
+
+# local observability stack secret
+infra/observability/prometheus/metrics_token
+
+# User prompt downloads
+Complete HINAA Test Prompt*
+
+# Generated local motion projects and vision review frames
+/motion-projects/
+/.hina/previews/

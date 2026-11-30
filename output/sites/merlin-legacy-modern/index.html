@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merlin Legacy + Next-Gen Hybrid UI | HINAA Studio</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .code-font { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="h-14 border-b border-slate-800 bg-slate-900/80 backdrop-blur px-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+        <i class="fa-solid fa-wand-magic-sparkles text-white text-sm"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-sm tracking-wide bg-gradient-to-r from-white via-slate-200 to-amber-400 bg-clip-text text-transparent">MERLIN x HINAA</h1>
+        <p class="text-[10px] text-slate-400">Legacy Floating Extension & ChatGPT Flow Hybrid</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="switchMode('legacy')" id="btn-legacy" class="px-3 py-1.5 text-xs font-medium rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30 transition hover:bg-amber-500/20">
+        <i class="fa-solid fa-layer-group mr-1.5"></i>Classic Merlin Sidebar
+      </button>
+      <button onclick="switchMode('modern')" id="btn-modern" class="px-3 py-1.5 text-xs font-medium rounded-md bg-slate-800 text-slate-300 border border-slate-700 transition hover:bg-slate-700">
+        <i class="fa-solid fa-bolt mr-1.5"></i>Next-Gen Agentic UI
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex overflow-hidden">
+    
+    <!-- Sidebar Controls / Prompts -->
+    <aside class="w-80 border-r border-slate-800 bg-slate-900/50 flex flex-col shrink-0 hidden md:flex">
+      <div class="p-3 border-b border-slate-800">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-slate-500"></i>
+          <input type="text" placeholder="Search prompt templates..." class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500/50">
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3 space-y-2">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-1 mb-1">Quick Actions</div>
+        <div onclick="insertPrompt('Summarize this page with key bullet points and action items.')" class="p-2.5 rounded-lg bg-slate-900 border border-slate-800/80 hover:border-amber-500/40 cursor-pointer transition group">
+          <div class="flex items-center gap-2 text-xs font-medium text-slate-200 group-hover:text-amber-400">
+            <i class="fa-solid fa-file-lines text-amber-400"></i> Summarize Page
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1 line-clamp-1">Extract core insights & actionable takeaways instantly.</p>
+        </div>
+        <div onclick="insertPrompt('Write a professional email reply addressing the client concerns.')" class="p-2.5 rounded-lg bg-slate-900 border border-slate-800/80 hover:border-amber-500/40 cursor-pointer transition group">
+          <div class="flex items-center gap-2 text-xs font-medium text-slate-200 group-hover:text-amber-400">
+            <i class="fa-solid fa-envelope text-indigo-400"></i> Draft Email Reply
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1 line-clamp-1">Polite, concise, and context-aware responses.</p>
+        </div>
+        <div onclick="insertPrompt('Explain this complex piece of code and suggest optimizations.')" class="p-2.5 rounded-lg bg-slate-900 border border-slate-800/80 hover:border-amber-500/40 cursor-pointer transition group">
+          <div class="flex items-center gap-2 text-xs font-medium text-slate-200 group-hover:text-amber-400">
+            <i class="fa-solid fa-code text-emerald-400"></i> Code Explainer
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1 line-clamp-1">Break down logic and find performance bottlenecks.</p>
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-800 bg-slate-950/40">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Model: <strong class="text-amber-400">GPT-4o / Claude 3.5</strong></span>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-mono">Connected</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Chat Canvas / Flow -->
+    <main class="flex-1 flex flex-col bg-slate-950 relative overflow-hidden">
+      
+      <!-- Chat Message Stream -->
+      <div id="chat-stream" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+        
+        <!-- Welcome Greeting -->
+        <div class="flex items-start gap-3 max-w-2xl">
+          <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-400 text-xs"></i>
+          </div>
+          <div class="space-y-2">
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl rounded-tl-sm text-sm text-slate-200 shadow-xl">
+              <p class="font-medium text-white mb-1">Welcome back to Merlin's legendary chat flow UI!</p>
+              <p class="text-slate-400 text-xs leading-relaxed">I combine the classic floating extension prompt interface with next-gen autonomous multi-model streaming. Ask me anything, paste code, or request a complete web app build.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="sendPreset('Show me how Merlin floating sidebar works')" class="px-3 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-xs text-slate-300 rounded-full transition">
+                ⚡ Classic Sidebar Tour
+              </button>
+              <button onclick="sendPreset('Generate a full-stack SaaS dashboard concept')" class="px-3 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-xs text-slate-300 rounded-full transition">
+                🚀 SaaS Dashboard Concept
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Input Bar -->
+      <div class="p-4 bg-slate-900/80 backdrop-blur border-t border-slate-800 shrink-0">
+        <div class="max-w-3xl mx-auto relative">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl shadow-2xl overflow-hidden focus-within:border-amber-500/60 transition">
+            <textarea id="user-input" rows="2" placeholder="Ask Merlin or type '/' for commands..." class="w-full bg-transparent p-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none"></textarea>
+            <div class="flex items-center justify-between px-3 pb-3 pt-1 border-t border-slate-900">
+              <div class="flex items-center gap-2 text-slate-400 text-xs">
+                <button class="p-1.5 hover:text-amber-400 rounded transition" title="Attach File"><i class="fa-solid fa-paperclip"></i></button>
+                <button class="p-1.5 hover:text-amber-400 rounded transition" title="Web Search"><i class="fa-solid fa-globe"></i></button>
+                <button class="p-1.5 hover:text-amber-400 rounded transition" title="Prompt Library"><i class="fa-solid fa-bookmark"></i></button>
+              </div>
+              <button onclick="sendMessage()" class="px-4 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-semibold rounded-lg text-xs flex items-center gap-1.5 shadow-lg shadow-amber-500/20 transition">
+                <span>Send</span>
+                <i class="fa-solid fa-arrow-up text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-2 px-1 text-[11px] text-slate-500">
+            <span>Press <kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-800 rounded font-mono text-slate-400">Enter ↵</kbd> to send, <kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-800 rounded font-mono text-slate-400">Shift + Enter</kbd> for newline</span>
+            <span>Merlin Legacy UI v3.2-Hybrid</span>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Client Script -->
+  <script>
+    let currentMode = 'legacy';
+
+    function switchMode(mode) {
+      currentMode = mode;
+      const btnLegacy = document.getElementById('btn-legacy');
+      const btnModern = document.getElementById('btn-modern');
+      
+      if (mode === 'legacy') {
+        btnLegacy.className = 'px-3 py-1.5 text-xs font-medium rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30 transition hover:bg-amber-500/20';
+        btnModern.className = 'px-3 py-1.5 text-xs font-medium rounded-md bg-slate-800 text-slate-300 border border-slate-700 transition hover:bg-slate-700';
+        appendSystemMessage("Switched to Classic Merlin Sidebar Mode (Floating Extension UX).");
+      } else {
+        btnModern.className = 'px-3 py-1.5 text-xs font-medium rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 transition hover:bg-indigo-500/20';
+        btnLegacy.className = 'px-3 py-1.5 text-xs font-medium rounded-md bg-slate-800 text-slate-300 border border-slate-700 transition hover:bg-slate-700';
+        appendSystemMessage("Switched to Next-Gen Agentic UI Mode (Full Workspace Flow).");
+      }
+    }
+
+    function insertPrompt(text) {
+      document.getElementById('user-input').value = text;
+      document.getElementById('user-input').focus();
+    }
+
+    function sendPreset(text) {
+      document.getElementById('user-input').value = text;
+      sendMessage();
+    }
+
+    function appendSystemMessage(text) {
+      const stream = document.getElementById('chat-stream');
+      const div = document.createElement('div');
+      div.className = 'flex justify-center my-2';
+      div.innerHTML = `<span class="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-400"><i class="fa-solid fa-circle-info text-amber-400 mr-1.5"></i>${text}</span>`;
+      stream.appendChild(div);
+      stream.scrollTop = stream.scrollHeight;
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('user-input');
+      const text = input.value.trim();
+      if (!text) return;
+      
+      const stream = document.getElementById('chat-stream');
+      
+      // User Bubble
+      const userDiv = document.createElement('div');
+      userDiv.className = 'flex items-start gap-3 max-w-2xl ml-auto flex-row-reverse';
+      userDiv.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-user text-indigo-400 text-xs"></i>
+        </div>
+        <div class="bg-indigo-600/20 border border-indigo-500/30 p-4 rounded-2xl rounded-tr-sm text-sm text-slate-100 shadow-xl">
+          <p class="leading-relaxed">${escapeHtml(text)}</p>
+        </div>
+      `;
+      stream.appendChild(userDiv);
+      input.value = '';
+      stream.scrollTop = stream.scrollHeight;
+
+      // Simulated AI Response
+      setTimeout(() => {
+        const aiDiv = document.createElement('div');
+        aiDiv.className = 'flex items-start gap-3 max-w-2xl';
+        aiDiv.innerHTML = `
+          <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-400 text-xs"></i>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl rounded-tl-sm text-sm text-slate-200 shadow-xl space-y-3">
+            <p class="font-medium text-white">Processing via Merlin Legacy Hybrid Engine...</p>
+            <p class="text-slate-300 text-xs leading-relaxed">You asked: &ldquo;${escapeHtml(text)}&rdquo;. Here is the synthesized output blending classic Merlin UX with advanced multi-model streaming capabilities.</p>
+            <div class="p-3 rounded-lg bg-slate-950 border border-slate-800/80 code-font text-xs text-amber-300 overflow-x-auto">
+              // Merlin Hybrid Flow Execution Success<br>
+              status: 200 OK<br>
+              mode: ${currentMode}<br>
+              latency: 142ms
+            </div>
+          </div>
+        `;
+        stream.appendChild(aiDiv);
+        stream.scrollTop = stream.scrollHeight;
+      }, 600);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    // Enter key handler
+    document.getElementById('user-input').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>

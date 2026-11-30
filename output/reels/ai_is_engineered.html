@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0">
+    <title>AI is Engineered, Not Magic - Kinetic Reel</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@800;900&family=JetBrains+Mono:wght@700;800;900&display=swap');
+
+        :root {
+            --bg-dark: #040407;
+            --neon-cyan: #00f3ff;
+            --neon-magenta: #ff0055;
+            --neon-yellow: #ffee00;
+            --neon-green: #00ff66;
+            --text-white: #ffffff;
+            --font-main: 'Inter', -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            width: 1080px;
+            height: 1920px;
+            overflow: hidden;
+            font-family: var(--font-main);
+            color: var(--text-white);
+            user-select: none;
+        }
+
+        /* 9:16 Viewport Container */
+        .viewport {
+            width: 1080px;
+            height: 1920px;
+            background: var(--bg-dark);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Dynamic Fluid Canvas Background */
+        #fluid-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.85;
+        }
+
+        /* Cyberpunk Grid Overlay */
+        .grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.05) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* CRT Scanlines Filter */
+        .crt-scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.35) 50%
+            );
+            background-size: 100% 8px;
+            z-index: 90;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* Vignette Overlay */
+        .vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            box-shadow: inset 0 0 150px rgba(0,0,0,0.9);
+            z-index: 91;
+            pointer-events: none;
+        }
+
+        /* Top 14s Progress Bar */
+        .progress-bar-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.08);
+            z-index: 100;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta), var(--neon-yellow));
+            box-shadow: 0 0 20px var(--neon-cyan);
+            animation: progressBar 14s linear forwards;
+        }
+
+        @keyframes progressBar {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        /* 4K REC HUD Layer */
+        .hud-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 80;
+            pointer-events: none;
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .rec-indicator {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: 4px;
+            color: #ffffff;
+            background: rgba(0,0,0,0.5);
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .rec-dot {
+            width: 20px;
+            height: 20px;
+            background-color: var(--neon-magenta);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--neon-magenta);
+            animation: recBlink 1s infinite;
+        }
+
+        @keyframes recBlink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.2; transform: scale(0.85); }
+        }
+
+        .hud-sys-status {
+            font-size: 22px;
+            color: var(--neon-cyan);
+            letter-spacing: 3px;
+            text-align: right;
+            background: rgba(0,0,0,0.5);
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: 1px solid rgba(0,243,255,0.2);
+        }
+
+        .hud-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 20px;
+        }
+
+        .hud-coords {
+            font-size: 20px;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 2px;
+            line-height: 1.5;
+        }
+
+        .hud-timer {
+            font-size: 36px;
+            font-weight: 900;
+            color: var(--neon-yellow);
+            letter-spacing: 4px;
+            text-shadow: 0 0 12px rgba(255,238,0,0.5);
+        }
+
+        /* Viewfinder Corners */
+        .hud-corner {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.4);
+        }
+        .corner-tl { top: 40px; left: 40px; border-right: 0; border-bottom: 0; }
+        .corner-tr { top: 40px; right: 40px; border-left: 0; border-bottom: 0; }
+        .corner-bl { bottom: 40px; left: 40px; border-right: 0; border-top: 0; }
+        .corner-br { bottom: 40px; right: 40px; border-left: 0; border-top: 0; }
+
+        /* Scene Container Base */
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 80px 50px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* SCENE 1: HOOK (0s - 3.5s) */
+        #scene-1 {
+            animation: scene1Anim 3.5s linear forwards;
+        }
+
+        @keyframes scene1Anim {
+            0% { opacity: 0; }
+            4% { opacity: 1; }
+            92% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .s1-tag {
+            font-family: var(--font-mono);
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--neon-cyan);
+            letter-spacing: 12px;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+            opacity: 0;
+            animation: s1TagIn 0.5s ease-out 0.2s forwards;
+        }
+
+        @keyframes s1TagIn {
+            0% { opacity: 0; transform: translateY(-30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .s1-title-1 {
+            font-size: 140px;
+            font-weight: 900;
+            line-height: 0.9;
+            letter-spacing: -6px;
+            text-transform: uppercase;
+            color: #fff;
+            text-align: center;
+            opacity: 0;
+            animation: s1Text1In 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.4s forwards;
+        }
+
+        @keyframes s1Text1In {
+            0% { opacity: 0; transform: scale(1.8) translateY(-40px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .s1-magic-container {
+            position: relative;
+            display: inline-block;
+            margin: 20px 0 40px 0;
+        }
+
+        .s1-title-magic {
+            font-size: 210px;
+            font-weight: 900;
+            line-height: 0.85;
+            letter-spacing: -10px;
+            text-transform: uppercase;
+            color: var(--neon-magenta);
+            text-shadow: 0 0 30px rgba(255, 0, 85, 0.8);
+            opacity: 0;
+            animation: s1MagicSlam 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.4) 0.8s forwards, chromaticGlitch 0.2s 1.4s 2;
+        }
+
+        @keyframes s1MagicSlam {
+            0% { opacity: 0; transform: scale(2.8) rotate(-4deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+
+        @keyframes chromaticGlitch {
+            0% { transform: translate(0); text-shadow: 6px 0 var(--neon-cyan), -6px 0 var(--neon-yellow); }
+            50% { transform: translate(-8px, 4px); text-shadow: -6px 0 var(--neon-cyan), 6px 0 var(--neon-yellow); }
+            100% { transform: translate(0); text-shadow: 0 0 30px rgba(255, 0, 85, 0.8); }
+        }
+
+        /* Strike Through Slash */
+        .slash-line {
+            position: absolute;
+            top: 50%;
+            left: -10%;
+            width: 120%;
+            height: 24px;
+            background: #ffffff;
+            box-shadow: 0 0 25px var(--neon-magenta), 0 0 50px var(--neon-magenta);
+            transform: scaleX(0) rotate(-12deg);
+            transform-origin: left center;
+            animation: slashAnim 0.3s cubic-bezier(0.85, 0, 0.15, 1) 1.5s forwards;
+            z-index: 15;
+        }
+
+        @keyframes slashAnim {
+            0% { transform: scaleX(0) rotate(-12deg); }
+            100% { transform: scaleX(1) rotate(-12deg); }
+        }
+
+        .s1-box-callout {
+            background: var(--neon-cyan);
+            color: #000;
+            padding: 24px 48px;
+            border-radius: 4px;
+            font-size: 64px;
+            font-weight: 900;
+            letter-spacing: -3px;
+            text-transform: uppercase;
+            box-shadow: 0 0 40px rgba(0, 243, 255, 0.6);
+            opacity: 0;
+            animation: s1BoxIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 2.1s forwards;
+        }
+
+        @keyframes s1BoxIn {
+            0% { opacity: 0; transform: translateY(60px) scale(0.8); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+
+        /* SCENE 2: DECONSTRUCTION & CODE WATERFALL (3.5s - 7s) */
+        #scene-2 {
+            animation: scene2Anim 3.5s linear 3.5s forwards;
+        }
+
+        @keyframes scene2Anim {
+            0% { opacity: 0; }
+            4% { opacity: 1; }
+            92% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        /* Matrix Code Waterfall Background */
+        .code-waterfall {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            font-family: var(--font-mono);
+            font-size: 22px;
+            color: rgba(0, 243, 255, 0.25);
+            line-height: 1.4;
+            overflow: hidden;
+            z-index: 2;
+            padding: 40px;
+            white-space: pre;
+            opacity: 0;
+            animation: codeFadeIn 0.5s ease-out 3.6s forwards;
+        }
+
+        @keyframes codeFadeIn {
+            to { opacity: 1; }
+        }
+
+        .s2-strikethrough-badge {
+            position: relative;
+            font-family: var(--font-mono);
+            font-size: 36px;
+            font-weight: 800;
+            color: rgba(255,255,255,0.4);
+            letter-spacing: 8px;
+            margin-bottom: 25px;
+            padding: 10px 30px;
+            border: 2px dashed rgba(255, 0, 85, 0.4);
+            opacity: 0;
+            animation: s2BadgeIn 0.4s ease-out 3.7s forwards;
+        }
+
+        @keyframes s2BadgeIn {
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .s2-strikethrough-badge::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--neon-magenta);
+            box-shadow: 0 0 10px var(--neon-magenta);
+        }
+
+        .s2-headline {
+            font-size: 130px;
+            font-weight: 900;
+            line-height: 0.9;
+            letter-spacing: -6px;
+            text-transform: uppercase;
+            text-align: center;
+            color: #fff;
+            margin-bottom: 50px;
+            opacity: 0;
+            animation: s2HeadIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 4.0s forwards;
+        }
+
+        @keyframes s2HeadIn {
+            0% { opacity: 0; transform: scale(0.7); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .s2-formula-card {
+            background: rgba(10, 15, 25, 0.9);
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 35px rgba(0, 243, 255, 0.3), inset 0 0 20px rgba(0, 243, 255, 0.1);
+            border-radius: 16px;
+            padding: 40px;
+            width: 90%;
+            text-align: center;
+            opacity: 0;
+            animation: s2FormulaIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) 4.6s forwards;
+        }
+
+        @keyframes s2FormulaIn {
+            0% { opacity: 0; transform: translateY(50px) scale(0.9); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .s2-formula-title {
+            font-family: var(--font-mono);
+            font-size: 26px;
+            color: var(--neon-yellow);
+            letter-spacing: 4px;
+            margin-bottom: 20px;
+        }
+
+        .s2-formula-math {
+            font-family: var(--font-mono);
+            font-size: 48px;
+            font-weight: 800;
+            color: var(--neon-cyan);
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px var(--neon-cyan);
+        }
+
+        .s2-tags-row {
+            display: flex;
+            gap: 20px;
+            margin-top: 50px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .s2-tag-item {
+            font-family: var(--font-mono);
+            font-size: 24px;
+            font-weight: 800;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 14px 28px;
+            border-radius: 30px;
+            opacity: 0;
+            animation: s2TagPop 0.4s ease-out 5.3s forwards;
+        }
+
+        @keyframes s2TagPop {
+            0% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+
+        /* SCENE 3: SCALE OVERDRIVE & METRICS (7s - 10.5s) */
+        #scene-3 {
+            animation: scene3Anim 3.5s linear 7.0s forwards;
+        }
+
+        @keyframes scene3Anim {
+            0% { opacity: 0; }
+            4% { opacity: 1; }
+            92% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .s3-header {
+            font-size: 130px;
+            font-weight: 900;
+            letter-spacing: -6px;
+            text-transform: uppercase;
+            color: var(--neon-yellow);
+            text-shadow: 0 0 40px rgba(255, 238, 0, 0.6);
+            margin-bottom: 60px;
+            text-align: center;
+            opacity: 0;
+            animation: s3HeadIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 7.2s forwards;
+        }
+
+        @keyframes s3HeadIn {
+            0% { opacity: 0; transform: scale(1.6); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .s3-metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            width: 90%;
+        }
+
+        .metric-card {
+            background: rgba(15, 15, 22, 0.85);
+            border-left: 8px solid var(--neon-cyan);
+            border-radius: 12px;
+            padding: 32px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transform: translateX(-50px);
+        }
+
+        .metric-card:nth-child(1) {
+            border-left-color: var(--neon-cyan);
+            animation: cardSlide 0.4s ease-out 7.4s forwards;
+        }
+        .metric-card:nth-child(2) {
+            border-left-color: var(--neon-magenta);
+            animation: cardSlide 0.4s ease-out 7.7s forwards;
+        }
+        .metric-card:nth-child(3) {
+            border-left-color: var(--neon-yellow);
+            animation: cardSlide 0.4s ease-out 8.0s forwards;
+        }
+        .metric-card:nth-child(4) {
+            border-left-color: var(--neon-green);
+            animation: cardSlide 0.4s ease-out 8.3s forwards;
+        }
+
+        @keyframes cardSlide {
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .metric-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metric-label {
+            font-family: var(--font-mono);
+            font-size: 24px;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .metric-val {
+            font-family: var(--font-mono);
+            font-size: 58px;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: -2px;
+        }
+
+        .metric-unit {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--neon-cyan);
+            margin-left: 10px;
+        }
+
+
+        /* SCENE 4: PUNCHLINE & CALL TO ACTION (10.5s - 14s) */
+        #scene-4 {
+            animation: scene4Anim 3.5s linear 10.5s forwards;
+        }
+
+        @keyframes scene4Anim {
+            0% { opacity: 0; }
+            4% { opacity: 1; }
+            100% { opacity: 1; }
+        }
+
+        .s4-subhead {
+            font-family: var(--font-mono);
+            font-size: 32px;
+            font-weight: 800;
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 10px;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+            opacity: 0;
+            animation: s4SubIn 0.4s ease-out 10.7s forwards;
+        }
+
+        @keyframes s4SubIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .s4-title-stop {
+            font-size: 120px;
+            font-weight: 900;
+            line-height: 0.95;
+            letter-spacing: -5px;
+            text-transform: uppercase;
+            color: #fff;
+            text-align: center;
+            margin-bottom: 40px;
+            opacity: 0;
+            animation: s4StopIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 11.0s forwards;
+        }
+
+        @keyframes s4StopIn {
+            0% { opacity: 0; transform: scale(1.5); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .s4-highlight-box {
+            background: var(--neon-yellow);
+            color: #000;
+            padding: 36px 54px;
+            border-radius: 8px;
+            box-shadow: 0 0 60px rgba(255, 238, 0, 0.8);
+            text-align: center;
+            opacity: 0;
+            animation: s4BoxSlam 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.35) 11.6s forwards;
+        }
+
+        @keyframes s4BoxSlam {
+            0% { opacity: 0; transform: scale(2.2) rotate(-3deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+
+        .s4-box-text {
+            font-size: 80px;
+            font-weight: 900;
+            letter-spacing: -4px;
+            line-height: 0.95;
+            text-transform: uppercase;
+        }
+
+        .s4-footer-badge {
+            margin-top: 70px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-family: var(--font-mono);
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--neon-cyan);
+            letter-spacing: 6px;
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid var(--neon-cyan);
+            padding: 16px 36px;
+            border-radius: 50px;
+            opacity: 0;
+            animation: s4BadgeIn 0.5s ease-out 12.3s forwards;
+        }
+
+        @keyframes s4BadgeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="viewport">
+        <!-- Dynamic Fluid Background Canvas -->
+        <canvas id="fluid-canvas"></canvas>
+        
+        <!-- Cyberpunk Grid & CRT Effects -->
+        <div class="grid-overlay"></div>
+        <div class="crt-scanlines"></div>
+        <div class="vignette"></div>
+
+        <!-- Top Progress Bar (14s) -->
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill"></div>
+        </div>
+
+        <!-- 4K REC HUD Layer -->
+        <div class="hud-layer">
+            <div class="hud-corner corner-tl"></div>
+            <div class="hud-corner corner-tr"></div>
+            <div class="hud-corner corner-bl"></div>
+            <div class="hud-corner corner-br"></div>
+
+            <div class="hud-top">
+                <div class="rec-indicator">
+                    <div class="rec-dot"></div>
+                    <span>REC 4K HDR</span>
+                </div>
+                <div class="hud-sys-status">SYS: OPTIMAL // 60 FPS</div>
+            </div>
+
+            <div class="hud-bottom">
+                <div class="hud-coords">
+                    37.7749° N, 122.4194° W<br>
+                    ARCH: TRANSFORMER_V4
+                </div>
+                <div class="hud-timer" id="hud-timer-display">00:00:00</div>
+            </div>
+        </div>
+
+        <!-- SCENE 1: HOOK (0s - 3.5s) -->
+        <div class="scene" id="scene-1">
+            <div class="s1-tag">MYTHOLOGY EXPOSED</div>
+            <div class="s1-title-1">ARTIFICIAL INTELLIGENCE</div>
+            <div class="s1-magic-container">
+                <div class="s1-title-magic">IS NOT MAGIC</div>
+                <div class="slash-line"></div>
+            </div>
+            <div class="s1-box-callout">IT IS ARCHITECTURE</div>
+        </div>
+
+        <!-- SCENE 2: DECONSTRUCTION & CODE WATERFALL (3.5s - 7s) -->
+        <div class="scene" id="scene-2">
+            <div class="code-waterfall" id="code-waterfall-box">
+import torch
+import torch.nn as nn
+
+class TransformerAttention(nn.Module):
+    def __init__(self, d_model=4096, n_heads=32):
+        super().__init__()
+        self.q = nn.Linear(d_model, d_model)
+        self.k = nn.Linear(d_model, d_model)
+        self.v = nn.Linear(d_model, d_model)
+        
+    def forward(self, x):
+        Q, K, V = self.q(x), self.k(x), self.v(x)
+        scores = torch.matmul(Q, K.transpose(-2, -1)) / (d_model ** 0.5)
+        attn = torch.softmax(scores, dim=-1)
+        return torch.matmul(attn, V) # 100 Trillion Matrix Multiply Ops
+            </div>
+            <div class="s2-strikethrough-badge">&lt; SPELLS &amp; WISHES &gt;</div>
+            <div class="s2-headline">PURE MATRIX<br>MATHEMATICS</div>
+            <div class="s2-formula-card">
+                <div class="s2-formula-title">// ATTENTION MECHANISM EQUATION</div>
+                <div class="s2-formula-math">Softmax( Q · Kᵀ / √dₖ ) · V</div>
+            </div>
+            <div class="s2-tags-row">
+                <div class="s2-tag-item">GRADIENT DESCENT</div>
+                <div class="s2-tag-item">TENSOR CORES</div>
+                <div class="s2-tag-item">BACKPROPAGATION</div>
+            </div>
+        </div>
+
+        <!-- SCENE 3: SCALE OVERDRIVE & METRICS (7s - 10.5s) -->
+        <div class="scene" id="scene-3">
+            <div class="s3-header">SCALE OVERDRIVE</div>
+            <div class="s3-metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-info">
+                        <div class="metric-label">COMPUTE CAPACITY</div>
+                        <div class="metric-val" id="m1-val">0</div>
+                    </div>
+                    <div class="metric-unit">TFLOPS</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-info">
+                        <div class="metric-label">ACTIVE WEIGHTS</div>
+                        <div class="metric-val" id="m2-val">0</div>
+                    </div>
+                    <div class="metric-unit">BILLION</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-info">
+                        <div class="metric-label">TOKEN THROUGHPUT</div>
+                        <div class="metric-val" id="m3-val">0</div>
+                    </div>
+                    <div class="metric-unit">TOK/SEC</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-info">
+                        <div class="metric-label">ATTENTION LATENCY</div>
+                        <div class="metric-val" id="m4-val">0.00</div>
+                    </div>
+                    <div class="metric-unit">MS / LAYER</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCENE 4: PUNCHLINE & CALL TO ACTION (10.5s - 14s) -->
+        <div class="scene" id="scene-4">
+            <div class="s4-subhead">DONT WAIT FOR MIRACLES</div>
+            <div class="s4-title-stop">STOP WAITING<br>FOR MAGIC</div>
+            <div class="s4-highlight-box">
+                <div class="s4-box-text">ENGINEER THE FUTURE</div>
+            </div>
+            <div class="s4-footer-badge">
+                <span>⚡ HINA // ARCHITECTURE ENGINE</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fluid Wave Canvas Animation
+        const canvas = document.getElementById('fluid-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = 1080;
+        canvas.height = 1920;
+
+        let time = 0;
+
+        function drawFluid() {
+            ctx.fillStyle = '#040407';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Layer 1: Cyan volumetric wave
+            ctx.beginPath();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.25)';
+            for (let y = 0; y < canvas.height; y += 40) {
+                ctx.moveTo(0, y);
+                for (let x = 0; x < canvas.width; x += 30) {
+                    const wave = Math.sin(x * 0.005 + time + y * 0.002) * 45 + Math.cos(y * 0.004 - time) * 35;
+                    ctx.lineTo(x, y + wave);
+                }
+            }
+            ctx.stroke();
+
+            // Layer 2: Magenta fluid curves
+            ctx.beginPath();
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = 'rgba(255, 0, 85, 0.2)';
+            for (let x = 0; x < canvas.width; x += 80) {
+                ctx.moveTo(x, 0);
+                for (let y = 0; y < canvas.height; y += 40) {
+                    const wave = Math.sin(y * 0.006 - time * 1.5 + x * 0.003) * 60;
+                    ctx.lineTo(x + wave, y);
+                }
+            }
+            ctx.stroke();
+
+            // Glowing Particles
+            for (let i = 0; i < 25; i++) {
+                const px = (Math.sin(time + i * 1.5) * 0.5 + 0.5) * canvas.width;
+                const py = ((time * 80 + i * 120) % canvas.height);
+                const radius = Math.sin(time + i) * 4 + 6;
+                ctx.beginPath();
+                ctx.arc(px, py, radius, 0, Math.PI * 2);
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 243, 255, 0.6)' : 'rgba(255, 238, 0, 0.6)';
+                ctx.shadowColor = i % 2 === 0 ? '#00f3ff' : '#ffee00';
+                ctx.shadowBlur = 15;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            time += 0.03;
+            requestAnimationFrame(drawFluid);
+        }
+
+        drawFluid();
+
+        // Timer Display HUD update
+        const timerElem = document.getElementById('hud-timer-display');
+        const startTime = Date.now();
+
+        setInterval(() => {
+            const elapsedMs = Date.now() - startTime;
+            const secs = Math.floor((elapsedMs / 1000) % 60);
+            const frames = Math.floor((elapsedMs % 1000) / 16);
+            const secsStr = secs.toString().padStart(2, '0');
+            const framesStr = frames.toString().padStart(2, '0');
+            timerElem.innerText = `00:00:${secsStr}:${framesStr}`;
+        }, 33);
+
+        // Scene 3 Metrics Counter Animation
+        let metricsTriggered = false;
+        setInterval(() => {
+            const elapsed = (Date.now() - startTime) / 1000;
+            if (elapsed >= 7.2 && !metricsTriggered) {
+                metricsTriggered = true;
+                animateCounters();
+            }
+        }, 100);
+
+        function animateCounters() {
+            let duration = 2500; // 2.5 seconds
+            let start = Date.now();
+
+            let timer = setInterval(() => {
+                let progress = Math.min(1, (Date.now() - start) / duration);
+
+                // Quad ease out
+                let ease = 1 - Math.pow(1 - progress, 3);
+
+                document.getElementById('m1-val').innerText = Math.floor(ease * 100).toLocaleString();
+                document.getElementById('m2-val').innerText = Math.floor(ease * 175).toLocaleString();
+                document.getElementById('m3-val').innerText = Math.floor(ease * 12800).toLocaleString();
+                document.getElementById('m4-val').innerText = (0.85 - ease * 0.81).toFixed(2);
+
+                if (progress >= 1) clearInterval(timer);
+            }, 30);
+        }
+    </script>
+</body>
+</html>

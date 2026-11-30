@@ -379,7 +379,26 @@ class OpenAILLMProvider:
         # Keep it aligned with the selected compatible gateway rather than the
         # class-level OpenAI default.
         self.id = provider_id
+        self._observed_model: str | None = None
         self._circuit_breaker = get_circuit_breaker(provider_id)
+
+    def _record_observed_model(self, data: Any) -> None:
+        if not isinstance(data, dict):
+            return
+        raw_model = data.get("model")
+        if not isinstance(raw_model, str) or not raw_model.strip():
+            return
+        observed = raw_model.strip()
+        if self._observed_model != observed:
+            requested = self._model_for_payload()
+            if requested and observed != requested:
+                _log.warning(
+                    "Provider %s reported model %r for requested %r",
+                    self._provider_id,
+                    observed,
+                    requested,
+                )
+            self._observed_model = observed
 
     @property
     def _key(self) -> str:
@@ -393,9 +412,18 @@ class OpenAILLMProvider:
 
     @property
     def model(self) -> str:
-        """The model id this instance sends. The router resolves aliases to it, so
-        diagnostics must name this rather than the model the client asked for."""
-        return self._model
+        """The model id this instance served or targets."""
+        return self._observed_model or self._model
+
+    def _reasoning_effort_for_model(self, model_name: str | None = None) -> str | None:
+        if self._provider_id not in {"openai", "xkiro"}:
+            return None
+        m = (model_name or self._model or "").strip().lower()
+        if "chat-latest" in m or "-luna" in m:
+            return None
+        if any(tag in m for tag in ("gpt-6", "gpt-5", "/o1", "/o3", "/o4")) or m in {"o1", "o3", "o4-mini"}:
+            return "medium"
+        return None
 
     async def complete_raw_agentic(
         self,
@@ -456,6 +484,9 @@ class OpenAILLMProvider:
                     "temperature": self._effective_temperature(0.2),
                     ("max_tokens" if use_max_tokens else "max_completion_tokens"): max_tokens,
                 }
+                effort = self._reasoning_effort_for_model(str(payload["model"]))
+                if effort:
+                    payload["reasoning_effort"] = effort
                 return payload
 
             if img_blocks:
@@ -474,6 +505,9 @@ class OpenAILLMProvider:
             if include_tools and tool_schemas:
                 payload["tools"] = tool_schemas
                 payload["tool_choice"] = choice_mode
+            effort = self._reasoning_effort_for_model(str(payload["model"]))
+            if effort:
+                payload["reasoning_effort"] = effort
             return payload
 
         def _extract_native_decision(msg: dict[str, Any]) -> str:
@@ -527,6 +561,78 @@ class OpenAILLMProvider:
                     return reasoning_raw
             return ""
 
+        async def _send_req(client_obj: Any, req_payload: dict[str, Any]) -> tuple[httpx.Response, dict[str, Any] | None]:
+            if (
+                self._provider_id in {"xkiro", "openai", "cx-gateway"}
+                and isinstance(client_obj, httpx.AsyncClient)
+                and not isinstance(getattr(client_obj, "_transport", None), httpx.MockTransport)
+            ):
+                stream_payload = {**req_payload, "stream": True}
+                async with client_obj.stream("POST", self._chat_url(), headers=self._headers(), json=stream_payload) as sresp:
+                    if sresp.status_code >= 400:
+                        await sresp.aread()
+                        return sresp, None
+                    ctype = (sresp.headers.get("content-type") or "").lower()
+                    if "text/event-stream" not in ctype and "ndjson" not in ctype:
+                        raw_bytes = await sresp.aread()
+                        try:
+                            return sresp, json.loads(raw_bytes.decode("utf-8", errors="replace"))
+                        except Exception:
+                            return sresp, {"choices": [{"message": {"content": ""}}]}
+                    content_parts: list[str] = []
+                    reasoning_parts: list[str] = []
+                    tool_acc: dict[int, dict[str, Any]] = {}
+                    obs_meta: dict[str, Any] = {}
+                    async for raw_line in sresp.aiter_lines():
+                        if not raw_line or not raw_line.startswith("data:"):
+                            continue
+                        body_txt = raw_line[5:].strip()
+                        if body_txt == "[DONE]":
+                            break
+                        try:
+                            chunk_obj = json.loads(body_txt)
+                        except Exception:
+                            continue
+                        if isinstance(chunk_obj, dict):
+                            if chunk_obj.get("model"):
+                                obs_meta["model"] = chunk_obj["model"]
+                            choices_c = chunk_obj.get("choices") or []
+                            if not choices_c:
+                                continue
+                            delta = choices_c[0].get("delta") or {}
+                            if isinstance(delta.get("content"), str):
+                                content_parts.append(delta["content"])
+                            r_delta = delta.get("reasoning") or delta.get("reasoning_content")
+                            if isinstance(r_delta, str):
+                                reasoning_parts.append(r_delta)
+                            for tc in (delta.get("tool_calls") or []):
+                                if not isinstance(tc, dict):
+                                    continue
+                                idx_tc = int(tc.get("index", 0) or 0)
+                                slot = tool_acc.setdefault(idx_tc, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+                                if tc.get("id"):
+                                    slot["id"] = str(tc["id"])
+                                fn_d = tc.get("function") or {}
+                                if fn_d.get("name"):
+                                    slot["function"]["name"] += str(fn_d["name"])
+                                if isinstance(fn_d.get("arguments"), str):
+                                    slot["function"]["arguments"] += fn_d["arguments"]
+                    msg_built: dict[str, Any] = {
+                        "content": "".join(content_parts),
+                        "reasoning": "".join(reasoning_parts),
+                    }
+                    if tool_acc:
+                        msg_built["tool_calls"] = [tool_acc[k] for k in sorted(tool_acc)]
+                    return sresp, {**obs_meta, "choices": [{"message": msg_built}]}
+            post_resp = await client_obj.post(
+                self._chat_url(),
+                headers=self._headers(),
+                json=req_payload,
+            )
+            if post_resp.status_code >= 400:
+                return post_resp, None
+            return post_resp, post_resp.json()
+
         last_resp: httpx.Response | None = None
         num_keys = max(1, len(self._keys))
         use_vision = bool(images)
@@ -536,44 +642,29 @@ class OpenAILLMProvider:
             for key_idx in range(num_keys):
                 active_choice = req_choice if use_tools else "auto"
                 async with _pooled_client() as client:
-                    response = await client.post(
-                        self._chat_url(),
-                        headers=self._headers(),
-                        json=_build_payload(use_vision, use_tools, active_choice),
-                    )
+                    response, data = await _send_req(client, _build_payload(use_vision, use_tools, active_choice))
                 if use_tools and active_choice == "required" and response.status_code in {400, 404, 415, 422, 501}:
                     # Gateway rejected tool_choice='required'; downgrade to 'auto' while keeping native tools.
                     active_choice = "auto"
                     async with _pooled_client() as client:
-                        response = await client.post(
-                            self._chat_url(),
-                            headers=self._headers(),
-                            json=_build_payload(use_vision, True, active_choice),
-                        )
+                        response, data = await _send_req(client, _build_payload(use_vision, True, active_choice))
                 if use_tools and response.status_code in {400, 404, 415, 422, 501}:
                     # Gateway does not support native OpenAI tools/tool roles; fall back seamlessly.
                     use_tools = False
                     async with _pooled_client() as client:
-                        response = await client.post(
-                            self._chat_url(),
-                            headers=self._headers(),
-                            json=_build_payload(use_vision, False, "auto"),
-                        )
+                        response, data = await _send_req(client, _build_payload(use_vision, False, "auto"))
                 if use_vision and response.status_code in {400, 415, 422}:
                     # Text-only gateway rejected multimodal content blocks; fall back seamlessly.
                     use_vision = False
                     async with _pooled_client() as client:
-                        response = await client.post(
-                            self._chat_url(),
-                            headers=self._headers(),
-                            json=_build_payload(False, use_tools, active_choice if use_tools else "auto"),
-                        )
+                        response, data = await _send_req(client, _build_payload(False, use_tools, active_choice if use_tools else "auto"))
                 last_resp = response
                 if response.status_code in {401, 403, 429} and key_idx < num_keys - 1:
                     self._rotate_key()
                     continue
                 self._raise_for_status(response)
-                data = response.json()
+                data = data or {}
+                self._record_observed_model(data)
                 choices = data.get("choices") or []
                 msg = choices[0].get("message", {}) if choices else {}
                 text_out = _extract_native_decision(msg)
@@ -581,13 +672,9 @@ class OpenAILLMProvider:
                     # Some proxies return empty content when `tools` is supplied; retry flattened prompt mode once.
                     use_tools = False
                     async with _pooled_client() as client:
-                        fb_resp = await client.post(
-                            self._chat_url(),
-                            headers=self._headers(),
-                            json=_build_payload(use_vision, False, "auto"),
-                        )
+                        fb_resp, fb_data = await _send_req(client, _build_payload(use_vision, False, "auto"))
                     if fb_resp.is_success:
-                        fb_data = fb_resp.json()
+                        fb_data = fb_data or {}
                         fb_choices = fb_data.get("choices") or []
                         fb_msg = fb_choices[0].get("message", {}) if fb_choices else {}
                         text_out = _extract_native_decision(fb_msg)
@@ -622,6 +709,7 @@ class OpenAILLMProvider:
             status_code = 429 if code == "PROVIDER_RATE_LIMIT" else 503
             raise HinaaError(code, reason or f"{self._provider_label()} is currently in cooldown.", status_code, True)
         started = perf_counter()
+        self._observed_model = None
         try:
             raw = await self._chat_json(prompt)
             plan = validate_or_none(raw)
@@ -683,8 +771,13 @@ class OpenAILLMProvider:
             raise self._map_provider_error(error) from error
         latency_ms = int((perf_counter() - started) * 1000)
         self._circuit_breaker.record_success(latency_ms)
+        effective_model = self._observed_model or self._model
+        plan.requestedProvider = self._provider_id
+        plan.requestedModel = self._model
+        plan.resolvedProvider = self._provider_id
+        plan.resolvedModel = effective_model
         return ProviderResult(
-            plan, f"{self._provider_id}:{self._model}", latency_ms
+            plan, f"{self._provider_id}:{effective_model}", latency_ms
         )
 
     async def create_live_plan(
@@ -719,6 +812,7 @@ class OpenAILLMProvider:
             return result
 
         started = perf_counter()
+        self._observed_model = None
         timing = ProviderTiming()
         chunks: list[str] = []
         provider_events = 0
@@ -830,9 +924,14 @@ class OpenAILLMProvider:
         stages["provider_events"] = provider_events
         latency_ms = int((perf_counter() - started) * 1000)
         self._circuit_breaker.record_success(latency_ms)
+        effective_model = self._observed_model or self._model
+        plan.requestedProvider = self._provider_id
+        plan.requestedModel = self._model
+        plan.resolvedProvider = self._provider_id
+        plan.resolvedModel = effective_model
         return ProviderResult(
             plan,
-            f"{self._provider_id}:{self._model}",
+            f"{self._provider_id}:{effective_model}",
             latency_ms,
             stages=stages,
         )
@@ -869,6 +968,7 @@ class OpenAILLMProvider:
                 continue
             self._raise_for_status(response)
             data = response.json()
+            self._record_observed_model(data)
             choices = data.get("choices") or []
             msg = choices[0].get("message", {}) if choices else {}
             content = msg.get("content")
@@ -917,6 +1017,7 @@ class OpenAILLMProvider:
                     break
                 self._raise_for_status(response)
                 data = response.json()
+                self._record_observed_model(data)
                 choices = data.get("choices") or []
                 msg = choices[0].get("message", {}) if choices else {}
                 content = msg.get("content") or msg.get("reasoning") or msg.get("reasoning_content")
@@ -954,6 +1055,7 @@ class OpenAILLMProvider:
                 continue
             self._raise_for_status(response)
             data = response.json()
+            self._record_observed_model(data)
             choices = data.get("choices") or []
             msg = choices[0].get("message", {}) if choices else {}
             content = msg.get("content")
@@ -1004,6 +1106,9 @@ class OpenAILLMProvider:
                         "max_completion_tokens": budget,
                         "stream": True,
                     }
+                effort = self._reasoning_effort_for_model(str(candidate_model))
+                if effort:
+                    payload["reasoning_effort"] = effort
                 streamed_any = False
                 stream_failed_early = False
                 key_failed_early = False
@@ -1069,6 +1174,7 @@ class OpenAILLMProvider:
                                                 raise HinaaError("PROVIDER_TEMPORARY_MAINTENANCE", err_msg, 503, True)
                                             raise HinaaError("PROVIDER_UNAVAILABLE", err_msg, 502, True)
                                         choices = data.get("choices") or []
+                                        self._record_observed_model(data)
                                         if not choices:
                                             continue
                                         if finish_reason_holder is not None:

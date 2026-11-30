@@ -116,6 +116,24 @@ def extract_local_document(path: Path, name: str | None = None) -> DocumentExtra
         except (FileNotFoundError, subprocess.TimeoutExpired):
             pass
 
+        page_count = 0
+        try:
+            import pypdf
+            page_count = len(pypdf.PdfReader(str(path)).pages)
+        except Exception:
+            page_count = 0
+        if page_count > 0:
+            fallback_note = (
+                f"[PDF Document: {Path(name or path.name).name} — {page_count} page(s), "
+                "no selectable embedded text layer detected (likely scanned/image-only). Stored as an attachment.]"
+            )
+            return DocumentExtraction(
+                parser="pdf-metadata-fallback",
+                kind="pdf",
+                text=fallback_note,
+                char_count=len(fallback_note),
+                truncated=False,
+            )
         raise ValueError("No selectable text could be extracted from this PDF. It may be scanned or image-only.")
 
     if suffix == ".docx":

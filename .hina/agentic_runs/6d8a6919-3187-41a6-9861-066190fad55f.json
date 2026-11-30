@@ -1,0 +1,1597 @@
+{
+  "run_id": "6d8a6919-3187-41a6-9861-066190fad55f",
+  "user_id": "c37c64be-7235-42b0-bfb0-29b4c6794a79",
+  "goal": "Can you create the final typography? Why are you hallucinating too much? When I ask you to do something, you start creating, and you don't even give the final output file. You end up in HGBT steps, step one. You didn't give me the output in a file, or what the fuck is in there?",
+  "provider_mode": "coarena",
+  "brain_model": "deepseek-v4-1-flash-1017",
+  "allowed_tools": [
+    "app_launch",
+    "computer_operator",
+    "hina_self_upgrade",
+    "image_search",
+    "mlai_list_routines",
+    "mlai_run_routine",
+    "render_code_animation",
+    "swarm_orchestrate",
+    "video_inspect_frames",
+    "web_answer",
+    "web_extract",
+    "web_search",
+    "workspace_checkpoint",
+    "workspace_delete_file",
+    "workspace_edit_file",
+    "workspace_git_status_diff",
+    "workspace_glob",
+    "workspace_grep",
+    "workspace_list_dir",
+    "workspace_move_file",
+    "workspace_process_logs",
+    "workspace_read_file",
+    "workspace_run_command",
+    "workspace_spawn_subagent",
+    "workspace_start_process",
+    "workspace_stop_process",
+    "workspace_verify_html",
+    "workspace_verify_url",
+    "workspace_write_file"
+  ],
+  "approved_hashes": [],
+  "workspace_root": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL",
+  "result": {
+    "run_id": "6d8a6919-3187-41a6-9861-066190fad55f",
+    "status": "completed",
+    "summary": "`/v1/creative/assets/asset-dd097707f8b0/download`",
+    "steps_executed": 8,
+    "steps": [
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "workspace_list_dir",
+        "arguments": {
+          "max_depth": 2
+        },
+        "status": "completed",
+        "duration_ms": 20.61,
+        "observation": {
+          "status": "success",
+          "subpath": ".",
+          "count": 250,
+          "truncated": true,
+          "entries": [
+            {
+              "type": "dir",
+              "path": ".agents"
+            },
+            {
+              "type": "dir",
+              "path": ".claude"
+            },
+            {
+              "type": "dir",
+              "path": ".freebuff"
+            },
+            {
+              "type": "dir",
+              "path": ".github"
+            },
+            {
+              "type": "dir",
+              "path": ".mlai"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_step2"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_step2_fix"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify2"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify3"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify4"
+            },
+            {
+              "type": "dir",
+              "path": ".vercel"
+            },
+            {
+              "type": "dir",
+              "path": ".workbuddy-ai"
+            },
+            {
+              "type": "dir",
+              "path": "52blendshapes-for-VRoid-face-main"
+            },
+            {
+              "type": "dir",
+              "path": "AnimationClipToVrmaSample-main"
+            },
+            {
+              "type": "dir",
+              "path": "Complete HINAA Test Prompt_files"
+            },
+            {
+              "type": "dir",
+              "path": "anime-edit"
+            },
+            {
+              "type": "dir",
+              "path": "apps"
+            },
+            {
+              "type": "dir",
+              "path": "backups"
+            },
+            {
+              "type": "dir",
+              "path": "data"
+            },
+            {
+              "type": "dir",
+              "path": "deploy"
+            },
+            {
+              "type": "dir",
+              "path": "docs"
+            },
+            {
+              "type": "dir",
+              "path": "edit_build"
+            },
+            {
+              "type": "dir",
+              "path": "evals"
+            },
+            {
+              "type": "dir",
+              "path": "examples"
+            },
+            {
+              "type": "dir",
+              "path": "exports"
+            },
+            {
+              "type": "dir",
+              "path": "games"
+            },
+            {
+              "type": "dir",
+              "path": "hina-os-site"
+            },
+            {
+              "type": "dir",
+              "path": "infra"
+            },
+            {
+              "type": "dir",
+              "path": "motion-projects"
+            },
+            {
+              "type": "dir",
+              "path": "openapi"
+            },
+            {
+              "type": "dir",
+              "path": "output"
+            },
+            {
+              "type": "dir",
+              "path": "packages"
+            },
+            {
+              "type": "dir",
+              "path": "reports"
+            },
+            {
+              "type": "dir",
+              "path": "scripts"
+            },
+            {
+              "type": "dir",
+              "path": "skills"
+            },
+            {
+              "type": "dir",
+              "path": "sora"
+            },
+            {
+              "type": "dir",
+              "path": "test_module"
+            },
+            {
+              "type": "dir",
+              "path": "tools"
+            },
+            {
+              "type": "dir",
+              "path": "workspace"
+            },
+            {
+              "type": "file",
+              "path": ".dockerignore",
+              "bytes": 786
+            },
+            {
+              "type": "file",
+              "path": ".env.example",
+              "bytes": 5231
+            },
+            {
+              "type": "file",
+              "path": ".env.production.example",
+              "bytes": 754
+            },
+            {
+              "type": "file",
+              "path": ".gitignore",
+              "bytes": 3004
+            },
+            {
+              "type": "file",
+              "path": ".gitleaks.toml",
+              "bytes": 886
+            },
+            {
+              "type": "file",
+              "path": ".vercelignore",
+              "bytes": 1101
+            },
+            {
+              "type": "file",
+              "path": "52blendshapes-for-VRoid-face-main.zip",
+              "bytes": 17871226
+            },
+            {
+              "type": "file",
+              "path": "5447297406763866907.vrm",
+              "bytes": 23086596
+            },
+            {
+              "type": "file",
+              "path": "5798998195377315936 (1).vrm",
+              "bytes": 18372624
+            },
+            {
+              "type": "file",
+              "path": "6164926121790675742.vrm",
+              "bytes": 16566676
+            },
+            {
+              "type": "file",
+              "path": "7441299522613423042 (1).vrm",
+              "bytes": 16471332
+            },
+            {
+              "type": "file",
+              "path": "7576325114997034260_original.mp4",
+              "bytes": 2663155
+            },
+            {
+              "type": "file",
+              "path": "7903223404901736379.vrm",
+              "bytes": 21647424
+            },
+            {
+              "type": "file",
+              "path": "AGENTS.md",
+              "bytes": 6152
+            },
+            {
+              "type": "file",
+              "path": "AnimationClipToVrmaSample-main.zip",
+              "bytes": 24104728
+            },
+            {
+              "type": "file",
+              "path": "AvatarSample_E.vrm",
+              "bytes": 17768328
+            },
+            {
+              "type": "file",
+              "path": "BROWSER-AGENT-TRUTH.md",
+              "bytes": 1902
+            },
+            {
+              "type": "file",
+              "path": "Between-Tokens-Soul-Ultra.pdf",
+              "bytes": 5292
+            },
+            {
+              "type": "file",
+              "path": "COMPUTER_OPERATOR_VERIFICATION_REPORT.md",
+              "bytes": 7632
+            },
+            {
+              "type": "file",
+              "path": "CONTEXT_RETRIEVAL_BENCHMARK.md",
+              "bytes": 2659
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt.html",
+              "bytes": 2090706
+            },
+            {
+              "type": "file",
+              "path": "Dockerfile",
+              "bytes": 1318
+            },
+            {
+              "type": "file",
+              "path": "FINAL_LLM_PROMPT.md",
+              "bytes": 1311
+            },
+            {
+              "type": "file",
+              "path": "HANDOFF.md",
+              "bytes": 6050
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ADVANCEMENT_REPORT.md",
+              "bytes": 20839
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ANIMA_PREVIEW.json",
+              "bytes": 3194
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ANIMA_QUALITY_API.json",
+              "bytes": 4776
+            },
+            {
+              "type": "file",
+              "path": "HINAA_ANTIGRAVITY_UPDATED_PROMPT_PACK_V2.zip",
+              "bytes": 32494
+            },
+            {
+              "type": "file",
+              "path": "HINAA_FULL_SYSTEM_AUDIT.md",
+              "bytes": 8865
+            },
+            {
+              "type": "file",
+              "path": "HINAA_FULL_TEST_EXECUTION_PROMPT.md",
+              "bytes": 23391
+            },
+            {
+              "type": "file",
+              "path": "HINAA_NEWBIE_ULTRA_API.json",
+              "bytes": 8288
+            },
+            {
+              "type": "file",
+              "path": "HINAA_STATUS_AND_ADVANCEMENT_PLAN.md",
+              "bytes": 12501
+            },
+            {
+              "type": "file",
+              "path": "LARGE_INPUT_END_TO_END_REPORT.md",
+              "bytes": 4588
+            },
+            {
+              "type": "file",
+              "path": "LIVE-RUNNER.md",
+              "bytes": 1560
+            },
+            {
+              "type": "file",
+              "path": "MASTER_CODING_AGENT_COMMAND.md",
+              "bytes": 24524
+            },
+            {
+              "type": "file",
+              "path": "MEMORY_NEXUS_VERIFICATION_REPORT.md",
+              "bytes": 3903
+            },
+            {
+              "type": "file",
+              "path": "PERSONA_PRIME_EVALUATION_REPORT.md",
+              "bytes": 4116
+            },
+            {
+              "type": "file",
+              "path": "PHASE_06_MEMORY_STATUS.md",
+              "bytes": 3855
+            },
+            {
+              "type": "file",
+              "path": "PHASE_07_EXTERNAL_GATE_ACTIVATION.md",
+              "bytes": 9662
+            },
+            {
+              "type": "file",
+              "path": "PHASE_07_MASTER_REPORT.md",
+              "bytes": 18084
+            },
+            {
+              "type": "file",
+              "path": "PLAN.md",
+              "bytes": 5541
+            },
+            {
+              "type": "file",
+              "path": "README.md",
+              "bytes": 4478
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQMFWe0Mf3YMWnk8wzExa59eqW75EWL-TJSnUus1mdtW2RAceIYsAe0CYn1vP4ftnfvfvsF4lxglWogKrvYAkY6iba3BVIs7tNAUy3M.mp4",
+              "bytes": 6906547
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQNYy-o6Ns8lw1MJWMXOvBN99MDkdKXuoIAeyzMTGtF_2Cbuvil5btDR7AZaJrqGeMk1n-4u6YAiW5A-NvlD8Cs5sk3zaohq08VdsEw.mp4",
+              "bytes": 2005572
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQNqC2Kw2_9IGT4RqQCDwXJRW0UtegkuTf5puZjVCJLsFdAVt4a5uA8xOipBaTW7iC3V_UNQze-5K7QjhUV1PjaHm0A7CObE03lCb1U.mp4",
+              "bytes": 2564110
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQO9_uN4N2677ePBPOS2rP0wGv4elASUCVKqCmadFk08qOkXR0xyCe4DZLmuoqTL2ZhsjYdJNAFJJOAaxoOPRJa1fHvDqK93jZQtSmk.mp4",
+              "bytes": 3909223
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQOLeQ_2odTEXr9Qyhu6wtyktxWCWM91Tx8m62khneBNIrXP8XvUDf6rzmbJR3X7LSqmT9zaU_o82EYRzg3mod72jkxL2vzp9oulP5I.mp4",
+              "bytes": 2524206
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQOpjR7zLOEMRhLJAnmDlazYRv5AkesvKsgOy4pcA_2dOD_yO3jWGaW19Uw5Yp4YIEk26u-at-gm-lDId5KHZ6XV6cSCI-yKCIq3yRk.mp4",
+              "bytes": 5681272
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQOwP2rXwu-H2KExM9tDEun9yI6Mk1X3vffMWFPXD9Bl8KZREX6HdDax3to2uSfjc6X62U5f719vka6MIrd5ufFNFiI9vyG3w7szHB4.mp4",
+              "bytes": 2477243
+            },
+            {
+              "type": "file",
+              "path": "SnapInsta.to_AQP79YnuIB882Mcy1rIaFTVkoDq-Dw9Tmdfb5AZtGHqlmxY1n7K_Ym43t1-HtBYz2AcB7CQCkAinIqsvc4TF_POtLeRw9G75vzshNoM.mp4",
+              "bytes": 2625253
+            },
+            {
+              "type": "file",
+              "path": "aether_3d_experience.html",
+              "bytes": 9964
+            },
+            {
+              "type": "file",
+              "path": "ai-chat-dashboard.html",
+              "bytes": 45208
+            },
+            {
+              "type": "file",
+              "path": "capcut.bmp",
+              "bytes": 4270
+            },
+            {
+              "type": "file",
+              "path": "check-syntax.ps1",
+              "bytes": 232
+            },
+            {
+              "type": "file",
+              "path": "cloudflared.exe",
+              "bytes": 54976432
+            },
+            {
+              "type": "file",
+              "path": "compose.observability.yaml",
+              "bytes": 1552
+            },
+            {
+              "type": "file",
+              "path": "compose.production.yaml",
+              "bytes": 1002
+            },
+            {
+              "type": "file",
+              "path": "compose.tls.yaml",
+              "bytes": 713
+            },
+            {
+              "type": "file",
+              "path": "compose.yaml",
+              "bytes": 1643
+            },
+            {
+              "type": "file",
+              "path": "demo_e1_e6.db",
+              "bytes": 65536
+            },
+            {
+              "type": "file",
+              "path": "diagnose-qwen.bat",
+              "bytes": 2718
+            },
+            {
+              "type": "file",
+              "path": "filter_users.py",
+              "bytes": 70
+            },
+            {
+              "type": "file",
+              "path": "gta6_cyber_cycle_game.html",
+              "bytes": 5537
+            },
+            {
+              "type": "file",
+              "path": "hina-avatar-engine.html",
+              "bytes": 47636
+            },
+            {
+              "type": "file",
+              "path": "hinaa-action-os (1).zip",
+              "bytes": 5616
+            },
+            {
+              "type": "file",
+              "path": "hinaa-action-os.zip",
+              "bytes": 2344
+            },
+            {
+              "type": "file",
+              "path": "hinaa-advance-plan.zip",
+              "bytes": 7690
+            },
+            {
+              "type": "file",
+              "path": "hinaa-coding-agent-pack.zip",
+              "bytes": 27485
+            },
+            {
+              "type": "file",
+              "path": "hinaa-enterprise-starter.zip",
+              "bytes": 13376
+            },
+            {
+              "type": "file",
+              "path": "hinaa-full-architecture.zip",
+              "bytes": 4268
+            },
+            {
+              "type": "file",
+              "path": "hinaa-image-pack.zip",
+              "bytes": 4111
+            },
+            {
+              "type": "file",
+              "path": "hinaa-nervous-system.zip",
+              "bytes": 2791
+            },
+            {
+              "type": "file",
+              "path": "hinaa-omniroute.zip",
+              "bytes": 2944
+            },
+            {
+              "type": "file",
+              "path": "hinaa-perfect-impl.zip",
+              "bytes": 8771
+            },
+            {
+              "type": "file",
+              "path": "hinaa-repo-research.zip",
+              "bytes": 3184
+            },
+            {
+              "type": "file",
+              "path": "hinaa-soul-ultra.zip",
+              "bytes": 10478
+            },
+            {
+              "type": "file",
+              "path": "hinaa-world-cluster.zip",
+              "bytes": 12424
+            },
+            {
+              "type": "file",
+              "path": "hinaa.db",
+              "bytes": 0
+            },
+            {
+              "type": "file",
+              "path": "hinaa_agent_integration.zip",
+              "bytes": 10322
+            },
+            {
+              "type": "file",
+              "path": "hinaa_autopilot.db",
+              "bytes": 778240
+            },
+            {
+              "type": "file",
+              "path": "hinaa_clean_source.zip",
+              "bytes": 10839637
+            },
+            {
+              "type": "file",
+              "path": "hinaa_core_clean.zip",
+              "bytes": 220016837
+            },
+            {
+              "type": "file",
+              "path": "hinaa_core_source.zip",
+              "bytes": 323367333
+            },
+            {
+              "type": "file",
+              "path": "hinaa_source_code.zip",
+              "bytes": 24848136
+            },
+            {
+              "type": "file",
+              "path": "kinetic_reel.html",
+              "bytes": 9579
+            },
+            {
+              "type": "file",
+              "path": "lTJeW-Y1-BwOtJjc.mp4",
+              "bytes": 29605392
+            },
+            {
+              "type": "file",
+              "path": "merlin_landing.html",
+              "bytes": 43056
+            },
+            {
+              "type": "file",
+              "path": "merlin_old_new_chat.html",
+              "bytes": 10274
+            },
+            {
+              "type": "file",
+              "path": "otCHzcqSLNXSiQpX.mp4",
+              "bytes": 11612995
+            },
+            {
+              "type": "file",
+              "path": "output_0248df.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_15630f.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_167d82.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_25e90f.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_27b9fd.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_338628.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_3cfa01.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_4388b2.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_7b8695.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_92caaf.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_bbf569.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_c0292e.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_c866db.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_d300a3.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_d68f3b.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_d75b82.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_de5c19.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_e801f4.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_eb4b56.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "output_fff47a.txt",
+              "bytes": 28
+            },
+            {
+              "type": "file",
+              "path": "package.json",
+              "bytes": 338
+            },
+            {
+              "type": "file",
+              "path": "pnpm-lock.yaml",
+              "bytes": 294346
+            },
+            {
+              "type": "file",
+              "path": "pnpm-workspace.yaml",
+              "bytes": 41
+            },
+            {
+              "type": "file",
+              "path": "pov_after_15s.html",
+              "bytes": 16250
+            },
+            {
+              "type": "file",
+              "path": "pov_before.html",
+              "bytes": 11778
+            },
+            {
+              "type": "file",
+              "path": "pyproject.toml",
+              "bytes": 139
+            },
+            {
+              "type": "file",
+              "path": "reference_audio.wav",
+              "bytes": 8666602
+            },
+            {
+              "type": "file",
+              "path": "reference_extracted.wav",
+              "bytes": 7962446
+            },
+            {
+              "type": "file",
+              "path": "render.yaml",
+              "bytes": 2703
+            },
+            {
+              "type": "file",
+              "path": "restart.bat",
+              "bytes": 656
+            },
+            {
+              "type": "file",
+              "path": "run-hina-pc.bat",
+              "bytes": 1007
+            },
+            {
+              "type": "file",
+              "path": "run-hina-pc.ps1",
+              "bytes": 1393
+            },
+            {
+              "type": "file",
+              "path": "run-hina-web.bat",
+              "bytes": 47
+            },
+            {
+              "type": "file",
+              "path": "skills-lock.json",
+              "bytes": 5231
+            },
+            {
+              "type": "file",
+              "path": "start-live.bat",
+              "bytes": 788
+            },
+            {
+              "type": "file",
+              "path": "start.bat",
+              "bytes": 251
+            },
+            {
+              "type": "file",
+              "path": "status.bat",
+              "bytes": 142
+            },
+            {
+              "type": "file",
+              "path": "stop.bat",
+              "bytes": 260
+            },
+            {
+              "type": "file",
+              "path": "tasks_db.json",
+              "bytes": 417
+            },
+            {
+              "type": "file",
+              "path": "test_math.py",
+              "bytes": 66
+            },
+            {
+              "type": "file",
+              "path": "test_palindrome.py",
+              "bytes": 230
+            },
+            {
+              "type": "file",
+              "path": "test_ratio.py",
+              "bytes": 51
+            },
+            {
+              "type": "file",
+              "path": "test_undo_target.txt",
+              "bytes": 41
+            },
+            {
+              "type": "file",
+              "path": "tunnel.err.log",
+              "bytes": 5846
+            },
+            {
+              "type": "file",
+              "path": "tunnel.out.log",
+              "bytes": 0
+            },
+            {
+              "type": "file",
+              "path": "types_user.ts",
+              "bytes": 84
+            },
+            {
+              "type": "file",
+              "path": "utils_math.py",
+              "bytes": 282
+            },
+            {
+              "type": "file",
+              "path": "uv.lock",
+              "bytes": 133
+            },
+            {
+              "type": "file",
+              "path": "uvicicorn.log",
+              "bytes": 90662
+            },
+            {
+              "type": "file",
+              "path": "uvicorn.log",
+              "bytes": 3044
+            },
+            {
+              "type": "file",
+              "path": "vercel.json",
+              "bytes": 1250
+            },
+            {
+              "type": "file",
+              "path": "vitest-wm.txt",
+              "bytes": 0
+            },
+            {
+              "type": "file",
+              "path": "wQvDP6KmnXANaurC.mp4",
+              "bytes": 12365515
+            },
+            {
+              "type": "file",
+              "path": "xkiro_gateway_bnn_neural_operations_console.html",
+              "bytes": 3026
+            },
+            {
+              "type": "dir",
+              "path": ".agents/skills"
+            },
+            {
+              "type": "dir",
+              "path": ".claude/worktrees"
+            },
+            {
+              "type": "file",
+              "path": ".freebuff/.gitignore",
+              "bytes": 114
+            },
+            {
+              "type": "file",
+              "path": ".freebuff/project-id",
+              "bytes": 38
+            },
+            {
+              "type": "dir",
+              "path": ".github/workflows"
+            },
+            {
+              "type": "file",
+              "path": ".github/workflows/api-postgres.yml",
+              "bytes": 2848
+            },
+            {
+              "type": "file",
+              "path": ".github/workflows/security.yml",
+              "bytes": 1514
+            },
+            {
+              "type": "file",
+              "path": ".github/workflows/web-tests.yml",
+              "bytes": 4077
+            },
+            {
+              "type": "file",
+              "path": ".mlai/CONVENTIONS.md",
+              "bytes": 194
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_step2/test_coding_service_persists_a0"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_step2_fix/test_coding_service_persists_a0"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify/test_coding_service_persists_a0"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify2/test_coding_service_persists_a0"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify3/test_coding_service_persists_a0"
+            },
+            {
+              "type": "dir",
+              "path": ".pytest_tmp_verify4/test_coding_service_persists_a0"
+            },
+            {
+              "type": "dir",
+              "path": ".vercel/output"
+            },
+            {
+              "type": "dir",
+              "path": ".vercel/python"
+            },
+            {
+              "type": "dir",
+              "path": ".vercel/static-build"
+            },
+            {
+              "type": "file",
+              "path": ".vercel/.env.preview.local",
+              "bytes": 1815
+            },
+            {
+              "type": "file",
+              "path": ".vercel/README.txt",
+              "bytes": 520
+            },
+            {
+              "type": "file",
+              "path": ".vercel/project.json",
+              "bytes": 447
+            },
+            {
+              "type": "file",
+              "path": ".vercel/output/builds.json",
+              "bytes": 923
+            },
+            {
+              "type": "file",
+              "path": ".vercel/output/config.json",
+              "bytes": 770
+            },
+            {
+              "type": "file",
+              "path": ".vercel/output/hina-live-build.json",
+              "bytes": 60
+            },
+            {
+              "type": "file",
+              "path": ".vercel/static-build/package-manifest.json",
+              "bytes": 123957
+            },
+            {
+              "type": "dir",
+              "path": ".workbuddy-ai/memory"
+            },
+            {
+              "type": "file",
+              "path": ".workbuddy-ai/memory/2026-11-16.md",
+              "bytes": 2472
+            },
+            {
+              "type": "dir",
+              "path": "52blendshapes-for-VRoid-face-main/52blendshapes-for-VRoid-face-main"
+            },
+            {
+              "type": "file",
+              "path": "52blendshapes-for-VRoid-face-main/52blendshapes-for-VRoid-face-main/README.md",
+              "bytes": 2096
+            },
+            {
+              "type": "file",
+              "path": "52blendshapes-for-VRoid-face-main/52blendshapes-for-VRoid-face-main/VRoid_V110_Female_v1.1.3.vrm",
+              "bytes": 23297820
+            },
+            {
+              "type": "file",
+              "path": "52blendshapes-for-VRoid-face-main/52blendshapes-for-VRoid-face-main/VRoid_V110_Male_v1.1.3.vrm",
+              "bytes": 22710912
+            },
+            {
+              "type": "dir",
+              "path": "AnimationClipToVrmaSample-main/AnimationClipToVrmaSample-main"
+            },
+            {
+              "type": "file",
+              "path": "AnimationClipToVrmaSample-main/AnimationClipToVrmaSample-main/.gitignore",
+              "bytes": 1459
+            },
+            {
+              "type": "file",
+              "path": "AnimationClipToVrmaSample-main/AnimationClipToVrmaSample-main/LICENSE",
+              "bytes": 1072
+            },
+            {
+              "type": "file",
+              "path": "AnimationClipToVrmaSample-main/AnimationClipToVrmaSample-main/README.md",
+              "bytes": 7962
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/08209ae27fdc.css",
+              "bytes": 114411
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/0c8c00c5c21d.css",
+              "bytes": 8814
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/1154bcd66e31.css",
+              "bytes": 6508
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/14cc1879c6b5.css",
+              "bytes": 15629
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/16f84980262b.css",
+              "bytes": 17035
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/17771ca73509.css",
+              "bytes": 284
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/18ad5d9adcf9.css",
+              "bytes": 7960
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/1dd6de23ce33.css",
+              "bytes": 26932
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/1e25d7937a3c.css",
+              "bytes": 50782
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/1e61d8b9617e.css",
+              "bytes": 18544
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/20aafa6399b1.css",
+              "bytes": 85337
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/24eda042abe6.css",
+              "bytes": 1463
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/27fdb77fbd35.css",
+              "bytes": 28596
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/2946573877cd.css",
+              "bytes": 28544
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/30bd09350317.css",
+              "bytes": 56215
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/32b92c6bec76.css",
+              "bytes": 92609
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/3ac82d8d572d.css",
+              "bytes": 11001
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/40a0955463de.css",
+              "bytes": 88375
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/45f342840bee.css",
+              "bytes": 17491
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/48fd828dc26d.css",
+              "bytes": 25311
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/4a4bac889e0e.css",
+              "bytes": 32234
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/4c8ac7e0ca15.css",
+              "bytes": 5095
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/5164672e6ada.css",
+              "bytes": 110338
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/5542d09e1b11.css",
+              "bytes": 4080
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/577ccfecff99.css",
+              "bytes": 29767
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/5bd663fd147b.css",
+              "bytes": 8665
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/5c41d67e3404.css",
+              "bytes": 3354
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/5ead353af714.css",
+              "bytes": 32065
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/608220363f8f.css",
+              "bytes": 29734
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/68563a22d3d9.css",
+              "bytes": 88086
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/6d1762ed5b82.css",
+              "bytes": 86314
+            },
+            {
+              "type": "file",
+              "path": "Complete HINAA Test Prompt_files/7202054d7cb1.css",
+              "bytes": 49788
+            }
+          ]
+        },
+        "error": null,
+        "rationale": "The user is frustrated. They want the final output file — an actual rendered MP4 typography video. I need to just build it and render it, not talk.\n\nLet me check the workspace first, then write the HTML animation and render it.\n\nLet me be e"
+      },
+      {
+        "step": 1,
+        "action": "call_tool",
+        "tool": "workspace_checkpoint",
+        "arguments": {
+          "action": "create",
+          "label": "pre-typography-final"
+        },
+        "status": "completed",
+        "duration_ms": 1727.94,
+        "observation": {
+          "status": "success",
+          "action": "create",
+          "checkpointId": "20261129-112410-da3ff7",
+          "label": "pre-typography-final",
+          "fileCount": 600,
+          "truncated": true
+        },
+        "error": null,
+        "rationale": "The user is frustrated. They want the final output file — an actual rendered MP4 typography video. I need to just build it and render it, not talk.\n\nLet me check the workspace first, then write the HTML animation and render it.\n\nLet me be e"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "workspace_list_dir",
+        "arguments": {
+          "subpath": "exports",
+          "max_depth": 2,
+          "max_entries": 60
+        },
+        "status": "completed",
+        "duration_ms": 1.2,
+        "observation": {
+          "status": "success",
+          "subpath": "exports",
+          "count": 0,
+          "truncated": false,
+          "entries": []
+        },
+        "error": null,
+        "rationale": "The user is frustrated: they want the FINAL typography video file, not descriptions. Let me just build it and render it. No more talk.\n\nLet me check exports dir and existing kinetic_reel.html quickly, then build a bespoke HTML animation and"
+      },
+      {
+        "step": 2,
+        "action": "call_tool",
+        "tool": "workspace_read_file",
+        "arguments": {
+          "file_path": "kinetic_reel.html",
+          "start_line": 1,
+          "end_line": 60
+        },
+        "status": "completed",
+        "duration_ms": 44.49,
+        "observation": {
+          "status": "success",
+          "filePath": "kinetic_reel.html",
+          "startLine": 1,
+          "endLine": 60,
+          "totalLines": 305,
+          "baseHash": "e21bc7b8aebbb6581a4e460b3c62ee66d3fb21e6c9bcb7316f2785a60662b44e",
+          "truncated": true,
+          "truncationNotice": "[Output truncated: showing lines 1-60 of 305]",
+          "content": "1: <!DOCTYPE html>\n2: <html lang=\"en\">\n3: <head>\n4:     <meta charset=\"UTF-8\">\n5:     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n6:     <title>AI is Engineered - Kinetic Typography</title>\n7:     <style>\n8:         :root {\n9:             --bg: #06050b;\n10:             --cyan: #00ffff;\n11:             --magenta: #ff007f;\n12:             --white: #ffffff;\n13:             --font-main: \"Inter\", \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif;\n14:             --font-mono: \"Courier New\", Courier, monospace;\n15:         }\n16: \n17:         * {\n18:             margin: 0;\n19:             padding: 0;\n20:             box-sizing: border-box;\n21:         }\n22: \n23:         body {\n24:             background: #111;\n25:             display: flex;\n26:             justify-content: center;\n27:             align-items: center;\n28:             height: 100vh;\n29:             overflow: hidden;\n30:             font-family: var(--font-main);\n31:         }\n32: \n33:         /* 9:16 Container */\n34:         .viewport {\n35:             width: 1080px;\n36:             height: 1920px;\n37:             background: var(--bg);\n38:             position: relative;\n39:             overflow: hidden;\n40:             transform: scale(0.4); /* Scale down for previewing on standard screens */\n41:             transform-origin: center;\n42:             box-shadow: 0 0 50px rgba(0,0,0,0.5);\n43:         }\n44: \n45:         /* Progress Bar */\n46:         .progress-container {\n47:             position: absolute;\n48:             top: 0;\n49:             left: 0;\n50:             width: 100%;\n51:             height: 12px;\n52:             background: rgba(255,255,255,0.1);\n53:             z-index: 100;\n54:         }\n55:         .progress-bar {\n56:             height: 100%;\n57:             background: var(--cyan);\n58:             width: 0%;\n59:             animation: progress 15s linear forwards;\n60:         }"
+        },
+        "error": null,
+        "rationale": "The user is frustrated: they want the FINAL typography video file, not descriptions. Let me just build it and render it. No more talk.\n\nLet me check exports dir and existing kinetic_reel.html quickly, then build a bespoke HTML animation and"
+      },
+      {
+        "step": 3,
+        "action": "call_tool",
+        "tool": "workspace_write_file",
+        "arguments": {
+          "file_path": "motion-projects/only-craft/only_craft.html",
+          "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>ONLY CRAFT — Cinematic Typography</title>\n<style>\n  html,body{margin:0;padding:0;background:#000;overflow:hidden;width:100vw;height:100vh}\n  canvas{display:block;width:100vw;height:100vh}\n</style>\n</head>\n<body>\n<canvas id=\"stage\"></canvas>\n<script>\n(function(){\n\"use strict\";\n\n/* ============================================================\n   ONLY CRAFT — bespoke cinematic typography engine\n   Design space: 1080 x 1920 (9:16). Driven by setAnimationTime(t).\n   ============================================================ */\n\nvar W = 1080, H = 1920;\nvar DURATION = 12.0;\nvar FONT = '\"Helvetica Neue\", Helvetica, Arial, \"Liberation Sans\", \"DejaVu Sans\", sans-serif';\nvar MONO = '\"SF Mono\", \"Roboto Mono\", \"DejaVu Sans Mono\", Consolas, monospace';\n\nvar canvas = document.getElementById('stage');\nvar ctx = canvas.getContext('2d', { alpha: false });\n\n/* ---------- math ---------- */\nfunction clamp(x, a, b){ return x < a ? a : (x > b ? b : x); }\nfunction lerp(a, b, t){ return a + (b - a) * t; }\nfunction easeOutExpo(x){ return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); }\nfunction easeOutQuint(x){ return 1 - Math.pow(1 - x, 5); }\nfunction easeInOutCubic(x){ return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; }\nfunction springOut(x){\n  if (x <= 0) return 0;\n  if (x >= 1) return 1;\n  var v = 1 - Math.exp(-6.2 * x) * Math.cos(9.4 * x);\n  return v > 1 ? 1 : v;\n}\nfunction seeded(seed){\n  var s = seed >>> 0;\n  return function(){\n    s = (s * 1664525 + 1013904223) >>> 0;\n    return (s >>> 8) / 16777216;\n  };\n}\n\n/* ---------- timeline ---------- */\nvar SCENES = [\n  { a:0.00, b:1.70, color:'#eaf6ff', accent:'#7df9ff',\n    lines:[{ text:'EVERY FRAME', size:118, weight:900, track:2, mode:'rise', stagger:0.030 }] },\n\n  { a:1.70, b:3.30, color:'#ffffff', accent:'#ff4d6d',\n    lines:[{ text:'IS A', size:104, weight:800, track:14, mode:'blur', stagger:0.055 },\n           { text:'DECISION', size:168, weight:900, track:-3, mode:'rise', stagger:0.038 }] },\n\n  { a:3.30, b:5.00, color:'#fff6e0', accent:'#ffd166', sweep:true,\n    lines:[{ text:'LIGHT', size:296, weight:900, track:-8, mode:'crash', stagger:0.030 }] },\n\n  { a:5.00, b:6.60, color:'#efe6ff', accent:'#8b5cf6',\n    lines:[{ text:'SHADOW', size:188, weight:900, track:-5, mode:'slice', stagger:0.042 }] },\n\n  { a:6.60, b:8.20, color:'#e6feff', accent:'#22d3ee',\n    lines:[{ text:'RHYTHM', size:206, weight:900, track:-4, mode:'rise', stagger:0.036 }] },\n\n  { a:8.20, b:9.80, color:'#ffffff', accent:'#f43f5e',\n    lines:[{ text:'NO', size:132, weight:800, track:18, mode:'blur', stagger:0.070 },\n           { text:'SHORTCUTS', size:138, weight:900, track:-2, mode:'rise', stagger:0.030 }] },\n\n  { a:9.80, b:12.00, color:'#ffffff', accent:'#ffffff', sweep:true, hud:true,\n    lines:[{ text:'ONLY', size:126, weight:800, track:16, mode:'blur', stagger:0.060 },\n           { text:'CRAFT', size:252, weight:900, track:-6, mode:'rise', stagger:0.040 }] }\n];\n\nvar ACCENTS = [];\nfor (var _t = 0.5; _t < DURATION; _t += 0.5) ACCENTS.push(+_t.toFixed(3));\n\n/* ---------- cached layers ---------- */\nvar vignette = null, grainPattern = null, scanPattern = null;\n\nfunction makeNoise(size){\n  var c = document.createElement('canvas');\n  c.width = c.height = size;\n  var x = c.getContext('2d');\n  var img = x.createImageData(size, size);\n  var rnd = seeded(20261129);\n  for (var i = 0; i < img.data.length; i += 4){\n    var v = Math.floor(rnd() * 255);\n    img.data[i] = v; img.data[i+1] = v; img.data[i+2] = v; img.data[i+3] = 255;\n  }\n  x.putImageData(img, 0, 0);\n  return c;\n}\n\nfunction makeScanlines(){\n  var c = document.createElement('canvas');\n  c.width = 4; c.height = 4;\n  var x = c.getContext('2d');\n  x.fillStyle = 'rgba(0,0,0,0.55)';\n  x.fillRect(0, 0, 4, 1);\n  return c;\n}\n\nfunction buildCaches(){\n  vignette = ctx.createRadialGradient(W*0.5, H*0.46, H*0.16, W*0.5, H*0.5, H*0.78);\n  vignette.addColorStop(0, 'rgba(0,0,0,0)');\n  vignette.addColorStop(0.62, 'rgba(0,0,0,0.30)');\n  vignette.addColorStop(1, 'rgba(0,0,0,0.86)');\n  grainPattern = ctx.createPattern(makeNoise(220), 'repeat');\n  scanPattern = ctx.createPattern(makeScanlines(), 'repeat');\n}\n\n/* ---------- deterministic particles ---------- */\nvar BOKEH = [], STARS = [];\n(function initParticles(){\n  var r1 = seeded(77123);\n  for (var i = 0; i < 22; i++){\n    BOKEH.push({\n      x: r1() * W, y: r1() * H,\n      r: 40 + r1() * 190,\n      sp: 6 + r1() * 26,\n      ph: r1() * Math.PI * 2,\n      a: 0.05 + r1() * 0.13,\n      hue: r1()\n    });\n  }\n  var r2 = seeded(4242);\n  for (var j = 0; j < 150; j++){\n    STARS.push({\n      x: r2() * W, y: r2() * H,\n      r: 0.7 + r2() * 2.1,\n      ph: r2() * Math.PI * 2,\n      sp: 0.6 + r2() * 2.4,\n      a: 0.18 + r2() * 0.55\n    });\n  }\n})();\n\n/* ---------- background ---------- */\nfunction drawBackground(t, accent){\n  var g = ctx.createLinearGradient(0, 0, W * 0.35, H);\n  g.addColorStop(0, '#05060b');\n  g.addColorStop(0.45, '#0a0b13');\n  g.addColorStop(1, '#030308');\n  ctx.fillStyle = g;\n  ctx.fillRect(0, 0, W, H);\n\n  /* accent bloom behind subject */\n  var pulse = 0.5 + 0.5 * Math.sin(t * 2.1);\n  var bg = ctx.createRadialGradient(W*0.5, H*0.47, 0, W*0.5, H*0.47, H*0.52);\n  bg.addColorStop(0, hexA(accent, 0.16 + 0.06 * pulse));\n  bg.addColorStop(0.45, hexA(accent, 0.05));\n  bg.addColorStop(1, 'rgba(0,0,0,0)');\n  ctx.fillStyle = bg;\n  ctx.fillRect(0, 0, W, H);\n\n  /* bokeh drift */\n  ctx.save();\n  ctx.globalCompositeOperation = 'lighter';\n  for (var i = 0; i < BOKEH.length; i++){\n    var b = BOKEH[i];\n    var y = ((b.y - t * b.sp) % (H + 400) + H + 400) % (H + 400) - 200;\n    var x = b.x + Math.sin(t * 0.5 + b.ph) * 34;\n    var rr = b.r * (0.85 + 0.15 * Math.sin(t * 0.9 + b.ph));\n    var rg = ctx.createRadialGradient(x, y, 0, x, y, rr);\n    var col = b.hue > 0.72 ? accent : (b.hue > 0.4 ? '#5b7cff' : '#ffffff');\n    rg.addColorStop(0, hexA(col, b.a));\n    rg.addColorStop(0.55, hexA(col, b.a * 0.28));\n    rg.addColorStop(1, 'rgba(0,0,0,0)');\n    ctx.fillStyle = rg;\n    ctx.beginPath();\n    ctx.arc(x, y, rr, 0, Math.PI * 2);\n    ctx.fill();\n  }\n  ctx.restore();\n\n  /* starfield */\n  ctx.save();\n  ctx.globalCompositeOperation = 'lighter';\n  for (var s = 0; s < STARS.length; s++){\n    var st = STARS[s];\n    var tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * st.sp * 2.2 + st.ph));\n    ctx.fillStyle = 'rgba(220,238,255,' + (st.a * tw).toFixed(3) + ')';\n    ctx.beginPath();\n    ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);\n    ctx.fill();\n  }\n  ctx.restore();\n\n  /* perspective floor grid */\n  ctx.save();\n  ctx.globalAlpha = 0.16;\n  ctx.strokeStyle = hexA(accent, 0.55);\n  ctx.lineWidth = 1.4;\n  var horizon = H * 0.80;\n  for (var k = 0; k < 9; k++){\n    var yy = horizon + Math.pow(k / 9, 2.1) * (H - horizon) * 1.05;\n    ctx.globalAlpha = 0.16 * (1 - k / 11);\n    ctx.beginPath();\n    ctx.moveTo(0, yy);\n    ctx.lineTo(W, yy);\n    ctx.stroke();\n  }\n  for (var m = -7; m <= 7; m++){\n    ctx.globalAlpha = 0.10;\n    ctx.beginPath();\n    ctx.moveTo(W/2 + m * 26, horizon);\n    ctx.lineTo(W/2 + m * 240, H);\n    ctx.stroke();\n  }\n  ctx.restore();\n}\n\nfunction hexA(hex, a){\n  var h = hex.replace('#', '');\n  if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];\n  var n = parseInt(h, 16);\n  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a.toFixed(3) + ')';\n}\n\n/* ---------- text ---------- */\nfunction measure(text, size, weight, track){\n  ctx.font = weight + ' ' + size + 'px ' + FONT;\n  var glyphs = Array.from(text);\n  var w = 0;\n  for (var i = 0; i < glyphs.length; i++) w += ctx.measureText(glyphs[i]).width + track;\n  return w - track;\n}\n\nfunction fitSize(text, size, weight, track){\n  var maxW = W * 0.84;\n  var w = measure(text, size, weight, track);\n  if (w <= maxW) return size;\n  return Math.floor(size * (maxW / w));\n}\n\nfunction drawLine(o){\n  var text = o.text, size = o.size, weight = o.weight, track = o.track;\n  var color = o.color, t0 = o.t0, stagger = o.stagger, dur = o.dur;\n  var mode = o.mode, ab = o.ab, glow = o.glow, alphaMul = o.alphaMul;\n\n  ctx.font = weight + ' ' + size + 'px ' + FONT;\n  ctx.textAlign = 'left';\n  ctx.textBaseline = 'middle';\n\n  var glyphs = Array.from(text);\n  var widths = [];\n  var total = 0;\n  for (var i = 0; i < glyphs.length; i++){\n    var gw = ctx.measureText(glyphs[i]).width;\n    widths.push(gw);\n    total += gw + track;\n  }\n  total -= track;\n\n  var x = o.cx - total / 2;\n\n  for (var j = 0; j < glyphs.length; j++){\n    var g = glyphs[j];\n    var p = clamp((T - t0 - j * stagger) / dur, 0, 1);\n    if (p <= 0){ x += widths[j] + track; continue; }\n\n    var e = springOut(p);\n    var dy = 0, sc = 1, blur = 0, alpha = 1;\n\n    if (mode === 'rise'){\n      dy = (1 - e) * size * 0.82;\n      alpha = clamp(p * 2.4, 0, 1);\n    } else if (mode === 'blur'){\n      blur = (1 - e) * size * 0.20;\n      dy = (1 - e) * size * 0.10;\n      alpha = clamp(p * 1.9, 0, 1);\n    } else if (mode === 'crash'){\n      sc = 1.58 - 0.58 * e;\n      blur = (1 - e) * size * 0.09;\n      alpha = clamp(p * 3.2, 0, 1);\n    } else if (mode === 'slice'){\n      dy = (1 - e) * size * 0.46;\n      alpha = clamp(p * 2.6, 0, 1);\n    }\n\n    var gx = x + widths[j] / 2;\n    var gy = o.cy + dy;\n\n    ctx.save();\n    ctx.translate(gx, gy);\n    ctx.scale(sc, sc);\n    if (blur > 0.4) ctx.filter = 'blur(' + blur.toFixed(2) + 'px)';\n    ctx.globalAlpha = alpha * alphaMul;\n\n    if (ab > 0.02){\n      ctx.globalCompositeOperation = 'lighter';\n      ctx.fillStyle = 'rgba(255,42,92,0.60)';\n      ctx.fillText(g, -widths[j] / 2 + ab, 0);\n      ctx.fillStyle = 'rgba(42,214,255,0.60)';\n      ctx.fillText(g, -widths[j] / 2 - ab, 0);\n      ctx.globalCompositeOperation = 'source-over';\n    }\n\n    if (glow > 0){\n      ctx.shadowColor = color;\n      ctx.shadowBlur = glow;\n    }\n    ctx.fillStyle = color;\n    ctx.fillText(g, -widths[j] / 2, 0);\n    ctx.restore();\n\n    x += widths[j] + track;\n  }\n  return total;\n}\n\n/* ---------- fx ---------- */\nfunction drawSweep(t, t0, dur, color){\n  var p = clamp((t - t0) / dur, 0, 1);\n  if (p <= 0 || p >= 1) return;\n  var x = -520 + p * (W + 1040);\n  ctx.save();\n  ctx.globalCompositeOperation = 'lighter';\n  ctx.translate(x, H * 0.5);\n  ctx.rotate(-0.30);\n  var g = ctx.createLinearGradient(-190, 0, 190, 0);\n  g.addColorStop(0, 'rgba(255,255,255,0)');\n  g.addColorStop(0.5, color);\n  g.addColorStop(1, 'rgba(255,255,255,0)');\n  ctx.fillStyle = g;\n  ctx.fillRect(-190, -H * 0.62, 380, H * 1.24);\n  ctx.restore();\n}\n\nfunction drawRule(cx, cy, width, t, t0, color, alphaMul){\n  var p = clamp((t - t0) / 0.55, 0, 1);\n  if (p <= 0) return;\n  var e = easeOutExpo(p);\n  var w = width * e;\n  ctx.save();\n  ctx.globalAlpha = alphaMul * clamp(p * 2, 0, 1);\n  ctx.globalCompositeOperation = 'lighter';\n  var g = ctx.createLinearGradient(cx - w/2, 0, cx + w/2, 0);\n  g.addColorStop(0, 'rgba(255,255,255,0)');\n  g.addColorStop(0.5, hexA(color, 0.95));\n  g.addColorStop(1, 'rgba(255,255,255,0)');\n  ctx.fillStyle = g;\n  ctx.fillRect(cx - w/2, cy, w, 2.4);\n  ctx.restore();\n}\n\nfunction drawHUD(t, alphaMul, accent){\n  ctx.save();\n  ctx.globalAlpha = 0.42 * alphaMul;\n  ctx.strokeStyle = hexA(accent, 0.85);\n  ctx.lineWidth = 2;\n  var m = 54, L = 46;\n  var corners = [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]];\n  for (var i = 0; i < corners.length; i++){\n    var c = corners[i];\n    ctx.beginPath();\n    ctx.moveTo(c[0] + c[2]*L, c[1]);\n    ctx.lineTo(c[0], c[1]);\n    ctx.lineTo(c[0], c[1] + c[3]*L);\n    ctx.stroke();\n  }\n  ctx.font = '500 20px ' + MONO;\n  ctx.fillStyle = 'rgba(235,245,255,0.85)';\n  ctx.textAlign = 'left';\n  ctx.textBaseline = 'top';\n  ctx.fillText('1080 × 1920', m + 8, m + 12);\n  ctx.textAlign = 'right';\n  ctx.fillText('30 FPS', W - m - 8, m + 12);\n  ctx.textAlign = 'left';\n  ctx.textBaseline = 'bottom';\n  ctx.fillText('ONLY CRAFT', m + 8, H - m - 12);\n  ctx.textAlign = 'right';\n  var tc = '00:' + String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.floor((t % 1) * 30)).padStart(2, '0');\n  ctx.fillText(tc, W - m - 8, H - m - 12);\n  ctx.restore();\n}\n\nfunction drawProgress(t){\n  var p = clamp(t / DURATION, 0, 1);\n  ctx.save();\n  ctx.globalAlpha = 0.55;\n  ctx.fillStyle = 'rgba(255,255,255,0.10)';\n  ctx.fillRect(0, H - 6, W, 3);\n  ctx.fillStyle = 'rgba(255,255,255,0.85)';\n  ctx.fillRect(0, H - 6, W * p, 3);\n  ctx.restore();\n}\n\n/* ---------- scene ---------- */\nfunction sceneAlpha(s, t){\n  var inA = clamp((t - s.a) / 0.13, 0, 1);\n  var outA = clamp((s.b - t) / 0.15, 0, 1);\n  return Math.min(inA, outA);\n}\n\nfunction drawScene(s, t){\n  var a = sceneAlpha(s, t);\n  if (a <= 0.001) return;\n\n  var lines = s.lines;\n  var sizes = [];\n  var heights = [];\n  var gap = 34;\n  var totalH = 0;\n\n  for (var i = 0; i < lines.length; i++){\n    var sz = fitSize(lines[i].text, lines[i].size, lines[i].weight, lines[i].track);\n    sizes.push(sz);\n    heights.push(sz * 1.04);\n    totalH += sz * 1.04;\n  }\n  totalH += gap * (lines.length - 1);\n\n  var y = H * 0.5 - totalH / 2;\n  var lastW = 0;\n\n  for (var k = 0; k < lines.length; k++){\n    var l = lines[k];\n    var cy = y + heights[k] / 2;\n    var t0 = s.a + 0.05 + k * 0.11;\n    var ab = 15 * Math.exp(-(t - s.a) * 6.5);\n    var glow = 16 + 10 * Math.exp(-(t - s.a) * 4);\n\n    lastW = drawLine({\n      text: l.text, cx: W / 2, cy: cy,\n      size: sizes[k], weight: l.weight, track: l.track,\n      color: s.color, t0: t0,\n      stagger: l.stagger || 0.04,\n      dur: 0.62, mode: l.mode,\n      ab: ab, glow: glow, alphaMul: a\n    });\n\n    y += heights[k] + gap;\n  }\n\n  drawRule(W / 2, H * 0.5 + totalH / 2 + 46, Math.min(lastW * 0.62, W * 0.5), t, s.a + 0.30, s.accent, a);\n\n  if (s.sweep) drawSweep(t, s.a + 0.10, 0.85, hexA(s.accent, 0.30));\n  if (s.hud) drawHUD(t, a, s.accent);\n}\n\n/* ---------- accents ---------- */\nfunction accentPulse(t){\n  var best = 0;\n  for (var i = 0; i < ACCENTS.length; i++){\n    var d = t - ACCENTS[i];\n    if (d >= 0 && d < 0.5){\n      var v = Math.exp(-d * 9);\n      if (v > best) best = v;\n    }\n  }\n  return best;\n}\n\nfunction shakeAmp(t){\n  var amp = 0;\n  for (var i = 0; i < ACCENTS.length; i++){\n    var d = t - ACCENTS[i];\n    if (d >= 0 && d < 0.42){\n      var v = 13 * Math.exp(-d * 12);\n      if (v > amp) amp = v;\n    }\n  }\n  return amp;\n}\n\n/* ---------- main draw ---------- */\nvar T = 0;\n\nfunction currentAccent(t){\n  for (var i = 0; i < SCENES.length; i++){\n    if (t >= SCENES[i].a && t < SCENES[i].b) return SCENES[i].accent;\n  }\n  return SCENES[SCENES.length - 1].accent;\n}\n\nfunction draw(t){\n  T = clamp(t, 0, DURATION);\n\n  var cw = canvas.width, ch = canvas.height;\n  var scale = Math.min(cw / W, ch / H);\n  var ox = (cw - W * scale) / 2;\n  var oy = (ch - H * scale) / 2;\n\n  ctx.setTransform(1, 0, 0, 1, 0, 0);\n  ctx.fillStyle = '#000';\n  ctx.fillRect(0, 0, cw, ch);\n\n  ctx.setTransform(scale, 0, 0, scale, ox, oy);\n  ctx.save();\n  ctx.beginPath();\n  ctx.rect(0, 0, W, H);\n  ctx.clip();\n\n  var accent = currentAccent(T);\n  var pulse = accentPulse(T);\n  var amp = shakeAmp(T);\n\n  ctx.save();\n  if (amp > 0.2){\n    ctx.translate(Math.sin(T * 91) * amp, Math.cos(T * 77) * amp * 0.7);\n  }\n\n  drawBackground(T, accent);\n\n  /* accent flash */\n  if (pulse > 0.02){\n    ctx.save();\n    ctx.globalCompositeOperation = 'lighter';\n    ctx.fillStyle = hexA(accent, 0.10 * pulse);\n    ctx.fillRect(0, 0, W, H);\n    ctx.restore();\n  }\n\n  for (var i = 0; i < SCENES.length; i++){\n    if (T >= SCENES[i].a - 0.2 && T <= SCENES[i].b + 0.2) drawScene(SCENES[i], T);\n  }\n\n  ctx.restore();\n\n  /* post: vignette */\n  ctx.fillStyle = vignette;\n  ctx.fillRect(0, 0, W, H);\n\n  /* post: scanlines */\n  ctx.save();\n  ctx.globalAlpha = 0.10;\n  ctx.fillStyle = scanPattern;\n  ctx.fillRect(0, 0, W, H);\n  ctx.restore();\n\n  /* post: grain */\n  ctx.save();\n  ctx.globalAlpha = 0.055;\n  ctx.globalCompositeOperation = 'overlay';\n  var gx = (T * 137) % 220;\n  var gy = (T * 211) % 220;\n  ctx.translate(-gx, -gy);\n  ctx.fillStyle = grainPattern;\n  ctx.fillRect(0, 0, W + 220, H + 220);\n  ctx.restore();\n\n  /* post: chromatic edge bloom on accents */\n  if (pulse > 0.05){\n    ctx.save();\n    ctx.globalCompositeOperation = 'lighter';\n    var eg = ctx.createRadialGradient(W/2, H/2, H*0.30, W/2, H/2, H*0.72);\n    eg.addColorStop(0, 'rgba(0,0,0,0)');\n    eg.addColorStop(1, hexA(accent, 0.16 * pulse));\n    ctx.fillStyle = eg;\n    ctx.fillRect(0, 0, W, H);\n    ctx.restore();\n  }\n\n  drawProgress(T);\n\n  ctx.restore();\n}\n\n/* ---------- sizing / driver ---------- */\nfunction resize(){\n  var vw = window.innerWidth || W;\n  var vh = window.innerHeight || H;\n  var dpr = Math.min(window.devicePixelRatio || 1, 2);\n  canvas.width = Math.max(2, Math.round(vw * dpr));\n  canvas.height = Math.max(2, Math.round(vh * dpr));\n  canvas.style.width = vw + 'px';\n  canvas.style.height = vh + 'px';\n  buildCaches();\n}\n\nvar EXTERNAL = false;\nvar rafId = null;\nvar startTime = 0;\n\nwindow.setAnimationTime = function(t){\n  EXTERNAL = true;\n  if (rafId !== null){ cancelAnimationFrame(rafId); rafId = null; }\n  draw(t);\n};\nwindow.__DURATION = DURATION;\nwindow.__FPS = 30;\n\nfunction loop(now){\n  if (EXTERNAL) return;\n  if (!startTime) startTime = now;\n  var t = ((now - startTime) / 1000) % DURATION;\n  draw(t);\n  rafId = requestAnimationFrame(loop);\n}\n\nresize();\nwindow.addEventListener('resize', function(){ resize(); draw(T); });\ndraw(0);\nrafId = requestAnimationFrame(loop);\n\n})();\n</script>\n</body>\n</html>\n"
+        },
+        "status": "completed",
+        "duration_ms": 87.26,
+        "observation": {
+          "status": "success",
+          "filePath": "motion-projects/only-craft/only_craft.html",
+          "created": true,
+          "bytesWritten": 17396,
+          "newHash": "529d6a28ace84085accab6fefeb81ba7560b55e4579ddbf3b56694f3e530c347",
+          "isHtml": true,
+          "diff": "--- /dev/null\n+++ b/motion-projects/only-craft/only_craft.html\n@@ -0,0 +1,604 @@\n+<!DOCTYPE html>\n+<html lang=\"en\">\n+<head>\n+<meta charset=\"utf-8\">\n+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n+<title>ONLY CRAFT — Cinematic Typography</title>\n+<style>\n+  html,body{margin:0;padding:0;background:#000;overflow:hidden;width:100vw;height:100vh}\n+  canvas{display:block;width:100vw;height:100vh}\n+</style>\n+</head>\n+<body>\n+<canvas id=\"stage\"></canvas>\n+<script>\n+(function(){\n+\"use strict\";\n+\n+/* ============================================================\n+   ONLY CRAFT — bespoke cinematic typography engine\n+   Design space: 1080 x 1920 (9:16). Driven by setAnimationTime(t).\n+   ============================================================ */\n+\n+var W = 1080, H = 1920;\n+var DURATION = 12.0;\n+var FONT = '\"Helvetica Neue\", Helvetica, Arial, \"Liberation Sans\", \"DejaVu Sans\", sans-serif';\n+var MONO = '\"SF Mono\", \"Roboto Mono\", \"DejaVu Sans Mono\", Consolas, monospace';\n+\n+var canvas = document.getElementById('stage');\n+var ctx = canvas.getContext('2d', { alpha: false });\n+\n+/* ---------- math ---------- */\n+function clamp(x, a, b){ return x < a ? a : (x > b ? b : x); }\n+function lerp(a, b, t){ return a + (b - a) * t; }\n+function easeOutExpo(x){ return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); }\n+function easeOutQuint(x){ return 1 - Math.pow(1 - x, 5); }\n+function easeInOutCubic(x){ return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; }\n+function springOut(x){\n+  if (x <= 0) return 0;\n+  if (x >= 1) return 1;\n+  var v = 1 - Math.exp(-6.2 * x) * Math.cos(9.4 * x);\n+  return v > 1 ? 1 : v;\n+}\n+function seeded(seed){\n+  var s = seed >>> 0;\n+  return function(){\n+    s = (s * 1664525 + 1013904223) >>> 0;\n+    return (s >>> 8) / 16777216;\n+  };\n+}\n+\n+/* ---------- timeline ---------- */\n+var SCENES = [\n+  { a:0.00, b:1.70, color:'#eaf6ff', accent:'#7df9ff',\n+    lines:[{ text:'EVERY FRAME', size:118, weight:900, track:2, mode:'rise', stagger:0.030 }] },\n+\n+  { a:1.70, b:3.30, color:'#ffffff', accent:'#ff4d6d',\n+    lines:[{ text:'IS A', size:104, weight:800, track:14, mode:'blur', stagger:0.055 },\n+           { text:'DECISION', size:168, weight:900, track:-3, mode:'rise', stagger:0.038 }] },\n+\n+  { a:3.30, b:5.00, color:'#fff6e0', accent:'#ffd166', sweep:true,\n+    lines:[{ text:'LIGHT', size:296, weight:900, track:-8, mode:'crash', stagger:0.030 }] },\n+\n+  { a:5.00, b:6.60, color:'#efe6ff', accent:'#8b5cf6',\n+    lines:[{ text:'SHADOW', size:188, weight:900, track:-5, mode:'slice', stagger:0.042 }] },\n+\n+  { a:6.60, b:8.20, color:'#e6feff', accent:'#22d3ee',\n+    lines:[{ text:'RHYTHM', size:206, weight:900, track:-4, mode:'rise', stagger:0.036 }] },\n+\n+  { a:8.20, b:9.80, color:'#ffffff', accent:'#f43f5e',\n+    lines:[{ text:'NO', size:132, weight:800, track:18, mode:'blur', stagger:0.070 },\n+           { text:'SHORTCUTS', size:138, weight:900, track:-2, mode:'rise', stagger:0.030 }] },\n+\n+  { a:9.80, b:12.00, color:'#ffffff', accent:'#ffffff', sweep:true, hud:true,\n+    lines:[{ text:'ONLY', size:126, weight:800, track:16, mode:'blur', stagger:0.060 },\n+           { text:'CRAFT', size:252, weight:900, track:-6, mode:'rise', stagger:0.040 }] }\n+];\n+\n+var ACCENTS = [];\n+for (var _t = 0.5; _t < DURATION; _t += 0.5) ACCENTS.push(+_t.toFixed(3));\n+\n+/* ---------- cached layers ---------- */\n+var vignette = null, grainPattern = null, scanPattern = null;\n+\n+function makeNoise(size){\n+  var c = document.createElement('canvas');\n+  c.width = c.height = size;\n+  var x = c.getContext('2d');\n+  var img = x.createImageData(size, size);\n+  var rnd = seeded(20261129);\n+  for (var i = 0; i < img.data.length; i += 4){\n+    var v = Math.floor(rnd() * 255);\n+    img.data[i] = v; img.data[i+1] = v; img.data[i+2] = v; img.data[i+3] = 255;\n+  }\n+  x.putImageData(img, 0, 0);\n+  return c;\n+}\n+\n+function makeScanlines(){\n+  var c = document.createElement('canvas');\n+  c.width = 4; c.height = 4;\n+  var x = c.getContext('2d');\n+  x.fillStyle = 'rgba(0,0,0,0.55)';\n+  x.fillRect(0, 0, 4, 1);\n+  return c;\n+}\n+\n+function buildCaches(){\n+  vignette = ctx.createRadialGradient(W*0.5, H*0.46, H*0.16, W*0.5, H*0.5, H*0.78);\n+  vignette.addColorStop(0, 'rgba(0,0,0,0)');\n+  vignette.addColorStop(0.62, 'rgba(0,0,0,0.30)');\n+  vignette.addColorStop(1, 'rgba(0,0,0,0.86)');\n+  grainPattern = ctx.createPattern(makeNoise(220), 'repeat');\n+  scanPattern = ctx.createPattern(makeScanlines(), 'repeat');\n+}\n+\n+/* ---------- deterministic particles ---------- */\n+var BOKEH = [], STARS = [];\n+(function initParticles(){\n+  var r1 = seeded(77123);\n+  for (var i = 0; i < 22; i++){\n+    BOKEH.push({\n+      x: r1() * W, y: r1() * H,\n+      r: 40 + r1() * 190,\n+      sp: 6 + r1() * 26,\n+      ph: r1() * Math.PI * 2,\n+      a: 0.05 + r1() * 0.13,\n+      hue: r1()\n+    });\n+  }\n+  var r2 = seeded(4242);\n+  for (var j = 0; j < 150; j++){\n+    STARS.push({\n+      x: r2() * W, y: r2() * H,\n+      r: 0.7 + r2() * 2.1,\n+      ph: r2() * Math.PI * 2,\n+      sp: 0.6 + r2() * 2.4,\n+      a: 0.18 + r2() * 0.55\n+    });\n+  }\n+})();\n+\n+/* ---------- background ---------- */\n+function drawBackground(t, accent){\n+  var g = ctx.createLinearGradient(0, 0, W * 0.35, H);\n+  g.addColorStop(0, '#05060b');\n+  g.addColorStop(0.45, '#0a0b13');\n+  g.addColorStop(1, '#030308');\n+  ctx.fillStyle = g;\n+  ctx.fillRect(0, 0, W, H);\n+\n+  /* accent bloom behind subject */\n+  var pulse = 0.5 + 0.5 * Math.sin(t * 2.1);\n+  var bg = ctx.createRadialGradient(W*0.5, H*0.47, 0, W*0.5, H*0.47, H*0.52);\n+  bg.addColorStop(0, hexA(accent, 0.16 + 0.06 * pulse));\n+  bg.addColorStop(0.45, hexA(accent, 0.05));\n+  bg.addColorStop(1, 'rgba(0,0,0,0)');\n+  ctx.fillStyle = bg;\n+  ctx.fillRect(0, 0, W, H);\n+\n+  /* bokeh drift */\n+  ctx.save();\n+  ctx.globalCompositeOperation = 'lighter';\n+  for (var i = 0; i < BOKEH.length; i++){\n+    var b = BOKEH[i];\n+    var y = ((b.y - t * b.sp) % (H + 400) + H + 400) % (H + 400) - 200;\n+    var x = b.x + Math.sin(t * 0.5 + b.ph) * 34;\n+    var rr "
+        },
+        "error": null,
+        "rationale": "The user is frustrated: they want the FINAL output file. Let me just build a bespoke cinematic typography HTML with StudioFX, render preview, inspect, then export final MP4. Deliver actual file paths.\n\nLet me check if there's a StudioFX ref"
+      },
+      {
+        "step": 4,
+        "action": "call_tool",
+        "tool": "workspace_verify_html",
+        "arguments": {
+          "file_path": "motion-projects/only-craft/only_craft.html",
+          "width": 1080,
+          "height": 1920,
+          "wait_ms": 1200
+        },
+        "status": "failed",
+        "duration_ms": 0.53,
+        "observation": {
+          "status": "error",
+          "code": "TOOL_ARGUMENTS_INVALID",
+          "error": "1 validation error for WorkspaceVerifyHtmlParams\nheight\n  Input should be less than or equal to 1200 [type=less_than_equal, input_value=1920, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/less_than_equal",
+          "errors": [
+            {
+              "type": "less_than_equal",
+              "msg": "Input should be less than or equal to 1200",
+              "loc": [
+                "height"
+              ]
+            }
+          ],
+          "errorFingerprint": "694f5220e7094889"
+        },
+        "error": "1 validation error for WorkspaceVerifyHtmlParams\nheight\n  Input should be less than or equal to 1200 [type=less_than_equal, input_value=1920, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/less_than_equal",
+        "rationale": "Now verify HTML then render preview.\n\nNote: `ctx.filter` may not be supported in headless chromium? It is supported in Chrome. Fine.\n\nLet's verify HTML first."
+      },
+      {
+        "step": 5,
+        "action": "call_tool",
+        "tool": "workspace_verify_html",
+        "arguments": {
+          "file_path": "motion-projects/only-craft/only_craft.html",
+          "height": 1200,
+          "wait_ms": 1200,
+          "width": 675
+        },
+        "status": "completed",
+        "duration_ms": 3101.27,
+        "observation": {
+          "status": "success",
+          "code": null,
+          "httpStatus": 200,
+          "title": "ONLY CRAFT — Cinematic Typography",
+          "domElements": 9,
+          "canvasCount": 1,
+          "svgCount": 0,
+          "textLength": 0,
+          "viewport": "675x1200",
+          "mobile": false,
+          "innerWidth": 675,
+          "scrollWidth": 675,
+          "scrollHeight": 1200,
+          "horizontalOverflow": false,
+          "interactiveCount": 0,
+          "headingCount": 0,
+          "brokenImageCount": 0,
+          "lumaStddev": 12.98,
+          "hasVisualRender": true,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "error": null,
+          "filePath": "motion-projects/only-craft/only_craft.html"
+        },
+        "error": null,
+        "rationale": "Native tool call"
+      },
+      {
+        "step": 6,
+        "action": "call_tool",
+        "tool": "render_code_animation",
+        "arguments": {
+          "title": "ONLY CRAFT",
+          "subtitle": "Cinematic Typography Edit",
+          "html_path": "motion-projects/only-craft/only_craft.html",
+          "aspect": "9:16",
+          "palette": "cyber_bass",
+          "inspect_only": false
+        },
+        "status": "completed",
+        "duration_ms": 31228.0,
+        "observation": {
+          "status": "success",
+          "stage": "final_render",
+          "renderer": "playwright_chromium_ffmpeg",
+          "asset_id": "asset-dd097707f8b0",
+          "filename": "only_craft_6661d5c7.mp4",
+          "download_url": "/v1/creative/assets/asset-dd097707f8b0/download",
+          "url": "/v1/creative/assets/asset-dd097707f8b0/download",
+          "mime_type": "video/mp4",
+          "output": {
+            "asset_id": "asset-dd097707f8b0",
+            "download_url": "/v1/creative/assets/asset-dd097707f8b0/download",
+            "size_bytes": 1866481,
+            "duration_sec": 5.0,
+            "resolution": "1080x1920",
+            "fps": 24.0,
+            "video_codec": "h264",
+            "audio_codec": "aac",
+            "audio_channels": 2,
+            "loudness_lufs": -14.18,
+            "loudness": {
+              "integrated_lufs": -14.18,
+              "target_lufs": -14.0,
+              "true_peak_db": -1.5,
+              "lra_lu": 0.2
+            },
+            "qc": {
+              "sampled_frames": 4,
+              "peak_luma_stddev": 46.74,
+              "motion_delta": 22.73,
+              "consecutive_deltas": [
+                26.859,
+                5.957,
+                26.354
+              ],
+              "luma_mean": 31.37,
+              "clipped_black_pct": 9.18,
+              "warnings": []
+            },
+            "checksum_sha256": "82d2543dd9fd43718190ccdf27960b75ddd26a862fc23f26fa293917458d7f64"
+          },
+          "receipt": {
+            "schema_version": 1,
+            "rendered": true,
+            "renderer": "playwright_chromium_ffmpeg",
+            "asset_id": "asset-dd097707f8b0",
+            "mp4_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-dd097707f8b0_only_craft_6661d5c7.mp4",
+            "download_url": "/v1/creative/assets/asset-dd097707f8b0/download",
+            "width": 1080,
+            "height": 1920,
+            "fps": 24.0,
+            "duration_s": 5.0,
+            "frame_count": 120,
+            "video_codec": "h264",
+            "size_bytes": 1866481,
+            "sha256": "82d2543dd9fd43718190ccdf27960b75ddd26a862fc23f26fa293917458d7f64",
+            "audio": {
+              "codec": "aac",
+              "channels": 2,
+              "sample_rate_hz": 44100,
+              "source_kind": "preset",
+              "preset_name": "auto",
+              "loudness": {
+                "integrated_lufs": -14.18,
+                "true_peak_db": -1.5,
+                "lra_lu": 0.2,
+                "target_lufs": -14.0
+              }
+            },
+            "beats_count": 0,
+            "bpm": null,
+            "warnings": [],
+            "render_seconds": 30.63,
+            "ffprobe_verified": true,
+            "created_at": "2026-11-29T05:40:30.342427+00:00"
+          },
+          "summary": "Rendered 1080x1920 H264 MP4; 5.00s (120 frames @ 24 fps); 1866481 bytes; audio AAC 2ch (-14.18 LUFS); render time 30.63s; file=C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-dd097707f8b0_only_craft_6661d5c7.mp4.",
+          "started_at": "2026-11-29T05:39:59.116210+00:00",
+          "completed_at": "2026-11-29T05:40:30.342427+00:00",
+          "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-dd097707f8b0_only_craft_6661d5c7.mp4"
+        },
+        "error": null,
+        "rationale": "Render the fully verified bespoke cinematic typography HTML animation into a professional H.264 MP4 export file."
+      }
+    ],
+    "artifacts": [
+      {
+        "kind": "diff",
+        "tool": "workspace_write_file",
+        "filePath": "motion-projects/only-craft/only_craft.html",
+        "newHash": "529d6a28ace84085accab6fefeb81ba7560b55e4579ddbf3b56694f3e530c347",
+        "diff": "--- /dev/null\n+++ b/motion-projects/only-craft/only_craft.html\n@@ -0,0 +1,604 @@\n+<!DOCTYPE html>\n+<html lang=\"en\">\n+<head>\n+<meta charset=\"utf-8\">\n+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n+<title>ONLY CRAFT — Cinematic Typography</title>\n+<style>\n+  html,body{margin:0;padding:0;background:#000;overflow:hidden;width:100vw;height:100vh}\n+  canvas{display:block;width:100vw;height:100vh}\n+</style>\n+</head>\n+<body>\n+<canvas id=\"stage\"></canvas>\n+<script>\n+(function(){\n+\"use strict\";\n+\n+/* ============================================================\n+   ONLY CRAFT — bespoke cinematic typography engine\n+   Design space: 1080 x 1920 (9:16). Driven by setAnimationTime(t).\n+   ============================================================ */\n+\n+var W = 1080, H = 1920;\n+var DURATION = 12.0;\n+var FONT = '\"Helvetica Neue\", Helvetica, Arial, \"Liberation Sans\", \"DejaVu Sans\", sans-serif';\n+var MONO = '\"SF Mono\", \"Roboto Mono\", \"DejaVu Sans Mono\", Consolas, monospace';\n+\n+var canvas = document.getElementById('stage');\n+var ctx = canvas.getContext('2d', { alpha: false });\n+\n+/* ---------- math ---------- */\n+function clamp(x, a, b){ return x < a ? a : (x > b ? b : x); }\n+function lerp(a, b, t){ return a + (b - a) * t; }\n+function easeOutExpo(x){ return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); }\n+function easeOutQuint(x){ return 1 - Math.pow(1 - x, 5); }\n+function easeInOutCubic(x){ return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; }\n+function springOut(x){\n+  if (x <= 0) return 0;\n+  if (x >= 1) return 1;\n+  var v = 1 - Math.exp(-6.2 * x) * Math.cos(9.4 * x);\n+  return v > 1 ? 1 : v;\n+}\n+function seeded(seed){\n+  var s = seed >>> 0;\n+  return function(){\n+    s = (s * 1664525 + 1013904223) >>> 0;\n+    return (s >>> 8) / 16777216;\n+  };\n+}\n+\n+/* ---------- timeline ---------- */\n+var SCENES = [\n+  { a:0.00, b:1.70, color:'#eaf6ff', accent:'#7df9ff',\n+    lines:[{ text:'EVERY FRAME', size:118, weight:900, track:2, mode:'rise', stagger:0.030 }] },\n+\n+  { a:1.70, b:3.30, color:'#ffffff', accent:'#ff4d6d',\n+    lines:[{ text:'IS A', size:104, weight:800, track:14, mode:'blur', stagger:0.055 },\n+           { text:'DECISION', size:168, weight:900, track:-3, mode:'rise', stagger:0.038 }] },\n+\n+  { a:3.30, b:5.00, color:'#fff6e0', accent:'#ffd166', sweep:true,\n+    lines:[{ text:'LIGHT', size:296, weight:900, track:-8, mode:'crash', stagger:0.030 }] },\n+\n+  { a:5.00, b:6.60, color:'#efe6ff', accent:'#8b5cf6',\n+    lines:[{ text:'SHADOW', size:188, weight:900, track:-5, mode:'slice', stagger:0.042 }] },\n+\n+  { a:6.60, b:8.20, color:'#e6feff', accent:'#22d3ee',\n+    lines:[{ text:'RHYTHM', size:206, weight:900, track:-4, mode:'rise', stagger:0.036 }] },\n+\n+  { a:8.20, b:9.80, color:'#ffffff', accent:'#f43f5e',\n+    lines:[{ text:'NO', size:132, weight:800, track:18, mode:'blur', stagger:0.070 },\n+           { text:'SHORTCUTS', size:138, weight:900, track:-2, mode:'rise', stagger:0.030 }] },\n+\n+  { a:9.80, b:12.00, color:'#ffffff', accent:'#ffffff', sweep:true, hud:true,\n+    lines:[{ text:'ONLY', size:126, weight:800, track:16, mode:'blur', stagger:0.060 },\n+           { text:'CRAFT', size:252, weight:900, track:-6, mode:'rise', stagger:0.040 }] }\n+];\n+\n+var ACCENTS = [];\n+for (var _t = 0.5; _t < DURATION; _t += 0.5) ACCENTS.push(+_t.toFixed(3));\n+\n+/* ---------- cached layers ---------- */\n+var vignette = null, grainPattern = null, scanPattern = null;\n+\n+function makeNoise(size){\n+  var c = document.createElement('canvas');\n+  c.width = c.height = size;\n+  var x = c.getContext('2d');\n+  var img = x.createImageData(size, size);\n+  var rnd = seeded(20261129);\n+  for (var i = 0; i < img.data.length; i += 4){\n+    var v = Math.floor(rnd() * 255);\n+    img.data[i] = v; img.data[i+1] = v; img.data[i+2] = v; img.data[i+3] = 255;\n+  }\n+  x.putImageData(img, 0, 0);\n+  return c;\n+}\n+\n+function makeScanlines(){\n+  var c = document.createElement('canvas');\n+  c.width = 4; c.height = 4;\n+  var x = c.getContext('2d');\n+  x.fillStyle = ",
+        "verifiedOnDisk": true
+      },
+      {
+        "kind": "html",
+        "tool": "workspace_write_file",
+        "filePath": "motion-projects/only-craft/only_craft.html",
+        "language": "html",
+        "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>ONLY CRAFT — Cinematic Typography</title>\n<style>\n  html,body{margin:0;padding:0;background:#000;overflow:hidden;width:100vw;height:100vh}\n  canvas{display:block;width:100vw;height:100vh}\n</style>\n</head>\n<body>\n<canvas id=\"stage\"></canvas>\n<script>\n(function(){\n\"use strict\";\n\n/* ============================================================\n   ONLY CRAFT — bespoke cinematic typography engine\n   Design space: 1080 x 1920 (9:16). Driven by setAnimationTime(t).\n   ============================================================ */\n\nvar W = 1080, H = 1920;\nvar DURATION = 12.0;\nvar FONT = '\"Helvetica Neue\", Helvetica, Arial, \"Liberation Sans\", \"DejaVu Sans\", sans-serif';\nvar MONO = '\"SF Mono\", \"Roboto Mono\", \"DejaVu Sans Mono\", Consolas, monospace';\n\nvar canvas = document.getElementById('stage');\nvar ctx = canvas.getContext('2d', { alpha: false });\n\n/* ---------- math ---------- */\nfunction clamp(x, a, b){ return x < a ? a : (x > b ? b : x); }\nfunction lerp(a, b, t){ return a + (b - a) * t; }\nfunction easeOutExpo(x){ return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); }\nfunction easeOutQuint(x){ return 1 - Math.pow(1 - x, 5); }\nfunction easeInOutCubic(x){ return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; }\nfunction springOut(x){\n  if (x <= 0) return 0;\n  if (x >= 1) return 1;\n  var v = 1 - Math.exp(-6.2 * x) * Math.cos(9.4 * x);\n  return v > 1 ? 1 : v;\n}\nfunction seeded(seed){\n  var s = seed >>> 0;\n  return function(){\n    s = (s * 1664525 + 1013904223) >>> 0;\n    return (s >>> 8) / 16777216;\n  };\n}\n\n/* ---------- timeline ---------- */\nvar SCENES = [\n  { a:0.00, b:1.70, color:'#eaf6ff', accent:'#7df9ff',\n    lines:[{ text:'EVERY FRAME', size:118, weight:900, track:2, mode:'rise', stagger:0.030 }] },\n\n  { a:1.70, b:3.30, color:'#ffffff', accent:'#ff4d6d',\n    lines:[{ text:'IS A', size:104, weight:800, track:14, mode:'blur', stagger:0.055 },\n           { text:'DECISION', size:168, weight:900, track:-3, mode:'rise', stagger:0.038 }] },\n\n  { a:3.30, b:5.00, color:'#fff6e0', accent:'#ffd166', sweep:true,\n    lines:[{ text:'LIGHT', size:296, weight:900, track:-8, mode:'crash', stagger:0.030 }] },\n\n  { a:5.00, b:6.60, color:'#efe6ff', accent:'#8b5cf6',\n    lines:[{ text:'SHADOW', size:188, weight:900, track:-5, mode:'slice', stagger:0.042 }] },\n\n  { a:6.60, b:8.20, color:'#e6feff', accent:'#22d3ee',\n    lines:[{ text:'RHYTHM', size:206, weight:900, track:-4, mode:'rise', stagger:0.036 }] },\n\n  { a:8.20, b:9.80, color:'#ffffff', accent:'#f43f5e',\n    lines:[{ text:'NO', size:132, weight:800, track:18, mode:'blur', stagger:0.070 },\n           { text:'SHORTCUTS', size:138, weight:900, track:-2, mode:'rise', stagger:0.030 }] },\n\n  { a:9.80, b:12.00, color:'#ffffff', accent:'#ffffff', sweep:true, hud:true,\n    lines:[{ text:'ONLY', size:126, weight:800, track:16, mode:'blur', stagger:0.060 },\n           { text:'CRAFT', size:252, weight:900, track:-6, mode:'rise', stagger:0.040 }] }\n];\n\nvar ACCENTS = [];\nfor (var _t = 0.5; _t < DURATION; _t += 0.5) ACCENTS.push(+_t.toFixed(3));\n\n/* ---------- cached layers ---------- */\nvar vignette = null, grainPattern = null, scanPattern = null;\n\nfunction makeNoise(size){\n  var c = document.createElement('canvas');\n  c.width = c.height = size;\n  var x = c.getContext('2d');\n  var img = x.createImageData(size, size);\n  var rnd = seeded(20261129);\n  for (var i = 0; i < img.data.length; i += 4){\n    var v = Math.floor(rnd() * 255);\n    img.data[i] = v; img.data[i+1] = v; img.data[i+2] = v; img.data[i+3] = 255;\n  }\n  x.putImageData(img, 0, 0);\n  return c;\n}\n\nfunction makeScanlines(){\n  var c = document.createElement('canvas');\n  c.width = 4; c.height = 4;\n  var x = c.getContext('2d');\n  x.fillStyle = 'rgba(0,0,0,0.55)';\n  x.fillRect(0, 0, 4, 1);\n  return c;\n}\n\nfunction buildCaches(){\n  vignette = ctx.createRadialGradient(W*0.5, H*0.46, H*0.16, W*0.5, H*0.5, H*0.78);\n  vignette.addColorStop(0, 'rgba(0,0,0,0)');\n  vignette.addColorStop(0.62, 'rgba(0,0,0,0.30)');\n  vignette.addColorStop(1, 'rgba(0,0,0,0.86)');\n  grainPattern = ctx.createPattern(makeNoise(220), 'repeat');\n  scanPattern = ctx.createPattern(makeScanlines(), 'repeat');\n}\n\n/* ---------- deterministic particles ---------- */\nvar BOKEH = [], STARS = [];\n(function initParticles(){\n  var r1 = seeded(77123);\n  for (var i = 0; i < 22; i++){\n    BOKEH.push({\n      x: r1() * W, y: r1() * H,\n      r: 40 + r1() * 190,\n      sp: 6 + r1() * 26,\n      ph: r1() * Math.PI * 2,\n      a: 0.05 + r1() * 0.13,\n      hue: r1()\n    });\n  }\n  var r2 = seeded(4242);\n  for (var j = 0; j < 150; j++){\n    STARS.push({\n      x: r2() * W, y: r2() * H,\n      r: 0.7 + r2() * 2.1,\n      ph: r2() * Math.PI * 2,\n      sp: 0.6 + r2() * 2.4,\n      a: 0.18 + r2() * 0.55\n    });\n  }\n})();\n\n/* ---------- background ---------- */\nfunction drawBackground(t, accent){\n  var g = ctx.createLinearGradient(0, 0, W * 0.35, H);\n  g.addColorStop(0, '#05060b');\n  g.addColorStop(0.45, '#0a0b13');\n  g.addColorStop(1, '#030308');\n  ctx.fillStyle = g;\n  ctx.fillRect(0, 0, W, H);\n\n  /* accent bloom behind subject */\n  var pulse = 0.5 + 0.5 * Math.sin(t * 2.1);\n  var bg = ctx.createRadialGradient(W*0.5, H*0.47, 0, W*0.5, H*0.47, H*0.52);\n  bg.addColorStop(0, hexA(accent, 0.16 + 0.06 * pulse));\n  bg.addColorStop(0.45, hexA(accent, 0.05));\n  bg.addColorStop(1, 'rgba(0,0,0,0)');\n  ctx.fillStyle = bg;\n  ctx.fillRect(0, 0, W, H);\n\n  /* bokeh drift */\n  ctx.save();\n  ctx.globalCompositeOperation = 'lighter';\n  for (var i = 0; i < BOKEH.length; i++){\n    var b = BOKEH[i];\n    var y = ((b.y - t * b.sp) % (H + 400) + H + 400) % (H + 400) - 200;\n    var x = b.x + Math.sin(t * 0.5 + b.ph) * 34;\n    var rr = b.r * (0.85 + 0.15 * Math.sin(t * 0.9 + b.ph));\n    var rg = ctx.createRadialGradient(x, y, 0, x, y, rr);\n    var col = b.hue > 0.72 ? accent : (b.hue > 0.4 ? '#5b7cff' : '#ffffff');\n    rg.addColorStop(0, hexA(col, b.a));\n    rg.addColorStop(0.55, hexA(col, b.a * 0.28));\n    rg.addColorStop(1, 'rgba(0,0,0,0)');\n    ctx.fillStyle = rg;\n    ctx.beginPath();\n    ctx.arc(x, y, rr, 0, Math.PI * 2);\n    ctx.fill();\n  }\n  ctx.restore();\n\n  /* starfield */\n  ctx.save();\n  ctx.globalCompositeOperation = 'lighter';\n  for (var s = 0; s < STARS.length; s++){\n    var st = STARS[s];\n    var tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * st.sp * 2.2 + st.ph));\n    ctx.fillStyle = 'rgba(220,238,255,' + (st.a * tw).toFixed(3) + ')';\n    ctx.beginPath();\n    ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);\n    ctx.fill();\n  }\n  ctx.restore();\n\n  /* perspective floor grid */\n  ctx.save();\n  ctx.globalAlpha = 0.16;\n  ctx.strokeStyle = hexA(accent, 0.55);\n  ctx.lineWidth = 1.4;\n  var horizon = H * 0.80;\n  for (var k = 0; k < 9; k++){\n    var yy = horizon + Math.pow(k / 9, 2.1) * (H - horizon) * 1.05;\n    ctx.globalAlpha = 0.16 * (1 - k / 11);\n    ctx.beginPath();\n    ctx.moveTo(0, yy);\n    ctx.lineTo(W, yy);\n    ctx.stroke();\n  }\n  for (var m = -7; m <= 7; m++){\n    ctx.globalAlpha = 0.10;\n    ctx.beginPath();\n    ctx.moveTo(W/2 + m * 26, horizon);\n    ctx.lineTo(W/2 + m * 240, H);\n    ctx.stroke();\n  }\n  ctx.restore();\n}\n\nfunction hexA(hex, a){\n  var h = hex.replace('#', '');\n  if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];\n  var n = parseInt(h, 16);\n  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a.toFixed(3) + ')';\n}\n\n/* ---------- text ---------- */\nfunction measure(text, size, weight, track){\n  ctx.font = weight + ' ' + size + 'px ' + FONT;\n  var glyphs = Array.from(text);\n  var w = 0;\n  for (var i = 0; i < glyphs.length; i++) w += ctx.measureText(glyphs[i]).width + track;\n  return w - track;\n}\n\nfunction fitSize(text, size, weight, track){\n  var maxW = W * 0.84;\n  var w = measure(text, size, weight, track);\n  if (w <= maxW) return size;\n  return Math.floor(size * (maxW / w));\n}\n\nfunction drawLine(o){\n  var text = o.text, size = o.size, weight = o.weight, track = o.track;\n  var color = o.color, t0 = o.t0, stagger = o.stagger, dur = o.dur;\n  var mode = o.mode, ab = o.ab, glow = o.glow, alphaMul = o.alphaMul;\n\n  ctx.font = weight + ' ' + size + 'px ' + FONT;\n  ctx.textAlign = 'left';\n  ctx.textBaseline = 'middle';\n\n  var glyphs = Array.from(text);\n  var widths = [];\n  var total = 0;\n  for (var i = 0; i < glyphs.length; i++){\n    var gw = ctx.measureText(glyphs[i]).width;\n    widths.push(gw);\n    total += gw + track;\n  }\n  total -= track;\n\n  var x = o.cx - total / 2;\n\n  for (var j = 0; j < glyphs.length; j++){\n    var g = glyphs[j];\n    var p = clamp((T - t0 - j * stagger) / dur, 0, 1);\n    if (p <= 0){ x += widths[j] + track; continue; }\n\n    var e = springOut(p);\n    var dy = 0, sc = 1, blur = 0, alpha = 1;\n\n    if (mode === 'rise'){\n      dy = (1 - e) * size * 0.82;\n      alpha = clamp(p * 2.4, 0, 1);\n    } else if (mode === 'blur'){\n      blur = (1 - e) * size * 0.20;\n      dy = (1 - e) * size * 0.10;\n      alpha = clamp(p * 1.9, 0, 1);\n    } else if (mode === 'crash'){\n      sc = 1.58 - 0.58 * e;\n      blur = (1 - e) * size * 0.09;\n      alpha = clamp(p * 3.2, 0, 1);\n    } else if (mode === 'slice'){\n      dy = (1 - e) * size * 0.46;\n      alpha = clamp(p * 2.6, 0, 1);\n    }\n\n    var gx = x + widths[j] / 2;\n    var gy = o.cy + dy;\n\n    ctx.save();\n    ctx.translate(gx, gy);\n    ctx.scale(sc, sc);\n    if (blur > 0.4) ctx.filter = 'blur(' + blur.toFixed(2) + 'px)';\n    ctx.globalAlpha = alpha * alphaMul;\n\n    if (ab > 0.02){\n      ctx.globalCompositeOperation = 'lighter';\n      ctx.fillStyle = 'rgba(255,42,92,0.60)';\n      ctx.fillText(g, -widths[j] / 2 + ab, 0);\n      ctx.fillStyle = 'rgba(42,214,255,0.60)';\n      ctx.fillText(g, -widths[j] / 2 - ab, 0);\n      ctx.globalCompositeOperation = 'source-over';\n    }\n\n    if (glow > 0){\n      ctx.shadowColor = color;\n      ctx.shadowBlur = glow;\n    }\n    ctx.fillStyle = color;\n    ctx.fillText(g, -widths[j] / 2, 0);\n    ctx.restore();\n\n    x += widths[j] + track;\n  }\n  return total;\n}\n\n/* ---------- fx ---------- */\nfunction drawSweep(t, t0, dur, color){\n  var p = clamp((t - t0) / dur, 0, 1);\n  if (p <= 0 || p >= 1) return;\n  var x = -520 + p * (W + 1040);\n  ctx.save();\n  ctx.globalCompositeOperation = 'lighter';\n  ctx.translate(x, H * 0.5);\n  ctx.rotate(-0.30);\n  var g = ctx.createLinearGradient(-190, 0, 190, 0);\n  g.addColorStop(0, 'rgba(255,255,255,0)');\n  g.addColorStop(0.5, color);\n  g.addColorStop(1, 'rgba(255,255,255,0)');\n  ctx.fillStyle = g;\n  ctx.fillRect(-190, -H * 0.62, 380, H * 1.24);\n  ctx.restore();\n}\n\nfunction drawRule(cx, cy, width, t, t0, color, alphaMul){\n  var p = clamp((t - t0) / 0.55, 0, 1);\n  if (p <= 0) return;\n  var e = easeOutExpo(p);\n  var w = width * e;\n  ctx.save();\n  ctx.globalAlpha = alphaMul * clamp(p * 2, 0, 1);\n  ctx.globalCompositeOperation = 'lighter';\n  var g = ctx.createLinearGradient(cx - w/2, 0, cx + w/2, 0);\n  g.addColorStop(0, 'rgba(255,255,255,0)');\n  g.addColorStop(0.5, hexA(color, 0.95));\n  g.addColorStop(1, 'rgba(255,255,255,0)');\n  ctx.fillStyle = g;\n  ctx.fillRect(cx - w/2, cy, w, 2.4);\n  ctx.restore();\n}\n\nfunction drawHUD(t, alphaMul, accent){\n  ctx.save();\n  ctx.globalAlpha = 0.42 * alphaMul;\n  ctx.strokeStyle = hexA(accent, 0.85);\n  ctx.lineWidth = 2;\n  var m = 54, L = 46;\n  var corners = [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]];\n  for (var i = 0; i < corners.length; i++){\n    var c = corners[i];\n    ctx.beginPath();\n    ctx.moveTo(c[0] + c[2]*L, c[1]);\n    ctx.lineTo(c[0], c[1]);\n    ctx.lineTo(c[0], c[1] + c[3]*L);\n    ctx.stroke();\n  }\n  ctx.font = '500 20px ' + MONO;\n  ctx.fillStyle = 'rgba(235,245,255,0.85)';\n  ctx.textAlign = 'left';\n  ctx.textBaseline = 'top';\n  ctx.fillText('1080 × 1920', m + 8, m + 12);\n  ctx.textAlign = 'right';\n  ctx.fillText('30 FPS', W - m - 8, m + 12);\n  ctx.textAlign = 'left';\n  ctx.textBaseline = 'bottom';\n  ctx.fillText('ONLY CRAFT', m + 8, H - m - 12);\n  ctx.textAlign = 'right';\n  var tc = '00:' + String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.floor((t % 1) * 30)).padStart(2, '0');\n  ctx.fillText(tc, W - m - 8, H - m - 12);\n  ctx.restore();\n}\n\nfunction drawProgress(t){\n  var p = clamp(t / DURATION, 0, 1);\n  ctx.save();\n  ctx.globalAlpha = 0.55;\n  ctx.fillStyle = 'rgba(255,255,255,0.10)';\n  ctx.fillRect(0, H - 6, W, 3);\n  ctx.fillStyle = 'rgba(255,255,255,0.85)';\n  ctx.fillRect(0, H - 6, W * p, 3);\n  ctx.restore();\n}\n\n/* ---------- scene ---------- */\nfunction sceneAlpha(s, t){\n  var inA = clamp((t - s.a) / 0.13, 0, 1);\n  var outA = clamp((s.b - t) / 0.15, 0, 1);\n  return Math.min(inA, outA);\n}\n\nfunction drawScene(s, t){\n  var a = sceneAlpha(s, t);\n  if (a <= 0.001) return;\n\n  var lines = s.lines;\n  var sizes = [];\n  var heights = [];\n  var gap = 34;\n  var totalH = 0;\n\n  for (var i = 0; i < lines.length; i++){\n    var sz = fitSize(lines[i].text, lines[i].size, lines[i].weight, lines[i].track);\n    sizes.push(sz);\n    heights.push(sz * 1.04);\n    totalH += sz * 1.04;\n  }\n  totalH += gap * (lines.length - 1);\n\n  var y = H * 0.5 - totalH / 2;\n  var lastW = 0;\n\n  for (var k = 0; k < lines.length; k++){\n    var l = lines[k];\n    var cy = y + heights[k] / 2;\n    var t0 = s.a + 0.05 + k * 0.11;\n    var ab = 15 * Math.exp(-(t - s.a) * 6.5);\n    var glow = 16 + 10 * Math.exp(-(t - s.a) * 4);\n\n    lastW = drawLine({\n      text: l.text, cx: W / 2, cy: cy,\n      size: sizes[k], weight: l.weight, track: l.track,\n      color: s.color, t0: t0,\n      stagger: l.stagger || 0.04,\n      dur: 0.62, mode: l.mode,\n      ab: ab, glow: glow, alphaMul: a\n    });\n\n    y += heights[k] + gap;\n  }\n\n  drawRule(W / 2, H * 0.5 + totalH / 2 + 46, Math.min(lastW * 0.62, W * 0.5), t, s.a + 0.30, s.accent, a);\n\n  if (s.sweep) drawSweep(t, s.a + 0.10, 0.85, hexA(s.accent, 0.30));\n  if (s.hud) drawHUD(t, a, s.accent);\n}\n\n/* ---------- accents ---------- */\nfunction accentPulse(t){\n  var best = 0;\n  for (var i = 0; i < ACCENTS.length; i++){\n    var d = t - ACCENTS[i];\n    if (d >= 0 && d < 0.5){\n      var v = Math.exp(-d * 9);\n      if (v > best) best = v;\n    }\n  }\n  return best;\n}\n\nfunction shakeAmp(t){\n  var amp = 0;\n  for (var i = 0; i < ACCENTS.length; i++){\n    var d = t - ACCENTS[i];\n    if (d >= 0 && d < 0.42){\n      var v = 13 * Math.exp(-d * 12);\n      if (v > amp) amp = v;\n    }\n  }\n  return amp;\n}\n\n/* ---------- main draw ---------- */\nvar T = 0;\n\nfunction currentAccent(t){\n  for (var i = 0; i < SCENES.length; i++){\n    if (t >= SCENES[i].a && t < SCENES[i].b) return SCENES[i].accent;\n  }\n  return SCENES[SCENES.length - 1].accent;\n}\n\nfunction draw(t){\n  T = clamp(t, 0, DURATION);\n\n  var cw = canvas.width, ch = canvas.height;\n  var scale = Math.min(cw / W, ch / H);\n  var ox = (cw - W * scale) / 2;\n  var oy = (ch - H * scale) / 2;\n\n  ctx.setTransform(1, 0, 0, 1, 0, 0);\n  ctx.fillStyle = '#000';\n  ctx.fillRect(0, 0, cw, ch);\n\n  ctx.setTransform(scale, 0, 0, scale, ox, oy);\n  ctx.save();\n  ctx.beginPath();\n  ctx.rect(0, 0, W, H);\n  ctx.clip();\n\n  var accent = currentAccent(T);\n  var pulse = accentPulse(T);\n  var amp = shakeAmp(T);\n\n  ctx.save();\n  if (amp > 0.2){\n    ctx.translate(Math.sin(T * 91) * amp, Math.cos(T * 77) * amp * 0.7);\n  }\n\n  drawBackground(T, accent);\n\n  /* accent flash */\n  if (pulse > 0.02){\n    ctx.save();\n    ctx.globalCompositeOperation = 'lighter';\n    ctx.fillStyle = hexA(accent, 0.10 * pulse);\n    ctx.fillRect(0, 0, W, H);\n    ctx.restore();\n  }\n\n  for (var i = 0; i < SCENES.length; i++){\n    if (T >= SCENES[i].a - 0.2 && T <= SCENES[i].b + 0.2) drawScene(SCENES[i], T);\n  }\n\n  ctx.restore();\n\n  /* post: vignette */\n  ctx.fillStyle = vignette;\n  ctx.fillRect(0, 0, W, H);\n\n  /* post: scanlines */\n  ctx.save();\n  ctx.globalAlpha = 0.10;\n  ctx.fillStyle = scanPattern;\n  ctx.fillRect(0, 0, W, H);\n  ctx.restore();\n\n  /* post: grain */\n  ctx.save();\n  ctx.globalAlpha = 0.055;\n  ctx.globalCompositeOperation = 'overlay';\n  var gx = (T * 137) % 220;\n  var gy = (T * 211) % 220;\n  ctx.translate(-gx, -gy);\n  ctx.fillStyle = grainPattern;\n  ctx.fillRect(0, 0, W + 220, H + 220);\n  ctx.restore();\n\n  /* post: chromatic edge bloom on accents */\n  if (pulse > 0.05){\n    ctx.save();\n    ctx.globalCompositeOperation = 'lighter';\n    var eg = ctx.createRadialGradient(W/2, H/2, H*0.30, W/2, H/2, H*0.72);\n    eg.addColorStop(0, 'rgba(0,0,0,0)');\n    eg.addColorStop(1, hexA(accent, 0.16 * pulse));\n    ctx.fillStyle = eg;\n    ctx.fillRect(0, 0, W, H);\n    ctx.restore();\n  }\n\n  drawProgress(T);\n\n  ctx.restore();\n}\n\n/* ---------- sizing / driver ---------- */\nfunction resize(){\n  var vw = window.innerWidth || W;\n  var vh = window.innerHeight || H;\n  var dpr = Math.min(window.devicePixelRatio || 1, 2);\n  canvas.width = Math.max(2, Math.round(vw * dpr));\n  canvas.height = Math.max(2, Math.round(vh * dpr));\n  canvas.style.width = vw + 'px';\n  canvas.style.height = vh + 'px';\n  buildCaches();\n}\n\nvar EXTERNAL = false;\nvar rafId = null;\nvar startTime = 0;\n\nwindow.setAnimationTime = function(t){\n  EXTERNAL = true;\n  if (rafId !== null){ cancelAnimationFrame(rafId); rafId = null; }\n  draw(t);\n};\nwindow.__DURATION = DURATION;\nwindow.__FPS = 30;\n\nfunction loop(now){\n  if (EXTERNAL) return;\n  if (!startTime) startTime = now;\n  var t = ((now - startTime) / 1000) % DURATION;\n  draw(t);\n  rafId = requestAnimationFrame(loop);\n}\n\nresize();\nwindow.addEventListener('resize', function(){ resize(); draw(T); });\ndraw(0);\nrafId = requestAnimationFrame(loop);\n\n})();\n</script>\n</body>\n</html>\n",
+        "verifiedOnDisk": true
+      },
+      {
+        "kind": "video",
+        "tool": "render_code_animation",
+        "asset_id": "asset-dd097707f8b0",
+        "filename": "only_craft_6661d5c7.mp4",
+        "download_url": "/v1/creative/assets/asset-dd097707f8b0/download",
+        "disk_path": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-dd097707f8b0_only_craft_6661d5c7.mp4",
+        "mime_type": "video/mp4",
+        "output": {
+          "asset_id": "asset-dd097707f8b0",
+          "download_url": "/v1/creative/assets/asset-dd097707f8b0/download",
+          "size_bytes": 1866481,
+          "duration_sec": 5.0,
+          "resolution": "1080x1920",
+          "fps": 24.0,
+          "video_codec": "h264",
+          "audio_codec": "aac",
+          "audio_channels": 2,
+          "loudness_lufs": -14.18,
+          "loudness": {
+            "integrated_lufs": -14.18,
+            "target_lufs": -14.0,
+            "true_peak_db": -1.5,
+            "lra_lu": 0.2
+          },
+          "qc": {
+            "sampled_frames": 4,
+            "peak_luma_stddev": 46.74,
+            "motion_delta": 22.73,
+            "consecutive_deltas": [
+              26.859,
+              5.957,
+              26.354
+            ],
+            "luma_mean": 31.37,
+            "clipped_black_pct": 9.18,
+            "warnings": []
+          },
+          "checksum_sha256": "82d2543dd9fd43718190ccdf27960b75ddd26a862fc23f26fa293917458d7f64"
+        }
+      }
+    ],
+    "files_changed": [
+      "motion-projects/only-craft/only_craft.html"
+    ],
+    "verification_receipts": [
+      {
+        "check": "verify_video",
+        "target": "C:\\Users\\unesh\\OneDrive\\all my cloud stroge\\Desktop\\APPS\\HINAMYGIRL\\apps\\api\\data\\creative_assets\\default_tenant\\asset-dd097707f8b0_only_craft_6661d5c7.mp4",
+        "passed": true,
+        "meta": {
+          "duration": 5.0,
+          "size": 1866481,
+          "ok": true
+        }
+      }
+    ],
+    "pending_approval": null,
+    "elapsed_ms": 88585.84,
+    "blocker": null
+  }
+}

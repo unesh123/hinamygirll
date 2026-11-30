@@ -23,7 +23,8 @@ interface ProviderMeta {
 
 const FEATURED_PROVIDERS: Record<string, ProviderMeta> = {
   auto: { label: "Auto", desc: "Intelligently routes to fastest healthy model", icon: "✨", featured: true },
-  xkiro: { label: "XKiro AI", desc: "api.xkiro.com — fast free Qwen 3.8 Max & frontier models", icon: "⚡", featured: true },
+  "openai-responses": { label: "OpenAI Responses", desc: "Direct OpenAI /v1/responses API (GPT-6.2 Sol, medium reasoning)", icon: "🧠", featured: true },
+  xkiro: { label: "XKiro AI (Opt-In Fallback)", desc: "api.xkiro.com — disabled by default unless HINAA_XKIRO_ENABLED=true", icon: "⚡", featured: false },
   codecraft: { label: "CodeCraft AI", desc: "codecraftapi.com — Claude Fable 5 & frontier models", icon: "⚡", featured: true },
   "cx-gateway": { label: "CX Gateway", desc: "cx/gpt-5.6-sol — private premium gateway", icon: "💎", featured: true },
   pgsgrove: { label: "PGSGrove AI", desc: "api.pgsgrove.com — high-speed GLM-5.3 & DeepSeek V4.1", icon: "🌿", featured: true },
@@ -255,7 +256,7 @@ export function BrainSelector({
 
             {/* 2. Primary Providers List */}
             {providerOptions
-              .filter((opt) => ["xkiro", "codecraft", "apmix", "oxion", "cx-gateway", "pgsgrove", "seekai", "tokentable", "cavoti", "agent-router", "real", "claude", "qwen", "ollama", "local", "mock"].includes(opt.mode))
+              .filter((opt) => ["openai-responses", "codecraft", "apmix", "oxion", "cx-gateway", "pgsgrove", "seekai", "tokentable", "cavoti", "agent-router", "real", "claude", "qwen", "ollama", "local", "mock"].includes(opt.mode))
               .map((opt) => {
                 const isSelected = opt.mode === currentMode;
                 const meta = FEATURED_PROVIDERS[opt.mode] || { label: opt.label, desc: opt.description, icon: "🤖" };
@@ -443,7 +444,7 @@ export function BrainSelector({
             {showAdvanced && (
               <div style={{ display: "flex", flexDirection: "column", gap: 3, marginTop: 4 }}>
                 {providerOptions
-                  .filter((opt) => !["xkiro", "codecraft", "apmix", "oxion", "cx-gateway", "pgsgrove", "seekai", "tokentable", "cavoti", "agent-router", "real", "claude", "qwen", "ollama", "local", "mock"].includes(opt.mode))
+                  .filter((opt) => !["openai-responses", "codecraft", "apmix", "oxion", "cx-gateway", "pgsgrove", "seekai", "tokentable", "cavoti", "agent-router", "real", "claude", "qwen", "ollama", "local", "mock"].includes(opt.mode))
                   .map((opt) => {
                     const isSelected = opt.mode === currentMode;
                     return (

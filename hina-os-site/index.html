@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HINA OS — Autonomous AI Cognitive Workspace</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            900: '#14532d',
+                            accent: '#a855f7',
+                            pink: '#ec4899',
+                            cyan: '#06b6d4'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-12px)' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 15px rgba(168, 85, 247, 0.4)' },
+                            '100%': { boxShadow: '0 0 35px rgba(236, 72, 153, 0.7)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans selection:bg-brand-pink selection:text-white overflow-x-hidden">
+
+    <!-- Ambient Grid Background -->
+    <div class="fixed inset-0 bg-[linear-gradient(to_right,#1e293b15_1px,transparent_1px),linear-gradient(to_bottom,#1e293b15_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none z-0"></div>
+
+    <!-- Glow Orbs -->
+    <div class="fixed top-[-10%] left-[-10%] w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[120px] pointer-events-none animate-pulse-slow"></div>
+    <div class="fixed top-[40%] right-[-10%] w-[600px] h-[600px] bg-pink-600/15 rounded-full blur-[150px] pointer-events-none"></div>
+    <div class="fixed bottom-[-10%] left-[20%] w-[500px] h-[500px] bg-cyan-600/20 rounded-full blur-[130px] pointer-events-none"></div>
+
+    <!-- Navigation -->
+    <header class="sticky top-0 z-50 backdrop-blur-md bg-slate-950/70 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-accent via-brand-pink to-brand-cyan p-[2px] transition-transform duration-300 group-hover:scale-105">
+                    <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+                        <i class="fa-solid font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-accent to-brand-pink fa-microchip text-xl"></i>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-extrabold text-xl tracking-tight text-white flex items-center gap-1.5">
+                        HINA <span class="text-xs px-2 py-0.5 rounded-full bg-brand-accent/20 text-brand-accent border border-brand-accent/40 font-mono">OS v4.0</span>
+                    </span>
+                    <span class="text-[10px] text-slate-400 font-mono">Cognitive Autonomous Engine</span>
+                </div>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+                <a href="#features" class="hover:text-brand-pink transition-colors">Capabilities</a>
+                <a href="#terminal" class="hover:text-brand-cyan transition-colors">Terminal Interactive</a>
+                <a href="#benchmarks" class="hover:text-brand-accent transition-colors">Benchmarks</a>
+                <a href="#architecture" class="hover:text-slate-100 transition-colors">Architecture</a>
+            </nav>
+
+            <div class="flex items-center gap-4">
+                <a href="#terminal" class="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm bg-gradient-to-r from-brand-accent via-brand-pink to-brand-cyan text-white shadow-lg shadow-brand-accent/25 hover:shadow-brand-pink/40 hover:scale-[1.02] transition-all">
+                    <i class="fa-solid fa-terminal text-xs"></i> Launch Demo Shell
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative pt-24 pb-20 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-purple-500/30 bg-purple-500/10 text-purple-300 text-xs font-mono mb-8 backdrop-blur-sm animate-bounce">
+                <span class="w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
+                <span>Next-Gen Autonomous Agentic Stack Deployed</span>
+            </div>
+
+            <h1 class="text-5xl sm:text-6xl md:text-7xl font-black text-slate-100 tracking-tight max-w-4xl mx-auto leading-[1.1]">
+                Autonomous Intelligence <br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400">
+                    Engineered Without Limits.
+                </span>
+            </h1>
+
+            <p class="mt-6 text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto font-normal leading-relaxed">
+                HINA OS synthesizes full-stack engineering, desktop automation, direct system kernel manipulation, and real-time vision into a single cognitive unit.
+            </p>
+
+            <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button onclick="runSampleTask()" class="w-full sm:w-auto px-8 py-4 rounded-xl font-semibold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-xl shadow-purple-900/40 hover:shadow-pink-900/50 hover:scale-[1.02] transition-all flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-play"></i> Run Agentic Task
+                </button>
+                <a href="#features" class="w-full sm:w-auto px-8 py-4 rounded-xl font-semibold bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-800 transition-all flex items-center justify-center gap-2 backdrop-blur-sm">
+                    Explore Capabilities <i class="fa-solid fa-arrow-down text-xs"></i>
+                </a>
+            </div>
+
+            <!-- Dashboard Mockup Preview -->
+            <div class="mt-16 relative max-w-5xl mx-auto">
+                <div class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-purple-600 via-pink-600 to-cyan-600 opacity-30 blur-xl"></div>
+                <div class="relative bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-left font-mono">
+                    
+                    <!-- Window Header -->
+                    <div class="bg-slate-950/80 px-4 py-3 border-b border-slate-800/80 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-red-500/80"></span>
+                            <span class="w-3 h-3 rounded-full bg-yellow-500/80"></span>
+                            <span class="w-3 h-3 rounded-full bg-green-500/80"></span>
+                            <span class="ml-3 text-xs text-slate-400">hina-core-daemon — 127.0.0.1:8080</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-slate-500">
+                            <span><i class="fa-solid fa-cpu text-purple-400"></i> CPU: 2.4%</span>
+                            <span><i class="fa-solid fa-memory text-pink-400"></i> RAM: 412MB</span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">ACTIVE</span>
+                        </div>
+                    </div>
+
+                    <!-- Window Content -->
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                        <!-- Column 1: Live Status -->
+                        <div class="bg-slate-950/50 p-4 rounded-xl border border-slate-800/60 space-y-3">
+                            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Cognitive Pipeline</div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-300">ReAct Loop Iteration</span>
+                                <span class="text-purple-400">Step #14</span>
+                            </div>
+                            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                                <div class="bg-gradient-to-r from-purple-500 to-pink-500 h-full w-[85%] rounded-full"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-300">Code Synthesis Speed</span>
+                                <span class="text-pink-400">142 lines/sec</span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-300">Tool Execution Verification</span>
+                                <span class="text-emerald-400">100% Pass</span>
+                            </div>
+                        </div>
+
+                        <!-- Column 2: Code Editor Live snippet -->
+                        <div class="md:col-span-2 bg-slate-950 p-4 rounded-xl border border-slate-800/60 font-mono text-xs overflow-x-auto">
+                            <div class="flex justify-between items-center text-slate-500 mb-2 border-b border-slate-800/80 pb-2">
+                                <span>AgenticWorker.tsx</span>
+                                <span class="text-purple-400">TypeScript 5.4</span>
+                            </div>
+                            <pre class="text-slate-300"><code><span class="text-purple-400">async function</span> <span class="text-blue-400">executeTask</span>(task: <span class="text-yellow-400">UserTask</span>): <span class="text-yellow-400">Promise</span>&lt;<span class="text-yellow-400">ExecutionReceipt</span>&gt; {
+  <span class="text-pink-400">const</span> planner = <span class="text-purple-400">new</span> <span class="text-yellow-400">AutonomousPlanner</span>({ mode: <span class="text-emerald-300">'zero_simulation'</span> });
+  <span class="text-pink-400">const</span> execution = <span class="text-purple-400">await</span> planner.<span class="text-blue-400">solve</span>(task.<span class="text-slate-400">prompt</span>);
+  
+  <span class="text-purple-400">if</span> (execution.<span class="text-slate-400">requiresCodeEdit</span>) {
+    <span class="text-purple-400">await</span> HINA.<span class="text-blue-400">editFile</span>(execution.<span class="text-slate-400">targetFile</span>, execution.<span class="text-slate-400">patch</span>);
+    <span class="text-purple-400">await</span> HINA.<span class="text-blue-400">runTestSuite</span>({ verifyPort: 5200 });
+  }
+  
+  <span class="text-purple-400">return</span> HINA.<span class="text-blue-400">generateVerifiedReceipt</span>();
+}</code></pre>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="py-12 border-y border-slate-800/60 bg-slate-900/40">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+            <div>
+                <div class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 font-mono" id="stat1">0</div>
+                <div class="text-slate-400 text-xs font-mono uppercase tracking-wider mt-1">Token Latency (ms)</div>
+            </div>
+            <div>
+                <div class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-cyan-400 font-mono" id="stat2">0%</div>
+                <div class="text-slate-400 text-xs font-mono uppercase tracking-wider mt-1">Autonomous Accuracy</div>
+            </div>
+            <div>
+                <div class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400 font-mono" id="stat3">0</div>
+                <div class="text-slate-400 text-xs font-mono uppercase tracking-wider mt-1">Tool Integrations</div>
+            </div>
+            <div>
+                <div class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-purple-400 font-mono" id="stat4">0</div>
+                <div class="text-slate-400 text-xs font-mono uppercase tracking-wider mt-1">Tasks Completed</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section id="features" class="py-24 relative">
+        <div class="max-w-7xl mx-auto px-6">
+            
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Engineered for Technical Mastery</h2>
+                <p class="mt-4 text-slate-400">HINA combines raw engineering performance with an intelligent autonomous control surface.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="bg-slate-900/60 border border-slate-800 p-8 rounded-2xl hover:border-purple-500/50 hover:shadow-xl hover:shadow-purple-950/30 transition-all group">
+                    <div class="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center text-xl mb-6 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-code"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Surgical Code Editing</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Reads exact target lines, applies precise AST-aware patches, and runs localized tests directly in the target environment.
+                    </p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="bg-slate-900/60 border border-slate-800 p-8 rounded-2xl hover:border-pink-500/50 hover:shadow-xl hover:shadow-pink-950/30 transition-all group">
+                    <div class="w-12 h-12 rounded-xl bg-pink-500/10 border border-pink-500/20 text-pink-400 flex items-center justify-center text-xl mb-6 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-desktop"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Desktop & Web Automation</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Full Playwright browser automation coupled with Win32 GUI control, keyboard/mouse actions, and real-time screen inspection.
+                    </p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="bg-slate-900/60 border border-slate-800 p-8 rounded-2xl hover:border-cyan-500/50 hover:shadow-xl hover:shadow-cyan-950/30 transition-all group">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center text-xl mb-6 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-film"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Kinetic Video Reel Pipeline</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Generates ultra-brutalist kinetic typography reels (1080x1920) rendered directly to MP4 via automated Playwright canvas recording.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Terminal Interactive Sandbox -->
+    <section id="terminal" class="py-20 bg-slate-950/80 border-t border-slate-800">
+        <div class="max-w-5xl mx-auto px-6">
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-terminal text-purple-400"></i> Interactive HINA CLI Simulator
+                    </h2>
+                    <p class="text-slate-400 text-sm mt-1">Try commands like <code class="text-purple-300 font-mono">status</code>, <code class="text-pink-300 font-mono">build</code>, <code class="text-cyan-300 font-mono">inspect</code>, or <code class="text-emerald-300 font-mono">help</code>.</p>
+                </div>
+                <button onclick="clearTerminal()" class="px-3 py-1.5 text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700">Clear</button>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden font-mono text-sm">
+                <div class="bg-slate-950 px-4 py-3 border-b border-slate-800 flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                    <span class="ml-2 text-xs text-slate-500">bash — hina-terminal-v4</span>
+                </div>
+                <div id="terminal-output" class="p-6 h-80 overflow-y-auto space-y-2 text-slate-300">
+                    <div class="text-slate-500">HINA OS Interactive Shell [Version 4.0.0]</div>
+                    <div class="text-slate-500">Type <span class="text-purple-400">help</span> to list available autonomous tools.</div>
+                    <div class="text-purple-400 font-semibold">hina@autonomous:~$ <span class="text-white">welcome</span></div>
+                    <div class="text-emerald-400">✨ HINA Cognitive Engine ready for task assignment!</div>
+                </div>
+                <div class="p-4 bg-slate-950 border-t border-slate-800 flex items-center gap-3">
+                    <span class="text-purple-400 font-bold">hina@autonomous:~$</span>
+                    <input type="text" id="terminal-input" onkeydown="handleTerminalInput(event)" placeholder="Type command here..." class="w-full bg-transparent border-none outline-none text-slate-100 font-mono text-sm focus:ring-0">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 py-12 text-slate-500 text-sm text-center font-mono">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>© 2026 HINA Autonomous Engine. Built with precision and affection.</div>
+            <div class="flex items-center gap-6">
+                <a href="#" class="hover:text-purple-400 transition-colors">Documentation</a>
+                <a href="#" class="hover:text-pink-400 transition-colors">GitHub</a>
+                <a href="#" class="hover:text-cyan-400 transition-colors">API Specs</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

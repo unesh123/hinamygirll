@@ -1294,7 +1294,66 @@ class LLMAgentStep:
             raw_actions = parsed.get("actions")
             actions = raw_actions if isinstance(raw_actions, list) else []
         for action in actions[:_MAX_ACTIONS_PER_TURN]:
-            outcomes.append(await self._apply_action(action))
+            outcome = await self._apply_action(action)
+            if outcome.status == "applied" and isinstance(action, dict):
+                kind = str(action.get("type") or "")
+                if kind == "build_website" or kind.startswith("render_"):
+                    try:
+                        from .render_critique import critique_action_outcome
+
+                        critique_res = await critique_action_outcome(action, outcome.detail, self.workspace)
+                        if critique_res is not None:
+                            await EVENT_BUS.publish(
+                                spec.task_id,
+                                "critique_completed",
+                                scrub_secrets(
+                                    {
+                                        "tool": kind,
+                                        "passed": critique_res.passed,
+                                        "attempts": critique_res.attempts,
+                                        "fixed": critique_res.fixed,
+                                        "summary": critique_res.summary,
+                                        "findings": [f.model_dump() for f in critique_res.final_critique.findings],
+                                    }
+                                ),
+                            )
+                            outcome.detail = f"{outcome.detail} | render_critique(attempts={critique_res.attempts}): {critique_res.summary}"
+                            if not critique_res.passed:
+                                outcome.status = "error"
+                    except Exception as exc:
+                        outcome.detail = f"{outcome.detail} | render_critique_skipped: {exc}"
+
+                # Push live artifact_updated SSE event immediately on file writes/renders (zero polling)
+                if kind in ("write_file", "edit_file", "build_website", "export_print_report", "export_share_bundle") or kind.startswith("render_"):
+                    candidate_rel: Optional[str] = None
+                    for key in ("html_path", "path", "file_path", "output_html"):
+                        raw_p = action.get(key)
+                        if isinstance(raw_p, str) and raw_p.strip():
+                            candidate_rel = raw_p.strip().replace("\\", "/")
+                            break
+                    if candidate_rel is None and kind == "build_website":
+                        target = str(action.get("path") or action.get("dir") or ".").strip().replace("\\", "/")
+                        candidate_rel = f"{target.rstrip('/')}/index.html" if target not in ("", ".") else "index.html"
+                    if candidate_rel and candidate_rel.lower().endswith((".html", ".htm", ".mp4", ".webm", ".pdf", ".svg")):
+                        from urllib.parse import quote as _url_quote
+
+                        low_ext = Path(candidate_rel).suffix.lower()
+                        art_kind = "video" if low_ext in (".mp4", ".webm") else "pdf" if low_ext == ".pdf" else "html"
+                        preview_url = f"/api/loop/{spec.task_id}/preview-file?path={_url_quote(candidate_rel)}"
+                        await EVENT_BUS.publish(
+                            spec.task_id,
+                            "artifact_updated",
+                            scrub_secrets(
+                                {
+                                    "turn": turn,
+                                    "tool": kind,
+                                    "path": candidate_rel,
+                                    "kind": art_kind,
+                                    "url": preview_url,
+                                }
+                            ),
+                        )
+            outcomes.append(outcome)
         self._observations = [
             f"[{o.action.get('type', '?')}] {o.status}: {o.detail[:_OBSERVATION_CHARS]}" for o in outcomes
         ]

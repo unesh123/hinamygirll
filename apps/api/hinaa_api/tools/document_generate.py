@@ -47,6 +47,9 @@ class GenerateDocumentParams(BaseModel):
     topic: str | None = Field(None, max_length=500, description="Topic or subject for synthesis")
     author: str | None = Field("HINAA AI Studio", max_length=120, description="Document author")
     category: str | None = Field("Report", max_length=80, description="Document category")
+    theme: str | None = Field("editorial_magazine", max_length=60, description="Visual theme for PDF/HTML documents")
+    style: str | None = Field("editorial", max_length=40, description="Layout style: editorial, executive, technical, academic, workbook")
+    include_cover: bool | None = Field(True, description="Include executive cover page on PDF exports")
     query: str | None = Field(None, max_length=500, description="Alias for topic")
     subject: str | None = Field(None, max_length=500, description="Alias for topic")
     prompt: str | None = Field(None, max_length=500, description="Alias for topic")
@@ -85,6 +88,9 @@ async def document_generate_handler(
                 content=params.content,
                 author=params.author,
                 category=params.category,
+                theme=params.theme or "editorial_magazine",
+                style=params.style or "editorial",
+                include_cover=params.include_cover,
             )
         )
 
@@ -155,7 +161,10 @@ async def document_generate_handler(
         provider = "local-pptx-engine"
     elif fmt == "html":
         exporter = HtmlExporter()
-        html_str = exporter.export(doc_ast)
+        html_str = exporter.export(
+            doc_ast,
+            report_meta={"author": params.author, "category": params.category, "source": provenance},
+        )
         output_bytes = html_str.encode("utf-8")
         mime_type = "text/html"
         provider = "local-html-engine"
@@ -272,11 +281,147 @@ async def document_generate_handler(
     return result
 
 
+def _render_html_to_a4_pdf_sync(html_path: Path, pdf_path: Path, markdown_fallback: str, title: str) -> str:
+    """Render print HTML directly to A4 PDF via headless Chromium when available, falling back to Markdown->PDF."""
+    try:
+        from playwright.sync_api import sync_playwright
+
+        if Path(sync_playwright.__module__ or "").name or True:
+            with sync_playwright() as pw:
+                if Path(pw.chromium.executable_path).exists():
+                    browser = pw.chromium.launch(headless=True, args=["--disable-gpu"])
+                    try:
+                        page = browser.new_page(viewport={"width": 794, "height": 1123})
+                        page.route(
+                            "**/*",
+                            lambda route: route.continue_()
+                            if route.request.url.startswith(("file://", "data:", "blob:"))
+                            else route.abort(),
+                        )
+                        page.goto(html_path.as_uri(), wait_until="load", timeout=15_000)
+                        page.emulate_media(media="print")
+                        page.pdf(
+                            path=str(pdf_path),
+                            format="A4",
+                            print_background=True,
+                            margin={"top": "18mm", "bottom": "18mm", "left": "16mm", "right": "16mm"},
+                        )
+                        return "chromium-print-pdf"
+                    finally:
+                        browser.close()
+    except Exception as exc:
+        logger.warning("Chromium print-to-PDF fallback to ReportLab/fpdf (%s)", exc)
+
+    from hinaa_api.documents.pdf import render_markdown_pdf
+
+    pdf_bytes = render_markdown_pdf(markdown_fallback, title=title)
+    pdf_path.write_bytes(pdf_bytes)
+    return "local-markdown-pdf"
+
+
+async def export_print_html_and_pdf(
+    *,
+    title: str,
+    content: str,
+    report_name: str | None = None,
+    charts: list[dict[str, Any]] | None = None,
+    citations: list[str] | None = None,
+    author: str = "HINAA AI Studio",
+    category: str = "Report",
+    reports_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Generate paired print-ready A4 HTML and PDF under reports/<name>.{html,pdf} without lorem ipsum."""
+    import asyncio
+    from hinaa_api.artifacts.document_ast import DocumentParser
+    from hinaa_api.artifacts.document_validation import validate_document, validate_pdf
+    from hinaa_api.artifacts.exporters.markdown_html import HtmlExporter
+    from hinaa_api.runtime_paths import project_root
+
+    clean_content = re.sub(r"lorem\s+ipsum[^.\n]*\.?", "[n/a]", content or "", flags=re.IGNORECASE).strip()
+    if not clean_content:
+        return {
+            "status": "error",
+            "code": "DOCUMENT_NO_SOURCE",
+            "error": "No report content supplied; refusing to pad report with placeholder text.",
+        }
+
+    slug = _sanitize_slug(report_name or title or "report")
+    target_dir = Path(reports_dir).resolve() if reports_dir is not None else (project_root() / "reports").resolve()
+    target_dir.mkdir(parents=True, exist_ok=True)
+    html_path = (target_dir / f"{slug}.html").resolve()
+    pdf_path = (target_dir / f"{slug}.pdf").resolve()
+
+    parser = DocumentParser()
+    doc_ast = parser.parse(clean_content, title=title)
+    html_str = HtmlExporter().export(
+        doc_ast,
+        charts=charts,
+        citations=citations,
+        report_meta={"author": author, "category": category, "source": "verified-run"},
+    )
+    html_path.write_text(html_str, encoding="utf-8")
+
+    # Also build rich markdown with fallback data tables + citations for ReportLab fallback renderer
+    md_for_pdf = clean_content
+    if charts:
+        md_for_pdf += "\n\n## Charts & Data Tables\n"
+        for ch in charts:
+            md_for_pdf += f"\n### {ch.get('title') or 'Chart'} (Source: {ch.get('citation') or ch.get('source') or 'n/a'})\n\n"
+            md_for_pdf += f"| {ch.get('x_label') or 'Item'} | {ch.get('y_label') or 'Value'} |\n| --- | --- |\n"
+            for row in ch.get("data") or []:
+                val = "n/a" if row.get("value") is None else str(row.get("value"))
+                md_for_pdf += f"| {row.get('label') or 'n/a'} | {val} |\n"
+    if citations:
+        md_for_pdf += "\n\n## Sources & Citations\n" + "\n".join(f"- {c}" for c in citations)
+
+    pdf_engine = await asyncio.to_thread(_render_html_to_a4_pdf_sync, html_path, pdf_path, md_for_pdf, title)
+    html_val = validate_document(html_path, "html")
+    pdf_val = validate_pdf(pdf_path)
+
+    return {
+        "status": "success",
+        "title": title,
+        "slug": slug,
+        "html_path": str(html_path),
+        "pdf_path": str(pdf_path),
+        "pdf_engine": pdf_engine,
+        "pageCount": pdf_val["pageCount"],
+        "pdfSizeBytes": pdf_val["fileSizeBytes"],
+        "htmlSizeBytes": html_val["fileSizeBytes"],
+        "htmlSha256": html_val["sha256"],
+        "pdfSha256": pdf_val["sha256"],
+    }
+
+
+class ExportPrintReportParams(BaseModel):
+    title: str = Field(..., min_length=1, max_length=240)
+    content: str = Field(..., min_length=1, max_length=100_000)
+    report_name: str | None = Field(None, max_length=120)
+    charts: list[dict[str, Any]] | None = Field(None)
+    citations: list[str] | None = Field(None)
+    author: str = Field("HINAA AI Studio", max_length=120)
+    category: str = Field("Report", max_length=80)
+
+
+async def export_print_report_handler(params: ExportPrintReportParams) -> dict[str, Any]:
+    return await export_print_html_and_pdf(
+        title=params.title,
+        content=params.content,
+        report_name=params.report_name,
+        charts=params.charts,
+        citations=params.citations,
+        author=params.author,
+        category=params.category,
+    )
+
+
+from .registry import RiskTier, ToolEffect
+
 document_generate_def = ToolDefinition(
     name="document_generate",
     display_name="Generate Document",
     description=(
-        "Lay out a Word DOCX, PDF, PPTX, or Markdown document and return a downloadable URL. "
+        "Lay out a Word DOCX, PDF, PPTX, HTML, XLSX, or Markdown document and return a downloadable URL. "
         "`content` is laid out verbatim; without it the body comes from a live multi-source research "
         "pass on `topic`. Nothing is invented from a bare topic — the tool answers DOCUMENT_NO_SOURCE "
         "when there is no real material."
@@ -295,7 +440,36 @@ document_generate_def = ToolDefinition(
     },
     required_parameters=[],
     requires_confirmation=False,
+    risk_tier=RiskTier.TIER_1_REVERSIBLE,
+    risk_level="low",
+    tool_effect=ToolEffect.MUTATE_WORKSPACE,
     side_effects="Creates a persistent document artifact in the workspace.",
 )
 
 registry.register(document_generate_def, document_generate_handler)
+
+registry.register(
+    ToolDefinition(
+        name="export_print_report",
+        display_name="Export Print HTML & A4 PDF Report",
+        description=(
+            "Write a paired print-ready A4 HTML document (@media print, inline SVG charts with axis labels "
+            "& data tables, explicit citations, n/a for missing figures) and rendered .pdf into reports/."
+        ),
+        parameters={
+            "title": {"type": "string", "description": "Report title"},
+            "content": {"type": "string", "description": "Markdown report body"},
+            "report_name": {"type": "string", "description": "Filename slug inside reports/"},
+            "charts": {"type": "array", "description": "Optional chart definitions [{title, x_label, y_label, unit, citation, data}]"},
+            "citations": {"type": "array", "description": "Source citations appended in Sources section"},
+        },
+        required_parameters=["title", "content"],
+        is_read_only=False,
+        is_concurrency_safe=True,
+        requires_confirmation=False,
+        risk_tier=RiskTier.TIER_1_REVERSIBLE,
+        risk_level="low",
+        tool_effect=ToolEffect.MUTATE_WORKSPACE,
+    ),
+    export_print_report_handler,
+)

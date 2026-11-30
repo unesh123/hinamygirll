@@ -2349,8 +2349,16 @@ body {
 @media (prefers-reduced-motion: reduce) { .nav-rail-item, .vrm-pill, .premium-composer, .composer-send-btn, .composer-mic-btn { transition-duration:1ms !important; } .composer-mic-btn.active { animation:none; } }
 
 .avatar-playground { background: var(--bg-canvas, #fbfafc); }
+[data-theme="dark"] .avatar-playground,
+.dark .avatar-playground {
+  background: radial-gradient(ellipse 75% 65% at 50% 30%, rgba(99, 102, 241, 0.14), #0b0f19 78%) !important;
+}
 .avatar-playground::after { display:none; }
 .avatar-playground--fullscreen { background: var(--bg-canvas, #fbfafc); }
+[data-theme="dark"] .avatar-playground--fullscreen,
+.dark .avatar-playground--fullscreen {
+  background: radial-gradient(ellipse 75% 65% at 50% 30%, rgba(99, 102, 241, 0.14), #0b0f19 78%) !important;
+}
 .avatar-playground--fullscreen::after { display:none; }
 .avatar-playground__controls { position:absolute; right:12px; bottom:12px; z-index:6; display:flex; gap:6px; align-items:center; }
 .avatar-playground__live-badge { display:flex; align-items:center; gap:4px; min-height:29px; padding:0 8px; border:1px solid rgba(134,239,172,.32); border-radius:9px; background:rgba(18,47,31,.82); box-shadow:0 8px 18px rgba(2,8,4,.2), inset 0 1px rgba(255,255,255,.07); color:#d6ffe2; font:800 .59rem/1 var(--font-mono); letter-spacing:.06em; backdrop-filter:blur(12px); }
@@ -3337,6 +3345,9 @@ body {
 .hinaa-code code { display: block; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 1.6; color: #d9d3f2; white-space: pre; }
 .hinaa-code::before { content: attr(data-lang); position: absolute; top: 6px; left: 12px; font-size: 9px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(185, 164, 255, 0.8); }
 .hinaa-code:not([data-lang])::before { content: "code"; color: rgba(255, 255, 255, 0.35); }
+.hinaa-diagnostics { margin: 0.65em 0; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(15, 13, 30, 0.45); padding: 6px 10px; }
+.hinaa-diagnostics summary { cursor: pointer; font-size: 11px; font-weight: 700; color: rgba(217, 211, 242, 0.85); letter-spacing: 0.02em; user-select: none; }
+.hinaa-diagnostics[open] summary { margin-bottom: 6px; }
 
 .hinaa-table-wrap { margin: 0.6em 0; overflow-x: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); }
 .hinaa-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
@@ -3370,6 +3381,7 @@ body {
    media-queried, which is exactly how the top bar ended up 774px wide on a
    393px phone. Values match the previous inline ones so desktop is unchanged. */
 .topbar-v6 { min-height: 52px; padding: 0 16px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.shell-host .topbar-v6 { min-height: 40px; height: 40px; }
 .topbar-v6__breadcrumb { display: flex; align-items: center; gap: 6px; }
 .topbar-v6__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
 .topbar-v6__left { display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 1; }
@@ -3397,6 +3409,7 @@ body {
     height: 48px !important;
     min-height: 48px !important;
   }
+  .topbar-v6__left { min-width: 0 !important; flex: 1 1 auto !important; gap: 6px !important; }
   .topbar-v6__breadcrumb { display: none !important; }
   .topbar-v6__island-container { display: none !important; }
   .topbar-v6__modes {
@@ -3412,7 +3425,17 @@ body {
   .topbar-v6__modes::-webkit-scrollbar { display: none; }
   .topbar-v6__modes > button { flex-shrink: 0; min-height: 30px; }
   .topbar-v6__mode-btn { padding: 4px 7px; font-size: 11px; }
-  .topbar-v6__actions { flex-shrink: 1; min-width: 0; gap: 4px; margin-left: auto; }
+  .topbar-v6__actions { flex-shrink: 0; min-width: 0; gap: 4px; margin-left: auto; }
+  .topbar-v6 .workspace-connection {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex-shrink: 0 !important;
+    padding: 3px 7px !important;
+    font-size: 9.5px !important;
+    min-height: 26px !important;
+    white-space: nowrap !important;
+  }
+  .topbar-v6 .workspace-connection span:last-child { display: inline !important; }
   .topbar-v6 .model-selector-v7__label { max-width: 78px; }
   .topbar-v6__desktop-only { display: none !important; }
   .topbar-v6__wave-box { display: none !important; }
@@ -4015,25 +4038,28 @@ body {
   [data-testid="terminal-hands-drawer"] pre { white-space:pre-wrap; overflow-wrap:anywhere; }
 }
 
-.topbar-v6 { min-width: 0; box-sizing: border-box; container-type: inline-size; overflow: hidden; }
-.topbar-v6__left { min-width: 0; flex-shrink: 1; overflow: hidden; }
-.topbar-v6__modes { min-width: 0; flex-shrink: 1; overflow: hidden; }
+.topbar-v6 { min-width: 0; box-sizing: border-box; container-type: inline-size; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.topbar-v6::-webkit-scrollbar { display: none; }
+.topbar-v6__left { min-width: 0; flex-shrink: 1; }
+.topbar-v6__modes { min-width: 0; flex-shrink: 1; }
 .topbar-v6__actions { flex-shrink: 0; min-width: 0; }
 [data-testid="adobe-motion-timeline"] { container-type: inline-size; }
 
-/* Desktop with 260px sidebar requires calibrated thresholds */
-@media(max-width:1700px) {
+/* Desktop with 236px sidebar + 276px dock requires calibrated container thresholds */
+@media(max-width:1360px) {
   .topbar-v6__breadcrumb { display:none !important; }
 }
-@media(max-width:1550px) {
+@media(max-width:1180px) {
   .adobe-motion-timeline__track { display:none !important; }
-  .topbar-v6__modes button span { display:none; }
   .topbar-persona-btn-text { display:none; }
 }
-@media(max-width:1380px) {
+@media(max-width:1040px) {
+  .topbar-v6__modes button span { display:none; }
+}
+@media(max-width:860px) {
   .topbar-v6__modes { display:none !important; }
 }
-@media(max-width:1200px) {
+@media(max-width:1080px) {
   .topbar-v6__actions [data-testid="topbar-voice-engine-btn"] span { display:none; }
   .topbar-v6__actions [data-testid="topbar-new-chat-btn"] span { display:none; }
 }
@@ -4043,12 +4069,13 @@ body {
   .topbar-v6__actions [data-testid="topbar-persona-prime-btn"] { display:none !important; }
 }
 
-@container (max-width: 1100px) {
+@container (max-width: 820px) {
   .adobe-motion-timeline__track { display:none !important; }
+  .topbar-v6__breadcrumb { display:none !important; }
   .topbar-v6__modes button span { display:none; }
   .topbar-persona-btn-text { display:none; }
 }
-@container (max-width: 900px) {
+@container (max-width: 640px) {
   .topbar-v6__modes { display:none !important; }
   .topbar-v6__actions [data-testid="topbar-voice-engine-btn"] span { display:none; }
   .topbar-v6__actions [data-testid="topbar-new-chat-btn"] span { display:none; }

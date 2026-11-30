@@ -259,6 +259,14 @@ V2 EXTENSIONS (set "version": 2 for <= 90.0s timelines):
 - Layer FX objects: per_glyph, transform_3d, text_effect (gradient >= 2 #RRGGBB stops)
 - Scene atmospheres & post-FX: rain|stars|bokeh|grid, vignette, chromatic_aberration, letterbox, grain, scanlines, motion_blur
 - Text safe margins: horizontal safe_margin < x < 1 - safe_margin; keep y in 0.12..0.84 for 9:16 portrait.
+
+BROADCAST & PROCEDURAL MOTION TOOLS:
+- `render_code_animation` injects `window.StudioFX` with:
+  `project3D(x,y,z,w,h,fov)`, `drawFilmPostFX(ctx,w,h,t,{vignette,scanlines,grain,letterbox})`,
+  `drawCinematicTitleBlock(ctx,{x,y,w,title,subtitle,eyebrow,accent,progress,chromatic})`,
+  `drawSakugaCharacter(ctx,{x,y,scale,t,facing,coatColor,rimColor,scarfColor})`, `drawKatanaSmear(ctx,{cx,cy,radius,progress,tilt,width})`.
+- For animated keyframe stills: generate a high-res base artwork first (`image_generate` or `magnific_image_generate`), then animate it locally into MP4 via `animate_keyframe_motion` (`presets`: `dolly_in`, `orbit`, `katana_slash`, `katana_flurry`, `aura_farming`, `light_leak`, `film_burn`, `teal_orange`, `hyper_neon`, `halftone_manga`, `vhs`, `glitch`).
+- Never claim cloud Higgsfield / Kling / neural video generation is connected when operating via local deterministic/procedural renderers.
 """.strip()
 
 

@@ -299,6 +299,43 @@ describe("resolveProviderSelection", () => {
 
     expect(selection.activeMode).toBe("mock");
   });
+
+  it("prefers direct openai-responses ahead of xkiro and gateways when available in auto mode", () => {
+    const preferences: ProviderPreferences = {
+      preferredMode: "auto",
+      preferredModelByProvider: {},
+    };
+
+    const selection = resolveProviderSelection(
+      preferences,
+      providersWith(
+        { "openai-responses": "healthy", xkiro: "healthy", real: "healthy", mock: "healthy" },
+        { "openai-responses": ["gpt-6.2-sol"], xkiro: ["openai/gpt-6.2-sol"], real: ["gemini-3.5-flash"] },
+      ),
+    );
+
+    expect(selection.activeMode).toBe("openai-responses");
+    expect(selection.activeModel).toBe("gpt-6.2-sol");
+    expect(selection.reason).toBe("automatic-primary");
+  });
+
+  it("skips disabled xkiro fallback and chooses healthy direct gemini over xkiro", () => {
+    const preferences: ProviderPreferences = {
+      preferredMode: "auto",
+      preferredModelByProvider: {},
+    };
+
+    const selection = resolveProviderSelection(
+      preferences,
+      providersWith(
+        { "openai-responses": "unavailable", xkiro: "disabled", real: "healthy", mock: "healthy" },
+        { "openai-responses": ["gpt-6.2-sol"], xkiro: ["openai/gpt-6.2-sol"], real: ["gemini-3.5-flash"] },
+      ),
+    );
+
+    expect(selection.activeMode).toBe("real");
+    expect(selection.activeModel).toBe("gemini-3.5-flash");
+  });
 });
 
 describe("pickRecoveryBrain", () => {

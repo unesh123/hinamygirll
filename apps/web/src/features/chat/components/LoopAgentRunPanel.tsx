@@ -79,6 +79,16 @@ interface PreviewState {
   brand?: string;
   sizeKb?: number;
   archetype?: string;
+  kind?: "html" | "video" | "pdf";
+  path?: string;
+  revision: number;
+}
+
+interface ShareExportState {
+  exportId: string;
+  sharePreviewUrl: string;
+  downloadUrl: string;
+  filename: string;
 }
 
 interface PendingApprovalState {
@@ -99,6 +109,8 @@ const EVENT_COLORS: Record<string, string> = {
   loop_cancelled: "text-slate-300",
   preview_ready: "text-cyan-300",
   evidence_captured: "text-indigo-300",
+  artifact_updated: "text-cyan-300",
+  critique_completed: "text-fuchsia-300",
   approval_required: "text-amber-300",
   approval_resolved: "text-emerald-300",
   turn_reviewed: "text-purple-300",
@@ -112,6 +124,7 @@ export function LoopAgentRunPanel({ taskId, onFinished }: LoopAgentRunPanelProps
   const [acting, setActing] = useState(false);
   const [streamKey, setStreamKey] = useState(0);
   const [preview, setPreview] = useState<PreviewState | null>(null);
+  const [shareExport, setShareExport] = useState<ShareExportState | null>(null);
   const [previewViewport, setPreviewViewport] = useState<"desktop" | "mobile">("desktop");
   const [pendingApproval, setPendingApproval] = useState<PendingApprovalState | null>(null);
   const [approvalFeedback, setApprovalFeedback] = useState<string | null>(null);
@@ -124,6 +137,7 @@ export function LoopAgentRunPanel({ taskId, onFinished }: LoopAgentRunPanelProps
     setConnected(false);
     setRunning(true);
     setPreview(null);
+    setShareExport(null);
     setPendingApproval(null);
     setApprovalFeedback(null);
     if (!taskId) return;
@@ -139,20 +153,35 @@ export function LoopAgentRunPanel({ taskId, onFinished }: LoopAgentRunPanelProps
         };
         // SSE frames carry the full envelope {ts, event_type, data}; unwrap it
         // so the payload fields (turn, passed, provider, …) are at top level.
-        const payload = (parsed.data && parsed.event_type ? parsed.data : parsed) as LoopTurnEvent["data"];
+        const payload = (parsed.data && parsed.event_type ? parsed.data : parsed) as LoopTurnEvent["data"] & {
+          path?: string;
+        };
         const eventType = event.type || parsed.event_type || "message";
         setEvents((prev) => [
           ...prev,
           { ts: new Date().toISOString(), event_type: eventType, data: payload },
         ]);
         if (eventType === "preview_ready" && payload.url) {
-          setPreview({
-            url: payload.url,
+          setPreview((prev) => ({
+            url: payload.url!,
             siteId: payload.site_id,
             brand: payload.brand,
             sizeKb: payload.size_kb,
             archetype: payload.archetype,
-          });
+            kind: "html",
+            revision: (prev?.revision ?? 0) + 1,
+          }));
+        }
+        if (eventType === "artifact_updated" && payload.url) {
+          const k = payload.kind === "video" ? "video" : payload.kind === "pdf" ? "pdf" : "html";
+          setPreview((prev) => ({
+            url: payload.url!,
+            siteId: prev?.siteId,
+            brand: payload.path || prev?.brand || "Run Preview",
+            kind: k,
+            path: payload.path,
+            revision: (prev?.revision ?? 0) + 1,
+          }));
         }
         if (eventType === "approval_required" && payload.approval_id) {
           setApprovalFeedback(null);
@@ -195,6 +224,8 @@ export function LoopAgentRunPanel({ taskId, onFinished }: LoopAgentRunPanelProps
       "loop_paused",
       "loop_cancelled",
       "preview_ready",
+      "artifact_updated",
+      "critique_completed",
       "evidence_captured",
       "approval_required",
       "approval_resolved",
@@ -243,6 +274,39 @@ export function LoopAgentRunPanel({ taskId, onFinished }: LoopAgentRunPanelProps
       setPendingApproval(null);
     } catch {
       setApprovalFeedback("Network error while sending approval decision.");
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const triggerShareExportZip = async () => {
+    if (!taskId || acting) return;
+    setActing(true);
+    try {
+      const resp = await fetch(`/api/loop/${encodeURIComponent(taskId)}/export-zip`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: preview?.brand || `Run ${taskId}`,
+          files: preview?.path ? [preview.path] : undefined,
+        }),
+      });
+      if (resp.ok) {
+        const data = (await resp.json()) as {
+          export_id?: string;
+          share_preview_url?: string;
+          download_url?: string;
+          filename?: string;
+        };
+        if (data.export_id && data.share_preview_url && data.download_url) {
+          setShareExport({
+            exportId: data.export_id,
+            sharePreviewUrl: data.share_preview_url,
+            downloadUrl: data.download_url,
+            filename: data.filename || "bundle.zip",
+          });
+        }
+      }
     } finally {
       setActing(false);
     }
@@ -371,7 +435,7 @@ export function LoopAgentRunPanel({ taskId, onFinished }: LoopAgentRunPanelProps
               >
                 <ExternalLink size={11} aria-hidden /> Open Tab
               </a>
-              {preview.siteId && (
+              {preview.siteId ? (
                 <a
                   href={`/api/v1/foundry/sites/${encodeURIComponent(preview.siteId)}/download`}
                   download
@@ -379,16 +443,47 @@ export function LoopAgentRunPanel({ taskId, onFinished }: LoopAgentRunPanelProps
                 >
                   <Download size={11} aria-hidden /> ZIP
                 </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void triggerShareExportZip()}
+                  disabled={acting}
+                  className="flex items-center gap-1 rounded border border-slate-700 px-1.5 py-0.5 text-[11px] text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                >
+                  <Download size={11} aria-hidden /> Export ZIP
+                </button>
+              )}
+              {shareExport && (
+                <a
+                  href={shareExport.sharePreviewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 rounded bg-indigo-600/80 px-1.5 py-0.5 text-[11px] font-medium text-white hover:bg-indigo-500"
+                >
+                  <ExternalLink size={11} aria-hidden /> Share Preview
+                </a>
               )}
             </div>
           </div>
           <div className="flex justify-center overflow-hidden rounded bg-slate-900">
-            <iframe
-              title="Foundry Preview"
-              src={preview.url}
-              sandbox="allow-scripts"
-              style={{ width: previewViewport === "mobile" ? "390px" : "100%", height: "320px", border: 0 }}
-            />
+            {preview.kind === "video" ? (
+              <video
+                key={preview.revision}
+                title="Run Video Preview"
+                src={preview.url}
+                controls
+                playsInline
+                style={{ width: previewViewport === "mobile" ? "390px" : "100%", height: "320px" }}
+              />
+            ) : (
+              <iframe
+                key={preview.revision}
+                title="Foundry Preview"
+                src={preview.url}
+                sandbox="allow-scripts"
+                style={{ width: previewViewport === "mobile" ? "390px" : "100%", height: "320px", border: 0 }}
+              />
+            )}
           </div>
         </div>
       )}

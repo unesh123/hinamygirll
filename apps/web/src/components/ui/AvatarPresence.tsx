@@ -4113,7 +4113,8 @@ function IrisWaveformStage({
 
 
 
-  if (overlayActive) return null;
+  const showWaveformStage = Boolean(isSpeaking || isListening || isThinking || faulty);
+  if (overlayActive || !showWaveformStage) return null;
   return (
 
     <div className="iris-waveform-stage">

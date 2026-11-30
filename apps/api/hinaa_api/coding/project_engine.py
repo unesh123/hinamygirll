@@ -84,9 +84,10 @@ class AutonomousProjectEngine:
         self._tasks: Dict[str, ProjectTask] = {}
 
     def _resolve_safe_path(self, workspace_path: Path, relative_path: str) -> Path:
+        ws_root = workspace_path.resolve()
         rel = relative_path.replace("\\", "/").lstrip("/")
-        dest = (workspace_path / rel).resolve()
-        if not str(dest).startswith(str(workspace_path.resolve())):
+        dest = (ws_root / rel).resolve()
+        if not dest.is_relative_to(ws_root):
             raise PermissionError(f"Path traversal detected outside workspace: {relative_path}")
         return dest
 

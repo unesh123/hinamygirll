@@ -279,7 +279,8 @@ describe("Productivity routing and helpers", () => {
     mockApi({ posts: [], sales: [], projects: [] });
     render(<MemoryRouter initialEntries={["/productivity"]}><ShellRoutes /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: "Productivity", level: 1 })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Productivity" }).length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByTestId("shell-bar-more-btn"));
+    expect(screen.getByRole("menuitem", { name: "Productivity" })).toBeInTheDocument();
   });
 
   it("computes trend percent and sparkline geometry", () => {

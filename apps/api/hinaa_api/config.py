@@ -84,7 +84,7 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
-    provider_mode: Literal["auto", "gmi", "mock", "local", "groq", "openai", "custom", "real", "claude", "cantrustai", "cantrust", "qwen", "agent-router", "cx-gateway", "gemini-live", "codecraft", "experiential", "ollama", "pgsgrove", "seekai", "tokentable", "xkiro", "cavoti", "apmix", "oxion", "articul8", "respan", "coarena", "toptools", "tokenrouter"] = Field(
+    provider_mode: Literal["auto", "gmi", "mock", "local", "groq", "openai", "openai-responses", "custom", "real", "claude", "cantrustai", "cantrust", "qwen", "agent-router", "cx-gateway", "gemini-live", "codecraft", "experiential", "ollama", "pgsgrove", "seekai", "tokentable", "xkiro", "cavoti", "apmix", "oxion", "articul8", "respan", "coarena", "toptools", "tokenrouter"] = Field(
         "gemini-live", alias="HINAA_PROVIDER_MODE"
     )
     azure_speech_key: SecretStr | None = Field(None, alias="AZURE_SPEECH_KEY")
@@ -159,7 +159,7 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = Field(None, alias="GROQ_API_KEY")
     groq_model: str = Field("llama-3.1-8b-instant", alias="GROQ_MODEL")
     openai_api_key: SecretStr | None = Field(None, alias="OPENAI_API_KEY")
-    openai_model: str = Field("gpt-5-mini", alias="OPENAI_MODEL")
+    openai_model: str = Field("gpt-6.2-sol", alias="OPENAI_MODEL")
     openai_image_api_key: SecretStr | None = Field(
         None, validation_alias=AliasChoices("OPENAI_IMAGE_API_KEY", "IMAGE_PROXY_API_KEY")
     )
@@ -195,9 +195,26 @@ class Settings(BaseSettings):
         "auto", alias="HINAA_OPENAI_KEY_SOURCE"
     )
     openai_allowed_models_raw: str = Field(
-        "gpt-5-mini,gpt-5.6-luna,gpt-5.6-terra,gpt-5.6-sol,gpt-5.4-mini,gpt-5.4-nano",
+        "gpt-6.2-sol,gpt-5.6-sol,gpt-5-mini,gpt-5.6-terra,gpt-5.4-mini,gpt-5.4-nano",
         alias="HINAA_OPENAI_ALLOWED_MODELS",
     )
+    openai_responses_base_url: str = Field(
+        "https://api.openai.com/v1/responses",
+        alias="HINAA_OPENAI_RESPONSES_BASE_URL",
+    )
+    codex_review_workspaces_raw: str = Field(
+        "",
+        alias="HINAA_CODEX_REVIEW_WORKSPACES",
+    )
+    codex_isolated_home: str = Field(
+        "",
+        alias="HINAA_CODEX_HOME",
+    )
+    codex_max_concurrent_reviews: int = Field(
+        2, ge=1, le=8, alias="HINAA_CODEX_MAX_CONCURRENT_REVIEWS"
+    )
+    librechat_enabled: bool = Field(False, alias="HINAA_LIBRECHAT_ENABLED")
+    librechat_url: str = Field("", alias="HINAA_LIBRECHAT_URL")
     # CX Gateway — separate provider for cx/gpt-5.6-sol and similar models
     # Set CX_GATEWAY_API_KEY + CX_GATEWAY_BASE_URL to enable.
     cx_gateway_api_key: SecretStr | None = Field(None, alias="CX_GATEWAY_API_KEY")
@@ -384,7 +401,11 @@ class Settings(BaseSettings):
         "auto,claude-fable-5-1,claude-fable-5,claude-opus-5-5,claude-opus-5,claude-sonnet-5,gpt-6-astra,gpt-6-sol,deepseek-ai/DeepSeek-V4.1-Flash,qwen3.8-max",
         validation_alias=AliasChoices("TOKENTABLE_ALLOWED_MODELS", "TOKEN_TABLE_ALLOWED_MODELS"),
     )
-    # XKiro Multi-Model AI Gateway — verified live HTTP 200 models first
+    # XKiro Multi-Model AI Gateway — fallback only, disabled by default unless opted in
+    xkiro_enabled: bool = Field(
+        False,
+        validation_alias=AliasChoices("HINAA_XKIRO_ENABLED", "XKIRO_ENABLED"),
+    )
     xkiro_api_key: SecretStr | None = Field(
         None,
         validation_alias=AliasChoices("XKIRO_API_KEY", "XK_IRO_API_KEY"),
@@ -402,7 +423,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("XKIRO_MODEL", "XK_IRO_MODEL"),
     )
     xkiro_allowed_models_raw: str = Field(
-        "openai/gpt-6.2-sol,openai/gpt-6.1-terra,openai/gpt-6-sol,openai/gpt-6-luna,openai/gpt-5.6-sol,openai/gpt-5.6-terra,openai/gpt-5.6-luna,x-ai/grok-4.7,x-ai/grok-4.6,x-ai/grok-4.5,z-ai/glm-5.4,z-ai/glm-5.3-flash,z-ai/glm-5.2,z-ai/glm-5.1,z-ai/glm-5-turbo,nvidia/nemotron-3.5-super-vl,nvidia/nemotron-3-ultra,nvidia/nemotron-3-nano-omni,cohere/command-a-plus,cohere/north-mini-code,cohere/command-a-reasoning,cohere/command-a-vision,cohere/command-a,sensenova/sensenova-6.8-flash-lite,*",
+        "openai/gpt-6.2-sol,openai/gpt-6.1-terra,openai/gpt-6-sol,openai/gpt-5.6-sol,openai/gpt-5.6-terra,x-ai/grok-4.7,x-ai/grok-4.6,x-ai/grok-4.5,z-ai/glm-5.4,z-ai/glm-5.3-flash,z-ai/glm-5.2,z-ai/glm-5.1,z-ai/glm-5-turbo,nvidia/nemotron-3.5-super-vl,nvidia/nemotron-3-ultra,nvidia/nemotron-3-nano-omni,cohere/command-a-plus,cohere/north-mini-code,cohere/command-a-reasoning,cohere/command-a-vision,cohere/command-a,sensenova/sensenova-6.8-flash-lite,*",
         validation_alias=AliasChoices("XKIRO_ALLOWED_MODELS", "XK_IRO_ALLOWED_MODELS"),
     )
     xkiro_daily_image_limit: int = Field(
@@ -468,7 +489,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("APMIX_AI_MODEL", "APMIX_MODEL"),
     )
     apmix_allowed_models_raw: str = Field(
-        "claude-sonnet-4-6-free,claude-sonnet-4.6,deepseek-v4-flash-free,gpt-6-luna-free",
+        "claude-sonnet-4-6-free,claude-sonnet-4.6,deepseek-v4-flash-free",
         validation_alias=AliasChoices("APMIX_AI_ALLOWED_MODELS", "APMIX_ALLOWED_MODELS"),
     )
     # Oxion AI Gateway — 33+ frontier models (Claude Fable 5.1, Grok 4.6, Opus 5.5) at https://oxionai.com/v1
@@ -505,7 +526,7 @@ class Settings(BaseSettings):
         "gpt-4o-mini,gpt-4o,claude-3-5-sonnet,gemini-1.5-flash,*",
         validation_alias=AliasChoices("RESPAN_AI_ALLOWED_MODELS", "RESPAN_ALLOWED_MODELS"),
     )
-    # Coarena AI Gateway — free frontier models (deepseek-v4-1-flash-1017, gemini-3-8-flash, gpt-6-luna)
+    # Coarena AI Gateway — free frontier models (deepseek-v4-1-flash-1017, gemini-3-8-flash)
     coarena_api_key: SecretStr | None = Field(
         None,
         validation_alias=AliasChoices("COARENA_API_KEY", "COARENA_KEY"),
@@ -519,7 +540,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("COARENA_MODEL"),
     )
     coarena_allowed_models_raw: str = Field(
-        "deepseek-v4-1-flash-1017,gemini-3-8-flash,gpt-6-luna,claude-sonnet-5-5,claude-opus-5-5,claude-fable-5,claude-fable-5-1,claude-fable-5-2,claude-haiku-5-5,gemini-4-argon,gemini-4-carbon,grok-4-7,glm-5-3-flash,hy4,kimi-k3,kimi-k3-1-pro,mimo-v2-6-pro,minimax-m3-1-flash,qwen3-8-2-4t-a95b,*",
+        "deepseek-v4-1-flash-1017,gemini-3-8-flash,claude-sonnet-5-5,claude-opus-5-5,claude-fable-5,claude-fable-5-1,claude-fable-5-2,claude-haiku-5-5,gemini-4-argon,gemini-4-carbon,grok-4-7,glm-5-3-flash,hy4,kimi-k3,kimi-k3-1-pro,mimo-v2-6-pro,minimax-m3-1-flash,qwen3-8-2-4t-a95b,*",
         validation_alias=AliasChoices("COARENA_ALLOWED_MODELS"),
     )
     # Top-Tools AI Gateway — OpenAI-compatible Pro gateway (Top-Tools-Ai-Pro 1M context, vision, tool calls)
@@ -1778,7 +1799,7 @@ class Settings(BaseSettings):
         return model
 
     @property
-    def xkiro_configured(self) -> bool:
+    def xkiro_has_credentials(self) -> bool:
         return bool(
             (
                 (self.xkiro_api_key and self.xkiro_api_key.get_secret_value())
@@ -1786,6 +1807,10 @@ class Settings(BaseSettings):
             )
             and self.active_xkiro_base_url
         )
+
+    @property
+    def xkiro_configured(self) -> bool:
+        return bool(self.xkiro_enabled and self.xkiro_has_credentials)
 
     @property
     def active_xkiro_key(self) -> SecretStr | None:
@@ -1815,7 +1840,13 @@ class Settings(BaseSettings):
 
     @property
     def active_xkiro_model(self) -> str:
-        retired = {"mistralai/mistral-large-4-0", "mistralai/mistral-medium-3.5"}
+        retired = {
+            "mistralai/mistral-large-4-0",
+            "mistralai/mistral-medium-3.5",
+            "openai/gpt-6-luna",
+            "openai/gpt-5.6-luna",
+            "gpt-6-luna",
+        }
         raw = (self.xkiro_model or "").strip()
         if not raw or raw in retired:
             return "openai/gpt-6.2-sol"
@@ -1823,15 +1854,19 @@ class Settings(BaseSettings):
 
     @property
     def xkiro_allowed_models(self) -> list[str]:
-        retired = {"mistralai/mistral-large-4-0", "mistralai/mistral-medium-3.5"}
+        retired = {
+            "mistralai/mistral-large-4-0",
+            "mistralai/mistral-medium-3.5",
+            "openai/gpt-6-luna",
+            "openai/gpt-5.6-luna",
+            "gpt-6-luna",
+        }
         verified_defaults = (
             "openai/gpt-6.2-sol",
             "openai/gpt-6.1-terra",
             "openai/gpt-6-sol",
-            "openai/gpt-6-luna",
             "openai/gpt-5.6-sol",
             "openai/gpt-5.6-terra",
-            "openai/gpt-5.6-luna",
             "x-ai/grok-4.7",
             "x-ai/grok-4.6",
             "z-ai/glm-5.4",
@@ -1905,27 +1940,30 @@ class Settings(BaseSettings):
             "claude": self.claude_configured,
             "gemini": self.gemini_configured,
             "openai": self.openai_configured,
+            "openai-responses": self.openai_configured,
             "qwen": self.qwen_configured,
             "coarena": self.coarena_configured,
             "toptools": self.toptools_configured,
             "tokenrouter": self.tokenrouter_configured,
             "cavoti": self.cavoti_configured,
             "explabs": self.explabs_configured,
-            "xkiro": bool(
-                self.active_xkiro_key
-                and self.active_xkiro_key.get_secret_value()
-            ),
+            "xkiro": bool(self.xkiro_configured),
         }
+        fallback_mode = (
+            "openai-responses"
+            if self.openai_configured
+            else ("gemini" if self.gemini_configured else ("xkiro" if self.xkiro_configured else None))
+        )
         if requested not in keyed:
-            return "xkiro", (
+            return fallback_mode, (
                 f"HINAA_PRIMARY_BRAIN={requested!r} is not a known brain; "
-                "staying on the pinned Qwen gateway."
+                "using configured fallback."
             )
         if keyed[requested]:
             return requested, f"Primary brain {requested} selected; key configured."
-        return "xkiro", (
+        return fallback_mode, (
             f"Primary brain {requested} was requested but its API key is not "
-            "configured; staying on the pinned Qwen gateway."
+            "configured; falling back cleanly."
         )
 
     @property

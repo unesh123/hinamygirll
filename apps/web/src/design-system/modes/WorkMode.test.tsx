@@ -715,3 +715,76 @@ it("shows a failed image tool result instead of an indefinite optimistic generat
   expect(screen.getByText("Provider requires credits")).toBeInTheDocument();
   expect(screen.queryByText(/Generating ·/)).not.toBeInTheDocument();
 });
+
+describe("WorkMode Always-On Goal Mode & Live Side Preview", () => {
+  it("defaults Goal Mode to active and auto-switches right dock between Live Preview and 3D Hina", () => {
+    try {
+      localStorage.removeItem("hinaa_goal_mode_v2");
+    } catch {}
+
+    renderWorkMode({
+      avatarModel: "/models/hinaa.vrm",
+      livePreview: {
+        url: "/api/v1/workspace/preview/lbef_college_nepal.html",
+        filePath: "lbef_college_nepal.html",
+        title: "LBEF College",
+        revision: 1,
+        updatedAt: Date.now(),
+      },
+    });
+
+    // Always-On Goal Mode is active out of the box
+    expect(screen.getByTestId("goal-mode-banner")).toBeInTheDocument();
+
+    // Right pane shows Live Preview dock replacing 3D Hina
+    const previewDock = screen.getByTestId("work-live-preview-panel");
+    expect(previewDock).toBeInTheDocument();
+    expect(screen.queryByTestId("work-companion-panel")).not.toBeInTheDocument();
+    const iframe = screen.getByTestId("live-preview-iframe") as HTMLIFrameElement;
+    expect(iframe.getAttribute("src")).toContain("/api/v1/workspace/preview/lbef_college_nepal.html");
+
+    // Flip to 3D Hina and back to Live Preview seamlessly
+    fireEvent.click(screen.getByTestId("right-pane-companion-tab"));
+    expect(screen.getByTestId("work-companion-panel")).toBeInTheDocument();
+    expect(screen.queryByTestId("work-live-preview-panel")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("switch-to-live-preview"));
+    expect(screen.getByTestId("work-live-preview-panel")).toBeInTheDocument();
+    expect(screen.queryByTestId("work-companion-panel")).not.toBeInTheDocument();
+  });
+
+  it("displays both resolvedProvider and resolvedModel on assistant bubbles", () => {
+    render(
+      <>
+        <WorkMessage
+          message={{
+            id: "prov-openai",
+            role: "assistant",
+            text: "Direct OpenAI reply.",
+            timestamp: Date.now(),
+            plan: {
+              resolvedProvider: "openai-responses",
+              resolvedModel: "gpt-6.2-sol",
+              latencyMs: 2400,
+            } as unknown as AssistantTurnPlan,
+          }}
+        />
+        <WorkMessage
+          message={{
+            id: "prov-gemini",
+            role: "assistant",
+            text: "Fallback Gemini reply.",
+            timestamp: Date.now(),
+            plan: {
+              resolvedProvider: "real",
+              resolvedModel: "gemini-3.5-flash",
+              latencyMs: 1200,
+            } as unknown as AssistantTurnPlan,
+          }}
+        />
+      </>,
+    );
+    expect(screen.getByText(/openai-responses · gpt-6\.2-sol · 2\.4s/)).toBeInTheDocument();
+    expect(screen.getByText(/gemini · gemini-3\.5-flash · 1\.2s/)).toBeInTheDocument();
+  });
+});

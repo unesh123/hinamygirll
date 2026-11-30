@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HINA X-FIELD CINEMATIC TYPOGRAPHY - QUANTUM SUPREMACY</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=JetBrains+Mono:wght@700;800&family=Inter:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030206;
+            --neon-pink: #ff0055;
+            --neon-cyan: #00f0ff;
+            --neon-yellow: #ccff00;
+            --neon-purple: #9d00ff;
+            --white: #ffffff;
+            --font-display: "Space Grotesk", sans-serif;
+            --font-mono: "JetBrains Mono", monospace;
+            --font-heavy: "Inter", sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #09080d;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: var(--font-display);
+        }
+
+        /* 9:16 Vertical Reel Master Viewport */
+        .viewport {
+            width: 1080px;
+            height: 1920px;
+            background: var(--bg);
+            position: relative;
+            overflow: hidden;
+            transform: scale(0.42);
+            transform-origin: center;
+            box-shadow: 0 0 80px rgba(0, 240, 255, 0.25), inset 0 0 100px rgba(157, 0, 255, 0.15);
+        }
+
+        /* CRT Scanlines & Vignette Overlay */
+        .crt-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 4px, 6px 100%;
+        }
+
+        .vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            box-shadow: inset 0 0 250px rgba(0,0,0,0.9);
+        }
+
+        /* HUD Header */
+        .hud-header {
+            position: absolute;
+            top: 50px;
+            left: 60px;
+            right: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 24px;
+            color: var(--neon-cyan);
+            letter-spacing: 4px;
+            z-index: 500;
+            opacity: 0.85;
+            border-bottom: 2px solid rgba(0, 240, 255, 0.2);
+            padding-bottom: 20px;
+        }
+
+        .hud-rec {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--neon-pink);
+            font-weight: 800;
+        }
+
+        .rec-dot {
+            width: 18px;
+            height: 18px;
+            background: var(--neon-pink);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--neon-pink);
+            animation: pulseRec 1s infinite alternate;
+        }
+
+        @keyframes pulseRec {
+            from { opacity: 0.3; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1.1); }
+        }
+
+        /* Top Progress Bar */
+        .progress-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            z-index: 1001;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-yellow));
+            width: 0%;
+            animation: totalProgress 14s linear forwards;
+        }
+
+        @keyframes totalProgress {
+            to { width: 100%; }
+        }
+
+        /* Background Animated Particles/Grid Canvas */
+        .bg-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.4;
+        }
+
+        /* Scene Base */
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            text-align: center;
+            z-index: 10;
+            padding: 0 60px;
+        }
+
+        /* SCENE 1: ULTRASONIC HOOK (0s - 3.5s) */
+        #scene1 {
+            animation: sceneFade1 3.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .tag-pill {
+            font-family: var(--font-mono);
+            font-size: 28px;
+            background: rgba(0, 240, 255, 0.12);
+            color: var(--neon-cyan);
+            border: 2px solid var(--neon-cyan);
+            padding: 12px 36px;
+            border-radius: 50px;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin-bottom: 40px;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+            animation: pillBounce 3.5s ease infinite;
+        }
+
+        @keyframes pillBounce {
+            0%, 100% { transform: translateY(0); box-shadow: 0 0 30px rgba(0, 240, 255, 0.3); }
+            50% { transform: translateY(-10px); box-shadow: 0 0 50px rgba(0, 240, 255, 0.6); }
+        }
+
+        .giant-title {
+            font-family: var(--font-heavy);
+            font-weight: 900;
+            font-size: 170px;
+            line-height: 0.88;
+            letter-spacing: -8px;
+            text-transform: uppercase;
+            color: var(--white);
+            perspective: 1000px;
+        }
+
+        .giant-title span {
+            display: inline-block;
+            transform: translateY(120px) rotateX(90deg);
+            opacity: 0;
+            animation: slamIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .giant-title span:nth-child(1) { animation-delay: 0.2s; }
+        .giant-title span:nth-child(2) { animation-delay: 0.4s; color: var(--neon-pink); text-shadow: 0 0 40px var(--neon-pink); }
+        .giant-title span:nth-child(3) { animation-delay: 0.6s; color: var(--neon-cyan); text-shadow: 0 0 40px var(--neon-cyan); }
+
+        @keyframes slamIn {
+            to {
+                transform: translateY(0) rotateX(0deg);
+                opacity: 1;
+            }
+        }
+
+        /* SCENE 2: CODE DECONSTRUCTION & GLITCH MATRIX (3.5s - 7s) */
+        #scene2 {
+            animation: sceneFade2 3.5s cubic-bezier(0.16, 1, 0.3, 1) 3.5s forwards;
+        }
+
+        .code-matrix-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            font-family: var(--font-mono);
+            font-size: 26px;
+            color: rgba(0, 240, 255, 0.25);
+            text-align: left;
+            padding: 100px 40px;
+            z-index: 1;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .decon-box {
+            position: relative;
+            z-index: 5;
+            background: rgba(9, 8, 13, 0.85);
+            border: 3px solid var(--neon-yellow);
+            padding: 60px;
+            border-radius: 24px;
+            box-shadow: 0 0 50px rgba(204, 255, 0, 0.2);
+            animation: deconZoom 3.5s ease forwards;
+        }
+
+        @keyframes deconZoom {
+            0% { transform: scale(0.8); opacity: 0; }
+            20% { transform: scale(1); opacity: 1; }
+            80% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.05); opacity: 0; }
+        }
+
+        .strikethrough-word {
+            position: relative;
+            color: rgba(255, 255, 255, 0.4);
+            text-decoration: line-through;
+            text-decoration-color: var(--neon-pink);
+            text-decoration-thickness: 8px;
+            font-size: 80px;
+            font-weight: 900;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .highlight-word {
+            font-size: 110px;
+            font-weight: 900;
+            color: var(--neon-yellow);
+            text-transform: uppercase;
+            letter-spacing: -3px;
+            text-shadow: 0 0 30px rgba(204, 255, 0, 0.6);
+            animation: glitchWord 0.5s infinite;
+        }
+
+        @keyframes glitchWord {
+            0% { transform: translate(0); }
+            20% { transform: translate(-3px, 3px); filter: drop-shadow(4px 0 var(--neon-pink)); }
+            40% { transform: translate(3px, -3px); filter: drop-shadow(-4px 0 var(--neon-cyan)); }
+            60% { transform: translate(0); filter: none; }
+            100% { transform: translate(0); }
+        }
+
+        /* SCENE 3: SCALE OVERDRIVE & QUANTUM METRICS (7s - 10.5s) */
+        #scene3 {
+            animation: sceneFade3 3.5s cubic-bezier(0.16, 1, 0.3, 1) 7s forwards;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 40px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .metric-card {
+            background: rgba(157, 0, 255, 0.1);
+            border: 2px solid var(--neon-purple);
+            border-radius: 20px;
+            padding: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 0 40px rgba(157, 0, 255, 0.25);
+            animation: cardSlide 3.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            transform: translateX(-100px);
+            opacity: 0;
+        }
+
+        .metric-card:nth-child(2) {
+            animation-delay: 0.3s;
+            border-color: var(--neon-cyan);
+            background: rgba(0, 240, 255, 0.1);
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.25);
+            transform: translateX(100px);
+        }
+
+        @keyframes cardSlide {
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .metric-label {
+            font-family: var(--font-mono);
+            font-size: 32px;
+            color: var(--white);
+            text-align: left;
+            letter-spacing: 2px;
+        }
+
+        .metric-value {
+            font-family: var(--font-mono);
+            font-size: 70px;
+            font-weight: 800;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 20px var(--neon-cyan);
+        }
+
+        .metric-card:nth-child(2) .metric-value {
+            color: var(--neon-pink);
+            text-shadow: 0 0 20px var(--neon-pink);
+        }
+
+        /* SCENE 4: PUNCHLINE & OUTRO (10.5s - 14s) */
+        #scene4 {
+            animation: sceneFade4 3.5s cubic-bezier(0.16, 1, 0.3, 1) 10.5s forwards;
+        }
+
+        .outro-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: outroZoom 3.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes outroZoom {
+            0% { transform: scale(0.6); opacity: 0; }
+            30% { transform: scale(1); opacity: 1; }
+            90% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.1); opacity: 0; }
+        }
+
+        .neon-box-highlight {
+            background: var(--neon-pink);
+            color: var(--white);
+            font-size: 130px;
+            font-weight: 900;
+            padding: 20px 60px;
+            text-transform: uppercase;
+            letter-spacing: -4px;
+            transform: rotate(-3deg);
+            box-shadow: 0 0 70px var(--neon-pink);
+            margin-bottom: 50px;
+        }
+
+        .brand-handle {
+            font-family: var(--font-mono);
+            font-size: 50px;
+            color: var(--neon-yellow);
+            letter-spacing: 10px;
+            text-shadow: 0 0 25px rgba(204, 255, 0, 0.5);
+            background: rgba(204, 255, 0, 0.1);
+            border: 2px dashed var(--neon-yellow);
+            padding: 20px 50px;
+            border-radius: 12px;
+        }
+
+        /* Scene Timings */
+        @keyframes sceneFade1 {
+            0% { opacity: 0; pointer-events: none; }
+            5% { opacity: 1; pointer-events: auto; }
+            90% { opacity: 1; pointer-events: auto; }
+            100% { opacity: 0; pointer-events: none; transform: scale(1.05); }
+        }
+        @keyframes sceneFade2 {
+            0% { opacity: 0; pointer-events: none; }
+            5% { opacity: 1; pointer-events: auto; }
+            90% { opacity: 1; pointer-events: auto; }
+            100% { opacity: 0; pointer-events: none; transform: scale(1.05); }
+        }
+        @keyframes sceneFade3 {
+            0% { opacity: 0; pointer-events: none; }
+            5% { opacity: 1; pointer-events: auto; }
+            90% { opacity: 1; pointer-events: auto; }
+            100% { opacity: 0; pointer-events: none; transform: scale(1.05); }
+        }
+        @keyframes sceneFade4 {
+            0% { opacity: 0; pointer-events: none; }
+            5% { opacity: 1; pointer-events: auto; }
+            95% { opacity: 1; pointer-events: auto; }
+            100% { opacity: 0; pointer-events: none; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="viewport">
+        <!-- CRT & Vignette -->
+        <div class="crt-overlay"></div>
+        <div class="vignette"></div>
+
+        <!-- Progress Bar -->
+        <div class="progress-container">
+            <div class="progress-bar"></div>
+        </div>
+
+        <!-- HUD Header -->
+        <div class="hud-header">
+            <div class="hud-rec">
+                <div class="rec-dot"></div>
+                <span>REC // X-FIELD 4K</span>
+            </div>
+            <div class="hud-time">00:14:00:03</div>
+        </div>
+
+        <!-- Background Canvas for Particles -->
+        <canvas class="bg-canvas" id="matrixCanvas"></canvas>
+
+        <!-- SCENE 1: THE HOOK -->
+        <div class="scene" id="scene1">
+            <div class="tag-pill">HINA OS // KINETIC ENGINE</div>
+            <div class="giant-title">
+                <span>INFINITE</span><br>
+                <span>QUANTUM</span><br>
+                <span>SPEED</span>
+            </div>
+        </div>
+
+        <!-- SCENE 2: DECONSTRUCTION -->
+        <div class="scene" id="scene2">
+            <div class="code-matrix-bg">
+class QuantumCore(AgentRuntime):
+    async def synthesize(self, prompt: str) -> Tensor:
+        state = self.entangle_states()
+        return state.collapse(speed=10_000_000)
+            </div>
+            <div class="decon-box">
+                <span class="strikethrough-word">SLOW CODE</span>
+                <div class="highlight-word">ZERO LATENCY</div>
+            </div>
+        </div>
+
+        <!-- SCENE 3: METRICS OVERDRIVE -->
+        <div class="scene" id="scene3">
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-label">PARALLEL TOKENS/SEC</div>
+                    <div class="metric-value">14,280</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">SYSTEM ACCURACY</div>
+                    <div class="metric-value">99.98%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCENE 4: PUNCHLINE OUTRO -->
+        <div class="scene" id="scene4">
+            <div class="outro-container">
+                <div class="neon-box-highlight">DOMINATE</div>
+                <div class="brand-handle">@HINAA.AI</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Particle canvas background
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 1080;
+        canvas.height = 1920;
+
+        const particles = [];
+        for(let i=0; i<60; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 2,
+                vy: (Math.random() - 0.5) * 2,
+                size: Math.random() * 4 + 1,
+                color: Math.random() > 0.5 ? '#00f0ff' : '#ff0055'
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(3, 2, 6, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if(p.x < 0) p.x = canvas.width;
+                if(p.x > canvas.width) p.x = 0;
+                if(p.y < 0) p.y = canvas.height;
+                if(p.y > canvas.height) p.y = 0;
+
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>

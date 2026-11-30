@@ -1,0 +1,11 @@
+{"ts": "2026-11-30T05:10:25.116999+00:00", "runId": "corr-b-4061", "event": "run.started", "payload": {"goal": "ARE YOU ABLE TO CRETE WEBSITES ?\n\nUser instruction now: CAN YOU CRETE ONE FOR ME ?", "providerMode": "mock", "brainModel": null}}
+{"ts": "2026-11-30T05:10:25.118278+00:00", "runId": "corr-b-4061", "event": "agentic.started", "payload": {"runId": "corr-b-4061", "goal": "ARE YOU ABLE TO CRETE WEBSITES ?\n\nUser instruction now: CAN YOU CRETE ONE FOR ME ?", "maxSteps": 16}}
+{"ts": "2026-11-30T05:10:25.118964+00:00", "runId": "corr-b-4061", "event": "agent.step.started", "payload": {"runId": "corr-b-4061", "step": 1, "maxSteps": 16}}
+{"ts": "2026-11-30T05:10:25.119768+00:00", "runId": "corr-b-4061", "event": "thought.delta", "payload": {"runId": "corr-b-4061", "step": 1, "text": "Discover workspace Python files in mock mode."}}
+{"ts": "2026-11-30T05:10:25.120273+00:00", "runId": "corr-b-4061", "event": "thought.done", "payload": {"runId": "corr-b-4061", "step": 1, "summary": "Discover workspace Python files in mock mode."}}
+{"ts": "2026-11-30T05:10:25.121495+00:00", "runId": "corr-b-4061", "event": "tool.started", "payload": {"runId": "corr-b-4061", "step": 1, "toolName": "workspace_glob", "arguments": {"pattern": "*.py", "max_results": 10}, "label": "Finding files", "target": "*.py", "lane": "files"}}
+{"ts": "2026-11-30T05:10:25.124799+00:00", "runId": "corr-b-4061", "event": "tool.completed", "payload": {"runId": "corr-b-4061", "step": 1, "toolName": "workspace_glob", "durationMs": 2.47, "status": "success", "label": "Finding files", "target": "*.py", "lane": "files"}}
+{"ts": "2026-11-30T05:10:25.125391+00:00", "runId": "corr-b-4061", "event": "agent.step.completed", "payload": {"runId": "corr-b-4061", "step": 1, "maxSteps": 16}}
+{"ts": "2026-11-30T05:10:25.125884+00:00", "runId": "corr-b-4061", "event": "agent.step.started", "payload": {"runId": "corr-b-4061", "step": 2, "maxSteps": 16}}
+{"ts": "2026-11-30T05:10:25.127107+00:00", "runId": "corr-b-4061", "event": "agentic.completed", "payload": {"runId": "corr-b-4061", "steps": 1, "artifacts": 0, "verifications": 0}}
+{"ts": "2026-11-30T05:10:25.127717+00:00", "runId": "corr-b-4061", "event": "run.finalized", "payload": {"status": "completed", "stepsExecuted": 1, "filesChanged": [], "verificationReceipts": [], "blocker": null, "elapsedMs": 9.4}}

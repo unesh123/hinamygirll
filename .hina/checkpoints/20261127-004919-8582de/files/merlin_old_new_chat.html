@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merlin Legacy + Next-Gen AI Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel { background: rgba(17, 24, 39, 0.75); backdrop-filter: blur(16px); }
+        .chat-scroll::-webkit-scrollbar { width: 6px; }
+        .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+        .chat-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 3px; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
+
+    <!-- Top Header Navigation -->
+    <header class="h-14 border-b border-slate-800/80 bg-slate-950/90 flex items-center justify-between px-6 shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-white shadow-lg shadow-cyan-500/20">M</div>
+            <span class="font-semibold tracking-tight text-lg bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">Merlin <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 ml-1">Old-New Hybrid</span></span>
+        </div>
+        <div class="flex items-center space-x-4 text-sm">
+            <button onclick="switchMode('classic')" id="btn-classic" class="px-3 py-1.5 rounded-lg font-medium transition bg-indigo-600 text-white shadow">Classic Flow (2023)</button>
+            <button onclick="switchMode('nextgen')" id="btn-nextgen" class="px-3 py-1.5 rounded-lg font-medium transition text-slate-400 hover:text-white">Next-Gen Neural OS</button>
+        </div>
+    </header>
+
+    <!-- Main Split App Container -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- Sidebar (Classic Drawer) -->
+        <aside class="w-72 border-r border-slate-800/80 bg-slate-900/50 flex flex-col shrink-0">
+            <div class="p-4">
+                <button onclick="newChat()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    <span>New Chat Session</span>
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto px-3 py-2 space-y-1">
+                <div class="text-xs font-semibold text-slate-500 px-3 uppercase tracking-wider mb-2">Recent Chats</div>
+                <a href="#" class="block px-3 py-2 rounded-lg bg-indigo-500/10 text-indigo-300 text-sm font-medium border border-indigo-500/20 truncate">🔍 Merlin Sidebar AI Chat v1</a>
+                <a href="#" class="block px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 text-sm transition truncate">⚡ Quick Query Prompt Helper</a>
+                <a href="#" class="block px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/50 text-sm transition truncate">📊 Market Research Breakdown</a>
+            </div>
+            <div class="p-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                <span>Status: Online</span>
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            </div>
+        </aside>
+
+        <!-- Chat Workspace & Output Area -->
+        <main class="flex-1 flex flex-col bg-slate-950 relative">
+            
+            <!-- Chat Stream / Messages -->
+            <div id="chat-stream" class="flex-1 overflow-y-auto chat-scroll p-6 space-y-6">
+                
+                <!-- Welcome Banner -->
+                <div class="max-w-2xl mx-auto text-center py-12 space-y-4">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-2xl shadow-xl shadow-indigo-500/30">✨</div>
+                    <h1 class="text-3xl font-bold tracking-tight">Welcome to Merlin Old-New Experience</h1>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Rebuilding Merlin's working sidebar chat flow UI with lightning-fast reactive state, clean command parsing, and next-generation glassmorphism.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Bottom Input Bar -->
+            <div class="p-4 border-t border-slate-800/80 bg-slate-950/90">
+                <div class="max-w-3xl mx-auto">
+                    <form id="chat-form" onsubmit="handleSend(event)" class="relative flex items-center">
+                        <input type="text" id="user-input" placeholder="Ask Merlin anything or type a prompt..." class="w-full bg-slate-900 border border-slate-700/80 rounded-2xl pl-4 pr-28 py-3.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition shadow-inner">
+                        <div class="absolute right-2 flex items-center space-x-1.5">
+                            <button type="button" onclick="insertTemplate()" class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-xl transition" title="Insert Prompt Template">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            </button>
+                            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-xl transition shadow-md shadow-indigo-600/20">
+                                Send
+                            </button>
+                        </div>
+                    </form>
+                    <div class="flex items-center justify-between mt-2 px-1 text-xs text-slate-500">
+                        <span>Pro-Tip: Press Enter to send, Shift+New line</span>
+                        <span>Merlin v3.5 Hybrid Engine</span>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <script>
+        let currentMode = 'classic';
+        function switchMode(mode) {
+            currentMode = mode;
+            document.getElementById('btn-classic').className = mode === 'classic' ? 'px-3 py-1.5 rounded-lg font-medium transition bg-indigo-600 text-white shadow' : 'px-3 py-1.5 rounded-lg font-medium transition text-slate-400 hover:text-white';
+            document.getElementById('btn-nextgen').className = mode === 'nextgen' ? 'px-3 py-1.5 rounded-lg font-medium transition bg-indigo-600 text-white shadow' : 'px-3 py-1.5 rounded-lg font-medium transition text-slate-400 hover:text-white';
+            appendMessage('System', `Switched view mode to: ${mode.toUpperCase()}`);
+        }
+
+        function newChat() {
+            document.getElementById('chat-stream').innerHTML = `
+                <div class="max-w-2xl mx-auto text-center py-12 space-y-4">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-2xl shadow-xl shadow-indigo-500/30">✨</div>
+                    <h1 class="text-3xl font-bold tracking-tight">New Merlin Chat Session</h1>
+                    <p class="text-slate-400 text-sm leading-relaxed">Ready when you are. Type your query below.</p>
+                </div>
+            `;
+        }
+
+        function insertTemplate() {
+            document.getElementById('user-input').value = "Analyze this webpage and summarize key insights:";
+            document.getElementById('user-input').focus();
+        }
+
+        function handleSend(e) {
+            e.preventDefault();
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            appendMessage('User', text);
+            input.value = '';
+
+            // Simulate Merlin AI response
+            setTimeout(() => {
+                let reply = `[Merlin ${currentMode === 'classic' ? 'Classic Flow' : 'Next-Gen OS'}] Received your query: "${text}". Working with live context & high-speed synthesis... All systems operational!`;
+                appendMessage('Merlin AI', reply);
+            }, 600);
+        }
+
+        function appendMessage(sender, text) {
+            const stream = document.getElementById('chat-stream');
+            // Clear welcome screen if present
+            if (stream.querySelector('h1')?.innerText.includes('Welcome') || stream.querySelector('h1')?.innerText.includes('New Merlin')) {
+                stream.innerHTML = '';
+            }
+            
+            const isUser = sender === 'User';
+            const div = document.createElement('div');
+            div.className = `max-w-3xl mx-auto flex ${isUser ? 'justify-end' : 'justify-start'} space-x-3`;
+            div.innerHTML = `
+                ${!isUser ? '<div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-xs font-bold text-white shrink-0">M</div>' : ''}
+                <div class="p-4 rounded-2xl text-sm ${isUser ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-bl-none shadow-md'}">
+                    <div class="font-semibold text-xs mb-1 opacity-75">${sender}</div>
+                    <div class="leading-relaxed whitespace-pre-wrap">${text}</div>
+                </div>
+                ${isUser ? '<div class="w-8 h-8 rounded-xl bg-cyan-600 flex items-center justify-center text-xs font-bold text-white shrink-0">U</div>' : ''}
+            `;
+            stream.appendChild(div);
+            stream.scrollTop = stream.scrollHeight;
+        }
+    </script>
+</body>
+</html>

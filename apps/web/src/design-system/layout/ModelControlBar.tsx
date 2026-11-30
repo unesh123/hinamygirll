@@ -109,13 +109,23 @@ export const CANONICAL_PROVIDERS: CanonicalProvider[] = [
     ],
   },
   {
-    mode: "xkiro",
-    label: "⚡ XKiro AI (Free)",
-    defaultModel: "mistralai/codestral-2508",
+    mode: "openai-responses",
+    label: "🧠 OpenAI Responses (GPT-6.2 Sol)",
+    defaultModel: "gpt-6.2-sol",
     models: [
-      { id: "mistralai/codestral-2508", label: "Mistral Codestral 2508", isDefault: true },
-      { id: "mistralai/ministral-14b", label: "Ministral 14B" },
-      { id: "mistralai/ministral-8b", label: "Ministral 8B" },
+      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol", isDefault: true },
+      { id: "gpt-5.6-sol", label: "GPT-5.6 Sol" },
+      { id: "gpt-5-mini", label: "GPT-5 Mini" },
+    ],
+  },
+  {
+    mode: "xkiro",
+    label: "⚡ XKiro AI (Opt-In Fallback)",
+    defaultModel: "openai/gpt-6.2-sol",
+    models: [
+      { id: "openai/gpt-6.2-sol", label: "OpenAI GPT-6.2 Sol", isDefault: true },
+      { id: "openai/gpt-6.1-terra", label: "OpenAI GPT-6.1 Terra" },
+      { id: "x-ai/grok-4.7", label: "Grok 4.7" },
     ],
   },
   {
@@ -124,7 +134,6 @@ export const CANONICAL_PROVIDERS: CanonicalProvider[] = [
     defaultModel: "deepseek-v4-flash-free",
     models: [
       { id: "deepseek-v4-flash-free", label: "DeepSeek V4 Flash (Free)", isDefault: true },
-      { id: "gpt-6-luna-free", label: "GPT-6 Luna (Free)" },
     ],
   },
   {
@@ -264,8 +273,8 @@ export function getStoredModelPrefs(): ModelPreferences {
     if (raw) {
       const parsed = JSON.parse(raw);
       let brainModel = parsed.brainModel ?? null;
-      if (parsed.brainMode === "xkiro" && brainModel && (brainModel.includes("qwen") || brainModel.includes("minimax"))) {
-        brainModel = "mistralai/codestral-2508";
+      if (parsed.brainMode === "xkiro" && brainModel && (brainModel.includes("qwen") || brainModel.includes("minimax") || brainModel.includes("codestral") || brainModel.includes("luna"))) {
+        brainModel = "openai/gpt-6.2-sol";
       }
       return {
         brainMode: parsed.brainMode ?? "auto",
@@ -333,7 +342,7 @@ export function ModelControlBar({
     if (id === "qwen/qwen3.8-max:free") return "Qwen 3.8 Max (Free)";
     if (id === "qwen/qwen3.7-flash:free") return "Qwen 3.7 Flash (Free)";
     if (id === "deepseek-v4-flash-free") return "DeepSeek V4 Flash (Free)";
-    if (id === "gpt-6-luna-free") return "GPT-6 Luna (Free)";
+    if (id === "openai/gpt-6.2-sol" || id === "gpt-6.2-sol") return "OpenAI GPT-6.2 Sol";
     if (id === "gemini-3.5-flash") return "Gemini 3.5 Flash";
     if (id === "gemini-3.8-flash") return "Gemini 3.8 Flash";
     if (id === "gemini-2.5-flash-lite") return "Gemini 2.5 Flash Lite";
@@ -397,7 +406,9 @@ export function ModelControlBar({
             ? "CodeCraft AI"
             : currentMode === "real"
               ? "Gemini Cloud"
-              : currentMode === "xkiro"
+              : currentMode === "openai-responses"
+                ? "OpenAI Responses"
+                : currentMode === "xkiro"
                 ? "XKiro AI"
                 : currentMode === "apmix"
                   ? "APMIX.AI"
