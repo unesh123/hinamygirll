@@ -163,8 +163,8 @@ async def test_computer_operator_inspect_browser():
 
 @pytest.mark.asyncio
 @pytest.mark.skipif(
-    shutil.which("pwsh") is None and shutil.which("powershell") is None,
-    reason="workspace commands run through PowerShell",
+    os.name != "nt",
+    reason="the command under test is PowerShell; off Windows the tool runs bash",
 )
 async def test_computer_operator_execute_workspace_command():
     """Verify execute_workspace_command runs bounded shell command with exit code and timing when authorized."""
