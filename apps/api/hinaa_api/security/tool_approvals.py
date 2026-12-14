@@ -8,7 +8,7 @@ assert it. For high-risk tools the proof is now a token this server issued:
    bound to (user, tool name, SHA-256 of the canonical arguments), valid for a
    short time. The token is pending: holding it proves nothing.
 2. The client shows the action to the user and, on their approval, calls
-   ``POST /v1/tools/approve`` with the token (a separate authenticated request),
+   ``POST /v1/tools/approvals/confirm`` with the token (a separate authenticated request),
    then re-posts the same call with ``approvalToken``. The token is checked and consumed atomically, so
    it executes the call once; changed arguments, another user, another tool, an
    expired or a replayed token are all refused.
