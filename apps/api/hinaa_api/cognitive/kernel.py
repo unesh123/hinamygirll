@@ -319,9 +319,11 @@ class CognitiveKernel:
         # result/observation processing after an actuator returned successfully.
         completed_tasks = [step.title for step in run.plan.nodes if step.status == "completed"]
         any_failed = any(n.status == "failed" for n in run.plan.nodes)
+        total_steps = len(run.plan.nodes)
         run.verification = VerificationState(
             passed=not any_failed,
-            confidence=0.98 if not any_failed else 0.5,
+            # The share of steps that actually completed, not a fixed 0.98.
+            confidence=(len(completed_tasks) / total_steps) if total_steps else 0.0,
             issues=[n.error for n in run.plan.nodes if n.error],
         )
         emit("verification.completed", {"passed": run.verification.passed, "confidence": run.verification.confidence})
