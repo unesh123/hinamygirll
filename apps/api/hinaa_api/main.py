@@ -3775,8 +3775,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             for t in tools
         ]
 
-    @app.post("/v1/tools/approve")
-    @app.post("/api/v1/tools/approve")
+    @app.post("/v1/tools/approvals/confirm")
+    @app.post("/api/v1/tools/approvals/confirm")
     async def approve_tool_call(request: Request) -> dict[str, Any]:
         """The user's sign-off on a pending tool challenge, separate from running it."""
         try:
