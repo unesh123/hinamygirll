@@ -192,19 +192,13 @@ class MagnificFlowsEngine:
         settings = get_settings()
         api_key_secret = settings.active_freepik_key
         if not api_key_secret:
-            # Emulated mock execution for testing without live key
-            import uuid
-            run_id = f"flow_run_{uuid.uuid4().hex[:12]}"
-            return {
-                "runId": run_id,
-                "flowId": flow_id,
-                "status": "completed",
-                "totalCost": flow.get("totalCost", 10),
-                "output": {
-                    "message": f"Simulated execution of approved flow '{flow.get('name')}'.",
-                    "previewUrl": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe",
-                },
-            }
+            # No key means nothing can run. This used to answer "completed" with a
+            # stock Unsplash photo as the output, so HINA reported a flow she never ran.
+            raise HinaaError(
+                "FLOW_PROVIDER_NOT_CONFIGURED",
+                "Magnific Flows isn't connected: set the Freepik/Magnific API key to run flows.",
+                status_code=503,
+            )
 
         api_key = api_key_secret.get_secret_value().strip()
         async with httpx.AsyncClient(timeout=15.0) as client:

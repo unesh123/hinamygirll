@@ -99,6 +99,40 @@ class WorkflowExecutor:
         report_data["report_file"] = report_file
         return report_data
 
+    @staticmethod
+    def _fetch_public_text(url: str, timeout: float = 10.0) -> Tuple[Optional[str], Optional[str]]:
+        """GET a public page and return (visible text, None) or (None, error).
+
+        Redirects are not followed, so a safe URL can't bounce to an internal one.
+        """
+        try:
+            import httpx
+
+            resp = httpx.get(
+                url,
+                timeout=timeout,
+                follow_redirects=False,
+                headers={"User-Agent": "HINAA-ResearchDigest/1.0"},
+            )
+        except Exception as exc:
+            return None, f"fetch failed: {type(exc).__name__}"
+        if resp.status_code != 200:
+            return None, f"HTTP {resp.status_code}"
+        body = resp.text
+        if "html" in resp.headers.get("content-type", "").lower():
+            try:
+                from bs4 import BeautifulSoup
+
+                soup = BeautifulSoup(body, "html.parser")
+                for tag in soup(["script", "style", "noscript"]):
+                    tag.decompose()
+                body = " ".join(soup.get_text(" ").split())
+            except Exception:
+                pass
+        if not body.strip():
+            return None, "empty page"
+        return body, None
+
     @classmethod
     def run_research_digest(
         cls,
@@ -121,14 +155,26 @@ class WorkflowExecutor:
                 logger.warning(f"SSRFGuard blocked unsafe URL: {url} ({reason})")
                 continue
 
-            # In production or test environment, fetch content or simulate authorized public doc
-            simulated_text = f"Research findings for {topic} gathered from authoritative source {url}."
-            untrusted = UntrustedContent(raw_content=simulated_text, source_url_or_path=url)
+            # Fetch the real page. This used to invent "Research findings for <topic>
+            # gathered from <url>" text, so digests cited sources nobody had read.
+            fetched_text, fetch_error = cls._fetch_public_text(url)
+            if fetched_text is None:
+                citations.append({
+                    "source_url": url,
+                    "fetched": False,
+                    "fetch_error": fetch_error,
+                    "sanitized_snippet": "",
+                    "sha256": None,
+                    "has_injection_markers": False,
+                })
+                continue
+            untrusted = UntrustedContent(raw_content=fetched_text, source_url_or_path=url)
 
             citations.append({
                 "source_url": url,
-                "sanitized_snippet": untrusted.sanitized_text,
-                "sha256": hashlib.sha256(simulated_text.encode("utf-8")).hexdigest(),
+                "fetched": True,
+                "sanitized_snippet": untrusted.sanitized_text[:2000],
+                "sha256": hashlib.sha256(fetched_text.encode("utf-8")).hexdigest(),
                 "has_injection_markers": untrusted.has_injection_markers,
             })
 
