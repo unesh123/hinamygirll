@@ -168,7 +168,15 @@ async def create_autopilot_job(request: Request):
     if not goal:
         return JSONResponse({"error": "Field 'goal' is required"}, status_code=400)
     schedule_id = body.get("schedule_id")
-    if schedule_id and not _owned(request, autopilot_service.get_schedule(schedule_id)):
+    if schedule_id is not None and not isinstance(schedule_id, str):
+        return JSONResponse({"error": "Field 'schedule_id' must be a string"}, status_code=400)
+    # Ownership/existence is enforced for verified callers only; local dev keeps
+    # its old pass-through behaviour.
+    if (
+        schedule_id
+        and _verified_user(request) is not None
+        and not _owned(request, autopilot_service.get_schedule(schedule_id))
+    ):
         return JSONResponse({"error": f"Schedule {schedule_id} not found"}, status_code=404)
     tenant_id, user_id = _scope(
         request, body.get("tenant_id", "default"), body.get("user_id", "user-default")
