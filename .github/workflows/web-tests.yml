@@ -109,4 +109,6 @@ jobs:
         run: ruff check --select F821 hinaa_api tests
 
       - name: API tests
-        run: pytest -p no:cacheprovider
+        # A test that hangs fails after 5 minutes with its name and stack,
+        # instead of stalling the suite at ~75% until the job is killed.
+        run: pytest -p no:cacheprovider -v --tb=short --timeout=300
