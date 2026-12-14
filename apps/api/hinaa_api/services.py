@@ -2371,7 +2371,7 @@ class ConversationService:
         # First, parse explicit commands from composer
         plain_text, parsed_contexts, parsed_command = parse_composer_input(text)
         
-        uid = user_id or getattr(turn_request, "userId", None)
+        uid = user_id  # server-resolved only; TurnRequest.userId is client-supplied
         convo_id = getattr(turn_request, "conversationId", None) or session_id
         d_state = None
         if self.dialogue_state_service and convo_id:
@@ -2652,7 +2652,7 @@ class ConversationService:
             if self.dialogue_state_service is not None and session_id:
                 try:
                     d_state = self.dialogue_state_service.load(
-                        session_id, user_id or getattr(turn_request, "userId", None)
+                        session_id, user_id
                     )
                     if d_state:
                         # Prioritize active character entity if present, fallback to topic

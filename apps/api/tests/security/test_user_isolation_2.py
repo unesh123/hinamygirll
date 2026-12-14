@@ -142,3 +142,14 @@ def test_local_mode_does_not_bind_anonymous_sessions() -> None:
     svc = _binding_service(memory_service=None)
     svc._bind_session_owner("s1", None)
     assert "s1" not in svc._session_owners
+
+
+def test_ownership_never_uses_client_supplied_user_id() -> None:
+    """TurnRequest.userId comes from the request body; ownership must use the
+    server-resolved user_id only."""
+    import inspect
+
+    import hinaa_api.services as services_module
+
+    source = inspect.getsource(services_module)
+    assert 'getattr(turn_request, "userId"' not in source
