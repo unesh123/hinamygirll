@@ -10,6 +10,8 @@ Implements the 4-tier Elite-Tier Agent Memory Architecture:
 
 from __future__ import annotations
 
+from collections import OrderedDict
+
 import hashlib
 import json
 import math
@@ -409,18 +411,42 @@ class AdvancedMemoryManager:
         self.episodic = EpisodicVectorStore()
         self.semantic = SemanticKnowledgeGraph()
         self.procedural = ProceduralMemory()
-        self._working_by_user: dict[str, WorkingMemory] = {}
-        self._semantic_by_user: dict[str, SemanticKnowledgeGraph] = {}
+        # Bounded LRU: a long-running multi-user process must not grow forever.
+        self._working_by_user: "OrderedDict[str, WorkingMemory]" = OrderedDict()
+        self._semantic_by_user: "OrderedDict[str, SemanticKnowledgeGraph]" = OrderedDict()
+
+    MAX_CACHED_USERS = 256
+
+    def _lru_get(self, cache: "OrderedDict[str, Any]", user_id: str, factory: Any) -> Any:
+        item = cache.get(user_id)
+        if item is None:
+            item = factory()
+            cache[user_id] = item
+            while len(cache) > self.MAX_CACHED_USERS:
+                cache.popitem(last=False)
+        else:
+            cache.move_to_end(user_id)
+        return item
 
     def working_for(self, user_id: str | None) -> WorkingMemory:
         if not user_id:
             return self.working
-        return self._working_by_user.setdefault(user_id, WorkingMemory())
+        return self._lru_get(self._working_by_user, user_id, WorkingMemory)
 
     def semantic_for(self, user_id: str | None) -> SemanticKnowledgeGraph:
         if not user_id:
             return self.semantic
-        return self._semantic_by_user.setdefault(user_id, SemanticKnowledgeGraph())
+        return self._lru_get(self._semantic_by_user, user_id, SemanticKnowledgeGraph)
+
+    def forget_user(self, user_id: str | None) -> None:
+        """Drop everything held in RAM about a user (privacy clear / account delete)."""
+        if not user_id:
+            return
+        self._working_by_user.pop(user_id, None)
+        self._semantic_by_user.pop(user_id, None)
+        self.episodic._episodes = [
+            ep for ep in self.episodic._episodes if getattr(ep, "user_id", None) != user_id
+        ]
 
     def process_turn(
         self,

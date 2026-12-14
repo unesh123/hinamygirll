@@ -17,6 +17,28 @@ logger = logging.getLogger("hinaa.routers.autopilot")
 
 router = APIRouter(tags=["Autopilot"])
 
+
+def _scope(request: Request, tenant_id: str, user_id: str) -> tuple[str, str]:
+    """Signed-in callers act only as themselves: the verified identity replaces
+    any tenant_id/user_id in the body or query. Local dev (no verified auth on
+    the request) keeps the old body/query values."""
+    auth = getattr(request.state, "hinaa_auth", None)
+    uid = getattr(auth, "user_id", None) if auth is not None else None
+    if uid:
+        return str(uid), str(uid)
+    return tenant_id, user_id
+
+
+def _owned(request: Request, obj: Any) -> bool:
+    """True when the schedule/job exists and belongs to the verified caller."""
+    if obj is None:
+        return False
+    auth = getattr(request.state, "hinaa_auth", None)
+    uid = getattr(auth, "user_id", None) if auth is not None else None
+    if not uid:
+        return True
+    return str(getattr(obj, "tenant_id", "")) == str(uid)
+
 # =========================================================================
 # PHASE 13 — AUTOPILOT & PERSISTENT BACKGROUND OPERATIONS
 # =========================================================================
@@ -34,8 +56,9 @@ async def create_autopilot_schedule(request: Request):
     if not name or not goal:
         return JSONResponse({"error": "Fields 'name' and 'goal' are required"}, status_code=400)
 
-    tenant_id = body.get("tenant_id", "default")
-    user_id = body.get("user_id", "user-default")
+    tenant_id, user_id = _scope(
+        request, body.get("tenant_id", "default"), body.get("user_id", "user-default")
+    )
     cron_expr = body.get("cron_expr")
     interval_seconds = body.get("interval_seconds")
     timezone = body.get("timezone", "Asia/Kathmandu")
@@ -76,25 +99,30 @@ async def create_autopilot_schedule(request: Request):
 
 @router.get("/api/autopilot/schedules")
 async def list_autopilot_schedules(request: Request, tenant_id: str = "default"):
+    tenant_id, _ = _scope(request, tenant_id, "")
     schedules = autopilot_service.list_schedules(tenant_id=tenant_id)
     return JSONResponse({"schedules": [s.to_dict() for s in schedules]})
 
 @router.get("/api/autopilot/schedules/{schedule_id}")
-async def get_autopilot_schedule(schedule_id: str):
+async def get_autopilot_schedule(schedule_id: str, request: Request):
     sched = autopilot_service.get_schedule(schedule_id)
-    if not sched:
+    if not _owned(request, sched):
         return JSONResponse({"error": f"Schedule {schedule_id} not found"}, status_code=404)
     return JSONResponse({"schedule": sched.to_dict()})
 
 @router.post("/api/autopilot/schedules/{schedule_id}/pause")
-async def pause_autopilot_schedule(schedule_id: str):
+async def pause_autopilot_schedule(schedule_id: str, request: Request):
+    if not _owned(request, autopilot_service.get_schedule(schedule_id)):
+        return JSONResponse({"error": f"Schedule {schedule_id} not found"}, status_code=404)
     ok = autopilot_service.pause_schedule(schedule_id)
     if not ok:
         return JSONResponse({"error": f"Schedule {schedule_id} not found"}, status_code=404)
     return JSONResponse({"status": "PAUSED", "schedule_id": schedule_id})
 
 @router.post("/api/autopilot/schedules/{schedule_id}/resume")
-async def resume_autopilot_schedule(schedule_id: str):
+async def resume_autopilot_schedule(schedule_id: str, request: Request):
+    if not _owned(request, autopilot_service.get_schedule(schedule_id)):
+        return JSONResponse({"error": f"Schedule {schedule_id} not found"}, status_code=404)
     try:
         ok = autopilot_service.resume_schedule(schedule_id)
         if not ok:
@@ -104,7 +132,9 @@ async def resume_autopilot_schedule(schedule_id: str):
         return JSONResponse({"error": str(pe)}, status_code=403)
 
 @router.delete("/api/autopilot/schedules/{schedule_id}")
-async def delete_autopilot_schedule(schedule_id: str):
+async def delete_autopilot_schedule(schedule_id: str, request: Request):
+    if not _owned(request, autopilot_service.get_schedule(schedule_id)):
+        return JSONResponse({"error": f"Schedule {schedule_id} not found"}, status_code=404)
     ok = autopilot_service.delete_schedule(schedule_id)
     if not ok:
         return JSONResponse({"error": f"Schedule {schedule_id} not found"}, status_code=404)
@@ -119,8 +149,9 @@ async def create_autopilot_job(request: Request):
     goal = body.get("goal")
     if not goal:
         return JSONResponse({"error": "Field 'goal' is required"}, status_code=400)
-    tenant_id = body.get("tenant_id", "default")
-    user_id = body.get("user_id", "user-default")
+    tenant_id, user_id = _scope(
+        request, body.get("tenant_id", "default"), body.get("user_id", "user-default")
+    )
     tier_str = body.get("permission_tier", "TIER_A")
     try:
         tier = PermissionTier(tier_str)
@@ -146,19 +177,22 @@ async def create_autopilot_job(request: Request):
         return JSONResponse({"error": str(e)}, status_code=400)
 
 @router.get("/api/autopilot/jobs")
-async def list_autopilot_jobs(tenant_id: str = "default", limit: int = 100):
+async def list_autopilot_jobs(request: Request, tenant_id: str = "default", limit: int = 100):
+    tenant_id, _ = _scope(request, tenant_id, "")
     jobs = autopilot_service.list_jobs(tenant_id=tenant_id, limit=limit)
     return JSONResponse({"jobs": [j.to_dict() for j in jobs]})
 
 @router.get("/api/autopilot/jobs/{job_id}")
-async def get_autopilot_job(job_id: str):
+async def get_autopilot_job(job_id: str, request: Request):
     job = autopilot_service.get_job(job_id)
-    if not job:
+    if not _owned(request, job):
         return JSONResponse({"error": f"Job {job_id} not found"}, status_code=404)
     return JSONResponse({"job": job.to_dict()})
 
 @router.post("/api/autopilot/jobs/{job_id}/cancel")
 async def cancel_autopilot_job(job_id: str, request: Request):
+    if not _owned(request, autopilot_service.get_job(job_id)):
+        return JSONResponse({"error": f"Job {job_id} not found"}, status_code=404)
     try:
         body = await request.json()
         reason = body.get("reason", "Cancelled by user")
@@ -170,7 +204,9 @@ async def cancel_autopilot_job(job_id: str, request: Request):
     return JSONResponse({"status": "CANCELLED", "job_id": job_id})
 
 @router.post("/api/autopilot/jobs/{job_id}/retry")
-async def retry_autopilot_job(job_id: str):
+async def retry_autopilot_job(job_id: str, request: Request):
+    if not _owned(request, autopilot_service.get_job(job_id)):
+        return JSONResponse({"error": f"Job {job_id} not found"}, status_code=404)
     ok = autopilot_service.retry_job(job_id)
     if not ok:
         return JSONResponse({"error": f"Job {job_id} not found"}, status_code=404)
@@ -178,6 +214,8 @@ async def retry_autopilot_job(job_id: str):
 
 @router.post("/api/autopilot/approvals/{job_id}/decide")
 async def decide_autopilot_approval(job_id: str, request: Request):
+    if not _owned(request, autopilot_service.get_job(job_id)):
+        return JSONResponse({"error": f"Job {job_id} not found"}, status_code=404)
     try:
         body = await request.json()
     except Exception:
@@ -214,6 +252,7 @@ async def trigger_emergency_stop(request: Request):
         tenant_id = body.get("tenant_id", "default")
     except Exception:
         tenant_id = "default"
+    tenant_id, _ = _scope(request, tenant_id, "")
     res = autopilot_service.emergency_stop(tenant_id)
     return JSONResponse(res)
 
@@ -224,11 +263,15 @@ async def revoke_emergency_stop(request: Request):
         tenant_id = body.get("tenant_id", "default")
     except Exception:
         tenant_id = "default"
+    tenant_id, _ = _scope(request, tenant_id, "")
     ok = autopilot_service.revoke_emergency_stop(tenant_id)
     return JSONResponse({"tenant_id": tenant_id, "revoked": ok})
 
 @router.get("/api/autopilot/notifications")
-async def list_autopilot_notifications(tenant_id: str = "default", user_id: str = "user-default", unread_only: bool = False):
+async def list_autopilot_notifications(
+    request: Request, tenant_id: str = "default", user_id: str = "user-default", unread_only: bool = False
+):
+    tenant_id, user_id = _scope(request, tenant_id, user_id)
     notifs = autopilot_service.list_notifications(tenant_id, user_id, unread_only=unread_only)
     return JSONResponse({"notifications": [n.to_dict() for n in notifs]})
 
@@ -243,11 +286,13 @@ async def mark_autopilot_notifications_read(request: Request):
         tenant_id = "default"
         user_id = "user-default"
         ids = None
+    tenant_id, user_id = _scope(request, tenant_id, user_id)
     count = autopilot_service.mark_notifications_read(tenant_id, user_id, ids)
     return JSONResponse({"marked_read_count": count})
 
 @router.get("/api/autopilot/events")
-async def get_autopilot_events(tenant_id: str = "default", since_sequence: int = 0):
+async def get_autopilot_events(request: Request, tenant_id: str = "default", since_sequence: int = 0):
+    tenant_id, _ = _scope(request, tenant_id, "")
     events = autopilot_service.get_events(tenant_id, since_sequence=since_sequence)
     return JSONResponse({"events": [e.to_dict() for e in events]})
 
