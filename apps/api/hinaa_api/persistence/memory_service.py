@@ -496,6 +496,10 @@ class MemoryService:
                         Conversation.id == conversation_id,
                     )
                 )
+                if conversation is not None and conversation.user_id != user.id:
+                    # Someone else's conversation: never append to it, and answer
+                    # exactly as for a missing one so its existence does not leak.
+                    raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
             if conversation is None:
                 conversation = Conversation(
                     id=conversation_id or _uuid(),
@@ -842,7 +846,8 @@ class MemoryService:
                 .first()
             )
             if not convo:
-                return []
+                # Missing and not-yours are the same answer: existence must not leak.
+                raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
             
             messages = (
                 session.query(Message)
@@ -955,6 +960,47 @@ class MemoryService:
                     "actionDraft": action_draft,
                 })
             return results
+
+    def _lookup_user_id(self, session: Session, user_id: str | None) -> str | None:
+        """users.id for an id or auth subject, without creating a row."""
+        if not user_id:
+            return None
+        found = session.scalar(
+            select(User.id).where((User.id == user_id) | (User.auth_subject == user_id))
+        )
+        return str(found) if found else None
+
+    def conversation_accessible(self, user_id: str | None, conversation_id: str | None) -> bool:
+        """True when the conversation does not exist yet or belongs to this user."""
+        if not conversation_id:
+            return True
+        with self._factory() as session:
+            owner = session.scalar(select(Conversation.user_id).where(Conversation.id == conversation_id))
+            if owner is None:
+                return True
+            return owner == self._lookup_user_id(session, user_id)
+
+    def owned_conversation_messages(
+        self, user_id: str | None, conversation_id: str, limit: int
+    ) -> list[tuple[str, str]]:
+        """Newest ``limit`` user/assistant turns, oldest first, only from the caller's own conversation."""
+        with self._factory() as session:
+            owner_pk = self._lookup_user_id(session, user_id)
+            if owner_pk is None:
+                return []
+            rows = session.scalars(
+                select(Message)
+                .join(Conversation, Conversation.id == Message.conversation_id)
+                .where(
+                    Message.conversation_id == conversation_id,
+                    Conversation.user_id == owner_pk,
+                    Message.deleted_at.is_(None),
+                )
+                .order_by(Message.created_at.desc())
+                .limit(limit)
+            ).all()
+            rows = list(reversed(rows))
+            return [(m.role, m.content) for m in rows if m.role in ("user", "assistant") and m.content]
 
     def update_conversation_title(self, user_id: str, conversation_id: str, title: str) -> bool:
         """Update a conversation's title. Returns True if successful."""

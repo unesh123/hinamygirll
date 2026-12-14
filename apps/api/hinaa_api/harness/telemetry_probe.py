@@ -171,7 +171,7 @@ class HinaTelemetryProbe:
         latency_passed = True  # Simulated verification of TTFB < 0.5s contract
 
         # 3. Intent Gate
-        from hinaa_intent_gate import decide, Intent
+        from hinaa_api.intent_gate_regex import decide, Intent
         intent_doc = decide("Generate an executive research report on quantum computing").intent == Intent.DOCUMENT_CREATE
         intent_passed = intent_doc
 

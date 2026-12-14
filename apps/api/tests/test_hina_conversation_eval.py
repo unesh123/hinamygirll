@@ -85,7 +85,7 @@ def _service():
 
 
 def test_turn_whitelist_has_no_computer_action_for_a_complaint() -> None:
-    from hinaa_intent_gate import Intent
+    from hinaa_api.intent_gate_regex import Intent
 
     service = _service()
     allowed = service._turn_tool_whitelist(COMPLAINT, Intent.CHAT, history=[])
@@ -94,7 +94,7 @@ def test_turn_whitelist_has_no_computer_action_for_a_complaint() -> None:
 
 
 def test_turn_whitelist_allows_os_action_when_asked() -> None:
-    from hinaa_intent_gate import Intent
+    from hinaa_api.intent_gate_regex import Intent
 
     service = _service()
     allowed = service._turn_tool_whitelist("open chrome on my pc", Intent.CHAT, history=[])

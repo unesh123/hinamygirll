@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from hinaa_api.tools.registry import registry
 from hinaa_api.tools.registry import ToolDefinition
+from tests.tool_approval_helpers import execute_with_approval
 
 
 class _FutureAnnotatedParams(BaseModel):
@@ -33,9 +34,10 @@ async def _terminal_error_handler(params: _FutureAnnotatedParams) -> dict[str, o
 def test_execute_tool_resolves_postponed_pydantic_annotation(client, monkeypatch) -> None:
     monkeypatch.setitem(registry._handlers, "youtube_playback_request", _future_annotated_handler)
 
-    response = client.post(
-        "/v1/tools/execute",
-        json={
+    # Confirmation-gated mutating tool: approved through the server-issued token.
+    response = execute_with_approval(
+        client,
+        {
             "toolName": "youtube_playback_request",
             "parameters": {"query": "Heavenly Phonk"},
             "confirmed": True,
@@ -82,7 +84,7 @@ def test_confirmation_tool_rejects_standing_consent(client) -> None:
     )
 
     assert response.status_code == 409
-    assert response.json()["code"] == "TOOL_CONFIRMATION_REQUIRED"
+    assert response.json()["code"] == "TOOL_APPROVAL_REQUIRED"
 
 
 def test_execute_tool_uses_server_owner_not_client_user_id(client, monkeypatch) -> None:
@@ -171,4 +173,4 @@ def test_execute_tool_does_not_accept_client_policy_engine_approval(client) -> N
     )
 
     assert response.status_code == 409
-    assert response.json()["code"] == "TOOL_CONFIRMATION_REQUIRED"
+    assert response.json()["code"] == "TOOL_APPROVAL_REQUIRED"
