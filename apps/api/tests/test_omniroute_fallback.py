@@ -451,7 +451,9 @@ class TestTurnLandsOnTheGateway:
     crosses a real socket into an OpenAI-compatible server.
     """
 
-    DEAD_PRIMARY = {"CX_GATEWAY_API_KEY": "test-cx-key"}
+    # Fallback is opt-in since the single-model fix (HINAA_AUTO_FALLBACK_ENABLED
+    # defaults to False), so these turns enable it explicitly.
+    DEAD_PRIMARY = {"CX_GATEWAY_API_KEY": "test-cx-key", "HINAA_AUTO_FALLBACK_ENABLED": True}
 
     @pytest.fixture(autouse=True)
     def _fresh_breakers(self):
