@@ -89,6 +89,8 @@ def test_m10_01():
 
 def test_m10_02(temp_repo: MemoryRepository):
     """Verify SQLite database initialization with WAL mode and foreign keys enabled."""
+    if getattr(temp_repo, "_pg", None):
+        pytest.skip("WAL/foreign_keys PRAGMAs are SQLite-specific; this run targets Postgres")
     with temp_repo._get_connection() as conn:
         journal = conn.execute("PRAGMA journal_mode").fetchone()[0]
         fk = conn.execute("PRAGMA foreign_keys").fetchone()[0]

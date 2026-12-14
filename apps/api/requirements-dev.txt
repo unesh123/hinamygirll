@@ -5,6 +5,8 @@ mypy==2.3.0
 pip-audit==2.10.1
 pytest==9.1.1
 pytest-asyncio==1.4.0
+# Fails a hung test by name instead of letting CI burn its whole job budget
+pytest-timeout==2.4.0
 ruff==0.16.0
 # Test-suite runtime deps — without these a fresh venv fails collection/imports
 # (toolchain imports bs4/playwright/exa; reminder scheduling needs IANA tz on Windows)
