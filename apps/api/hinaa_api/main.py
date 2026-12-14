@@ -3775,6 +3775,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             for t in tools
         ]
 
+    @app.post("/v1/tools/approve")
+    @app.post("/api/v1/tools/approve")
+    async def approve_tool_call(request: Request) -> dict[str, Any]:
+        """The user's sign-off on a pending tool challenge, separate from running it."""
+        try:
+            payload = await request.json()
+        except Exception:
+            payload = None
+        token = payload.get("approvalToken") if isinstance(payload, dict) else None
+        if not isinstance(token, str) or not token or len(token) > 128:
+            raise HTTPException(status_code=422, detail="approvalToken is required")
+        owner = _resolved_tool_owner(_resolve_user_id(request))
+        ok, reason, tool_name = get_tool_approval_service().approve(token=token, user_id=owner)
+        if not ok:
+            logger.warning("Rejected tool approval for %s: %s", tool_name or "?", reason)
+            raise HinaaError(
+                "TOOL_APPROVAL_INVALID",
+                "That approval request is invalid, expired, or not yours. Ask HINAA to run the action again.",
+                403,
+                False,
+                True,
+            )
+        return {"status": "approved", "toolName": tool_name}
+
     @app.post("/v1/tools/execute")
     @app.post("/api/v1/tools/execute")
     async def execute_tool(request: Request, body: ToolRequest) -> dict[str, Any]:
@@ -3796,6 +3820,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         needs_server_approval = requires_server_approval(tool_def) and not (
             tool_def.name not in ALWAYS_REQUIRE_APPROVAL
             and int(tool_def.risk_tier or 1) < 3
+            and str(tool_def.risk_level or "").lower() != "high"
             and tool_policy.confirmation_waived(body.toolName)
         )
         if needs_server_approval:
