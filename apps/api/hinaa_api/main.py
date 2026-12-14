@@ -3820,7 +3820,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         needs_server_approval = requires_server_approval(tool_def) and not (
             tool_def.name not in ALWAYS_REQUIRE_APPROVAL
             and int(tool_def.risk_tier or 1) < 3
-            and str(tool_def.risk_level or "").lower() != "high"
+            # The waiver is the owner's explicit opt-in (e.g. HINAA_WHATSAPP_AUTOSEND_TO_ALLOWED)
+            # and check_arguments above already refused non-allowlisted targets.
             and tool_policy.confirmation_waived(body.toolName)
         )
         if needs_server_approval:
