@@ -7,6 +7,7 @@ standardized Execution Evidence Envelope, and policy enforcement.
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 import pytest
 
@@ -161,6 +162,10 @@ async def test_computer_operator_inspect_browser():
 
 
 @pytest.mark.asyncio
+@pytest.mark.skipif(
+    shutil.which("pwsh") is None and shutil.which("powershell") is None,
+    reason="workspace commands run through PowerShell",
+)
 async def test_computer_operator_execute_workspace_command():
     """Verify execute_workspace_command runs bounded shell command with exit code and timing when authorized."""
     # When user explicitly approves
