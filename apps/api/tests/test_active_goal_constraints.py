@@ -122,6 +122,15 @@ def test_live_api_turn_persists_active_goal(tmp_path):
     # Verify dialogue state persisted with active_goal in SQLite
     session_factory = get_session_factory(settings)
     d_service = DialogueStateService(session_factory)
-    persisted = d_service.load(convo_id, "test-goal-user")
+    # The row is owned by the internal user id that dev auth resolved, not the
+    # raw header value; load as that owner (owner-scoped since isolation part 2).
+    from hinaa_api.persistence.orm import ConversationTurnState as OrmState
+
+    with session_factory() as session:
+        row = session.get(OrmState, convo_id)
+        assert row is not None and row.user_id
+        owner = row.user_id
+    persisted = d_service.load(convo_id, owner)
     assert persisted.active_goal is not None
+    assert d_service.load(convo_id, "someone-else").active_goal is None
     assert any("never change the face" in hc.lower() for hc in persisted.active_goal.hard_constraints)

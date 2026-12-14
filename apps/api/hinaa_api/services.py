@@ -2371,7 +2371,7 @@ class ConversationService:
         # First, parse explicit commands from composer
         plain_text, parsed_contexts, parsed_command = parse_composer_input(text)
         
-        uid = user_id or getattr(turn_request, "userId", None)
+        uid = user_id  # server-resolved only; TurnRequest.userId is client-supplied
         convo_id = getattr(turn_request, "conversationId", None) or session_id
         d_state = None
         if self.dialogue_state_service and convo_id:
@@ -2651,7 +2651,9 @@ class ConversationService:
             active_subject = None
             if self.dialogue_state_service is not None and session_id:
                 try:
-                    d_state = self.dialogue_state_service.load(session_id)
+                    d_state = self.dialogue_state_service.load(
+                        session_id, user_id
+                    )
                     if d_state:
                         # Prioritize active character entity if present, fallback to topic
                         from hinaa_api.dialogue_state import EntityReferenceResolver
@@ -3332,6 +3334,16 @@ class ConversationService:
             return live_search_block
         return f"{nepal_facts}\n\n{live_search_block}" if live_search_block else nepal_facts
 
+    def _session_learned_memories(self, session_id: str | None, user_id: str | None) -> list:
+        """Facts learned in this session's RAM cache, under the same rules as
+        the session history: never for a session bound to another user, and
+        never for an unidentified caller while persistence is on."""
+        if not session_id or self._session_owner_conflict(session_id, user_id):
+            return []
+        if user_id is None and self.memory_service is not None:
+            return []
+        return list(self.memory.learned_memories(session_id) or [])
+
     def _turn_history(self, request: TurnRequest, user_id: str | None = None) -> list[tuple[str, str]]:
         """Conversation context for this turn.
 
@@ -3351,16 +3363,30 @@ class ConversationService:
 
     _SESSION_OWNER_LIMIT = 50_000
 
+    # Owner recorded for sessions used by an unidentified caller while
+    # persistence is on, so a signed-in user who later names the same
+    # sessionId can't read what the anonymous turns left in the RAM cache.
+    _ANONYMOUS_OWNER = "\x00anonymous"
+
+    def _session_identity(self, user_id: str | None) -> str | None:
+        if user_id:
+            return user_id
+        return None if self.memory_service is None else self._ANONYMOUS_OWNER
+
     def _session_owner_conflict(self, session_id: str | None, user_id: str | None) -> bool:
         if not session_id:
             return False
         owner = self._session_owners.get(session_id)
-        return owner is not None and owner != user_id
+        return owner is not None and owner != self._session_identity(user_id)
 
     def _bind_session_owner(self, session_id: str | None, user_id: str | None) -> None:
-        if not session_id or not user_id:
+        identity = self._session_identity(user_id)
+        if not session_id or not identity:
             return
-        self._session_owners[session_id] = user_id
+        current = self._session_owners.get(session_id)
+        if current is not None and current != identity:
+            return  # first owner wins; never rebind a session to someone else
+        self._session_owners[session_id] = identity
         self._session_owners.move_to_end(session_id)
         while len(self._session_owners) > self._SESSION_OWNER_LIMIT:
             self._session_owners.popitem(last=False)
@@ -3404,6 +3430,12 @@ class ConversationService:
         session is not bound to another user, the database only for a
         conversation that user owns."""
         if self._session_owner_conflict(session_id, user_id):
+            return []
+        if user_id is None and self.memory_service is not None:
+            # Persistence is on but the caller is unidentified. An anonymous
+            # session can't be bound to an owner, so anyone naming the same
+            # sessionId would read its cache. The shared cache stays available
+            # only in persistence-disabled, single-user local mode.
             return []
         if session_id:
             try:
@@ -5234,11 +5266,11 @@ class ConversationService:
                 pass
 
         durable_memory = self._capture_turn_facts(request, user_id)
-        history = self._turn_history(request)
+        history = self._turn_history(request, user_id=user_id)
         effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
         approved = self._approved_blocks(effective_user)
         session_memories = _dedupe_session_facts(
-            self.memory.learned_memories(request.sessionId), approved
+            self._session_learned_memories(request.sessionId, user_id), approved
         )
         if (
             getattr(self, "advanced_memory", None) is not None
@@ -6223,7 +6255,7 @@ class ConversationService:
         effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
         approved = self._approved_blocks(effective_user)
         session_memories = _dedupe_session_facts(
-            self.memory.learned_memories(request.sessionId), approved
+            self._session_learned_memories(request.sessionId, user_id), approved
         )
         if (
             getattr(self, "advanced_memory", None) is not None

@@ -653,12 +653,20 @@ class DialogueStateService:
         self._factory = session_factory
 
     def load(self, conversation_id: str, user_id: str | None = None) -> "ConversationTurnState":
-        """Load state from DB, or return a fresh state if not found."""
+        """Load state from DB, or return a fresh state if not found.
+
+        A row owned by someone other than ``user_id`` (including an
+        unidentified caller) loads as a fresh state; ownerless legacy rows load
+        for anyone."""
         try:
             from .persistence.orm import ConversationTurnState as OrmState
             with self._factory() as session:
                 row = session.get(OrmState, conversation_id)
                 if row is None:
+                    return ConversationTurnState.empty(conversation_id, user_id)
+                if row.user_id and row.user_id != user_id:
+                    # Someone else's conversation: never hand their slots,
+                    # assets or result sets to this caller.
                     return ConversationTurnState.empty(conversation_id, user_id)
                 return ConversationTurnState.from_orm_row(row)
         except Exception:
@@ -671,6 +679,12 @@ class DialogueStateService:
             from .persistence.orm import ConversationTurnState as OrmState
             with self._factory() as session:
                 existing = session.get(OrmState, state.conversation_id)
+                if existing is not None and existing.user_id and existing.user_id != state.user_id:
+                    logger.warning(
+                        "DialogueStateService.save refused: conversation %s belongs to another user",
+                        state.conversation_id,
+                    )
+                    return
                 kwargs = state.to_orm_kwargs()
                 if existing is None:
                     orm_row = OrmState(**kwargs)
@@ -682,6 +696,18 @@ class DialogueStateService:
                 session.commit()
         except Exception:
             logger.exception("DialogueStateService.save failed — state not persisted for %s", state.conversation_id)
+
+    def owner_conflict(self, conversation_id: str, user_id: str | None) -> bool:
+        """True when the stored state for this conversation belongs to someone
+        other than ``user_id`` (an unidentified caller never owns a stored row)."""
+        try:
+            from .persistence.orm import ConversationTurnState as OrmState
+            with self._factory() as session:
+                row = session.get(OrmState, conversation_id)
+                return bool(row is not None and row.user_id and row.user_id != user_id)
+        except Exception:
+            logger.exception("DialogueStateService.owner_conflict failed")
+            return False
 
     def record_tool_failure(
         self,

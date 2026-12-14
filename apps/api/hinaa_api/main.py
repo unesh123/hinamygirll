@@ -1611,6 +1611,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         owner = auth.user_id if auth else _workspace_user_id(request)
         if memory_service is not None and not memory_service.conversation_accessible(owner, conversation_id):
             raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
+        if service.dialogue_state_service.owner_conflict(conversation_id, owner):
+            raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
         state = service.dialogue_state_service.load(conversation_id, owner)
         try:
             source = AssetSelectionSource(body.source)
@@ -1646,6 +1648,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=503, detail="Dialogue state is not available")
         owner = auth.user_id if auth else _workspace_user_id(request)
         if memory_service is not None and not memory_service.conversation_accessible(owner, conversation_id):
+            raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
+        if service.dialogue_state_service.owner_conflict(conversation_id, owner):
             raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
         state = service.dialogue_state_service.load(conversation_id, owner)
         return {
@@ -4033,7 +4037,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 try:
                     _conv_id = body.conversationId or request.headers.get("X-Conversation-ID")
                     if _conv_id and getattr(service, "dialogue_state_service", None) is not None:
-                        _ds = service.dialogue_state_service.load(_conv_id)
+                        _ds = service.dialogue_state_service.load(_conv_id, _workspace_user_id(request))
                         _fallback_query = _ds.get_query_for_active_topic()
                         if _fallback_query:
                             parsed_params["query"] = _fallback_query
