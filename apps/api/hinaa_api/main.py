@@ -452,7 +452,7 @@ def _ledger_response_text(plan: Any) -> str | None:
     return None
 
 
-def _approval_binding(body: Any) -> dict[str, Any]:
+def _approval_binding(body: Any, request: Any = None) -> dict[str, Any]:
     """Everything the client sends that reaches the tool handler.
 
     The approval token is bound to this whole dict, not just ``parameters``:
@@ -463,7 +463,9 @@ def _approval_binding(body: Any) -> dict[str, Any]:
     """
     return {
         "parameters": dict(body.parameters or {}),
-        "conversationId": body.conversationId,
+        # Same resolution execute_tool uses for the handler call, header included.
+        "conversationId": body.conversationId
+        or (request.headers.get("X-Conversation-ID") if request is not None else None),
         "attachment_ids": list(body.attachment_ids or []),
         "reference_images": list(body.reference_images or []),
         "attachments": list(body.attachments or []),
@@ -3844,7 +3846,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             approvals = get_tool_approval_service()
             if not body.approvalToken:
                 challenge = approvals.issue(
-                    user_id=approval_owner, tool_name=tool_def.name, parameters=_approval_binding(body)
+                    user_id=approval_owner, tool_name=tool_def.name, parameters=_approval_binding(body, request)
                 )
                 return JSONResponse(
                     status_code=409,
@@ -3864,7 +3866,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 token=body.approvalToken,
                 user_id=approval_owner,
                 tool_name=tool_def.name,
-                parameters=_approval_binding(body),
+                parameters=_approval_binding(body, request),
             )
             if not ok:
                 logger.warning("Rejected tool approval token for %s: %s", tool_def.name, reason)

@@ -807,6 +807,8 @@ export function useCompanionController({ conversationId, routing, languagePolicy
       request: AssistantTurnPlan["toolRequests"][number],
       approved: boolean,
       approvalSource: "user" | "standing-consent" = "user",
+      // True when this call is the user's Approve click; auto-run passes false.
+      userClicked = true,
     ) => {
       const actionId = request.toolName;
       const requestKey = `${messageId}:${actionId}:${JSON.stringify(request.parameters)}`;
@@ -849,6 +851,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
         const { response, payload } = await executeToolWithApproval(
           request as unknown as Record<string, unknown>,
           approvalSource,
+          { userClicked },
         );
         // A 200 carrying status "error" is the tool refusing, not a transport
         // fault. resolveToolOutcome labels it and the result reaches toolResults,
@@ -1203,7 +1206,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
         request.toolName === "media_control" ||
         request.toolName === "computer_operator";
       const source = isDirectAction ? "user" : "standing-consent";
-      void resolveToolRequest(messageId, request, true, source);
+      void resolveToolRequest(messageId, request, true, source, false);
     }
   }, [messages, autoRunTools, resolveToolRequest]);
 

@@ -4,8 +4,9 @@
  *
  * High-risk tools answer 409 `approval_required` with a single-use token. The
  * token only becomes valid after a separate /approvals/confirm call, which we
- * make ONLY when the user clicked Approve for this exact call
- * (approvalSource === "user"). Standing consent never confirms a high-risk tool.
+ * make ONLY when the caller says the user clicked Approve for this exact call
+ * (`userClicked: true`). Autonomy/auto-run paths pass false and never confirm,
+ * whatever approvalSource they carry; the challenge is returned to them instead.
  */
 export type ToolApprovalSource = "user" | "standing-consent";
 
@@ -22,10 +23,16 @@ async function readJson(response: Response): Promise<any> {
   return response.json().catch(() => ({}));
 }
 
+export interface ExecuteToolOptions {
+  /** True only when this call comes straight from the user's Approve click. */
+  userClicked: boolean;
+  fetchImpl?: FetchLike;
+}
+
 export async function executeToolWithApproval(
   request: Record<string, unknown>,
   approvalSource: ToolApprovalSource,
-  fetchImpl: FetchLike = fetch,
+  { userClicked, fetchImpl = fetch }: ExecuteToolOptions,
 ): Promise<ExecuteToolResult> {
   const post = (extra: Record<string, unknown> = {}) =>
     fetchImpl("/api/v1/tools/execute", {
@@ -43,7 +50,7 @@ export async function executeToolWithApproval(
     typeof payload?.approvalToken === "string" &&
     payload.approvalToken.length > 0;
 
-  if (challenged && approvalSource === "user") {
+  if (challenged && userClicked && approvalSource === "user") {
     const token: string = payload.approvalToken;
     const confirm = await fetchImpl("/api/v1/tools/approvals/confirm", {
       method: "POST",
@@ -57,7 +64,19 @@ export async function executeToolWithApproval(
         payload: { ...detail, error: detail?.message || detail?.detail || "The server refused this approval." },
       };
     }
-    response = await post({ approvalToken: token });
+    try {
+      response = await post({ approvalToken: token });
+    } catch (error) {
+      // The approval is already spent server-side; say so instead of a raw TypeError.
+      return {
+        response: new Response(null, { status: 503 }),
+        payload: {
+          status: "error",
+          error: "Approved, but the action couldn't be sent. Ask again to get a fresh approval.",
+          cause: error instanceof Error ? error.message : String(error),
+        },
+      };
+    }
     payload = await readJson(response);
   }
   return { response, payload };
