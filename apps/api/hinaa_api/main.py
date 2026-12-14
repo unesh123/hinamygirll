@@ -5822,7 +5822,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.delete("/v1/privacy/memories")
         async def clear_all_memories(auth: AuthContext = Depends(require_auth)) -> dict[str, object]:
-            return memory_service.delete_all_memories(auth.user_id)
+            result = memory_service.delete_all_memories(auth.user_id)
+            _forget_in_ram(auth.user_id)
+            return result
 
         @app.delete("/v1/privacy/conversations/{conversation_id}")
         async def clear_conversation(
@@ -5834,9 +5836,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async def export_data(auth: AuthContext = Depends(require_auth)) -> dict[str, object]:
             return memory_service.export_data(auth.user_id)
 
+        def _forget_in_ram(user_id: str) -> None:
+            # Per-user working/semantic caches and episodes live in RAM, outside
+            # the database rows delete_all touches; without this they survived.
+            advanced = getattr(service, "advanced_memory", None)
+            if advanced is not None and hasattr(advanced, "forget_user"):
+                advanced.forget_user(user_id)
+
         @app.delete("/v1/privacy/account")
         async def delete_all(auth: AuthContext = Depends(require_auth)) -> dict[str, object]:
-            return memory_service.delete_all(auth.user_id)
+            result = memory_service.delete_all(auth.user_id)
+            _forget_in_ram(auth.user_id)
+            return result
 
         @app.get("/v1/privacy/archives")
         @app.get("/api/memory/archives")
