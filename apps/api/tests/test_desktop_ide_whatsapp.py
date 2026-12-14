@@ -266,7 +266,8 @@ def test_confirmation_required(client, tool, params, monkeypatch):
     monkeypatch.delenv("HINAA_WHATSAPP_AUTOSEND_TO_ALLOWED", raising=False)
     res = client.post("/v1/tools/execute", json={"toolName": tool, "parameters": params})
     assert res.status_code == 409
-    assert res.json()["code"] == "TOOL_CONFIRMATION_REQUIRED"
+    # High-risk tools now answer with a server-issued approval challenge.
+    assert res.json()["code"] == "TOOL_APPROVAL_REQUIRED"
     standing = client.post(
         "/v1/tools/execute",
         json={

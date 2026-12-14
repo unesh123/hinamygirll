@@ -70,6 +70,7 @@ from .realtime import RealtimeGateway
 from .run_ledger import get_run_ledger
 from .services import ConversationService
 from .tools import policy as tool_policy, registry
+from .security.tool_approvals import ALWAYS_REQUIRE_APPROVAL, get_tool_approval_service, requires_server_approval
 from .tools.reminder import cancel_reminder, list_reminders, schedule_reminder
 from .vmc_bridge import vmc_bridge
 from .voice_profiles import public_profiles
@@ -78,6 +79,10 @@ from .college.vault import StudentRegistrationRequest, college_vault_service
 
 
 logger = logging.getLogger(__name__)
+
+# Path prefixes the clerk auth gate skips. Only operational telemetry stays
+# public; agency, neural-lab, identity and personality must not be on this list.
+AUTH_EXEMPT_PREFIXES: tuple[str, ...] = ("/api/telemetry", "/v1/telemetry")
 
 
 class RememberBody(BaseModel):
@@ -1271,31 +1276,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/v1/telemetry/metrics",
                 "/api/telemetry/traces",
                 "/v1/telemetry/traces",
-                "/api/agency/status",
-                "/v1/agency/status",
-                "/api/agency/trigger",
-                "/v1/agency/trigger",
-                "/api/agency/pause",
-                "/v1/agency/pause",
-                "/api/agency/resume",
-                "/v1/agency/resume",
-                "/api/neural-lab/audit",
-                "/v1/neural-lab/audit",
-                "/api/neural-lab/models",
-                "/v1/neural-lab/models",
-                "/api/neural-lab/datasets",
-                "/v1/neural-lab/datasets",
-                "/api/neural-lab/benchmark",
-                "/v1/neural-lab/benchmark",
-                "/api/neural-lab/adapters",
-                "/v1/neural-lab/adapters",
+                # Agency, neural-lab, identity and personality used to be listed
+                # here (and skipped by prefix below). They drive or mutate state
+                # shared by every user (the autonomous agency loop, model/adapter
+                # registry, the one persona), so in clerk mode they now need a
+                # verified session like every other private route.
             }
             if (
                 active_settings.auth_mode == "clerk"
                 and request.method != "OPTIONS"
                 and request.url.path not in _exempt_paths
                 and not is_telephony_webhook(request.url.path)
-                and not request.url.path.startswith(("/api/telemetry", "/v1/telemetry", "/api/agency", "/v1/agency", "/api/neural-lab", "/v1/neural-lab", "/api/identity", "/v1/identity", "/api/personality", "/v1/personality"))
+                and not request.url.path.startswith(AUTH_EXEMPT_PREFIXES)
             ):
                 try:
                     if memory_service is None:
@@ -1596,6 +1588,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if service.dialogue_state_service is None:
             raise HTTPException(status_code=503, detail="Dialogue state is not available")
         owner = auth.user_id if auth else _workspace_user_id(request)
+        if memory_service is not None and not memory_service.conversation_accessible(owner, conversation_id):
+            raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
         state = service.dialogue_state_service.load(conversation_id, owner)
         try:
             source = AssetSelectionSource(body.source)
@@ -1630,6 +1624,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if service.dialogue_state_service is None:
             raise HTTPException(status_code=503, detail="Dialogue state is not available")
         owner = auth.user_id if auth else _workspace_user_id(request)
+        if memory_service is not None and not memory_service.conversation_accessible(owner, conversation_id):
+            raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
         state = service.dialogue_state_service.load(conversation_id, owner)
         return {
             "conversationId": conversation_id,
@@ -3789,6 +3785,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             for t in tools
         ]
 
+    @app.post("/v1/tools/approvals/confirm")
+    @app.post("/api/v1/tools/approvals/confirm")
+    async def approve_tool_call(request: Request) -> dict[str, Any]:
+        """The user's sign-off on a pending tool challenge, separate from running it."""
+        try:
+            payload = await request.json()
+        except Exception:
+            payload = None
+        token = payload.get("approvalToken") if isinstance(payload, dict) else None
+        if not isinstance(token, str) or not token or len(token) > 128:
+            raise HTTPException(status_code=422, detail="approvalToken is required")
+        owner = _resolved_tool_owner(_resolve_user_id(request))
+        ok, reason, tool_name = get_tool_approval_service().approve(token=token, user_id=owner)
+        if not ok:
+            logger.warning("Rejected tool approval for %s: %s", tool_name or "?", reason)
+            raise HinaaError(
+                "TOOL_APPROVAL_INVALID",
+                "That approval request is invalid, expired, or not yours. Ask HINAA to run the action again.",
+                403,
+                False,
+                True,
+            )
+        return {"status": "approved", "toolName": tool_name}
+
     @app.post("/v1/tools/execute")
     @app.post("/api/v1/tools/execute")
     async def execute_tool(request: Request, body: ToolRequest) -> dict[str, Any]:
@@ -3802,7 +3822,58 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not verdict.permitted:
             raise HinaaError(verdict.code, verdict.message, 403, False, True)
         tool_policy.check_arguments(body.toolName, body.parameters)
-        is_user_approved = body.confirmed and body.approvalSource == "user"
+        # Identity comes from the server, never the body; resolved once here so
+        # the approval token and the execution are bound to the same owner.
+        server_user_id = _resolve_user_id(request)
+        approval_owner = _resolved_tool_owner(server_user_id)
+        token_redeemed = False
+        needs_server_approval = requires_server_approval(tool_def) and not (
+            tool_def.name not in ALWAYS_REQUIRE_APPROVAL
+            and int(tool_def.risk_tier or 1) < 3
+            # The waiver is the owner's explicit opt-in (e.g. HINAA_WHATSAPP_AUTOSEND_TO_ALLOWED)
+            # and check_arguments above already refused non-allowlisted targets.
+            and tool_policy.confirmation_waived(body.toolName)
+        )
+        if needs_server_approval:
+            # High-risk: a client-sent confirmed/approvalSource proves nothing.
+            approvals = get_tool_approval_service()
+            if not body.approvalToken:
+                challenge = approvals.issue(
+                    user_id=approval_owner, tool_name=tool_def.name, parameters=body.parameters
+                )
+                return JSONResponse(
+                    status_code=409,
+                    content={
+                        "status": "approval_required",
+                        "code": "TOOL_APPROVAL_REQUIRED",
+                        "message": f"Approve the {tool_def.display_name} action before HINAA runs it.",
+                        "toolName": tool_def.name,
+                        "approvalToken": challenge.token,
+                        "expiresAt": challenge.expires_at,
+                        "parametersDigest": challenge.parameters_digest,
+                        "retryable": False,
+                        "userActionRequired": True,
+                    },
+                )
+            ok, reason = approvals.redeem(
+                token=body.approvalToken,
+                user_id=approval_owner,
+                tool_name=tool_def.name,
+                parameters=body.parameters,
+            )
+            if not ok:
+                logger.warning("Rejected tool approval token for %s: %s", tool_def.name, reason)
+                raise HinaaError(
+                    "TOOL_APPROVAL_INVALID",
+                    "That approval is invalid, expired, already used, or for different arguments. Approve the action again.",
+                    403,
+                    False,
+                    True,
+                )
+            token_redeemed = True
+        is_user_approved = token_redeemed or (
+            not needs_server_approval and body.confirmed and body.approvalSource == "user"
+        )
         is_safe_standing_consent = (
             body.confirmed
             and body.approvalSource == "standing-consent"
@@ -3850,7 +3921,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "subagent_fork",
             )
         )
-        if tool_def.requires_confirmation and not (
+        if not needs_server_approval and tool_def.requires_confirmation and not (
             is_user_approved or is_safe_standing_consent or tool_policy.confirmation_waived(body.toolName)
         ):
             raise HinaaError(
@@ -3937,7 +4008,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # _workspace_user_id, and when identity is unresolvable the execute
             # side used to leave userId unset, so the handler's own default won
             # and every image was drawn, saved, then reported as not found.
-            server_user_id = _resolve_user_id(request)
             parsed_params.pop("userId", None)
             parsed_params.pop("user_id", None)
             parsed_params["userId"] = server_user_id or active_settings.dev_auth_subject
@@ -3995,7 +4065,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if inspect.isclass(param_type) and issubclass(param_type, BaseModel):
                     parsed_params = param_type(**parsed_params)
 
-            owner = _resolved_tool_owner(server_user_id)
+            owner = approval_owner
             with genai.tool_call(name=body.toolName, call_id=body.id):
                 return await _execute_registered_tool(tool_def, handler, parsed_params, body, owner)
         except HinaaError:
@@ -5231,6 +5301,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             or body.responseMode in ("automation", "research")
             or bool(re.search(r"\b(deep\s+research|audit\s+the\s+entire|refactor\s+the\s+entire|step\s+by\s+step\s+plan\s+and\s+execute)\b", body.text, re.I))
         )
+        # Ownership is checked before the stream opens so a foreign
+        # conversation/session id is a plain 404, not an error event mid-stream.
+        service.assert_conversation_access(body, owner_id or user_id)
         if active_settings.agent_runtime_enabled and agent_runtime is not None and owner_id and is_agent_request:
             agent_run = agent_runtime.create_run(
                 goal=body.text,
@@ -5420,8 +5493,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/v1/astra/turns:stream")
     async def stream_astra_turn(request: Request, body: AstraRequest = Body(...)) -> StreamingResponse:
         user_id = _resolve_user_id(request)
-        if user_id and not body.user_id:
-            body = body.model_copy(update={"user_id": user_id})
+        # The server-resolved identity always wins: a client-sent user_id used to
+        # be honoured here and let a caller run turns as (and read) another user.
+        body = body.model_copy(update={"user_id": user_id})
 
         async def astra_event_generator():
             async for event in astra_runtime.stream_turn(body):
@@ -6004,17 +6078,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from .tools import load_all_tools
         load_all_tools()
 
+        from .brain.tool_gate import execute_brain_tool
+
         async def tool_executor(tool_name: str, params: dict):
-            handler = tool_registry._handlers.get(tool_name)
-            if not handler:
-                return {"error": f"Tool {tool_name} not found"}
-            try:
-                res = handler(params)
-                if inspect.isawaitable(res):
-                    res = await res
-                return res
-            except Exception as e:
-                return {"error": str(e)}
+            # Brain runs never execute a tool that needs the user's approval:
+            # this endpoint has no approval handshake, so it used to be a way
+            # around /v1/tools/execute's gate.
+            return await execute_brain_tool(tool_name, params, registry=tool_registry)
 
         coordinator = HinaBrainCoordinator(
             tool_executor=tool_executor,

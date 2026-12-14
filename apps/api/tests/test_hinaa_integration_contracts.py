@@ -27,7 +27,7 @@ from hinaa_api.persistence.memory_service import MemoryService
 from hinaa_api.persistence.auth import resolve_auth
 from hinaa_api.persistence.db import get_session_factory, reset_session_factory
 from hinaa_api.persistence.orm import Base, Reminder
-from hinaa_intent_gate import Intent, decide
+from hinaa_api.intent_gate_regex import Intent, decide
 
 
 @pytest.fixture

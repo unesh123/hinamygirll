@@ -1869,6 +1869,8 @@ class ConversationService:
         self.settings = settings
         self.router = ProviderRouter(settings)
         self.memory = SessionMemory(settings.session_limit, settings.session_turn_limit)
+        # sessionId -> the user whose turns fill self.memory under that key.
+        self._session_owners: OrderedDict[str, str] = OrderedDict()
         self.memory_service = memory_service
         self.task_service = task_service
         self._session_factory = session_factory
@@ -3330,14 +3332,14 @@ class ConversationService:
             return live_search_block
         return f"{nepal_facts}\n\n{live_search_block}" if live_search_block else nepal_facts
 
-    def _turn_history(self, request: TurnRequest) -> list[tuple[str, str]]:
+    def _turn_history(self, request: TurnRequest, user_id: str | None = None) -> list[tuple[str, str]]:
         """Conversation context for this turn.
 
         A client-sent history is authoritative, even when empty: regenerate and
         edit truncate the transcript, so stored turns must not leak back in.
         """
         if request.history is None:
-            return self._resolve_session_history(request.sessionId, request.conversationId)
+            return self._resolve_session_history(request.sessionId, request.conversationId, user_id=user_id)
         return [
             (
                 str(h.get("role") or "user"),
@@ -3347,14 +3349,62 @@ class ConversationService:
             if isinstance(h, dict) and (h.get("content") or h.get("text"))
         ]
 
+    _SESSION_OWNER_LIMIT = 50_000
+
+    def _session_owner_conflict(self, session_id: str | None, user_id: str | None) -> bool:
+        if not session_id:
+            return False
+        owner = self._session_owners.get(session_id)
+        return owner is not None and owner != user_id
+
+    def _bind_session_owner(self, session_id: str | None, user_id: str | None) -> None:
+        if not session_id or not user_id:
+            return
+        self._session_owners[session_id] = user_id
+        self._session_owners.move_to_end(session_id)
+        while len(self._session_owners) > self._SESSION_OWNER_LIMIT:
+            self._session_owners.popitem(last=False)
+
+    def assert_conversation_access(self, request: TurnRequest, user_id: str | None) -> None:
+        """Refuse a turn on a session or conversation that belongs to someone else.
+
+        sessionId and conversationId are client-chosen strings. The in-process
+        session cache (history and learned facts) is keyed by sessionId and the
+        durable transcript by conversationId, so without this check a caller
+        who names another user's id reads that user's history into their own
+        prompt and appends to their transcript. The answer for "not yours" is
+        the same 404 as for "does not exist", so ids cannot be probed.
+        """
+        not_found = HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
+        if self._session_owner_conflict(request.sessionId, user_id):
+            raise not_found
+        if self.memory_service is not None and user_id:
+            for cid in {request.conversationId or request.sessionId, request.sessionId}:
+                try:
+                    accessible = self.memory_service.conversation_accessible(user_id, cid)
+                except Exception:
+                    logger.warning("Conversation ownership check failed", exc_info=True)
+                    accessible = False
+                if not accessible:
+                    raise not_found
+        self._bind_session_owner(request.sessionId, user_id)
+
     def _resolve_session_history(
         self,
         session_id: str | None,
         conversation_id: str | None,
         limit: int = 20,
+        *,
+        user_id: str | None = None,
     ) -> list[tuple[str, str]]:
         """Retrieve conversational history, falling back to persistent database when memory cache is cold.
-        This guarantees zero session amnesia across reconnects or tab reloads."""
+        This guarantees zero session amnesia across reconnects or tab reloads.
+
+        Both sources are scoped to ``user_id``: the session cache only when the
+        session is not bound to another user, the database only for a
+        conversation that user owns."""
+        if self._session_owner_conflict(session_id, user_id):
+            return []
         if session_id:
             try:
                 self.memory.compact_if_needed(session_id, threshold_ratio=0.75)
@@ -3373,35 +3423,26 @@ class ConversationService:
             or (self.memory_service._factory if self.memory_service else None)
             or getattr(self, "session_factory", None)
         )
-        if factory:
+        if factory and user_id:
             try:
-                from sqlalchemy import select
-                from .persistence.orm import Message
-                with factory() as db_session:
-                    msgs = db_session.scalars(
-                        select(Message)
-                        .where(
-                            Message.conversation_id == cid,
-                            Message.deleted_at.is_(None),
-                        )
-                        .order_by(Message.created_at.desc())
-                        .limit(limit * 2)
-                    ).all()
-                    msgs.reverse()
-                    turns: list[tuple[str, str]] = []
-                    for m in msgs:
-                        if m.role in ("user", "assistant") and m.content:
-                            turns.append((m.role, m.content))
+                from .persistence.memory_service import MemoryService
 
-                    if turns and session_id:
-                        from collections import deque
-                        mem_bucket = self.memory._sessions.setdefault(
-                            session_id, deque(maxlen=self.memory._turn_limit)
-                        )
-                        for r, c in turns:
-                            if (r, c) not in mem_bucket:
-                                mem_bucket.append((r, c))
-                    return turns
+                owner_scoped = (
+                    self.memory_service
+                    if self.memory_service is not None and self.memory_service._factory is factory
+                    else MemoryService(factory)
+                )
+                turns = owner_scoped.owned_conversation_messages(user_id, cid, limit * 2)
+                if turns and session_id:
+                    from collections import deque
+                    mem_bucket = self.memory._sessions.setdefault(
+                        session_id, deque(maxlen=self.memory._turn_limit)
+                    )
+                    for r, c in turns:
+                        if (r, c) not in mem_bucket:
+                            mem_bucket.append((r, c))
+                    self._bind_session_owner(session_id, user_id)
+                return turns
             except Exception:
                 logger.debug("Failed to hydrate conversation history from db for %s", cid, exc_info=True)
         return []
@@ -3438,7 +3479,7 @@ class ConversationService:
         job anyway, so the bubble denied a capability the same turn was using.
         """
         from .tools.intent_gate import sanction_tools
-        from hinaa_intent_gate import Intent as HinaaIntent
+        from hinaa_api.intent_gate_regex import Intent as HinaaIntent
 
         if gate_intent == HinaaIntent.IMAGE_GENERATE:
             return ("image_generate", "magnific_image_generate", "freepik_image_generate")
@@ -3573,7 +3614,7 @@ class ConversationService:
             return tuple(sorted(allowed_set))
         # If user gave an affirmative confirmation and recent turns discussed generating an image
         if history:
-            from hinaa_intent_gate import YES_CONFIRM_PATTERN, _check_image_proposal
+            from hinaa_api.intent_gate_regex import YES_CONFIRM_PATTERN, _check_image_proposal
             if YES_CONFIRM_PATTERN.match(text):
                 is_img, _ = _check_image_proposal(history)
                 if is_img:
@@ -3664,6 +3705,62 @@ class ConversationService:
             note = blocked_note(dropped, aborted=sanction.abort, unbound=bool(sanction.resolved))
             plan.displayText = self._blocked_reply(plan.displayText, note)
             plan.spokenText = self._blocked_reply(plan.spokenText, note)
+
+    def _commit_instant_actions(
+        self, request: TurnRequest, requests: list[ToolRequest], *, user_id: str | None
+    ) -> list[ToolRequest]:
+        """Run the server-side half of instant actions; return the requests as filed.
+
+        Only reminder.create has one: the reminder row. Raises when it cannot be
+        stored, so the caller falls back to the full turn instead of confirming
+        a reminder that does not exist.
+        """
+        from .tools.reminder import schedule_reminder
+
+        committed: list[ToolRequest] = []
+        for req in requests:
+            if req.toolName == "reminder.create":
+                params = req.parameters if isinstance(req.parameters, dict) else {}
+                saved = schedule_reminder(
+                    user_id=user_id or "anonymous",
+                    title=str(params.get("title") or ""),
+                    at=params.get("at"),
+                    conversation_id=request.conversationId or request.sessionId,
+                    settings=self.settings,
+                )
+                req = req.model_copy(
+                    update={
+                        "parameters": {
+                            **params,
+                            "title": saved["title"],
+                            "at": saved["at"],
+                            "display": saved["display"],
+                            "id": saved["id"],
+                        },
+                        "status": "ready",
+                    }
+                )
+            committed.append(req)
+        return committed
+
+    def _persist_instant_turn(
+        self, request: TurnRequest, plan: AssistantTurnPlan, *, user_id: str | None
+    ) -> None:
+        """Record an instant turn the way create_live_plan records a full one."""
+        plan_json = plan.model_dump_json()
+        self.memory.append_turn(request.sessionId, request.text, plan_json)
+        if self.memory_service and user_id:
+            try:
+                self.memory_service.append_turn(
+                    user_id=user_id,
+                    companion_id=request.companionId or "hinaa",
+                    conversation_id=request.conversationId or request.sessionId,
+                    user_text=request.text,
+                    assistant_text=plan_json,
+                    language=plan.language or "mixed",
+                )
+            except Exception:
+                logger.warning("Failed to persist instant turn to database", exc_info=True)
 
     @staticmethod
     def _action_confirmation(tool: ToolRequest) -> str:
@@ -4833,10 +4930,11 @@ class ConversationService:
         dialogue_state_block = ""
         live_search_block = ""
 
-        session_history = self._turn_history(request)
+        self.assert_conversation_access(request, user_id)
+        session_history = self._turn_history(request, user_id=user_id)
 
         # Gate First: evaluate intent before running LLM or routing
-        from hinaa_intent_gate import Intent as HinaaIntent, decide as decide_intent
+        from hinaa_api.intent_gate_regex import Intent as HinaaIntent, decide as decide_intent
         gate_decision = decide_intent(request.text, history=session_history)
 
         if gate_decision.intent == HinaaIntent.REMINDER_CREATE:
@@ -5478,8 +5576,8 @@ class ConversationService:
             ) and not any(t.toolName in ("image_generate", "magnific_image_generate", "freepik_image_generate") for t in result.value.toolRequests):
                 prompt_to_use = gate_decision.arguments.get("prompt") or request.text
                 if prompt_to_use.lower() in {"it", "this", "that", "what you can", "whatever you can", "image", "something", "yes", "now"}:
-                    session_history = self._resolve_session_history(request.sessionId, request.conversationId)
-                    from hinaa_intent_gate import _check_image_proposal
+                    session_history = self._resolve_session_history(request.sessionId, request.conversationId, user_id=user_id)
+                    from hinaa_api.intent_gate_regex import _check_image_proposal
                     is_img, pending_prompt = _check_image_proposal(session_history)
                     if pending_prompt and pending_prompt not in {"image", "it", "this"}:
                         prompt_to_use = pending_prompt
@@ -5862,10 +5960,11 @@ class ConversationService:
         dialogue_state_block = ""
         live_search_block = ""
 
-        session_history = self._turn_history(request)
+        self.assert_conversation_access(request, user_id)
+        session_history = self._turn_history(request, user_id=user_id)
 
         # Gate First: evaluate intent before running LLM or routing
-        from hinaa_intent_gate import Intent as HinaaIntent, decide as decide_intent
+        from hinaa_api.intent_gate_regex import Intent as HinaaIntent, decide as decide_intent
         gate_decision = decide_intent(request.text, history=session_history)
 
         if gate_decision.intent == HinaaIntent.REMINDER_CREATE:
@@ -6120,7 +6219,7 @@ class ConversationService:
                 pass
 
         durable_memory = self._capture_turn_facts(request, user_id)
-        history = session_history or self._resolve_session_history(request.sessionId, request.conversationId)
+        history = session_history or self._resolve_session_history(request.sessionId, request.conversationId, user_id=user_id)
         effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
         approved = self._approved_blocks(effective_user)
         session_memories = _dedupe_session_facts(
@@ -6742,8 +6841,8 @@ class ConversationService:
             ) and not any(t.toolName in ("image_generate", "magnific_image_generate", "freepik_image_generate") for t in result.value.toolRequests):
                 prompt_to_use = gate_decision.arguments.get("prompt") or request.text
                 if prompt_to_use.lower() in {"it", "this", "that", "what you can", "whatever you can", "image", "something", "yes", "now"}:
-                    session_history = self._resolve_session_history(request.sessionId, request.conversationId)
-                    from hinaa_intent_gate import _check_image_proposal
+                    session_history = self._resolve_session_history(request.sessionId, request.conversationId, user_id=user_id)
+                    from hinaa_api.intent_gate_regex import _check_image_proposal
                     is_img, pending_prompt = _check_image_proposal(session_history)
                     if pending_prompt and pending_prompt not in {"image", "it", "this"}:
                         prompt_to_use = pending_prompt
@@ -7099,6 +7198,9 @@ class ConversationService:
     ) -> AsyncIterator[bytes]:
         import uuid
         start_time = time.time()
+        # Before any event: a turn on someone else's session/conversation fails
+        # whole, it does not stream a partial reply built from their history.
+        self.assert_conversation_access(request, user_id)
         yield self._event("thinking", {"correlationId": correlation_id})
         yield self._event("run.started", {
             "runId": correlation_id,
@@ -7150,9 +7252,6 @@ class ConversationService:
         async def emit_event(name: str, payload: dict[str, Any]) -> None:
             await queue.put(("event", (name, payload)))
 
-        turn_task = asyncio.create_task(
-            self.create_live_plan(request, emit_delta, user_id=user_id, emit_event=emit_event)
-        )
         emitted: list[str] = []
         delta_sequence = 0
 
@@ -7198,12 +7297,25 @@ class ConversationService:
         instant_requests, _, _instant_sanction = gate_tool_requests(
             request.text, [], known_subjects=CHARACTER_ENTITY_MAP
         )
+        instant_ready = False
         if (
             instant_requests
             and "?" not in request.text
             and all(getattr(req, "reason", None) == "deterministic-intent" for req in instant_requests)
             and all(req.toolName in _INSTANT_ACTION_TOOLS for req in instant_requests)
         ):
+            # The instant path used to return while a full create_live_plan task
+            # (started above it) ran on, unowned: an LLM call nobody awaited, and
+            # the only thing that actually scheduled "remind me ..." reminders.
+            # No task exists on this path now. Its server-side effect (the
+            # reminder row) and the turn's persistence happen here, before the
+            # first event, so they do not depend on the client staying connected.
+            try:
+                instant_requests = self._commit_instant_actions(request, list(instant_requests), user_id=user_id)
+                instant_ready = True
+            except Exception:
+                logger.warning("Instant action could not be committed; taking the full turn path", exc_info=True)
+        if instant_ready:
             confirmation = " ".join(self._action_confirmation(req) for req in instant_requests)
             instant_plan = build_plan_from_text(
                 text=confirmation,
@@ -7212,6 +7324,7 @@ class ConversationService:
                 depth="conversational",
             )
             instant_plan.toolRequests = list(instant_requests)
+            self._persist_instant_turn(request, instant_plan, user_id=user_id)
             yield _make_delta_event(confirmation)
             instant_elapsed_ms = int((time.time() - start_time) * 1000)
             yield self._event("planning.completed", {
@@ -7258,6 +7371,11 @@ class ConversationService:
                 "totalDurationMs": int((time.time() - start_time) * 1000),
             })
             return
+
+        # Only the full path starts the brain, and the loop below awaits it.
+        turn_task = asyncio.create_task(
+            self.create_live_plan(request, emit_delta, user_id=user_id, emit_event=emit_event)
+        )
 
         # Slow providers report transport status only. Synthetic acknowledgements
         # must never enter the assistant text or trigger speech synthesis.

@@ -399,10 +399,28 @@ class AdvancedMemoryManager:
     """Master orchestrator integrating Working, Episodic, Semantic, and Procedural Memory."""
 
     def __init__(self) -> None:
+        # ``working`` / ``semantic`` are the tiers of the default (unnamed) user,
+        # kept for callers that inspect them directly. Facts about a person and
+        # their working buffer are never shared between users: every user id
+        # gets its own graph and buffer below. Episodic recall was already
+        # filtered by user; procedural recipes hold tool parameters, not facts
+        # about anyone, and stay shared.
         self.working = WorkingMemory()
         self.episodic = EpisodicVectorStore()
         self.semantic = SemanticKnowledgeGraph()
         self.procedural = ProceduralMemory()
+        self._working_by_user: dict[str, WorkingMemory] = {}
+        self._semantic_by_user: dict[str, SemanticKnowledgeGraph] = {}
+
+    def working_for(self, user_id: str | None) -> WorkingMemory:
+        if not user_id:
+            return self.working
+        return self._working_by_user.setdefault(user_id, WorkingMemory())
+
+    def semantic_for(self, user_id: str | None) -> SemanticKnowledgeGraph:
+        if not user_id:
+            return self.semantic
+        return self._semantic_by_user.setdefault(user_id, SemanticKnowledgeGraph())
 
     def process_turn(
         self,
@@ -415,11 +433,12 @@ class AdvancedMemoryManager:
     ) -> dict[str, Any]:
         """Record turn into Working, Episodic, and Semantic tiers."""
         # 1. Update Working Memory
-        self.working.add_turn("user", user_text)
-        self.working.add_turn("assistant", assistant_text)
+        working = self.working_for(user_id)
+        working.add_turn("user", user_text)
+        working.add_turn("assistant", assistant_text)
 
         # 2. Extract and Consolidate Semantic Facts
-        facts = self.semantic.consolidate_turn_text(user_text)
+        facts = self.semantic_for(user_id).consolidate_turn_text(user_text)
 
         # 3. Store in Episodic Vector Store
         episode_content = f"User: {user_text}\nHinaa: {assistant_text}"
@@ -434,7 +453,7 @@ class AdvancedMemoryManager:
         return {
             "episode_id": ep.id,
             "extracted_facts": facts,
-            "working_turns": len(self.working.turns),
+            "working_turns": len(working.turns),
         }
 
     def assemble_memory_context(
@@ -449,7 +468,7 @@ class AdvancedMemoryManager:
         recalled_episodes = [ep.content for ep, _ in episodes]
 
         # 2. Recall semantic knowledge graph facts
-        graph_facts = self.semantic.query_subgraph(query)
+        graph_facts = self.semantic_for(user_id).query_subgraph(query)
 
         # 3. Get relevant procedural recipes
         recipe = self.procedural.get_recipe(query)
@@ -460,7 +479,7 @@ class AdvancedMemoryManager:
         )
 
         return {
-            "active_goal": self.working.get_goal(),
+            "active_goal": self.working_for(user_id).get_goal(),
             "recalled_episodes": recalled_episodes,
             "graph_facts": graph_facts,
             "procedural_hint": procedural_hint,

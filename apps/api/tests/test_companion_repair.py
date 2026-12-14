@@ -17,6 +17,7 @@ from hinaa_api.prompts.response_modes import infer_response_mode, response_mode_
 from hinaa_api.providers.magnific import MagnificProvider
 from hinaa_api.config import Settings
 from hinaa_api.tools.registry import registry, ToolDefinition
+from tests.tool_approval_helpers import execute_with_approval
 
 
 class EchoParams(BaseModel):
@@ -50,7 +51,9 @@ def test_idempotent_tool_result_survives_runtime_cache_reset(client, monkeypatch
     monkeypatch.setitem(registry._handlers, "youtube_playback_request", handler)
     body = {"toolName": "youtube_playback_request", "parameters": {"query": "calm music"},
             "confirmed": True, "approvalSource": "user", "idempotencyKey": "one-request"}
-    first = client.post("/v1/tools/execute", json=body)
+    # youtube_playback_request is a mutating, confirmation-gated tool, so it
+    # runs only with a server-issued approval token (see security fix 3).
+    first = execute_with_approval(client, body)
     assert first.status_code == 200
     run_id = first.json()["runtimeRunId"]
     runtime = client.app.state.agent_runtime
@@ -62,7 +65,7 @@ def test_idempotent_tool_result_survives_runtime_cache_reset(client, monkeypatch
     runtime.runs.clear()
     runtime.plans.clear()
     runtime.events.clear()
-    repeated = client.post("/v1/tools/execute", json=body)
+    repeated = execute_with_approval(client, body)
     assert repeated.status_code == 200
     assert repeated.json()["runtimeRunId"] == run_id
     assert calls == ["calm music"]
@@ -70,7 +73,9 @@ def test_idempotent_tool_result_survives_runtime_cache_reset(client, monkeypatch
     assert [event["event_id"] for event in persisted_events["events"]] == original_ids
     assert client.get(f"/v1/agent/runs/{run_id}/events?after={persisted_events['cursor']}").json()["events"] == []
     body["parameters"]["query"] = "different"
-    assert client.post("/v1/tools/execute", json=body).status_code == 409
+    conflict = execute_with_approval(client, body)
+    assert conflict.status_code == 409
+    assert conflict.json()["code"] == "IDEMPOTENCY_CONFLICT"
 
 
 def test_image_poll_is_owner_scoped(client):
