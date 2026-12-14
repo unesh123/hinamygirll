@@ -9,9 +9,30 @@ error the coordinator can report honestly, instead of being executed.
 from __future__ import annotations
 
 import inspect
-from typing import Any
+from typing import Any, get_type_hints
+
+from pydantic import BaseModel, ValidationError
 
 from ..security.tool_approvals import requires_server_approval
+
+
+def _coerce_params(handler: Any, params: dict[str, Any]) -> Any:
+    """Same conversion /v1/tools/execute does: a handler typed with a Pydantic
+    model gets that model, not a raw dict (which failed on ``params.url``)."""
+    try:
+        sig = inspect.signature(handler)
+    except (TypeError, ValueError):
+        return params
+    if not sig.parameters:
+        return params
+    first = next(iter(sig.parameters.values()))
+    try:
+        hint = get_type_hints(handler).get(first.name, first.annotation)
+    except Exception:  # unresolved forward refs: fall back to the raw annotation
+        hint = first.annotation
+    if inspect.isclass(hint) and issubclass(hint, BaseModel):
+        return hint(**params)
+    return params
 
 
 async def execute_brain_tool(tool_name: str, params: dict[str, Any], *, registry: Any) -> dict[str, Any] | Any:
@@ -29,7 +50,11 @@ async def execute_brain_tool(tool_name: str, params: dict[str, Any], *, registry
             ),
         }
     try:
-        result = handler(params)
+        call_params = _coerce_params(handler, dict(params or {}))
+    except ValidationError as exc:
+        return {"status": "error", "code": "TOOL_INVALID_ARGUMENTS", "error": str(exc)}
+    try:
+        result = handler(call_params)
         if inspect.isawaitable(result):
             result = await result
         return result
