@@ -660,6 +660,10 @@ class DialogueStateService:
                 row = session.get(OrmState, conversation_id)
                 if row is None:
                     return ConversationTurnState.empty(conversation_id, user_id)
+                if user_id and row.user_id and row.user_id != user_id:
+                    # Someone else's conversation: never hand their slots,
+                    # assets or result sets to this caller.
+                    return ConversationTurnState.empty(conversation_id, user_id)
                 return ConversationTurnState.from_orm_row(row)
         except Exception:
             logger.exception("DialogueStateService.load failed — using empty state")
@@ -671,6 +675,12 @@ class DialogueStateService:
             from .persistence.orm import ConversationTurnState as OrmState
             with self._factory() as session:
                 existing = session.get(OrmState, state.conversation_id)
+                if existing is not None and existing.user_id and state.user_id and existing.user_id != state.user_id:
+                    logger.warning(
+                        "DialogueStateService.save refused: conversation %s belongs to another user",
+                        state.conversation_id,
+                    )
+                    return
                 kwargs = state.to_orm_kwargs()
                 if existing is None:
                     orm_row = OrmState(**kwargs)
@@ -682,6 +692,19 @@ class DialogueStateService:
                 session.commit()
         except Exception:
             logger.exception("DialogueStateService.save failed — state not persisted for %s", state.conversation_id)
+
+    def owner_conflict(self, conversation_id: str, user_id: str | None) -> bool:
+        """True when the stored state for this conversation belongs to another user."""
+        if not user_id:
+            return False
+        try:
+            from .persistence.orm import ConversationTurnState as OrmState
+            with self._factory() as session:
+                row = session.get(OrmState, conversation_id)
+                return bool(row is not None and row.user_id and row.user_id != user_id)
+        except Exception:
+            logger.exception("DialogueStateService.owner_conflict failed")
+            return False
 
     def record_tool_failure(
         self,

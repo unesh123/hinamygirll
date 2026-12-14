@@ -3405,6 +3405,12 @@ class ConversationService:
         conversation that user owns."""
         if self._session_owner_conflict(session_id, user_id):
             return []
+        if user_id is None and self.memory_service is not None:
+            # Persistence is on but the caller is unidentified. An anonymous
+            # session can't be bound to an owner, so anyone naming the same
+            # sessionId would read its cache. The shared cache stays available
+            # only in persistence-disabled, single-user local mode.
+            return []
         if session_id:
             try:
                 self.memory.compact_if_needed(session_id, threshold_ratio=0.75)
