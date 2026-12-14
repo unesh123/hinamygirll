@@ -6,9 +6,10 @@ assert it. For high-risk tools the proof is now a token this server issued:
 
 1. A call without a valid token answers ``approval_required`` with a token
    bound to (user, tool name, SHA-256 of the canonical arguments), valid for a
-   short time.
-2. The client shows the action to the user and, on approval, re-posts the same
-   call with ``approvalToken``. The token is checked and consumed atomically, so
+   short time. The token is pending: holding it proves nothing.
+2. The client shows the action to the user and, on their approval, calls
+   ``POST /v1/tools/approve`` with the token (a separate authenticated request),
+   then re-posts the same call with ``approvalToken``. The token is checked and consumed atomically, so
    it executes the call once; changed arguments, another user, another tool, an
    expired or a replayed token are all refused.
 
@@ -167,6 +168,27 @@ class ToolApprovalService:
             parameters_digest=token.parameters_digest,
         )
 
+    def approve(self, *, token: str, user_id: str) -> tuple[bool, str, str]:
+        """Record the user's sign-off on a pending challenge: (ok, reason, tool_name).
+
+        This is the only way a challenge becomes redeemable. It is a separate
+        request from execution, so a caller that merely received the token from
+        /v1/tools/execute cannot run the tool in the same breath.
+        """
+        stored = self.store.get_approval_token(token)
+        if stored is None:
+            return False, "TOKEN_NOT_FOUND", ""
+        if stored.tenant_id != self._tenant(user_id):
+            return False, "CROSS_TENANT_REPLAY_BLOCKED", ""
+        tool_name = stored.action.removeprefix("tool:")
+        if stored.status == "APPROVED":
+            return True, "ALREADY_APPROVED", tool_name
+        try:
+            self.ceremony.approve_challenge(token, approver_id=user_id, approver_role="user")
+        except (KeyError, ValueError, TimeoutError):
+            return False, "TOKEN_EXPIRED_OR_USED", tool_name
+        return True, "APPROVED", tool_name
+
     def redeem(self, *, token: str, user_id: str, tool_name: str, parameters: dict[str, Any]) -> tuple[bool, str]:
         """Check and consume. True once, for the same user, tool and arguments."""
         stored = self.store.get_approval_token(token)
@@ -178,11 +200,10 @@ class ToolApprovalService:
             return False, "CROSS_TENANT_REPLAY_BLOCKED"
         if stored.action != self._action(tool_name):
             return False, "ACTION_MISMATCH"
-        if stored.status == "PENDING":
-            try:
-                self.ceremony.approve_challenge(token, approver_id=user_id, approver_role="user")
-            except (KeyError, ValueError, TimeoutError):
-                return False, "TOKEN_EXPIRED"
+        # Holding a token is never approval. It must have been approved through
+        # approve() first, a separate authenticated request.
+        if stored.status != "APPROVED":
+            return False, f"TOKEN_NOT_APPROVED_{stored.status}"
         return self.ceremony.verify_and_consume(
             token_id=token,
             action=self._action(tool_name),
