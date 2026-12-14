@@ -1,3 +1,4 @@
+import { executeToolWithApproval, toolErrorMessage } from "../tools/executeTool";
 import { StreamingSpeechText } from "../audio/streamingSpeechText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AssistantTurnPlan } from "../../contracts/assistantTurnPlan";
@@ -806,6 +807,8 @@ export function useCompanionController({ conversationId, routing, languagePolicy
       request: AssistantTurnPlan["toolRequests"][number],
       approved: boolean,
       approvalSource: "user" | "standing-consent" = "user",
+      // True when this call is the user's Approve click; auto-run passes false.
+      userClicked = true,
     ) => {
       const actionId = request.toolName;
       const requestKey = `${messageId}:${actionId}:${JSON.stringify(request.parameters)}`;
@@ -845,18 +848,17 @@ export function useCompanionController({ conversationId, routing, languagePolicy
           }
         }
 
-        const response = await fetch("/api/v1/tools/execute", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...request, confirmed: true, approvalSource }),
-        });
-        const payload = await response.json().catch(() => ({}));
+        const { response, payload } = await executeToolWithApproval(
+          request as unknown as Record<string, unknown>,
+          approvalSource,
+          { userClicked },
+        );
         // A 200 carrying status "error" is the tool refusing, not a transport
         // fault. resolveToolOutcome labels it and the result reaches toolResults,
         // where the card can say so out loud. Throwing here buried the refusal in
         // an activity row that only renders while the turn is still thinking.
         if (!response.ok) {
-          throw new Error(payload.detail || payload.error || `Action failed (${response.status})`);
+          throw new Error(toolErrorMessage(payload, response.status));
         }
         if (payload.status === "processing" && payload.job_id) {
           setMessages((current) => current.map((message) => message.id === messageId ? {
@@ -1204,7 +1206,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
         request.toolName === "media_control" ||
         request.toolName === "computer_operator";
       const source = isDirectAction ? "user" : "standing-consent";
-      void resolveToolRequest(messageId, request, true, source);
+      void resolveToolRequest(messageId, request, true, source, false);
     }
   }, [messages, autoRunTools, resolveToolRequest]);
 

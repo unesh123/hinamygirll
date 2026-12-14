@@ -234,3 +234,85 @@ def test_full_pc_control_endpoint_demands_token(api, monkeypatch) -> None:
     assert response.json()["status"] == "approval_required"
     time.sleep(0.2)
     assert ran == []
+
+
+def test_approval_is_bound_to_attachment_ids(api, calls) -> None:
+    """Approving one set of server-merged fields must not run another."""
+    payload = _challenge(api, attachmentIds=["att-approved"], conversationId="conv-a")
+    token = payload["approvalToken"]
+    assert _approve(api, token).status_code == 200
+
+    swapped = api.post(
+        "/v1/tools/execute",
+        json=_body(attachmentIds=["att-swapped"], conversationId="conv-a", approvalToken=token),
+        headers=ALICE,
+    )
+    assert swapped.status_code == 403
+    time.sleep(0.2)
+    assert calls == []
+
+
+def test_approval_rejects_a_swapped_conversation(api, calls) -> None:
+    payload = _challenge(api, conversationId="conv-a")
+    token = payload["approvalToken"]
+    assert _approve(api, token).status_code == 200
+    swapped = api.post(
+        "/v1/tools/execute",
+        json=_body(conversationId="conv-b", approvalToken=token),
+        headers=ALICE,
+    )
+    assert swapped.status_code == 403
+    time.sleep(0.2)
+    assert calls == []
+
+
+def test_legacy_approve_route_is_gone(api) -> None:
+    response = api.post("/v1/tools/approve", json={"approval_id": "x", "approved": True}, headers=ALICE)
+    assert response.status_code in (404, 405)
+
+
+@pytest.mark.parametrize(
+    ("approved", "swapped"),
+    [
+        ({"referenceImages": ["ref-a"]}, {"referenceImages": ["ref-b"]}),
+        ({"attachments": [{"id": "a1", "name": "a.pdf"}]}, {"attachments": [{"id": "a2", "name": "b.pdf"}]}),
+        ({"imageUrl": "https://example.com/a.png"}, {"imageUrl": "https://example.com/b.png"}),
+    ],
+)
+def test_approval_is_bound_to_every_merged_field(api, calls, approved, swapped) -> None:
+    token = _challenge(api, **approved)["approvalToken"]
+    assert _approve(api, token).status_code == 200
+    response = api.post("/v1/tools/execute", json=_body(approvalToken=token, **swapped), headers=ALICE)
+    assert response.status_code == 403
+    time.sleep(0.2)
+    assert calls == []
+
+
+def test_approval_is_bound_to_the_conversation_header(api, calls) -> None:
+    response = api.post(
+        "/v1/tools/execute", json=_body(), headers={**ALICE, "X-Conversation-ID": "conv-a"}
+    )
+    assert response.status_code == 409
+    token = response.json()["approvalToken"]
+    assert _approve(api, token).status_code == 200
+    swapped = api.post(
+        "/v1/tools/execute",
+        json=_body(approvalToken=token),
+        headers={**ALICE, "X-Conversation-ID": "conv-b"},
+    )
+    assert swapped.status_code == 403
+    time.sleep(0.2)
+    assert calls == []
+
+
+def test_same_fields_and_header_still_run(api, calls) -> None:
+    headers = {**ALICE, "X-Conversation-ID": "conv-a"}
+    first = api.post("/v1/tools/execute", json=_body(referenceImages=["ref-a"]), headers=headers)
+    token = first.json()["approvalToken"]
+    assert _approve(api, token).status_code == 200
+    ok = api.post(
+        "/v1/tools/execute", json=_body(referenceImages=["ref-a"], approvalToken=token), headers=headers
+    )
+    assert ok.status_code == 200, ok.text
+    _wait_for(calls, 1)
+    assert calls == [(HIGH, "box-1")]
