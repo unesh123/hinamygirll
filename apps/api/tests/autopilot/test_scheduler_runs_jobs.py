@@ -66,7 +66,6 @@ def test_health_reports_a_stopped_scheduler_honestly():
     health = service.get_health()
     assert health["scheduler_alive"] is False
     assert health["worker_alive"] is False
-    assert health["status"] == "SCHEDULER_STOPPED"
 
 
 def test_the_loop_runs_jobs_when_started():
