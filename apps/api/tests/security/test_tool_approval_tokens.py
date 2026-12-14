@@ -95,6 +95,10 @@ def _challenge(api, headers=ALICE, **kwargs):
     return payload
 
 
+def _approve(api, token, headers=ALICE):
+    return api.post("/v1/tools/approve", json={"approvalToken": token}, headers=headers)
+
+
 def test_client_asserted_confirmation_does_not_run_high_risk_tool(api, calls) -> None:
     for source in ("user", "standing-consent", "policy-engine"):
         response = api.post(
@@ -106,8 +110,19 @@ def test_client_asserted_confirmation_does_not_run_high_risk_tool(api, calls) ->
     assert calls == []
 
 
+def test_holding_the_token_is_not_approval(api, calls) -> None:
+    token = _challenge(api)["approvalToken"]
+    # Redeeming without a separate approval must not run the tool.
+    attempt = api.post("/v1/tools/execute", json=_body(approvalToken=token), headers=ALICE)
+    assert attempt.status_code == 403
+    assert attempt.json()["code"] == "TOOL_APPROVAL_INVALID"
+    time.sleep(0.2)
+    assert calls == []
+
+
 def test_server_token_executes_exactly_once(api, calls) -> None:
     token = _challenge(api)["approvalToken"]
+    assert _approve(api, token).status_code == 200
     approved = api.post("/v1/tools/execute", json=_body(approvalToken=token), headers=ALICE)
     assert approved.status_code == 200, approved.text
     _wait_for(calls, 1)
@@ -122,6 +137,7 @@ def test_server_token_executes_exactly_once(api, calls) -> None:
 
 def test_token_is_bound_to_arguments(api, calls) -> None:
     token = _challenge(api, target="box-1")["approvalToken"]
+    assert _approve(api, token).status_code == 200
     tampered = api.post("/v1/tools/execute", json=_body(target="box-2", approvalToken=token), headers=ALICE)
     assert tampered.status_code == 403
     time.sleep(0.2)
@@ -130,9 +146,12 @@ def test_token_is_bound_to_arguments(api, calls) -> None:
 
 def test_token_is_bound_to_user(api, calls) -> None:
     token = _challenge(api, headers=ALICE)["approvalToken"]
+    # Bob can neither approve nor redeem Alice's token.
+    assert _approve(api, token, headers=BOB).status_code == 403
     stolen = api.post("/v1/tools/execute", json=_body(approvalToken=token), headers=BOB)
     assert stolen.status_code == 403
-    # Bob's attempt must not have consumed or approved Alice's token.
+    # Bob's attempts must not have consumed or approved Alice's token.
+    assert _approve(api, token, headers=ALICE).status_code == 200
     own = api.post("/v1/tools/execute", json=_body(approvalToken=token), headers=ALICE)
     assert own.status_code == 200
     _wait_for(calls, 1)
@@ -141,6 +160,7 @@ def test_token_is_bound_to_user(api, calls) -> None:
 
 def test_token_is_bound_to_tool(api, calls) -> None:
     token = _challenge(api, tool=HIGH)["approvalToken"]
+    assert _approve(api, token).status_code == 200
     swapped = api.post("/v1/tools/execute", json=_body(tool=OTHER_HIGH, approvalToken=token), headers=ALICE)
     assert swapped.status_code == 403
     time.sleep(0.2)
@@ -151,6 +171,7 @@ def test_expired_token_is_refused(api, calls, monkeypatch) -> None:
     monkeypatch.setattr(tool_approvals, "_service", ToolApprovalService(ttl_seconds=0.05))
     token = _challenge(api)["approvalToken"]
     time.sleep(0.2)
+    assert _approve(api, token).status_code == 403
     late = api.post("/v1/tools/execute", json=_body(approvalToken=token), headers=ALICE)
     assert late.status_code == 403
     time.sleep(0.2)
