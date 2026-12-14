@@ -728,9 +728,16 @@ def test_a13_34_child_grant_intersection_no_escalation():
 
 def test_a13_35_tier_a_operates_without_prompt():
     """Tier A approved read-only recurring research operates without repeated approval prompts."""
+    class _Executor:
+        def get_task(self, task_id):
+            return {"task_id": task_id}
+
+        def run_task(self, task_id):
+            return {"status": "COMPLETED"}
+
     store = AutopilotStore(db_path=":memory:")
     gov = ResourceGovernor()
-    worker = AutopilotWorker("w1", store, gov)
+    worker = AutopilotWorker("w1", store, gov, agent_service=_Executor())
 
     job = Job(
         job_id="job-tier-a",

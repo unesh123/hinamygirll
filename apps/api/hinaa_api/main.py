@@ -1067,7 +1067,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         agency_runtime.stop()
         heartbeat_daemon.stop()
         if autopilot_scheduler is not None:
-            autopilot_scheduler.stop()
+            await autopilot_scheduler.shutdown()
         scheduler_stop.set()
         if scheduler_task is not None:
             await asyncio.gather(scheduler_task, return_exceptions=True)
