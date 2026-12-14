@@ -6067,17 +6067,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from .tools import load_all_tools
         load_all_tools()
 
+        from .brain.tool_gate import execute_brain_tool
+
         async def tool_executor(tool_name: str, params: dict):
-            handler = tool_registry._handlers.get(tool_name)
-            if not handler:
-                return {"error": f"Tool {tool_name} not found"}
-            try:
-                res = handler(params)
-                if inspect.isawaitable(res):
-                    res = await res
-                return res
-            except Exception as e:
-                return {"error": str(e)}
+            # Brain runs never execute a tool that needs the user's approval:
+            # this endpoint has no approval handshake, so it used to be a way
+            # around /v1/tools/execute's gate.
+            return await execute_brain_tool(tool_name, params, registry=tool_registry)
 
         coordinator = HinaBrainCoordinator(
             tool_executor=tool_executor,
