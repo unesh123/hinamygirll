@@ -3332,6 +3332,16 @@ class ConversationService:
             return live_search_block
         return f"{nepal_facts}\n\n{live_search_block}" if live_search_block else nepal_facts
 
+    def _session_learned_memories(self, session_id: str | None, user_id: str | None) -> list:
+        """Facts learned in this session's RAM cache, under the same rules as
+        the session history: never for a session bound to another user, and
+        never for an unidentified caller while persistence is on."""
+        if not session_id or self._session_owner_conflict(session_id, user_id):
+            return []
+        if user_id is None and self.memory_service is not None:
+            return []
+        return list(self.memory.learned_memories(session_id) or [])
+
     def _turn_history(self, request: TurnRequest, user_id: str | None = None) -> list[tuple[str, str]]:
         """Conversation context for this turn.
 
@@ -5240,11 +5250,11 @@ class ConversationService:
                 pass
 
         durable_memory = self._capture_turn_facts(request, user_id)
-        history = self._turn_history(request)
+        history = self._turn_history(request, user_id=user_id)
         effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
         approved = self._approved_blocks(effective_user)
         session_memories = _dedupe_session_facts(
-            self.memory.learned_memories(request.sessionId), approved
+            self._session_learned_memories(request.sessionId, user_id), approved
         )
         if (
             getattr(self, "advanced_memory", None) is not None
@@ -6229,7 +6239,7 @@ class ConversationService:
         effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
         approved = self._approved_blocks(effective_user)
         session_memories = _dedupe_session_facts(
-            self.memory.learned_memories(request.sessionId), approved
+            self._session_learned_memories(request.sessionId, user_id), approved
         )
         if (
             getattr(self, "advanced_memory", None) is not None

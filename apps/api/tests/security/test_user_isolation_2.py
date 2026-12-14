@@ -21,6 +21,9 @@ class _Memory:
     def context(self, session_id):
         return [("user", "alice's secret")]
 
+    def learned_memories(self, session_id):
+        return ["alice likes tea"]
+
 
 def _service(memory_service):
     svc = ConversationService.__new__(ConversationService)
@@ -75,3 +78,35 @@ def test_turn_state_is_owner_scoped(state_service: DialogueStateService) -> None
     bob_view.active_topic = "bob-overwrite"
     state_service.save(bob_view)
     assert state_service.load("c1", "alice").active_topic == "alice-private-topic"
+
+
+def test_learned_session_facts_follow_the_same_rules() -> None:
+    assert _service(memory_service=object())._session_learned_memories("s", None) == []
+    assert _service(memory_service=object())._session_learned_memories("s", "alice") == ["alice likes tea"]
+    assert _service(memory_service=None)._session_learned_memories("s", None) == ["alice likes tea"]
+    svc = _service(memory_service=None)
+    svc._session_owner_conflict = lambda session_id, user_id: True
+    assert svc._session_learned_memories("s", "bob") == []
+
+
+def test_unidentified_caller_cannot_read_or_overwrite_owned_state(state_service: DialogueStateService) -> None:
+    alice = ConversationTurnState.empty("c2", "alice")
+    alice.active_topic = "alice-topic"
+    state_service.save(alice)
+
+    anon = state_service.load("c2")
+    assert anon.active_topic != "alice-topic"
+    assert state_service.owner_conflict("c2", None) is True
+
+    anon.user_id = None
+    anon.active_topic = "anon-overwrite"
+    state_service.save(anon)
+    assert state_service.load("c2", "alice").active_topic == "alice-topic"
+
+
+def test_ownerless_legacy_rows_still_load(state_service: DialogueStateService) -> None:
+    legacy = ConversationTurnState.empty("c3")
+    legacy.active_topic = "legacy"
+    state_service.save(legacy)
+    assert state_service.load("c3").active_topic == "legacy"
+    assert state_service.load("c3", "alice").active_topic == "legacy"
