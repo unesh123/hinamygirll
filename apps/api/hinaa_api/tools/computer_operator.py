@@ -1353,8 +1353,11 @@ class NativeComputerOperator:
         """Safely inspects authorized folder contents without path traversal."""
         p = Path(folder_path).resolve()
         sensitive_roots = ["C:\\Windows\\System32\\config", "C:\\Windows\\System32\\drivers"]
+        # Check the path as written too: off Windows, resolve() turns
+        # "C:\Windows\..." into a relative path and the guard never matched.
+        as_written = str(folder_path).replace("/", "\\").lower()
         for s in sensitive_roots:
-            if str(p).lower().startswith(s.lower()):
+            if as_written.startswith(s.lower()) or str(p).lower().startswith(s.lower()):
                 return {
                     "success": False,
                     "error": f"Path '{p}' is a protected system directory.",
