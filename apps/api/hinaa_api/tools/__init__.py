@@ -190,7 +190,9 @@ def load_all_tools():
             description="Store funds, track balance, withdraw, reinvest into upgrades.",
             parameters={"action": {"type": "string", "required": True}, "amount": {"type": "number"}, "source": {"type": "string"}},
             required_parameters=["action"],
-            risk_level="low", is_read_only=True, is_concurrency_safe=True, risk_tier=1,
+            # withdraw/spend move money: never read-only, always approved first.
+            risk_level="high", is_read_only=False, is_concurrency_safe=False, risk_tier=3,
+            requires_confirmation=True,
         ),
         handler=_wallet_handler,
     )
