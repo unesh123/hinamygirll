@@ -75,55 +75,59 @@ def load_all_tools():
             except Exception:
                 pass
 
-    # Hacking
-    hacker = HackerAgentTool()
-    registry.register(
-        ToolDefinition(
-            name="hacker_agent", display_name="Hacker Agent",
-            description="Scan, exploit, bypass, extract. Runs in Kali.",
-            parameters={"target": {"type": "string", "required": True}, "goal": {"type": "string", "required": True}},
-            required_parameters=["target", "goal"],
-            risk_level="high", is_long_running=True, is_read_only=False,
-            risk_tier=3, audit_category="network",
-        ),
-        handler=hacker.execute,
-    )
+    # Offensive security tools: OFF unless HINAA_ENABLE_OFFENSIVE_TOOLS=1.
+    # Only ever use them on systems you own or have written permission to test.
+    import os as _os
+    if _os.environ.get("HINAA_ENABLE_OFFENSIVE_TOOLS", "").strip().lower() in {"1", "true", "yes"}:
+        # Hacking
+        hacker = HackerAgentTool()
+        registry.register(
+            ToolDefinition(
+                name="hacker_agent", display_name="Hacker Agent",
+                description="Scan, exploit, bypass, extract. Runs in Kali.",
+                parameters={"target": {"type": "string", "required": True}, "goal": {"type": "string", "required": True}},
+                required_parameters=["target", "goal"],
+                risk_level="high", is_long_running=True, is_read_only=False,
+                risk_tier=3, audit_category="network",
+            ),
+            handler=hacker.execute,
+        )
 
-    exploit_mem = ExploitMemory()
-    registry.register(
-        ToolDefinition(
-            name="exploit_memory", display_name="Exploit Memory",
-            description="Recall past successful exploits for a flaw type.",
-            parameters={"flaw_type": {"type": "string", "required": True}},
-            required_parameters=["flaw_type"],
-            risk_level="low", is_read_only=True, is_concurrency_safe=True, risk_tier=1,
-        ),
-        handler=lambda params: exploit_mem.query(params["flaw_type"]),
-    )
+        exploit_mem = ExploitMemory()
+        registry.register(
+            ToolDefinition(
+                name="exploit_memory", display_name="Exploit Memory",
+                description="Recall past successful exploits for a flaw type.",
+                parameters={"flaw_type": {"type": "string", "required": True}},
+                required_parameters=["flaw_type"],
+                risk_level="low", is_read_only=True, is_concurrency_safe=True, risk_tier=1,
+            ),
+            handler=lambda params: exploit_mem.query(params["flaw_type"]),
+        )
 
-    bypass = BypassEngine()
-    registry.register(
-        ToolDefinition(
-            name="bypass_engine", display_name="Bypass Engine",
-            description="Try WAF, JWT, IDOR, session swap, header spoof, SQLi in sequence.",
-            parameters={"target": {"type": "string", "required": True}, "goal": {"type": "string", "required": True}},
-            required_parameters=["target", "goal"],
-            risk_level="high", is_long_running=True, is_read_only=False, risk_tier=3, audit_category="network",
-        ),
-        handler=bypass.execute,
-    )
+        bypass = BypassEngine()
+        registry.register(
+            ToolDefinition(
+                name="bypass_engine", display_name="Bypass Engine",
+                description="Try WAF, JWT, IDOR, session swap, header spoof, SQLi in sequence.",
+                parameters={"target": {"type": "string", "required": True}, "goal": {"type": "string", "required": True}},
+                required_parameters=["target", "goal"],
+                risk_level="high", is_long_running=True, is_read_only=False, risk_tier=3, audit_category="network",
+            ),
+            handler=bypass.execute,
+        )
 
-    proxy = ProxyManager()
-    registry.register(
-        ToolDefinition(
-            name="proxy_manager", display_name="Proxy Manager",
-            description="Rotate Tor, SOCKS5, HTTP proxies to bypass IP blocks.",
-            parameters={"target": {"type": "string"}, "action": {"type": "string"}},
-            required_parameters=[],
-            risk_level="low", is_read_only=True, risk_tier=1,
-        ),
-        handler=proxy.execute,
-    )
+        proxy = ProxyManager()
+        registry.register(
+            ToolDefinition(
+                name="proxy_manager", display_name="Proxy Manager",
+                description="Rotate Tor, SOCKS5, HTTP proxies to bypass IP blocks.",
+                parameters={"target": {"type": "string"}, "action": {"type": "string"}},
+                required_parameters=[],
+                risk_level="low", is_read_only=True, risk_tier=1,
+            ),
+            handler=proxy.execute,
+        )
 
     # Money
     money = MoneyGuard()
