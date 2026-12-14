@@ -38,6 +38,12 @@ ALWAYS_REQUIRE_APPROVAL: frozenset[str] = frozenset(
         "bypass_engine",
         "uncensored_mode",
         "continuous_loop",
+        # Actuation the registry under-flags: autonomous browsing (navigate,
+        # click, type, submit), raw shell, and the wallet (deposit/withdraw/spend).
+        "browser_execute_task",
+        "terminal_hands",
+        "terminal_execute",
+        "crypto_wallet",
     }
 )
 

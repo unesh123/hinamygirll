@@ -358,6 +358,36 @@ class CodingSpecialist:
             return {"code": "", "language": "python", "explanation": f"Coding failed: {e}", "syntax_valid": False}
 
 
+_FAILURE_STATUSES = frozenset(
+    {
+        "error", "failed", "failure", "blocked", "denied", "approval_required",
+        # terminal_hands: guardrail refusal, missing runtime, deadline
+        "rejected", "unavailable", "timeout", "cancelled", "canceled", "refused",
+    }
+)
+
+
+def _tool_succeeded(res: Any) -> bool:
+    """False for any failure or refusal a tool can report; True only otherwise."""
+    if res is None:
+        return False
+    if isinstance(res, str):
+        # browser providers report failure as "Error: ..." strings
+        head = res.strip().lower()
+        return bool(head) and not head.startswith(("error", "failed", "exception", "traceback"))
+    if not isinstance(res, dict):
+        return True
+    status = str(res.get("status") or "").lower()
+    if status in _FAILURE_STATUSES:
+        return False
+    if res.get("success") is False or res.get("ok") is False:
+        return False
+    if res.get("error") and res.get("success") is not True and status not in {"success", "ok", "completed"}:
+        return False
+    code = str(res.get("code") or "")
+    return not code.startswith("TOOL_")
+
+
 class OperatorSpecialist:
     """Autonomous OS & Browser Operator with Perception Verification.
     
@@ -388,7 +418,7 @@ class OperatorSpecialist:
                     target_name = "browser"
                     res = await tool_executor("browser_execute_task", {"goal": user_text})
                     detail = str(res)[:350]
-                    success = True
+                    success = _tool_succeeded(res)
                 elif "computer_operator" in available_tools:
                     target_name = "desktop"
                     if "screenshot" in text_lower or "screen" in text_lower:
@@ -404,13 +434,13 @@ class OperatorSpecialist:
                         action_name = "open_application"
                         res = await tool_executor("computer_operator", {"action": "open_application", "target": user_text})
                     detail = str(res)[:350]
-                    success = True
+                    success = _tool_succeeded(res)
                 elif "terminal_hands" in available_tools:
                     action_name = "terminal_hands"
                     target_name = "shell"
                     res = await tool_executor("terminal_hands", {"command": user_text})
                     detail = str(res)[:350]
-                    success = True
+                    success = _tool_succeeded(res)
                 else:
                     return {
                         "action": "operator_offline",
@@ -418,6 +448,18 @@ class OperatorSpecialist:
                         "detail": "No registered automation tools available for operator specialist.",
                         "success": False,
                         "verified": False,
+                    }
+
+                if not success:
+                    # A refused or failed tool (e.g. TOOL_APPROVAL_REQUIRED from the
+                    # brain gate) must never be reported as executed and verified.
+                    return {
+                        "action": action_name,
+                        "target": target_name,
+                        "detail": detail,
+                        "success": False,
+                        "verified": False,
+                        "error_code": res.get("code") if isinstance(res, dict) else None,
                     }
 
                 # Perception verification
