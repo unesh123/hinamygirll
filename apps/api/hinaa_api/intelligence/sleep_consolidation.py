@@ -259,7 +259,7 @@ class SleepCycleConsolidator:
 
         # Ingest from Working Memory buffer if available
         if default_advanced_memory and default_advanced_memory.working:
-            for turn in default_advanced_memory.working.turns:
+            for turn in default_advanced_memory.working_for(user_id).turns:
                 texts_to_process.append(turn.content)
 
         extracted_triples: List[Dict[str, Any]] = []
@@ -298,7 +298,7 @@ class SleepCycleConsolidator:
 
                 # Also sync into default_advanced_memory graph
                 if default_advanced_memory and hasattr(default_advanced_memory, "semantic"):
-                    default_advanced_memory.semantic.add_fact(
+                    default_advanced_memory.semantic_for(user_id).add_fact(
                         subject=sub,
                         predicate=pred,
                         target=tar,

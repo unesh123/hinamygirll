@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from hinaa_intent_gate import Intent, decide
+from hinaa_api.intent_gate_regex import Intent, decide
 
 
 NOW = datetime(
