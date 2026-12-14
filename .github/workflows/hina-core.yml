@@ -1,0 +1,21 @@
+name: hina-core
+
+on:
+  push:
+    paths: ["core/**", ".github/workflows/hina-core.yml"]
+  pull_request:
+    paths: ["core/**", ".github/workflows/hina-core.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
