@@ -133,6 +133,7 @@ class AutopilotWorker:
         artifacts: List[Dict[str, Any]] = []
         exit_code: int = 0
         final_status = JobStatus.COMPLETED
+        permanent_failure = False
 
         try:
             workflow_type = job.metadata.get("workflow_type")
@@ -140,7 +141,9 @@ class AutopilotWorker:
             if workflow_type == "repo_health_monitor":
                 target = job.metadata.get("target_path", ".")
                 cmd = job.metadata.get("test_command")
-                res = WorkflowExecutor.run_repo_health_monitor(target, test_command=cmd)
+                res = await asyncio.to_thread(
+                    WorkflowExecutor.run_repo_health_monitor, target, test_command=cmd
+                )
                 exit_code = res.get("exit_code", 0)
                 artifacts.append({"name": "repo_health_report.json", "path": res.get("report_file", "")})
                 if exit_code != 0:
@@ -150,31 +153,40 @@ class AutopilotWorker:
             elif workflow_type == "research_digest":
                 topic = job.metadata.get("topic", "HINAA OS Autonomous Intelligence")
                 urls = job.metadata.get("source_urls", ["https://en.wikipedia.org/wiki/Artificial_intelligence"])
-                res = WorkflowExecutor.run_research_digest(topic, urls)
+                res = await asyncio.to_thread(WorkflowExecutor.run_research_digest, topic, urls)
                 artifacts.append({"name": "quarantine_candidate.json", "path": res.get("quarantine_file", "")})
 
             elif workflow_type == "service_health_watcher":
-                res = WorkflowExecutor.run_service_health_watcher()
+                res = await asyncio.to_thread(WorkflowExecutor.run_service_health_watcher)
                 if res.get("status") != "HEALTHY":
                     error_msg = "Some monitored services are offline or degraded"
 
             elif workflow_type == "project_continuation":
                 cp = job.metadata.get("checkpoint_data", {})
-                res = WorkflowExecutor.run_project_continuation(job.task_id, cp)
+                res = await asyncio.to_thread(WorkflowExecutor.run_project_continuation, job.task_id, cp)
 
             else:
                 # Default generic execution: coordinate with AgentOrchestrationService if present
-                if self.agent_service:
+                # Never report work that didn't happen: with no executor, or no task
+                # behind the job, the job fails permanently instead of "completing".
+                if self.agent_service is None:
+                    final_status = JobStatus.FAILED
+                    exit_code = 1
+                    error_msg = "AUTOPILOT_EXECUTOR_NOT_CONNECTED: no executor is wired for generic goals"
+                    permanent_failure = True
+                else:
                     task = self.agent_service.get_task(job.task_id)
-                    if task:
-                        run_res = self.agent_service.run_task(job.task_id)
+                    if not task:
+                        final_status = JobStatus.FAILED
+                        exit_code = 1
+                        error_msg = f"AUTOPILOT_TASK_NOT_FOUND: {job.task_id}"
+                        permanent_failure = True
+                    else:
+                        run_res = await asyncio.to_thread(self.agent_service.run_task, job.task_id)
                         exit_code = 0 if run_res.get("status") == "COMPLETED" else 1
                         if exit_code != 0:
                             final_status = JobStatus.FAILED
                             error_msg = run_res.get("error")
-                else:
-                    # Simulated execution
-                    await asyncio.sleep(0.01)
 
             # Record usage
             self.governor.record_usage(
@@ -200,7 +212,7 @@ class AutopilotWorker:
         attempt.error_details = AutopilotScrubber.scrub(error_msg or "")
         self.store.record_job_attempt(attempt)
 
-        if final_status == JobStatus.FAILED and attempt_number < job.max_attempts:
+        if final_status == JobStatus.FAILED and not permanent_failure and attempt_number < job.max_attempts:
             # Check if retryable
             is_retryable = not any(
                 perm_err in (error_msg or "").lower()
@@ -328,12 +340,58 @@ class AutopilotScheduler:
 
         return jobs_created
 
+    async def drain_ready_jobs(self, limit: int = 5) -> int:
+        """Claim and execute READY jobs.
+
+        ``tick_once`` only turns due schedules into READY jobs. Without this
+        drain nothing ever claimed them, so every schedule "fired" and no work ran.
+        Claiming goes through the store's CAS so two processes can't run one job.
+        """
+        ran = 0
+        for job in self.store.list_ready_jobs(time.time(), limit=limit):
+            claimed = self.store.claim_job_atomic(
+                job.job_id, self.worker.worker_id, self.worker.lease_duration_seconds
+            )
+            if claimed is None:
+                continue
+            heartbeat = asyncio.create_task(self._keep_lease(claimed))
+            try:
+                await self.worker.execute_job(claimed)
+            except Exception as exc:
+                logger.exception("Autopilot job %s crashed in the worker", claimed.job_id)
+                try:
+                    self.store.commit_job_terminal_status(
+                        job_id=claimed.job_id,
+                        fencing_token=claimed.fencing_token,
+                        status=JobStatus.FAILED,
+                        error_message=AutopilotScrubber.scrub(f"WORKER_CRASHED: {exc}"),
+                    )
+                except StaleFencingTokenError:
+                    logger.error("Job %s was reclaimed before its crash was recorded", claimed.job_id)
+            finally:
+                heartbeat.cancel()
+                await asyncio.gather(heartbeat, return_exceptions=True)
+            ran += 1
+        return ran
+
+    async def _keep_lease(self, job: Job) -> None:
+        """Renew the claim while the job runs so orphan recovery can't hand it to another worker."""
+        period = max(0.05, self.worker.lease_duration_seconds / 3)
+        while True:
+            await asyncio.sleep(period)
+            if not self.store.renew_lease(
+                job.job_id, self.worker.worker_id, job.fencing_token, self.worker.lease_duration_seconds
+            ):
+                logger.warning("Lost the lease on job %s", job.job_id)
+                return
+
     async def run_loop(self) -> None:
         self._is_running = True
         logger.info("AutopilotScheduler background loop started")
         while self._is_running:
             try:
                 await self.tick_once()
+                await self.drain_ready_jobs()
                 # Check for crashed / orphaned leases
                 self.store.recover_orphaned_jobs(time.time())
             except Exception as e:
@@ -348,3 +406,14 @@ class AutopilotScheduler:
         self._is_running = False
         if self._task and not self._task.done():
             self._task.cancel()
+
+    async def shutdown(self) -> None:
+        """Stop and wait for the loop, so no tick writes rows during app teardown."""
+        task = self._task
+        self.stop()
+        if task is not None:
+            await asyncio.gather(task, return_exceptions=True)
+
+    @property
+    def is_alive(self) -> bool:
+        return self._is_running and self._task is not None and not self._task.done()
