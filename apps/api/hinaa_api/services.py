@@ -2651,7 +2651,9 @@ class ConversationService:
             active_subject = None
             if self.dialogue_state_service is not None and session_id:
                 try:
-                    d_state = self.dialogue_state_service.load(session_id)
+                    d_state = self.dialogue_state_service.load(
+                        session_id, user_id or getattr(turn_request, "userId", None)
+                    )
                     if d_state:
                         # Prioritize active character entity if present, fallback to topic
                         from hinaa_api.dialogue_state import EntityReferenceResolver
@@ -3361,16 +3363,30 @@ class ConversationService:
 
     _SESSION_OWNER_LIMIT = 50_000
 
+    # Owner recorded for sessions used by an unidentified caller while
+    # persistence is on, so a signed-in user who later names the same
+    # sessionId can't read what the anonymous turns left in the RAM cache.
+    _ANONYMOUS_OWNER = "\x00anonymous"
+
+    def _session_identity(self, user_id: str | None) -> str | None:
+        if user_id:
+            return user_id
+        return None if self.memory_service is None else self._ANONYMOUS_OWNER
+
     def _session_owner_conflict(self, session_id: str | None, user_id: str | None) -> bool:
         if not session_id:
             return False
         owner = self._session_owners.get(session_id)
-        return owner is not None and owner != user_id
+        return owner is not None and owner != self._session_identity(user_id)
 
     def _bind_session_owner(self, session_id: str | None, user_id: str | None) -> None:
-        if not session_id or not user_id:
+        identity = self._session_identity(user_id)
+        if not session_id or not identity:
             return
-        self._session_owners[session_id] = user_id
+        current = self._session_owners.get(session_id)
+        if current is not None and current != identity:
+            return  # first owner wins; never rebind a session to someone else
+        self._session_owners[session_id] = identity
         self._session_owners.move_to_end(session_id)
         while len(self._session_owners) > self._SESSION_OWNER_LIMIT:
             self._session_owners.popitem(last=False)

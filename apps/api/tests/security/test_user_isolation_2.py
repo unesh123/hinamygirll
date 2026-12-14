@@ -110,3 +110,35 @@ def test_ownerless_legacy_rows_still_load(state_service: DialogueStateService) -
     state_service.save(legacy)
     assert state_service.load("c3").active_topic == "legacy"
     assert state_service.load("c3", "alice").active_topic == "legacy"
+
+
+def _binding_service(memory_service):
+    from collections import OrderedDict
+
+    svc = ConversationService.__new__(ConversationService)
+    svc.memory_service = memory_service
+    svc._session_owners = OrderedDict()
+    return svc
+
+
+def test_signed_in_user_cannot_take_over_an_anonymous_session() -> None:
+    svc = _binding_service(memory_service=object())
+    svc._bind_session_owner("s-anon", None)
+    assert svc._session_owner_conflict("s-anon", None) is False
+    assert svc._session_owner_conflict("s-anon", "alice") is True
+    svc._bind_session_owner("s-anon", "alice")
+    assert svc._session_owner_conflict("s-anon", "alice") is True
+
+
+def test_anonymous_caller_cannot_take_over_a_signed_in_session() -> None:
+    svc = _binding_service(memory_service=object())
+    svc._bind_session_owner("s1", "alice")
+    assert svc._session_owner_conflict("s1", None) is True
+    svc._bind_session_owner("s1", None)
+    assert svc._session_owner_conflict("s1", "alice") is False
+
+
+def test_local_mode_does_not_bind_anonymous_sessions() -> None:
+    svc = _binding_service(memory_service=None)
+    svc._bind_session_owner("s1", None)
+    assert "s1" not in svc._session_owners
