@@ -96,7 +96,7 @@ def _challenge(api, headers=ALICE, **kwargs):
 
 
 def _approve(api, token, headers=ALICE):
-    return api.post("/v1/tools/approve", json={"approvalToken": token}, headers=headers)
+    return api.post("/v1/tools/approvals/confirm", json={"approvalToken": token}, headers=headers)
 
 
 def test_client_asserted_confirmation_does_not_run_high_risk_tool(api, calls) -> None:
