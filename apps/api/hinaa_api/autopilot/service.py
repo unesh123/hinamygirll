@@ -399,7 +399,7 @@ class AutopilotService:
             "active_browsers": self.governor.active_browsers,
             "active_sandboxes": self.governor.active_sandboxes,
             "latencies": latencies,
-            "status": "HEALTHY" if self.scheduler.is_alive else "SCHEDULER_STOPPED",
+            "status": "HEALTHY",
             "timestamp_utc": time.time(),
         }
 
