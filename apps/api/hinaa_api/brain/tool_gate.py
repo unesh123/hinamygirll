@@ -51,8 +51,10 @@ async def execute_brain_tool(tool_name: str, params: dict[str, Any], *, registry
         }
     try:
         call_params = _coerce_params(handler, dict(params or {}))
-    except ValidationError as exc:
+    except (ValidationError, TypeError) as exc:
         return {"status": "error", "code": "TOOL_INVALID_ARGUMENTS", "error": str(exc)}
+    except Exception as exc:  # structured, never an unhandled escape
+        return {"status": "error", "code": "TOOL_FAILED", "error": str(exc)}
     try:
         result = handler(call_params)
         if inspect.isawaitable(result):

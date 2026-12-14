@@ -26,9 +26,24 @@ class ParallelExecutor:
             try:
                 # Import the registry to look up the handler
                 from .registry import registry
+                from ..security.tool_approvals import requires_server_approval
+                tool_def = registry.get_tool(tool)
                 handler = registry.get_handler(tool)
-                if not handler:
-                    return {"tool": tool, "error": f"Tool '{tool}' handler not found"}
+                if not handler or tool_def is None:
+                    return {"tool": tool, "error": f"Tool '{tool}' handler not found", "ok": False}
+                # Nested calls skip the approval gate, so only tools that need no
+                # approval may run here (no withdraw/spend/shell/browser via fan-out).
+                if (
+                    tool == "parallel_executor"
+                    or requires_server_approval(tool_def)
+                    or (tool_def.requires_confirmation and not tool_def.is_read_only)
+                ):
+                    return {
+                        "tool": tool,
+                        "ok": False,
+                        "code": "TOOL_APPROVAL_REQUIRED",
+                        "error": f"{tool} needs the user's approval and can't run inside parallel_executor.",
+                    }
                 result = await handler(call_params) if asyncio.iscoroutinefunction(handler) else handler(call_params)
                 return {"tool": tool, "result": result, "ok": True}
             except Exception as e:

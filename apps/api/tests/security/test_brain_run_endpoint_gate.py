@@ -91,7 +91,14 @@ def test_brain_run_endpoint_never_calls_a_high_risk_handler(tmp_path, seen) -> N
 @pytest.mark.parametrize("tool", ["browser_execute_task", "terminal_hands", "terminal_execute", "crypto_wallet"])
 def test_actuation_tools_always_need_approval(tool) -> None:
     definition = ToolDefinition(
-        name=tool, display_name=tool, description="", parameters={}, risk_tier=1, risk_level="low", is_read_only=True
+        name=tool,
+        display_name=tool,
+        description="",
+        parameters={},
+        required_parameters=[],
+        risk_tier=1,
+        risk_level="low",
+        is_read_only=True,
     )
     assert requires_server_approval(definition)
 
@@ -119,6 +126,40 @@ def test_tool_succeeded_reads_structured_results() -> None:
     assert not _tool_succeeded({"code": "TOOL_FAILED"})
     assert not _tool_succeeded({"success": False})
     assert not _tool_succeeded(None)
+    for status in ("rejected", "unavailable", "timeout", "cancelled", "refused"):
+        assert not _tool_succeeded({"status": status})
+    assert not _tool_succeeded("Error: navigation failed")
+    assert not _tool_succeeded({"error": "boom"})
+    assert _tool_succeeded("Opened github.com")
+
+
+def test_parallel_executor_refuses_nested_approval_tools(monkeypatch) -> None:
+    from hinaa_api.tools.parallel_executor import ParallelExecutor
+
+    ran: list[str] = []
+
+    async def handler(params):
+        ran.append("x")
+        return {"status": "success"}
+
+    monkeypatch.setitem(
+        registry._tools,
+        "crypto_wallet",
+        ToolDefinition(
+            name="crypto_wallet",
+            display_name="w",
+            description="",
+            parameters={},
+            required_parameters=[],
+            risk_tier=3,
+            risk_level="high",
+            requires_confirmation=True,
+        ),
+    )
+    monkeypatch.setitem(registry._handlers, "crypto_wallet", handler)
+    out = asyncio.run(ParallelExecutor().execute({"tasks": [{"tool": "crypto_wallet", "params": {"action": "withdraw"}}]}))
+    assert ran == []
+    assert out["results"][0]["code"] == "TOOL_APPROVAL_REQUIRED"
 
 
 class _Params(BaseModel):
@@ -136,7 +177,9 @@ def test_brain_gate_passes_pydantic_models_to_typed_handlers(monkeypatch) -> Non
     monkeypatch.setitem(
         registry._tools,
         name,
-        ToolDefinition(name=name, display_name=name, description="", parameters={}, is_read_only=True),
+        ToolDefinition(
+            name=name, display_name=name, description="", parameters={}, required_parameters=[], is_read_only=True
+        ),
     )
     monkeypatch.setitem(registry._handlers, name, typed)
     assert asyncio.run(execute_brain_tool(name, {"url": "https://a.b"}, registry=registry)) == {"status": "success"}

@@ -358,14 +358,31 @@ class CodingSpecialist:
             return {"code": "", "language": "python", "explanation": f"Coding failed: {e}", "syntax_valid": False}
 
 
+_FAILURE_STATUSES = frozenset(
+    {
+        "error", "failed", "failure", "blocked", "denied", "approval_required",
+        # terminal_hands: guardrail refusal, missing runtime, deadline
+        "rejected", "unavailable", "timeout", "cancelled", "canceled", "refused",
+    }
+)
+
+
 def _tool_succeeded(res: Any) -> bool:
-    """False for a structured tool failure or refusal, True otherwise."""
+    """False for any failure or refusal a tool can report; True only otherwise."""
+    if res is None:
+        return False
+    if isinstance(res, str):
+        # browser providers report failure as "Error: ..." strings
+        head = res.strip().lower()
+        return bool(head) and not head.startswith(("error", "failed", "exception", "traceback"))
     if not isinstance(res, dict):
-        return res is not None
+        return True
     status = str(res.get("status") or "").lower()
-    if status in {"error", "failed", "failure", "blocked", "denied", "approval_required"}:
+    if status in _FAILURE_STATUSES:
         return False
     if res.get("success") is False or res.get("ok") is False:
+        return False
+    if res.get("error") and res.get("success") is not True and status not in {"success", "ok", "completed"}:
         return False
     code = str(res.get("code") or "")
     return not code.startswith("TOOL_")
