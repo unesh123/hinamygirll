@@ -29,15 +29,33 @@ def _scope(request: Request, tenant_id: str, user_id: str) -> tuple[str, str]:
     return tenant_id, user_id
 
 
-def _owned(request: Request, obj: Any) -> bool:
-    """True when the schedule/job exists and belongs to the verified caller."""
-    if obj is None:
-        return False
+def _verified_user(request: Request) -> str | None:
     auth = getattr(request.state, "hinaa_auth", None)
     uid = getattr(auth, "user_id", None) if auth is not None else None
-    if not uid:
+    return str(uid) if uid else None
+
+
+def _owned(request: Request, obj: Any) -> bool:
+    """Whether the caller may act on this schedule/job.
+
+    With a verified identity: the object must exist AND its owner_user_id must
+    be the caller (tenant alone isn't enough; tenants can be shared).
+    Without one (local dev, no auth on the request): any existing object, as
+    before this change. Not a strict ownership check in that mode.
+    """
+    if obj is None:
+        return False
+    uid = _verified_user(request)
+    if uid is None:
         return True
-    return str(getattr(obj, "tenant_id", "")) == str(uid)
+    return str(getattr(obj, "owner_user_id", "")) == uid
+
+
+def _visible(request: Request, items: list[Any]) -> list[Any]:
+    uid = _verified_user(request)
+    if uid is None:
+        return items
+    return [item for item in items if str(getattr(item, "owner_user_id", "")) == uid]
 
 # =========================================================================
 # PHASE 13 — AUTOPILOT & PERSISTENT BACKGROUND OPERATIONS
@@ -100,7 +118,7 @@ async def create_autopilot_schedule(request: Request):
 @router.get("/api/autopilot/schedules")
 async def list_autopilot_schedules(request: Request, tenant_id: str = "default"):
     tenant_id, _ = _scope(request, tenant_id, "")
-    schedules = autopilot_service.list_schedules(tenant_id=tenant_id)
+    schedules = _visible(request, autopilot_service.list_schedules(tenant_id=tenant_id))
     return JSONResponse({"schedules": [s.to_dict() for s in schedules]})
 
 @router.get("/api/autopilot/schedules/{schedule_id}")
@@ -149,6 +167,9 @@ async def create_autopilot_job(request: Request):
     goal = body.get("goal")
     if not goal:
         return JSONResponse({"error": "Field 'goal' is required"}, status_code=400)
+    schedule_id = body.get("schedule_id")
+    if schedule_id and not _owned(request, autopilot_service.get_schedule(schedule_id)):
+        return JSONResponse({"error": f"Schedule {schedule_id} not found"}, status_code=404)
     tenant_id, user_id = _scope(
         request, body.get("tenant_id", "default"), body.get("user_id", "user-default")
     )
@@ -162,7 +183,7 @@ async def create_autopilot_job(request: Request):
             tenant_id=tenant_id,
             owner_user_id=user_id,
             goal=goal,
-            schedule_id=body.get("schedule_id"),
+            schedule_id=schedule_id,
             permission_tier=tier,
             budget_tokens=body.get("budget_tokens", 100000),
             budget_paisa=body.get("budget_paisa", 25000),
@@ -179,7 +200,7 @@ async def create_autopilot_job(request: Request):
 @router.get("/api/autopilot/jobs")
 async def list_autopilot_jobs(request: Request, tenant_id: str = "default", limit: int = 100):
     tenant_id, _ = _scope(request, tenant_id, "")
-    jobs = autopilot_service.list_jobs(tenant_id=tenant_id, limit=limit)
+    jobs = _visible(request, autopilot_service.list_jobs(tenant_id=tenant_id, limit=limit))
     return JSONResponse({"jobs": [j.to_dict() for j in jobs]})
 
 @router.get("/api/autopilot/jobs/{job_id}")

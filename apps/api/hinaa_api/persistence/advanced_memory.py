@@ -434,9 +434,16 @@ class AdvancedMemoryManager:
         return self._lru_get(self._working_by_user, user_id, WorkingMemory)
 
     def semantic_for(self, user_id: str | None) -> SemanticKnowledgeGraph:
+        # Not LRU-evicted: extracted facts live only in this graph, so evicting
+        # would silently erase an inactive user's memory. Growth is bounded by
+        # forget_user on privacy deletes; durable storage is work-queue item 3.2.
         if not user_id:
             return self.semantic
-        return self._lru_get(self._semantic_by_user, user_id, SemanticKnowledgeGraph)
+        graph = self._semantic_by_user.get(user_id)
+        if graph is None:
+            graph = SemanticKnowledgeGraph()
+            self._semantic_by_user[user_id] = graph
+        return graph
 
     def forget_user(self, user_id: str | None) -> None:
         """Drop everything held in RAM about a user (privacy clear / account delete)."""

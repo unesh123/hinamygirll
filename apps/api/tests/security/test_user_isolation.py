@@ -97,16 +97,69 @@ def test_forget_user_purges_all_in_ram_tiers() -> None:
     assert "alice" not in manager._semantic_by_user
     assert all(getattr(ep, "user_id", None) != "alice" for ep in manager.episodic._episodes)
     assert "bob" in manager._working_by_user
+    assert "bob" in manager._semantic_by_user
+    assert any(getattr(ep, "user_id", None) == "bob" for ep in manager.episodic._episodes)
 
 
-def test_user_caches_are_bounded() -> None:
+def test_working_buffers_are_bounded_but_facts_are_kept() -> None:
     manager = AdvancedMemoryManager()
     manager.MAX_CACHED_USERS = 3
     for i in range(10):
         manager.working_for(f"u{i}")
         manager.semantic_for(f"u{i}")
     assert len(manager._working_by_user) == 3
+    # semantic graphs hold the only copy of extracted facts: never evicted
+    assert len(manager._semantic_by_user) == 10
     assert list(manager._working_by_user) == ["u7", "u8", "u9"]
     manager.working_for("u7")
     manager.working_for("u10")
     assert list(manager._working_by_user) == ["u9", "u7", "u10"]
+
+
+def test_same_tenant_different_owner_is_isolated(client) -> None:
+    test_client, service = client
+    sched = service.create_schedule(
+        tenant_id="bob",
+        owner_user_id="carol",
+        name="n",
+        schedule_type=ScheduleType.INTERVAL,
+        goal="g",
+        interval_seconds=3600,
+    )
+    bob = {"X-Test-User": "bob"}
+    assert test_client.get(f"/api/autopilot/schedules/{sched.schedule_id}", headers=bob).status_code == 404
+    assert test_client.get("/api/autopilot/schedules", headers=bob).json()["schedules"] == []
+
+
+def test_job_cannot_attach_to_someone_elses_schedule(client) -> None:
+    test_client, _ = client
+    sched = _create(test_client, "alice")
+    response = test_client.post(
+        "/api/autopilot/jobs",
+        json={"goal": "g", "schedule_id": sched["schedule_id"]},
+        headers={"X-Test-User": "bob"},
+    )
+    assert response.status_code == 404
+
+
+def test_privacy_endpoints_purge_in_ram_memory(tmp_path, monkeypatch) -> None:
+    from hinaa_api.config import Settings
+    from hinaa_api.main import create_app
+
+    forgotten: list[str] = []
+    monkeypatch.setattr(AdvancedMemoryManager, "forget_user", lambda self, uid: forgotten.append(uid))
+    settings = Settings(
+        HINAA_DATABASE_URL=f"sqlite:///{tmp_path / 'privacy.db'}",
+        HINAA_AUTH_MODE="dev",
+        HINAA_PERSISTENCE_ENABLED=True,
+        HINAA_PROVIDER_MODE="mock",
+        HINAA_LOCAL_WORKSPACE_DIR=tmp_path / "ws",
+        HINAA_VMC_PORT=0,
+        _env_file=None,
+    )
+    headers = {"X-HINAA-Dev-User": "alice"}
+    with TestClient(create_app(settings), base_url="http://127.0.0.1:8000") as app_client:
+        assert app_client.delete("/v1/privacy/memories", headers=headers).status_code == 200
+        assert len(forgotten) == 1 and forgotten[0]
+        assert app_client.delete("/v1/privacy/account", headers=headers).status_code == 200
+        assert len(forgotten) == 2 and forgotten[1] == forgotten[0]
