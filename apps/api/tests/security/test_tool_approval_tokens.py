@@ -234,3 +234,38 @@ def test_full_pc_control_endpoint_demands_token(api, monkeypatch) -> None:
     assert response.json()["status"] == "approval_required"
     time.sleep(0.2)
     assert ran == []
+
+
+def test_approval_is_bound_to_attachments_and_conversation(api, calls) -> None:
+    """Approving one set of server-merged fields must not run another."""
+    payload = _challenge(api, attachmentIds=["att-approved"], conversationId="conv-a")
+    token = payload["approvalToken"]
+    assert _approve(api, token).status_code == 200
+
+    swapped = api.post(
+        "/v1/tools/execute",
+        json=_body(attachmentIds=["att-swapped"], conversationId="conv-a", approvalToken=token),
+        headers=ALICE,
+    )
+    assert swapped.status_code == 403
+    time.sleep(0.2)
+    assert calls == []
+
+
+def test_approval_rejects_a_swapped_conversation(api, calls) -> None:
+    payload = _challenge(api, conversationId="conv-a")
+    token = payload["approvalToken"]
+    assert _approve(api, token).status_code == 200
+    swapped = api.post(
+        "/v1/tools/execute",
+        json=_body(conversationId="conv-b", approvalToken=token),
+        headers=ALICE,
+    )
+    assert swapped.status_code == 403
+    time.sleep(0.2)
+    assert calls == []
+
+
+def test_legacy_approve_route_is_gone(api) -> None:
+    response = api.post("/v1/tools/approve", json={"approval_id": "x", "approved": True}, headers=ALICE)
+    assert response.status_code in (404, 405)
