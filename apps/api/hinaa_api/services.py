@@ -3562,14 +3562,20 @@ class ConversationService:
             r"(?i)\b(?:hack|scan|nmap|sqlmap|nikto|hydra|metasploit|msf|kali|wsl|exploit|bypass|vuln|vulnerability|recon|brute\s*force|rce|shell|port|reverse\s*shell|target|lead|clue)\b"
         )
         if HACKING_PATTERN.search(text):
-            allowed_set.update([
-                "hacker_agent",
-                "bypass_engine",
-                "exploit_memory",
-                "lead_follower",
-                "proxy_manager",
-                "continuous_loop",
-            ])
+            from .tools.registry import registry as _tool_registry
+
+            allowed_set.update(
+                name
+                for name in (
+                    "hacker_agent",
+                    "bypass_engine",
+                    "exploit_memory",
+                    "lead_follower",
+                    "proxy_manager",
+                    "continuous_loop",
+                )
+                if _tool_registry.get_tool(name) is not None
+            )
 
         # Financial, Money Guard & Crypto Wallet Pattern
         MONEY_WALLET_PATTERN = re.compile(
@@ -5864,7 +5870,9 @@ class ConversationService:
                         result.value.displayText = "Inspecting your workspace scratch and exploit files! 📁✨"
                         result.value.spokenText = "Opening your workspace files now!"
 
-            if "hacker_agent" in allowed_tools and not any(t.toolName == "hacker_agent" for t in result.value.toolRequests):
+            from .tools.registry import registry as _tool_registry
+
+            if _tool_registry.get_tool("hacker_agent") is not None and "hacker_agent" in allowed_tools and not any(t.toolName == "hacker_agent" for t in result.value.toolRequests):
                 if re.search(r"(?i)\b(?:scan|hack|nmap|sqlmap|nikto|hydra|kali)\b", request.text):
                     tm = re.search(r"(\b(?:\d{1,3}\.){3}\d{1,3}\b|https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})", request.text)
                     tgt = tm.group(1) if tm else "127.0.0.1"
@@ -7120,7 +7128,9 @@ class ConversationService:
                         result.value.displayText = "Inspecting your workspace scratch and exploit files! 📁✨"
                         result.value.spokenText = "Opening your workspace files now!"
 
-            if "hacker_agent" in live_allowed_tools and not any(t.toolName == "hacker_agent" for t in result.value.toolRequests):
+            from .tools.registry import registry as _tool_registry
+
+            if _tool_registry.get_tool("hacker_agent") is not None and "hacker_agent" in live_allowed_tools and not any(t.toolName == "hacker_agent" for t in result.value.toolRequests):
                 if re.search(r"(?i)\b(?:scan|hack|nmap|sqlmap|nikto|hydra|kali)\b", request.text):
                     tm = re.search(r"(\b(?:\d{1,3}\.){3}\d{1,3}\b|https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})", request.text)
                     tgt = tm.group(1) if tm else "127.0.0.1"

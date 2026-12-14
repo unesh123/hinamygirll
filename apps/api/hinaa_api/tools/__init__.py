@@ -1,3 +1,5 @@
+import logging
+
 from .registry import registry, ToolDefinition
 from . import bivia_decide
 from . import browser
@@ -47,11 +49,7 @@ from . import vision_canvas
 from . import vision_pty_bridge
 from ..intelligence import sleep_consolidation
 
-# Advanced hacking & agent tools
-from .hacker_agent import HackerAgentTool
-from .exploit_memory import ExploitMemory
-from .bypass_engine import BypassEngine
-from .proxy_manager import ProxyManager
+# Advanced agent tools. Offensive modules are imported only inside the opt-in gate.
 from .money_guard import MoneyGuard
 from .parallel_executor import ParallelExecutor
 from .uncensored_mode import UncensoredMode
@@ -59,26 +57,42 @@ from .workspace import Workspace
 from .auto_goal_decomposer import AutoGoalDecomposer
 from .multi_account import MultiAccountManager
 from .crypto_wallet import CryptoWallet
-from .continuous_loop import ContinuousLoop
 from .self_improver import SelfImprover
 from .full_pc_control import FullPCControl
-from .lead_follower import LeadFollower
+
+_logger = logging.getLogger("hinaa.tools")
+
+
+def _offensive_tools_enabled() -> bool:
+    """Offensive security tools are OFF unless HINAA_ENABLE_OFFENSIVE_TOOLS=1."""
+    import os as _os
+
+    return _os.environ.get("HINAA_ENABLE_OFFENSIVE_TOOLS", "").strip().lower() in {"1", "true", "yes"}
+
 
 def load_all_tools():
     import importlib
     import pkgutil
     import hinaa_api.tools as _pkg
+    offensive_modules = {"hacker_agent", "exploit_memory", "bypass_engine", "proxy_manager", "lead_follower", "continuous_loop"}
+    skipped = {'registry', '__init__', 'action_guard', 'intent_gate', 'policy', 'request_contract', 'newbie_prompt_planner'}
+    if not _offensive_tools_enabled():
+        skipped |= offensive_modules
     for _info in pkgutil.iter_modules(_pkg.__path__):
-        if _info.name not in ('registry', '__init__', 'action_guard', 'intent_gate', 'policy', 'request_contract', 'newbie_prompt_planner'):
+        if _info.name not in skipped:
             try:
                 importlib.import_module(f'hinaa_api.tools.{_info.name}')
             except Exception:
-                pass
+                _logger.warning("tool module %s failed to import; its tools are not registered", _info.name, exc_info=True)
 
     # Offensive security tools: OFF unless HINAA_ENABLE_OFFENSIVE_TOOLS=1.
     # Only ever use them on systems you own or have written permission to test.
-    import os as _os
-    if _os.environ.get("HINAA_ENABLE_OFFENSIVE_TOOLS", "").strip().lower() in {"1", "true", "yes"}:
+    if _offensive_tools_enabled():
+        from .bypass_engine import BypassEngine
+        from .exploit_memory import ExploitMemory
+        from .hacker_agent import HackerAgentTool
+        from .proxy_manager import ProxyManager
+
         # Hacking
         hacker = HackerAgentTool()
         registry.register(
@@ -93,17 +107,22 @@ def load_all_tools():
             handler=hacker.execute,
         )
 
-        exploit_mem = ExploitMemory()
-        registry.register(
-            ToolDefinition(
+        try:
+            exploit_mem = ExploitMemory()
+        except ImportError:
+            _logger.warning("exploit_memory skipped: optional dependency chromadb is not installed")
+            exploit_mem = None
+        if exploit_mem is not None:
+            registry.register(
+                ToolDefinition(
                 name="exploit_memory", display_name="Exploit Memory",
                 description="Recall past successful exploits for a flaw type.",
                 parameters={"flaw_type": {"type": "string", "required": True}},
                 required_parameters=["flaw_type"],
-                risk_level="low", is_read_only=True, is_concurrency_safe=True, risk_tier=1,
-            ),
-            handler=lambda params: exploit_mem.query(params["flaw_type"]),
-        )
+                    risk_level="low", is_read_only=True, is_concurrency_safe=True, risk_tier=1,
+                ),
+                handler=lambda params: exploit_mem.query(params["flaw_type"]),
+            )
 
         bypass = BypassEngine()
         registry.register(
@@ -237,8 +256,12 @@ def load_all_tools():
         handler=pc.execute,
     )
 
-    leads = LeadFollower()
-    registry.register(
+    # lead_follower runs sqlmap/nmap against its target: offensive, so opt-in only.
+    if _offensive_tools_enabled():
+        from .lead_follower import LeadFollower
+
+        leads = LeadFollower()
+        registry.register(
         ToolDefinition(
             name="lead_follower", display_name="Lead Follower",
             description="Follow a clue to its conclusion. Digs deeper, exploits what she finds.",
@@ -261,8 +284,12 @@ def load_all_tools():
             return {"running": ContinuousLoop.is_running()}
         return ContinuousLoop.status()
 
-    registry.register(
-        ToolDefinition(
+    # continuous_loop drives the scan/exploit cycle: offensive, so opt-in only.
+    if _offensive_tools_enabled():
+        from .continuous_loop import ContinuousLoop
+
+        registry.register(
+            ToolDefinition(
             name="continuous_loop", display_name="Continuous 24/7 Loop",
             description="Start/stop the endless scan→exploit→learn→earn cycle.",
             parameters={"action": {"type": "string", "required": True}, "target": {"type": "string"}, "goal": {"type": "string"}},
