@@ -452,6 +452,27 @@ def _ledger_response_text(plan: Any) -> str | None:
     return None
 
 
+def _approval_binding(body: Any, request: Any = None) -> dict[str, Any]:
+    """Everything the client sends that reaches the tool handler.
+
+    The approval token is bound to this whole dict, not just ``parameters``:
+    execute_tool merges attachment ids, reference images, attachments, the
+    image URL and the conversation id into the handler call, so approving one
+    set and executing another must fail. Identity (userId) is excluded because
+    the server overwrites it; idempotency/metadata fields don't reach handlers.
+    """
+    return {
+        "parameters": dict(body.parameters or {}),
+        # Same resolution execute_tool uses for the handler call, header included.
+        "conversationId": body.conversationId
+        or (request.headers.get("X-Conversation-ID") if request is not None else None),
+        "attachment_ids": list(body.attachment_ids or []),
+        "reference_images": list(body.reference_images or []),
+        "attachments": list(body.attachments or []),
+        "imageUrl": body.imageUrl,
+    }
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     # Without this, INFO-level breadcrumbs (realtime message trace) and even
     # uncaught-exception logging were effectively invisible: Python's root
@@ -3270,20 +3291,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             latencyMs=result.latency_ms,
         )
 
-    @app.post("/v1/tools/approve")
-    @app.post("/api/v1/tools/approve")
-    async def approve_tool(request: Request) -> dict[str, Any]:
-        data = await request.json()
-        approval_id = data.get("approval_id")
-        approved = data.get("approved", False)
-        
-        from hinaa_api.tools.browser_agent import approval_events
-        if approval_id in approval_events:
-            approval_events[approval_id]["approved"] = approved
-            approval_events[approval_id]["event"].set()
-            return {"status": "success"}
-        return {"status": "error", "error": "Approval ID not found"}
-
     @app.get("/v1/image-studio/status")
     async def image_studio_status() -> dict:
         """Self-diagnostic for the image pipeline so a failing render explains
@@ -3839,7 +3846,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             approvals = get_tool_approval_service()
             if not body.approvalToken:
                 challenge = approvals.issue(
-                    user_id=approval_owner, tool_name=tool_def.name, parameters=body.parameters
+                    user_id=approval_owner, tool_name=tool_def.name, parameters=_approval_binding(body, request)
                 )
                 return JSONResponse(
                     status_code=409,
@@ -3859,7 +3866,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 token=body.approvalToken,
                 user_id=approval_owner,
                 tool_name=tool_def.name,
-                parameters=body.parameters,
+                parameters=_approval_binding(body, request),
             )
             if not ok:
                 logger.warning("Rejected tool approval token for %s: %s", tool_def.name, reason)
