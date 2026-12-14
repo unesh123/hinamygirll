@@ -328,12 +328,34 @@ class AutopilotScheduler:
 
         return jobs_created
 
+    async def drain_ready_jobs(self, limit: int = 5) -> int:
+        """Claim and execute READY jobs.
+
+        ``tick_once`` only turns due schedules into READY jobs. Without this
+        drain nothing ever claimed them, so every schedule "fired" and no work ran.
+        Claiming goes through the store's CAS so two processes can't run one job.
+        """
+        ran = 0
+        for job in self.store.list_ready_jobs(time.time(), limit=limit):
+            claimed = self.store.claim_job_atomic(
+                job.job_id, self.worker.worker_id, self.worker.lease_duration_seconds
+            )
+            if claimed is None:
+                continue
+            try:
+                await self.worker.execute_job(claimed)
+            except Exception:
+                logger.exception("Autopilot job %s crashed in the worker", claimed.job_id)
+            ran += 1
+        return ran
+
     async def run_loop(self) -> None:
         self._is_running = True
         logger.info("AutopilotScheduler background loop started")
         while self._is_running:
             try:
                 await self.tick_once()
+                await self.drain_ready_jobs()
                 # Check for crashed / orphaned leases
                 self.store.recover_orphaned_jobs(time.time())
             except Exception as e:
@@ -348,3 +370,7 @@ class AutopilotScheduler:
         self._is_running = False
         if self._task and not self._task.done():
             self._task.cancel()
+
+    @property
+    def is_alive(self) -> bool:
+        return self._is_running and self._task is not None and not self._task.done()

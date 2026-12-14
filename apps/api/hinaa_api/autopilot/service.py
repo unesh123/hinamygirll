@@ -392,14 +392,14 @@ class AutopilotService:
     def get_health(self) -> Dict[str, Any]:
         latencies = self.governor.get_latency_stats()
         return {
-            "scheduler_alive": self.scheduler._is_running,
-            "worker_alive": True,
+            "scheduler_alive": self.scheduler.is_alive,
+            "worker_alive": self.scheduler.is_alive,
             "gpu_vram_allocated_mb": self.governor.used_gpu_vram_mb,
             "gpu_vram_max_mb": self.governor.max_gpu_vram_mb,
             "active_browsers": self.governor.active_browsers,
             "active_sandboxes": self.governor.active_sandboxes,
             "latencies": latencies,
-            "status": "HEALTHY",
+            "status": "HEALTHY" if self.scheduler.is_alive else "SCHEDULER_STOPPED",
             "timestamp_utc": time.time(),
         }
 

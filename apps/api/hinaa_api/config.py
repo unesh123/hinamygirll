@@ -949,6 +949,8 @@ class Settings(BaseSettings):
     persistence_enabled: bool = Field(True, alias="HINAA_PERSISTENCE_ENABLED")
     reminder_scheduler_enabled: bool = Field(True, alias="HINAA_REMINDER_SCHEDULER_ENABLED")
     news_scheduler_enabled: bool = Field(True, alias="HINAA_NEWS_SCHEDULER_ENABLED")
+    autopilot_scheduler_enabled: bool = Field(True, alias="HINAA_AUTOPILOT_SCHEDULER_ENABLED")
+    autopilot_tick_seconds: float = Field(5.0, gt=0, le=600, alias="HINAA_AUTOPILOT_TICK_SECONDS")
     news_tick_seconds: float = Field(300.0, gt=0, le=3600, alias="HINAA_NEWS_TICK_SECONDS")
     google_oauth_client_id: str | None = Field(None, alias="GOOGLE_OAUTH_CLIENT_ID")
     google_oauth_client_secret: SecretStr | None = Field(None, alias="GOOGLE_OAUTH_CLIENT_SECRET")

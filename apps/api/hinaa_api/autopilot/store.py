@@ -480,6 +480,20 @@ class AutopilotStore:
             if self._mem_conn is None:
                 conn.close()
 
+    def list_ready_jobs(self, now_utc: float, limit: int = 5) -> List[Job]:
+        """READY jobs whose time has come, oldest first, across all tenants."""
+        conn = self._get_connection()
+        try:
+            cur = conn.execute(
+                "SELECT * FROM jobs WHERE status = ? AND (scheduled_for_utc IS NULL OR scheduled_for_utc <= ?) "
+                "ORDER BY scheduled_for_utc ASC LIMIT ?",
+                (JobStatus.READY.value, now_utc, limit),
+            )
+            return [self._row_to_job(r) for r in cur.fetchall()]
+        finally:
+            if self._mem_conn is None:
+                conn.close()
+
     def claim_job_atomic(
         self,
         job_id: str,

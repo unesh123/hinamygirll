@@ -1026,6 +1026,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ),
                 name="hinaa-news-scheduler",
             )
+        # Autopilot schedules only run if something ticks them. Before this the
+        # scheduler was built but never started, so /autopilot schedules sat idle.
+        autopilot_scheduler = None
+        if active_settings.autopilot_scheduler_enabled and active_settings.persistence_enabled:
+            from .autopilot import autopilot_service
+            autopilot_scheduler = autopilot_service.scheduler
+            autopilot_scheduler.tick_interval_seconds = active_settings.autopilot_tick_seconds
+            autopilot_scheduler.start()
         # Autonomous Heartbeat Daemon initialization & background loop
         from .intelligence.heartbeat import heartbeat_daemon
         heartbeat_daemon.initialize(
@@ -1053,6 +1061,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         agency_runtime.stop()
         heartbeat_daemon.stop()
+        if autopilot_scheduler is not None:
+            autopilot_scheduler.stop()
         scheduler_stop.set()
         if scheduler_task is not None:
             await asyncio.gather(scheduler_task, return_exceptions=True)
