@@ -439,7 +439,9 @@ def _turn(settings: Settings, provider_mode: str) -> list[dict]:
 
 
 def _plan(events: list[dict]) -> dict:
-    return next(event["plan"] for event in events if event.get("type") == "plan")
+    plans = [event["plan"] for event in events if event.get("type") == "plan"]
+    assert plans, f"the turn produced no plan; its events were: {events!r}"[:4000]
+    return plans[0]
 
 
 class TestTurnLandsOnTheGateway:
@@ -449,7 +451,9 @@ class TestTurnLandsOnTheGateway:
     crosses a real socket into an OpenAI-compatible server.
     """
 
-    DEAD_PRIMARY = {"CX_GATEWAY_API_KEY": "test-cx-key"}
+    # Fallback is opt-in since the single-model fix (HINAA_AUTO_FALLBACK_ENABLED
+    # defaults to False), so these turns enable it explicitly.
+    DEAD_PRIMARY = {"CX_GATEWAY_API_KEY": "test-cx-key", "HINAA_AUTO_FALLBACK_ENABLED": True}
 
     @pytest.fixture(autouse=True)
     def _fresh_breakers(self):
@@ -540,7 +544,8 @@ class TestHealthFirstFallbackOrdering:
     def test_static_quality_order_when_nobody_measured(self) -> None:
         modes = self._host().modes("claude")
 
-        assert modes == ["experiential", "xkiro", "pgsgrove", "real"]
+        # Static order since the Nov 14 ladder change: XKiro, Gemini, ExpLabs, PGSGrove.
+        assert modes == ["xkiro", "real", "experiential", "pgsgrove"]
 
     def test_measured_healthy_brain_jumps_the_ladder(self) -> None:
         host = self._host()
@@ -555,7 +560,7 @@ class TestHealthFirstFallbackOrdering:
 
         assert modes[0] == "pgsgrove"
         # Untested brains keep their static order behind the proven one.
-        assert modes[1:] == ["experiential", "xkiro", "real"]
+        assert modes[1:] == ["xkiro", "real", "experiential"]
 
     def test_throttled_brain_sinks_below_untested_but_above_dead(self) -> None:
         host = self._host()
@@ -588,4 +593,4 @@ class TestHealthFirstFallbackOrdering:
 
         modes = host.modes("claude")
 
-        assert modes[0] == "experiential", "stale evidence must report as untested"
+        assert modes[0] == "xkiro", "stale evidence must report as untested"

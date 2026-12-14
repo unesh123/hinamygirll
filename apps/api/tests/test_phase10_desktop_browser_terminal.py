@@ -10,9 +10,18 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sys
 from pathlib import Path
 import time
 import pytest
+
+# These are acceptance tests for the owner's Windows desktop: they launch
+# notepad, read C:\Windows paths and run commands in WSL Kali. On a Linux CI
+# runner the editor launch never returns, which hung the whole API suite at
+# ~75% until the job hit its time limit.
+pytestmark = pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows desktop / WSL acceptance suite"
+)
 
 from hinaa_api.tools.computer_operator import (
     NativeComputerOperator,

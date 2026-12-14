@@ -244,7 +244,7 @@ def test_phase11_cancellation_during_execution_or_recovery(durable_fixture):
 @pytest.mark.asyncio
 async def test_phase11_postgres_live_persistence_and_restore_parity():
     """Verify live PostgreSQL 16 cluster persistence, schema migrations 0001-0019, and restoration parity."""
-    import asyncpg
+    asyncpg = pytest.importorskip("asyncpg", reason="asyncpg is not an API dependency")
 
     pg_url = os.environ.get("HINAA_TEST_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:5432/hinaa_test")
     # Strip SQLAlchemy dialect prefix if present

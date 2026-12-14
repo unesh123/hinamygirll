@@ -190,10 +190,10 @@ async def test_fallback_candidates_rank_brains_by_answer_quality() -> None:
     candidates = await ConversationService(MULTI_BRAIN)._fallback_candidate_modes("claude")
     modes = [mode for mode, _model in candidates]
 
-    # The pinned brain never competes with itself, the strongest remaining
-    # frontier brain goes first, and the always-configured closer goes last.
-    # `custom` ranks second because it reuses the CodeCraft credential.
-    assert modes == ["codecraft", "custom", "qwen", "real"]
+    # The pinned brain never competes with itself. Since the Nov 14 ladder
+    # change, Gemini ("real") is the first fallback after Coarena and XKiro;
+    # `custom` stays right behind CodeCraft because it reuses that credential.
+    assert modes == ["real", "codecraft", "custom", "qwen"]
     assert all(model for _mode, model in candidates), "every candidate needs a model to call"
 
 
@@ -206,7 +206,7 @@ async def test_a_brain_in_cooldown_yields_to_one_that_can_answer() -> None:
     modes = [mode for mode, _model in await service._fallback_candidate_modes("claude")]
 
     # Demoted, not dropped: a throttled brain still beats ending the turn.
-    assert modes == ["custom", "qwen", "real", "codecraft"]
+    assert modes == ["real", "custom", "qwen", "codecraft"]
 
 
 # Every dependency these rows name is satisfied, so only a missing handler can
