@@ -70,4 +70,4 @@ jobs:
 
       - name: Full API suite on Postgres
         # -v names each failure as it happens, so a run cut short still says what broke.
-        run: pytest -p no:cacheprovider -v --tb=short --timeout=300
+        run: pytest -p no:cacheprovider -v --tb=short --timeout=300 --timeout-method=thread
