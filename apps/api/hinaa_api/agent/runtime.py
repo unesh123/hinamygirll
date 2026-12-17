@@ -462,7 +462,7 @@ class AgentRuntime:
         run = self.get_run(run_id, user_id)
         if run is None:
             return None
-        if run_id not in self.events and self.persistence:
+        if self.persistence:
             db_events = self.persistence.get_events(run_id)
             if db_events:
                 log = EventLog(run_id, run.conversation_id)

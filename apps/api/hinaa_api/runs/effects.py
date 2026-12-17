@@ -42,9 +42,5 @@ async def execute_effect(store, owner, run_id, tool, arguments, invoke):
                 "FILE_WRITE_UNVERIFIED", "The requested file content was not observed.", 502
             )
         await _test_write_barrier()
-    if isinstance(value, dict) and (
-        value.get("error") or value.get("status") in {"error", "failed"}
-    ):
-        raise HinaaError("TOOL_FAILED", "Tool execution failed; inspect the run.", 502)
     store.complete_effect(owner, key, value)
     return value

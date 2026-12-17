@@ -41,7 +41,8 @@ chat loop are not implemented here; zero-cost defaults do not grant a paid allow
 - Frontend lint: passed with existing warnings.
 - API undefined-name lint: passed.
 - Adapter checks before owner binding: 256 passed, one owner-link regression found and fixed.
-- Full API suite and six required CI jobs: results recorded in the PR after completion.
+- Initial full API run: 3419 passed, 7 skipped, 4 failures, 6 warnings. All four failures were reproduced and corrected: memory-disabled run persistence (PDF/image tools), replay mixing caches, and provider-error preservation. Combined regression rerun: 63 passed. Latest full CI is required before review.
+- Six required CI jobs: results recorded in the PR after completion.
 - Rendered shell: inspected at 1440x900 and 390x844; both have zero horizontal overflow, zero broken images and zero page errors. Interactive controls: 81 desktop, 66 mobile. This verifies the shell layout, not every connected service.
 - Final targeted run: 17 passed, including both hard-kill cases, canonical store and legacy durable import.
 

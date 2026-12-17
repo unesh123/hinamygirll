@@ -3863,6 +3863,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # and check_arguments above already refused non-allowlisted targets.
             and tool_policy.confirmation_waived(body.toolName)
         )
+        if needs_server_approval and not body.approvalToken and (body.idempotencyKey or body.id):
+            cached_run = agent_runtime.get_run(
+                tool_run_id(approval_owner, body.idempotencyKey or body.id), approval_owner
+            )
+            if cached_run and cached_run.status == RunStatus.COMPLETED and agent_runtime.get_plan(cached_run.run_id):
+                # No new action: the executor validates exact arguments and returns the saved result.
+                needs_server_approval = False
         if needs_server_approval:
             # High-risk: a client-sent confirmed/approvalSource proves nothing.
             approvals = run_approvals
