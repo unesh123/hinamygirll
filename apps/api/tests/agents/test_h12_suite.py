@@ -964,12 +964,13 @@ def test_h12_65_workflow_w1_bilingual_website():
 
 
 def test_h12_66_workflow_w1_artifact_devanagari():
-    """H12-66: W1 artifact verification: HTML/JS written with valid Devanagari and English strings."""
+    """H12-66: unbound W1 localization stays simulated and cannot manufacture artifacts."""
     supervisor = HierarchicalSupervisor()
     task = supervisor.create_hierarchical_task("Workflow W1: Build bilingual website build")
     res = supervisor.run_task_to_completion(task)
     assert res.status == TaskStatus.COMPLETED
-    assert len(res.artifacts) > 0
+    assert res.simulated is True
+    assert res.artifacts == []  # Unbound simulation cannot manufacture files; real Unicode writes are covered by p1e offline evals.
     # Check that localization node verified devanagari
     loc_node = next((n for n in task.nodes if n.specialist_role == AgentRole.LOCALIZATION_SPECIALIST), None)
     assert loc_node is not None

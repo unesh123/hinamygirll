@@ -18,13 +18,19 @@ async def _test_write_barrier():
         await asyncio.sleep(0.01)
 
 
-async def execute_effect(store, owner, run_id, tool, arguments, invoke):
+async def execute_effect(store, owner, run_id, tool, arguments, invoke, *, step_id=None):
     stored = dict(arguments)
     if tool == "file_write":
         from ..tools.browser_automation import resolve_tool_file
 
         stored["file_path"] = str(resolve_tool_file(stored["file_path"]))
-    key, status, result = store.reserve_effect(owner, run_id, tool, stored, run_id, uuid4().hex)
+    effect_id = run_id + ":" + step_id if step_id else run_id
+    # Preserve 1d's already-claimed direct action keys across an upgrade.
+    if step_id and store.has_effect(owner, run_id, run_id):
+        effect_id = run_id
+    key, status, result = store.reserve_effect(owner, run_id, tool, stored, effect_id, uuid4().hex)
+    if step_id:
+        store.put_value("effect-step", key, {"stepId": step_id}, run_id)
     if status == "completed":
         return result
     if status != "claimed":

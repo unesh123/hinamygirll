@@ -72,7 +72,7 @@ jobs:
           alembic current
 
       - name: Kill API during write and pending approval; recover without duplicate effects
-        run: pytest tests/test_runs_kill_recovery.py -v --tb=short --timeout=180
+        run: pytest tests/test_runs_kill_recovery.py tests/test_p1e_agent_kill_recovery.py -v --tb=short --timeout=180
 
       - name: Full API suite on Postgres
         # -v names each failure as it happens, so a run cut short still says what broke.

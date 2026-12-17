@@ -148,6 +148,14 @@ class AgentOrchestrationService:
         else:
             res = self.supervisor.run_task_to_completion(task)
 
+        mapping={"COMPLETED":"succeeded","FAILED":"failed","CANCELLED":"cancelled","WAITING_APPROVAL":"waiting_approval","BLOCKED":"paused"}
+        canonical=self.event_log.runs
+        canonical.set_status(task.user_id,task_id,mapping.get(res.status.value,"running"))
+        canonical.append(task.user_id,task_id,"run.finished" if res.status.value in {"COMPLETED","FAILED","CANCELLED"} else "step.finished",
+            {"status":mapping.get(res.status.value,"running"),"simulated":res.simulated,"source":"agents"})
+
+        if getattr(self.supervisor,"real_dispatch",None):
+            self.supervisor.real_dispatch.runtime.runs.pop(task_id,None)
         # Stage reflections if completed
         if res.status == TaskStatus.COMPLETED:
             self.reflector.stage_task_reflections(task, res)
@@ -169,6 +177,20 @@ class AgentOrchestrationService:
         if not task:
             return False, "Task not found"
 
+        if task.status in {TaskStatus.CANCELLED,TaskStatus.FAILED,TaskStatus.COMPLETED}:
+            return False,"Task is terminal"
+        dispatch=getattr(self.supervisor,"real_dispatch",None)
+        if dispatch:
+            linked=dispatch.runtime.effect_store.get_value("supervisor-approval",approval_id)
+            if linked and linked["taskId"]==task_id and linked["owner"]==task.user_id:
+                ok,reason,_=dispatch.approvals.approve(token=approval_id,user_id=task.user_id)
+                if not ok: return False,reason
+                target_node=next((n for n in task.nodes if n.node_id==linked["nodeId"]),None)
+                if target_node is None: return False,"Node missing"
+                supervisor=self.hierarchical_supervisor if task.execution_mode==ExecutionMode.HIERARCHICAL_TEAM else self.supervisor
+                supervisor.execute_node(task,target_node,approval_id=approval_id)
+                self.run_task(task_id)
+                return True,"Approval granted and tool dispatched"
         appr = self.policy_bridge.get_approval(approval_id)
         if not appr:
             return False, "Approval record not found"

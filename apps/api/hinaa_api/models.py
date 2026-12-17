@@ -198,6 +198,7 @@ class AssistantTurnPlan(BaseModel):
     fallbackReason: str | None = None
     latencyMs: int | None = None
     thinking: str | None = None
+    runId: str | None = None
 
 
 def safe_extract_display_text(content: str) -> str:
@@ -271,6 +272,9 @@ class TurnRequest(BaseModel):
         Field(max_length=80, pattern=r"^[A-Za-z0-9._:/-]+$"),
     ] = None
     visibleActions: list[str] = Field(default_factory=list)
+    clientRequestId: Annotated[str | None, Field(max_length=80, pattern=r"^[A-Za-z0-9_-]+$")] = None
+    agentMode: bool = False
+    agentBudget: dict[str, Any] | None = None
     personality: PersonalityRequest | None = None
     userId: str | None = None
     conversationId: str | None = None

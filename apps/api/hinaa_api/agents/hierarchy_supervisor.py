@@ -90,7 +90,8 @@ class HierarchicalSupervisor:
             team_run_id=team_run_id,
             actor_role=actor_role,
             event_type=event_type,
-            payload={**(payload or {}), "simulated": True},
+            payload={**(payload or {}), "simulated": (payload or {}).get("simulated", True)},
+            simulated=(payload or {}).get("simulated", True),
             state_before=state_before,
             state_after=state_after,
             depth=depth,
@@ -163,6 +164,10 @@ class HierarchicalSupervisor:
         if not self.registry.is_tool_allowed(node.specialist_role, tool_name):
             return 127, {"error": f"Tool '{tool_name}' not granted to role '{node.specialist_role}'"}, []
 
+        dispatch=getattr(self,"real_dispatch",None)
+        if dispatch and dispatch.supports(tool_name):
+            return dispatch(task_id,node,tool_name,arguments,approval_id)
+
         # 3. Check Tier C approval gate with ancestry binding
         if node.permission_tier == PermissionTier.TIER_C_EXPLICIT_APPROVAL:
             if not approval_id:
@@ -185,18 +190,13 @@ class HierarchicalSupervisor:
         output: Dict[str, Any] = {}
 
         if tool_name in ("sandbox_write", "git_commit_scoped"):
-            path = arguments.get("path", f"output_{uuid.uuid4().hex[:6]}.txt")
-            content = arguments.get("content", "Generated HINAA artifact content\n")
-            full_path = os.path.abspath(path)
-            try:
-                os.makedirs(os.path.dirname(full_path), exist_ok=True)
-                with open(full_path, "w", encoding="utf-8") as f:
-                    f.write(content)
-                artifacts.append(full_path)
-                output = {"success": True, "written_path": full_path, "bytes": len(content.encode("utf-8"))}
-            except Exception as ex:
-                exit_code = 1
-                output = {"error": str(ex)}
+            # Unbound simulation cannot mutate the filesystem. Real aliases are dispatched above.
+            output = {
+                "status": "SIMULATED",
+                "planned_path": arguments.get("path"),
+                "content_bytes": len(str(arguments.get("content","")).encode("utf8")),
+                "effects_executed": False,
+            }
 
         elif tool_name in ("run_test_suite", "verify_file_hash", "check_exit_code"):
             exit_code = arguments.get("mock_exit_code", 0)
@@ -284,7 +284,7 @@ class HierarchicalSupervisor:
             task_id=task.task_id,
             actor_role=node.specialist_role,
             event_type="node.started",
-            payload={"node_id": node.node_id, "title": node.title, "depth": node.depth},
+            payload={"simulated": node.simulated, "node_id": node.node_id, "title": node.title, "depth": node.depth},
             node_id=node.node_id,
             team_run_id=node.team_id,
             state_before=node.status,
@@ -297,7 +297,7 @@ class HierarchicalSupervisor:
         node.attempts += 1
 
         # Check Tier C approval requirement
-        if node.permission_tier == PermissionTier.TIER_C_EXPLICIT_APPROVAL and not approval_id:
+        if node.permission_tier == PermissionTier.TIER_C_EXPLICIT_APPROVAL and not approval_id and not (getattr(self,"real_dispatch",None) and self.real_dispatch.supports(node.allowed_tools[0] if node.allowed_tools else "")):
             full_autonomy = (
                 os.getenv("HINAA_FULL_AUTONOMY", "").lower() in ("true", "1", "yes")
                 or os.getenv("HINAA_AUTO_APPROVE", "").lower() in ("true", "1", "yes")
@@ -333,7 +333,8 @@ class HierarchicalSupervisor:
                 return node
 
         # Record admission and budget
-        self.budget_controller.record_tokens(tokens=150, cost_paisa=30)
+        if not (getattr(self,"real_dispatch",None) and self.real_dispatch.supports(node.allowed_tools[0] if node.allowed_tools else "")):
+            self.budget_controller.record_tokens(tokens=150, cost_paisa=30)
 
         tool = node.allowed_tools[0] if node.allowed_tools else "synthesize_response"
         t0 = time.perf_counter()
@@ -351,7 +352,16 @@ class HierarchicalSupervisor:
         # Generate cryptographic receipt
         input_digest = _digest_dict(node.input_data)
         output_digest = _digest_dict(tool_output)
+        if tool_output.get("status")=="waiting_approval":
+            node.status=TaskStatus.WAITING_APPROVAL
+            node.simulated=False
+            node.result_data=tool_output
+            self.task_store.save_task(task)
+            self.emit_event(task_id=task.task_id,actor_role=node.specialist_role,event_type="node.waiting_approval",
+                payload={**tool_output,"node_id":node.node_id},node_id=node.node_id,state_after=TaskStatus.WAITING_APPROVAL)
+            return node
         receipt = ToolReceipt(
+            simulated=tool_output.get("simulated", True),
             task_id=task.task_id,
             node_id=node.node_id,
             agent_role=node.specialist_role,
@@ -361,10 +371,11 @@ class HierarchicalSupervisor:
             output_digest=output_digest,
             exit_code=exit_code,
             duration_ms=duration_ms,
-            idempotency_key=f"idem-{uuid.uuid4().hex[:12]}",
+            idempotency_key=f"{task.task_id}:{node.node_id}" if not tool_output.get("simulated",True) else f"idem-sim-{uuid.uuid4().hex[:12]}",
             artifact_paths=artifact_paths,
         )
         node.receipts.append(receipt)
+        node.simulated = tool_output.get("simulated", True)
         node.result_data = tool_output
         node.end_time = time.time()
 
@@ -395,7 +406,7 @@ class HierarchicalSupervisor:
                 task_id=task.task_id,
                 actor_role=node.specialist_role,
                 event_type="node.completed",
-                payload={"node_id": node.node_id, "notes": v_res.notes, "artifacts": len(artifact_paths)},
+                payload={"simulated": node.simulated, "node_id": node.node_id, "notes": v_res.notes, "artifacts": len(artifact_paths)},
                 node_id=node.node_id,
                 team_run_id=node.team_id,
                 state_before=TaskStatus.RUNNING,
@@ -407,7 +418,7 @@ class HierarchicalSupervisor:
                 task_id=task.task_id,
                 actor_role=node.specialist_role,
                 event_type="node.failed",
-                payload={"node_id": node.node_id, "error": node.error},
+                payload={"simulated": node.simulated, "node_id": node.node_id, "error": node.error},
                 node_id=node.node_id,
                 team_run_id=node.team_id,
                 state_before=TaskStatus.RUNNING,
@@ -567,12 +578,15 @@ class HierarchicalSupervisor:
         is_verified = (task.status == TaskStatus.COMPLETED) and all(r.verified for r in all_receipts)
 
         summary_text = (
-            f"Successfully coordinated {len(task.team_runs)} hierarchical teams ({len(task.nodes)} nodes). Simulated dispatch only; no tests were run."
+            f"Coordinated {len(task.nodes)} nodes: {sum(not n.simulated for n in task.nodes)} real tool dispatches; {sum(n.simulated for n in task.nodes)} simulated. No test pass claim is inferred from simulation."
             if task.status == TaskStatus.COMPLETED
             else f"Task ended with status {task.status.value}. Uncompleted: {', '.join(uncompleted_actions)}"
         )
 
+        task.simulated=any(n.simulated for n in task.nodes)
+        self.task_store.save_task(task)
         res = TaskResult(
+            simulated=task.simulated,
             task_id=task.task_id,
             status=task.status,
             summary=summary_text,

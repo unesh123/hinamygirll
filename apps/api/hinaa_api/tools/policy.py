@@ -35,6 +35,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 LOCAL_EFFECT_TOOLS: frozenset[str] = frozenset(
     {
         "file_read",
+        "workspace_list_files",
         "file_write",
         "clipboard_get",
         "clipboard_set",

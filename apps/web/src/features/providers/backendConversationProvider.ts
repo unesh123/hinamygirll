@@ -37,6 +37,21 @@ interface StreamEvent {
 }
 
 function normalizeAgentEvent(event: StreamEvent): AgentRuntimeEvent | null {
+  if (event.type === "run.event" && event.event && typeof event.event === "object") {
+    const value = event.event as Record<string, any>;
+    const data = value.payload ?? {};
+    const names: Record<string, string> = {
+      "run.started": "agent.run.created", "plan.created": "agent.plan.ready",
+      "step.started": "agent.step.started", "step.finished": "agent.step.completed",
+      "approval.requested": "confirmation.required", "error": "agent.step.failed",
+    };
+    const kind = value.type === "run.finished"
+      ? (data.status === "succeeded" ? "agent.run.completed" : data.status === "cancelled" ? "agent.run.cancelled" : "agent.run.failed")
+      : names[value.type];
+    if (!kind || typeof value.runId !== "string") return null;
+    return { event_id: value.id, sequence: value.seq, event_type: kind, timestamp: value.ts,
+      run_id: value.runId, step_id: data.stepId ?? null, payload: { ...data, title: data.tool ?? data.title } };
+  }
   if (!event.type.startsWith("agent.") && event.type !== "confirmation.required") return null;
   const raw = event.event;
   if (raw && typeof raw === "object") {
@@ -126,6 +141,14 @@ export class BackendConversationProvider implements ConversationProvider {
       ? String(import.meta.env.VITE_HINAA_API_BASE_URL).replace(/\/+$/, "")
       : "";
     const streamUrl = `${apiBase}/api/v1/conversations/turns:stream`;
+    const clientRequestId = globalThis.crypto.randomUUID();
+    payload.clientRequestId = clientRequestId;
+    const cancelBeforeRunId = () => {
+      void fetch(apiBase + "/v1/agent/turns/" + encodeURIComponent(clientRequestId) + "/cancel", {
+        method: "POST", headers: hinaaIdentityHeaders(), keepalive: true,
+      }).catch(() => undefined);
+    };
+    request.signal.addEventListener("abort", cancelBeforeRunId, { once: true });
 
     let response: Response;
     try {
@@ -140,6 +163,7 @@ export class BackendConversationProvider implements ConversationProvider {
         signal: request.signal,
       });
     } catch (netErr: any) {
+      request.signal.removeEventListener("abort", cancelBeforeRunId);
       if (request.signal?.aborted) throw netErr;
       throw new TurnFailure(
         describeThrownFailure(netErr, "HINAA's API never answered"),
@@ -150,6 +174,7 @@ export class BackendConversationProvider implements ConversationProvider {
     // A 200 whose body is HTML is an edge error page: the tunnel or a proxy
     // answered, not HINAA, and only the content type proves it.
     if (!response.ok || !response.body || (contentType ?? "").toLowerCase().includes("text/html")) {
+      request.signal.removeEventListener("abort", cancelBeforeRunId);
       const errText = response.body ? await response.text().catch(() => "") : "";
       throw new TurnFailure(
         describeResponseFailure({
@@ -276,6 +301,7 @@ export class BackendConversationProvider implements ConversationProvider {
       }
     } finally {
       reader.releaseLock();
+      request.signal.removeEventListener("abort", cancelBeforeRunId);
     }
   }
 }

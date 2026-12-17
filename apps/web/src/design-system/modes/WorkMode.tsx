@@ -132,6 +132,7 @@ const LOCAL_COMMAND_ACTIONS: Record<string, string> = {
 
 import { GenericResultRenderer } from "../../features/chat/components/GenericResultRenderer";
 import { ResponseRenderer } from "../../components/ui/ResponseRenderer";
+import { RunTrace } from "../../features/runs/RunTrace";
 import { AgentActivityCard, type ActivityStep } from "../../features/chat/components/AgentActivityCard";
 import { SearchingLoader, WebSearchLoader } from "../../components/ui/SearchingLoader";
 import { AvatarModelPicker } from "../../features/avatar/AvatarModelPicker";
@@ -1459,6 +1460,8 @@ export function WorkMode({
             </div>
           )}
 
+          {currentAgentRunId?.startsWith("run_chat_") && !deduplicatedMessages.some(message => message.plan?.runId === currentAgentRunId) && <RunTrace runId={currentAgentRunId} />}
+
           {/* Execution progress — only shown when execution is actually live with real steps */}
           {isExecutionLive && convertedActivitySteps.length > 0 && (
             <AgentActivityCard
@@ -2404,6 +2407,8 @@ export const WorkMessage = React.memo(function WorkMessage({
           </div>
         ) : isUser ? (
           message.text
+        ) : typeof plan?.runId === "string" ? (
+          <RunTrace runId={plan.runId} />
         ) : cleanText ? (
           <ResponseEnvelopeRenderer rawText={cleanText} streaming={isStreaming} />
         ) : isThinkingLive || isSearchingLive ? null : isStreaming && !thought ? (

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import secrets
+import os
+import logging
 import json
 import threading
 import time
@@ -132,7 +134,14 @@ class ApprovalChallenge:
 
 
 class ToolApprovalService:
-    def __init__(self, ttl_seconds: float = DEFAULT_TTL_SECONDS, runs=None) -> None:
+    def __init__(
+        self,
+        ttl_seconds: float = DEFAULT_TTL_SECONDS,
+        runs=None,
+        *,
+        signing_key: str | None = None,
+        auth_mode: str | None = None,
+    ) -> None:
         self.ttl_seconds = ttl_seconds
         if runs is None:
             from .standalone import isolated_store
@@ -142,14 +151,34 @@ class ToolApprovalService:
         self.store = SQLApprovalStore(runs)
         from .models import RunValue
 
-        with runs.transaction() as session:
-            runs.lock_identity(session, "internal:approval-signing-key")
-            row = session.get(RunValue, "internal:approval-signing-key", with_for_update=True)
-            if row is None:
-                key = secrets.token_hex(32)
-                runs._put_value(session, "internal", "approval-signing-key", {"key": key})
-            else:
-                key = json.loads(row.data_json)["key"]
+        key = (
+            signing_key
+            if signing_key is not None
+            else os.environ.get("HINAA_APPROVAL_SIGNING_KEY", "")
+        ).strip()
+        mode = auth_mode or os.environ.get("HINAA_AUTH_MODE", "dev")
+        if key:
+            try:
+                if len(bytes.fromhex(key)) < 32:
+                    raise ValueError()
+            except ValueError:
+                raise ValueError(
+                    "HINAA_APPROVAL_SIGNING_KEY must be at least 32 bytes encoded as hexadecimal"
+                ) from None
+        elif mode != "dev":
+            raise ValueError("HINAA_APPROVAL_SIGNING_KEY is required outside dev mode")
+        else:
+            logging.getLogger(__name__).warning(
+                "DEV ONLY: approval signing key is stored in the database. Set HINAA_APPROVAL_SIGNING_KEY for deployment."
+            )
+            with runs.transaction() as session:
+                runs.lock_identity(session, "internal:approval-signing-key")
+                row = session.get(RunValue, "internal:approval-signing-key", with_for_update=True)
+                if row is None:
+                    key = secrets.token_hex(32)
+                    runs._put_value(session, "internal", "approval-signing-key", {"key": key})
+                else:
+                    key = json.loads(row.data_json)["key"]
         self.ceremony = ApprovalCeremonyManager(store=self.store, signing_key=bytes.fromhex(key))
 
     @staticmethod

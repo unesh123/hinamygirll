@@ -1,6 +1,7 @@
 """Add canonical journal tables and copy legacy events without deleting sources."""
 
 import json
+import logging
 from sqlalchemy import inspect, select, exists
 from sqlalchemy.orm import sessionmaker
 from ..persistence.orm import AgentRunRecord, AgentEventRecord
@@ -32,7 +33,7 @@ def upgrade_runs(engine):
                         r.sequence,
                         r.event_type,
                         r.step_id,
-                        json.loads(r.payload_json or "{}"),
+                        r.payload_json or "{}",
                         r.timestamp,
                     )
                     for r in rows
@@ -41,8 +42,24 @@ def upgrade_runs(engine):
                 with factory() as session:
                     run = session.get(AgentRunRecord, run_id)
                     if run is None:
-                        raise ValueError("Legacy event has no owner run: " + run_id)
+                        logging.getLogger(__name__).warning(
+                            "Skipping orphan legacy event id=%s run_id=%s: owner run missing",
+                            event_id,
+                            run_id,
+                        )
+                        continue
                     owner = run.user_id
+                try:
+                    payload = json.loads(payload)
+                    if not isinstance(payload, dict):
+                        raise ValueError("Expected object")
+                except ValueError, TypeError:
+                    logging.getLogger(__name__).warning(
+                        "Skipping malformed legacy event id=%s run_id=%s: invalid payload",
+                        event_id,
+                        run_id,
+                    )
+                    continue
                 legacy = {
                     "event_type": kind,
                     "step_id": step_id,

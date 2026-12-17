@@ -6,6 +6,7 @@ Extracted from main.py to maintain modular enterprise architecture.
 from __future__ import annotations
 
 import json
+import asyncio
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -14,10 +15,16 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from ..agents import ExecutionMode, agent_service
 
 class SimulationResponse(JSONResponse):
-    """This facade currently dispatches simulated agents, never real tool QA."""
+    """Propagate honest mixed real/simulated dispatch markers."""
     def __init__(self, content, *args, **kwargs):
         if isinstance(content, dict):
-            content = {**content, "simulated": True}
+            def flags(value):
+                if isinstance(value,dict):
+                    return ([value["simulated"]] if isinstance(value.get("simulated"),bool) else []) + [flag for child in value.values() for flag in flags(child)]
+                if isinstance(value,list): return [flag for child in value for flag in flags(child)]
+                return []
+            markers=flags(content)
+            content = {**content, "simulated": any(markers) if markers else True}
         super().__init__(content, *args, **kwargs)
 
 
@@ -28,6 +35,12 @@ def _service(request):
 
 
 router = APIRouter(tags=["agents"])
+
+def _owned_task(request, task_id):
+    task=_service(request).get_task(task_id)
+    auth=getattr(request.state,"hinaa_auth",None)
+    return task if task is not None and auth is not None and task.user_id==auth.user_id else None
+
 
 
 @router.post("/api/agents/tasks")
@@ -43,8 +56,9 @@ async def create_agent_task(request: Request) -> JSONResponse:
     tenant_id = body.get("tenant_id", "default")
     user_id = body.get("user_id", "user-default")
     auth = getattr(request.state, "hinaa_auth", None)
-    if auth is not None:
-        tenant_id = user_id = auth.user_id
+    if auth is None:
+        return JSONResponse({"error":"Authentication required"},status_code=401)
+    tenant_id = user_id = auth.user_id
     language = body.get("language", "en")
     mode_str = body.get("execution_mode")
     exec_mode = None
@@ -80,12 +94,16 @@ async def list_agent_teams(request: Request, ) -> JSONResponse:
 
 @router.get("/api/agents/tasks/{task_id}/teams")
 async def get_agent_task_teams(request: Request, task_id: str) -> JSONResponse:
+    if _owned_task(request,task_id) is None:
+        return JSONResponse({"error":"Task not found"},status_code=404)
     teams_data = _service(request).get_task_teams(task_id)
     return JSONResponse(teams_data)
 
 
 @router.get("/api/agents/tasks/{task_id}")
 async def get_agent_task(request: Request, task_id: str) -> JSONResponse:
+    if _owned_task(request,task_id) is None:
+        return JSONResponse({"error":"Task not found"},status_code=404)
     task = _service(request).get_task(task_id)
     if not task:
         return JSONResponse({"error": "Task not found"}, status_code=404)
@@ -94,7 +112,9 @@ async def get_agent_task(request: Request, task_id: str) -> JSONResponse:
 
 @router.post("/api/agents/tasks/{task_id}/run")
 async def run_agent_task(request: Request, task_id: str) -> JSONResponse:
-    res = _service(request).run_task(task_id)
+    if _owned_task(request,task_id) is None:
+        return JSONResponse({"error":"Task not found"},status_code=404)
+    res = await asyncio.to_thread(_service(request).run_task,task_id)
     if not res:
         return JSONResponse({"error": "Task not found"}, status_code=404)
     return JSONResponse({"result": res.model_dump()})
@@ -102,6 +122,8 @@ async def run_agent_task(request: Request, task_id: str) -> JSONResponse:
 
 @router.get("/api/agents/tasks/{task_id}/events", response_model=None)
 async def stream_agent_task_events(request: Request, task_id: str, since_sequence: int = 0) -> StreamingResponse | JSONResponse:
+    if _owned_task(request,task_id) is None:
+        return JSONResponse({"error":"Task not found"},status_code=404)
     task = _service(request).get_task(task_id)
     if not task:
         return JSONResponse({"error": "Task not found"}, status_code=404)
@@ -123,6 +145,8 @@ async def stream_agent_task_events(request: Request, task_id: str, since_sequenc
 
 @router.post("/api/agents/tasks/{task_id}/approve")
 async def approve_agent_task_action(task_id: str, request: Request) -> JSONResponse:
+    if _owned_task(request,task_id) is None:
+        return JSONResponse({"error":"Task not found"},status_code=404)
     try:
         body = await request.json()
     except Exception:
@@ -133,7 +157,7 @@ async def approve_agent_task_action(task_id: str, request: Request) -> JSONRespo
     if not approval_id:
         return JSONResponse({"error": "approval_id is required"}, status_code=400)
 
-    success, msg = _service(request).approve_action(task_id=task_id, approval_id=approval_id, signature=signature)
+    success, msg = await asyncio.to_thread(_service(request).approve_action,task_id=task_id, approval_id=approval_id, signature=signature)
     if not success:
         return JSONResponse({"error": msg}, status_code=400)
     return JSONResponse({"success": True, "message": msg})
@@ -141,6 +165,8 @@ async def approve_agent_task_action(task_id: str, request: Request) -> JSONRespo
 
 @router.post("/api/agents/tasks/{task_id}/cancel")
 async def cancel_agent_task(task_id: str, request: Request) -> JSONResponse:
+    if _owned_task(request,task_id) is None:
+        return JSONResponse({"error":"Task not found"},status_code=404)
     reason = "User requested cancellation"
     try:
         body = await request.json()
@@ -155,15 +181,19 @@ async def cancel_agent_task(task_id: str, request: Request) -> JSONResponse:
 
 @router.post("/api/agents/tasks/{task_id}/resume")
 async def resume_agent_task(request: Request, task_id: str) -> JSONResponse:
+    if _owned_task(request,task_id) is None:
+        return JSONResponse({"error":"Task not found"},status_code=404)
     task = _service(request).get_task(task_id)
     if not task:
         return JSONResponse({"error": "Task not found"}, status_code=404)
-    res = _service(request).run_task(task_id)
+    res = await asyncio.to_thread(_service(request).run_task,task_id)
     return JSONResponse({"success": True, "result": res.model_dump() if res else None})
 
 
 @router.get("/api/agents/tasks/{task_id}/artifacts")
 async def get_agent_task_artifacts(request: Request, task_id: str) -> JSONResponse:
+    if _owned_task(request,task_id) is None:
+        return JSONResponse({"error":"Task not found"},status_code=404)
     artifacts = _service(request).get_artifacts(task_id)
     return JSONResponse({"task_id": task_id, "artifacts": artifacts})
 

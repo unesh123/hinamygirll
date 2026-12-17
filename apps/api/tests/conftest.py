@@ -29,6 +29,8 @@ os.environ["HINAA_VMC_PORT"] = "0"
 # launcher configured a proxy. Tests can still opt in with monkeypatch.
 os.environ.pop("HINAA_CLAUDE_BASE_URL", None)
 os.environ["HINAA_AUTH_MODE"] = "dev"
+# Non-secret deterministic signing material, isolated to the offline test process.
+os.environ["HINAA_APPROVAL_SIGNING_KEY"] = "42" * 32
 os.environ["HINAA_PERSISTENCE_ENABLED"] = "false"
 os.environ["HINAA_ALLOW_TUNNEL_DEV_AUTH"] = "false"
 

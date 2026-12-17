@@ -136,6 +136,8 @@ class RunStore:
                 if head
                 else Budget(maxSteps=run.maximum_steps or 100).model_dump(),
                 "stepsUsed": head.steps_used if head else 0,
+                "reservedCostMicrousd": head.cost_microusd if head else 0,
+                "costAccounting": "configured_upper_bound",
             }
 
     def set_status(self, owner, run_id, status):
@@ -248,6 +250,13 @@ class RunStore:
             if run_id:
                 row.run_id = run_id
 
+    def has_effect(self, owner, run_id, key):
+        effect_key = hashlib.sha256((owner + ":" + key).encode()).hexdigest()
+        with self.factory() as session:
+            self._run(session, run_id, owner)
+            row = session.get(EffectRow, effect_key)
+            return row is not None and row.run_id == run_id
+
     def reserve_effect(self, owner, run_id, tool, arguments, key, worker):
         request_hash = hashlib.sha256(
             encode({"tool": tool, "args": arguments}).encode()
@@ -306,6 +315,42 @@ class RunStore:
             raise HinaaError("BUDGET_EXHAUSTED", "Run step or wall-time budget exhausted.", 409)
         return effect_key, "claimed", None
 
+    def check_budget(self, owner, run_id, *, model_step=False):
+        exhausted = False
+        with self.transaction() as session:
+            run = self._run(session, run_id, owner, lock=True)
+            head = self._head(session, run)
+            budget = Budget.model_validate_json(head.budget_json)
+            now = int(time.time() * 1000)
+            head.started_ms = head.started_ms or now
+            exhausted = now - head.started_ms >= budget.maxWallMs or (
+                model_step and head.steps_used >= budget.maxSteps
+            )
+            if exhausted:
+                run.status = "failed"
+                run.failure_code = "BUDGET_EXHAUSTED"
+                self._append(session, run, "run.finished", {"status": "budget_exhausted"})
+            else:
+                self._append(
+                    session,
+                    run,
+                    "budget.update",
+                    {
+                        "stepsUsed": head.steps_used,
+                        "maxSteps": budget.maxSteps,
+                        "elapsedMs": now - head.started_ms,
+                        "maxWallMs": budget.maxWallMs,
+                        "costMicrousd": head.cost_microusd,
+                        "maxCostUsd": budget.maxCostUsd,
+                        "costAccounting": "configured_upper_bound",
+                        "actualProviderCostUsd": None,
+                    },
+                )
+            remaining = max(0, budget.maxWallMs - (now - head.started_ms))
+        if exhausted:
+            raise HinaaError("BUDGET_EXHAUSTED", "Run step or wall budget exhausted.", 409)
+        return remaining / 1000
+
     def charge(self, owner, run_id, cost_usd):
         from decimal import Decimal, ROUND_CEILING
 
@@ -347,7 +392,7 @@ class RunStore:
                 "tool.result",
                 {"tool": effect.tool, "result": result, "reconciled": recovered},
             )
-            if recovered:
+            if recovered and run.status != "cancelled":
                 plans = session.scalars(
                     select(AgentPlanRecord).where(AgentPlanRecord.run_id == run.run_id)
                 ).all()
@@ -363,7 +408,7 @@ class RunStore:
                     .select_from(EffectRow)
                     .where(EffectRow.run_id == run.run_id, EffectRow.status == "running")
                 )
-                if pending or len(steps) > 1:
+                if pending or len(steps) > 1 or session.get(RunValue, "chat-loop:" + run.run_id):
                     run.status = "interrupted"
                     self._append(
                         session, run, "step.finished", {"reconciled": True, "requiresResume": True}
