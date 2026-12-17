@@ -125,7 +125,7 @@ export const DEFAULT_SETTINGS: HinaaSettings = {
       "cx-gateway": "cx/gpt-5.6-sol",
       ollama: "dolphin-mistral:7b",
       coarena: "gemini-4-argon",
-      xkiro: "mistralai/codestral-2508",
+      xkiro: null,
     },
   },
   language: {

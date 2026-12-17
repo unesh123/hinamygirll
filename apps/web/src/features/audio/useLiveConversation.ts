@@ -1103,6 +1103,7 @@ export function useLiveConversation({
       // can continue testing voice instead of seeing a hard error.
       if (
         code === "PROVIDER_CONFIGURATION_MISSING" &&
+        callbacks.current.controller.routing.reason !== "explicit-user-choice" &&
         !forcedMockFallback.current
       ) {
         forcedMockFallback.current = true;

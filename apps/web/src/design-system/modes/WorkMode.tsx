@@ -2185,7 +2185,7 @@ export const WorkMessage = React.memo(function WorkMessage({
                 style={{ fontSize: 10, color: plan?.fallback ? "#b45309" : (isDark ? "#426188" : "#94a3b8"), fontWeight: plan?.fallback ? 600 : 400 }}
                 title={plan?.fallback ? plan.fallbackReason ?? undefined : undefined}
               >
-                {answeredByLabel}
+                {plan?.fallback ? "Fallback · " : ""}{answeredByLabel}
               </span>
             )}
           </div>
@@ -2291,7 +2291,11 @@ export const WorkMessage = React.memo(function WorkMessage({
 
       {plan?.fallback && !isUser && (
         <div
+          role="status"
+          aria-label="Model fallback"
           style={{
+            maxWidth: "calc(100% - 34px)",
+            overflowWrap: "anywhere",
             fontSize: 11,
             lineHeight: 1.4,
             color: isDark ? "rgba(255, 255, 255, 0.65)" : "#64748b",
@@ -2308,7 +2312,7 @@ export const WorkMessage = React.memo(function WorkMessage({
         >
           <span style={{ fontSize: 11, color: "var(--accent, #6366f1)" }}>⚡</span>
           <span>
-            {`Switched to ${answeredBy ?? "high-performance model"} (auto-routed for uptime)`}
+            {plan.fallbackReason || `Another model answered: ${answeredBy ?? "unknown model"}`}
           </span>
         </div>
       )}

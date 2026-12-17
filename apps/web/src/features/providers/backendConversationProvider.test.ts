@@ -260,3 +260,27 @@ describe("backend conversation provider", () => {
     expect(headers.get("X-HINAA-Dev-User")).toBe(HINAA_DEV_USER);
   });
 });
+
+describe("explicit model errors", () => {
+  it.each([422, 200])("surfaces the selected-model failure with HTTP %s and makes one request", async (status) => {
+    const failure = {
+      type: "error", code: "PROVIDER_MODEL_NOT_ALLOWED",
+      message: "Unknown model. Allowed models: deepseek/deepseek-v3.2",
+      retryable: false, userActionRequired: true, correlationId: "test",
+    };
+    const fetchMock = vi.fn().mockResolvedValue(new Response(
+      JSON.stringify(failure) + (status === 200 ? "\n" : ""),
+      { status, headers: { "Content-Type": status === 422 ? "application/problem+json" : "application/x-ndjson" } },
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const consume = async () => {
+      for await (const event of new BackendConversationProvider("xkiro").streamTurn({
+        text: "Explain queues", companionId: "hinaa", brainModel: "unknown/model",
+        signal: new AbortController().signal,
+      })) { void event; }
+    };
+    await expect(consume()).rejects.toThrow("Allowed models: deepseek/deepseek-v3.2");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).brainModel).toBe("unknown/model");
+  });
+});
