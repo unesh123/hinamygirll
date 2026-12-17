@@ -1,18 +1,20 @@
 # Hina active plan
 
-Phase 0 implementation is complete. Await CI and owner review of PR #37. Do not repeat completed fixes, merge, deploy or implement Phase 1 without a new owner request.
+## Phase 1 step 1a
+Branch codex/p1-1a, based on main ea7b1a8d. Implementation is complete; validate acceptance and await owner review.
+No merge, deployment or 1b–1g implementation in this task. Never more than one open Phase 1 PR.
 
-## Phase 1 item #1
-Investigate policy p95 variability and the frontier TestClient portal lifecycle. Keep the flaky tests running in CI and preserve the 25 ms threshold.
+## Acceptance
+Keep the 25 ms policy benchmark. Flaky decorators are removed.
+Two consecutive full backend runs must have zero failures. Final run counts and CI links are maintained in the PR description.
+Connection reuse must preserve immediate revocation checks, audit writes, rollback and cross-thread safety.
+Client lifetime must match per-test resource cleanup.
+Evidence and reproducible profiling are in docs/p1-1a-evidence.md and apps/api/scripts/profile_policy.py.
+Checkpoint 20261217-161627-ffd727 reached 600 files; Git ea7b1a8d is the complete source rollback reference.
 
-## Phase 1 item #2
-Reject an explicit xKiro model outside the allowlist with a typed 4xx response. Never silently replace it with active_xkiro_model. This pre-existing fallback is deferred by owner instruction.
+## Phase 1 item #2 (step 1b, deferred)
+Reject disallowed explicit models with typed 4xx. Never silently replace the user's choice.
 
-## Phase 1 follow-ups
-- Verify xKiro token formats and strengthen secret scanning beyond the current exact-length regex.
-- Reproduce inventory counts from a published baseline or preserve the original source snapshot.
-- Add owner, expiry, command, environment and timestamp metadata to flaky records without inventing historical values.
-
-## References
-PR #37 contains the current SHA, CI links and review replies. Historical test results are in docs/phase0-review-results.json. Port scope and branch review are in docs/phase0-pr.md and docs/branches.md.
-This is the single maintained plan; root active-plan.md is a pointer.
+## Next
+Wait for owner review/merge of 1a before opening another Phase 1 PR.
+Step 1c must trace a real chat and agent task and obtain owner-reviewed keep/merge/retire decisions before consolidation in 1d.

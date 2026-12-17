@@ -50,6 +50,7 @@ def temp_sec_db(tmp_path: Path) -> Generator[SecurityStore, None, None]:
     db_file = tmp_path / f"sec_test_{uuid.uuid4().hex}.db"
     store = SecurityStore(db_file)
     yield store
+    store.close()
     del store
     gc.collect()
     try:
@@ -940,7 +941,6 @@ class TestGroupI_ResilienceFailClosedPerformance:
         store._init_db()
         assert db_path.exists()
 
-    @pytest.mark.flaky(reason="Phase 1 item 1: laptop-load-sensitive policy p95 benchmark")
     def test_s15_71_policy_overhead_benchmark(self, sec_suite):
         """S15-71 [E]: Measure PDP evaluation latency; p95 under 25ms."""
         pdp = sec_suite["pdp"]
