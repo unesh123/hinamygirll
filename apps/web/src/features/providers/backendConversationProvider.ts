@@ -1,6 +1,6 @@
 import { parseAssistantTurnPlan } from "../../contracts/assistantTurnPlan";
 import { hinaaIdentityHeaders } from "../../lib/hinaaIdentity";
-import { describeCode, describeResponseFailure, describeThrownFailure, singleLine, TurnFailure } from "../../lib/turnFailure";
+import { describeCode, describeResponseFailure, responseErrorCode, describeThrownFailure, singleLine, TurnFailure } from "../../lib/turnFailure";
 import type {
   AgentRuntimeEvent,
   ConversationProvider,
@@ -157,7 +157,7 @@ export class BackendConversationProvider implements ConversationProvider {
           body: errText,
           contentType,
         }),
-        { status: response.status },
+        { status: response.status, code: responseErrorCode(errText) },
       );
     }
     const reader = response.body.getReader();

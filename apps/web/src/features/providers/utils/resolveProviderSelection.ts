@@ -190,39 +190,10 @@ export function resolveProviderSelection(
   // 1. Explicit selection
   if (preferredMode !== "auto") {
     const concrete = preferredMode as ConcreteProviderMode;
-    const health = providers.getHealth(concrete);
-    const explicitModel = resolveCurrentModel(
-      concrete,
-      models[concrete as keyof typeof models],
-      providers,
-    );
-
-    // Preferences are persisted locally, so a saved provider may no longer be
-    // reachable on this deployment. Recover to another real brain instead of
-    // surfacing a provider-configuration error in chat.
-    if (providers.loaded && (health === "unavailable" || health === "disabled")) {
-      // Recover to the strongest brain `auto` would have chosen (the same
-      // capability order, proven gateways before merely configured ones)
-      // instead of the canned mock responder, so a persisted-but-now-unreachable
-      // provider still answers with a genuine model. Mock remains the last resort.
-      const recoveryMode: ConcreteProviderMode =
-        firstUsableMode(providers) ?? "mock";
-      const recoveryModel =
-        recoveryMode !== "mock"
-          ? resolveCurrentModel(
-              recoveryMode,
-              models[recoveryMode as keyof typeof models],
-              providers,
-            )
-          : null;
-      return {
-        preferredMode,
-        activeMode: recoveryMode,
-        activeModel: recoveryModel,
-        providersLoaded: true,
-        reason: "recovery",
-      };
-    }
+    // A persisted explicit choice remains explicit even when absent from the
+    // current catalog or reported unavailable. The backend owns validation.
+    const explicitModel = models[concrete as keyof typeof models]
+      || providers.getDefaultModel(concrete) || null;
 
     return {
       preferredMode,

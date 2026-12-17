@@ -30,7 +30,7 @@ import {
   saveConversationMessages,
 } from "./sessionManager";
 import { HINAA_DEV_USER } from "../../lib/hinaaIdentity";
-import { singleLine } from "../../lib/turnFailure";
+import { errorLine } from "../../lib/turnFailure";
 import { recordMotionState } from "./motionLedger";
 import { hinaaUIController } from "../ui-control/HinaaUIController";
 
@@ -771,7 +771,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
           typeof (error as any)?.code === "string"
             ? String((error as any).code).toUpperCase()
             : "";
-        const message = error instanceof Error ? singleLine(error.message) : "";
+        const message = error instanceof Error ? errorLine(error.message, code) : "";
         const isSchemaError =
           (error as any)?.name === "ZodError" ||
           code === "VALIDATION_ERROR" ||
@@ -786,7 +786,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
         const friendly = isSchemaError
           ? "HINAA encountered a plan formatting error while generating this response. Your prompt is preserved."
           : isRateLimit
-          ? "The brain gateway is temporarily rate limited. Your prompt is preserved, and Hinaa will auto-route to an available brain."
+          ? "The selected brain is temporarily rate limited. Your prompt is preserved. Retry or choose another model."
           : code === "PROVIDER_ACCOUNT_CAPACITY_UNAVAILABLE" || message.includes("capacity")
             ? "The gateway is temporarily at capacity. Your prompt is preserved."
             : code === "PROVIDER_KEY_INVALID" || code === "PROVIDER_AUTH_FAILED"
@@ -796,7 +796,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
             : code === "PROVIDER_UNAVAILABLE" || message.includes("cooldown") || message.includes("timeout")
             ? "The primary brain is reconnecting. You can send your message again or switch to Gemini in brain settings."
             : message || "HINAA could not finish this turn. Your prompt is preserved.";
-        finalizeTurn(turnId, { errorText: singleLine(friendly, "HINAA could not finish this turn.") });
+        finalizeTurn(turnId, { errorText: errorLine(friendly, code, "HINAA could not finish this turn.") });
         return undefined;
       } finally {
         cancelStreamSchedules();

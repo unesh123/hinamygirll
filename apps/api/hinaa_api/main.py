@@ -5315,6 +5315,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Ownership is checked before the stream opens so a foreign
         # conversation/session id is a plain 404, not an error event mid-stream.
         service.assert_conversation_access(body, owner_id or user_id)
+        service.validate_model_selection(body)
         if active_settings.agent_runtime_enabled and agent_runtime is not None and owner_id and is_agent_request:
             agent_run = agent_runtime.create_run(
                 goal=body.text,

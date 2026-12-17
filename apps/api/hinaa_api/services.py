@@ -1378,7 +1378,7 @@ class ProviderRouter:
                 )
             assert self.settings.groq_api_key
             return GroqLLMProvider(
-                self.settings.groq_api_key.get_secret_value(), self.settings.groq_model
+                self.settings.groq_api_key.get_secret_value(), brain_model or self.settings.groq_model
             )
         if mode == "gmi":
             if not self.settings.gmi_api_key:
@@ -1561,7 +1561,7 @@ class ProviderRouter:
             # for loopback access, so an empty key is the expected local case.
             return OpenAILLMProvider(
                 key=self.settings.active_omniroute_key,
-                model=self.settings.omniroute_model,
+                model=brain_model or self.settings.omniroute_model,
                 base_url=self.settings.active_omniroute_base_url,
                 provider_id="omniroute",
             )
@@ -1572,8 +1572,11 @@ class ProviderRouter:
             assert active_pgsgrove_key and active_pgsgrove_base_url
             try:
                 model = self.settings.resolve_pgsgrove_model(brain_model)
-            except ValueError:
-                model = self.settings.active_pgsgrove_model
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,
+                    user_action_required=True,
+                ) from error
             return OpenAILLMProvider(
                 active_pgsgrove_key.get_secret_value(),
                 model,
@@ -1587,8 +1590,11 @@ class ProviderRouter:
             assert active_seekai_key and active_seekai_base_url
             try:
                 model = self.settings.resolve_seekai_model(brain_model)
-            except ValueError:
-                model = self.settings.active_seekai_model
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,
+                    user_action_required=True,
+                ) from error
             return OpenAILLMProvider(
                 active_seekai_key.get_secret_value(),
                 model,
@@ -1602,8 +1608,11 @@ class ProviderRouter:
             assert active_tokentable_key and active_tokentable_base_url
             try:
                 model = self.settings.resolve_tokentable_model(brain_model)
-            except ValueError:
-                model = self.settings.active_tokentable_model
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,
+                    user_action_required=True,
+                ) from error
             return OpenAILLMProvider(
                 active_tokentable_key.get_secret_value(),
                 model,
@@ -1617,8 +1626,11 @@ class ProviderRouter:
             assert active_xkiro_keys and active_xkiro_base_url
             try:
                 model = self.settings.resolve_xkiro_model(brain_model)
-            except ValueError:
-                model = self.settings.active_xkiro_model
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,
+                    user_action_required=True,
+                ) from error
             return OpenAILLMProvider(
                 active_xkiro_keys,
                 model,
@@ -1632,8 +1644,11 @@ class ProviderRouter:
             assert active_cavoti_key and active_cavoti_base_url
             try:
                 model = self.settings.resolve_cavoti_model(brain_model)
-            except ValueError:
-                model = self.settings.active_cavoti_model
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,
+                    user_action_required=True,
+                ) from error
             return OpenAILLMProvider(
                 active_cavoti_key.get_secret_value(),
                 model,
@@ -1647,8 +1662,11 @@ class ProviderRouter:
             assert active_apmix_key and active_apmix_base_url
             try:
                 model = self.settings.resolve_apmix_model(brain_model)
-            except ValueError:
-                model = self.settings.active_apmix_model
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,
+                    user_action_required=True,
+                ) from error
             return OpenAILLMProvider(
                 active_apmix_key.get_secret_value(),
                 model,
@@ -1662,8 +1680,11 @@ class ProviderRouter:
             assert active_oxion_key and active_oxion_base_url
             try:
                 model = self.settings.resolve_oxion_model(brain_model)
-            except ValueError:
-                model = self.settings.active_oxion_model
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,
+                    user_action_required=True,
+                ) from error
             return OpenAILLMProvider(
                 active_oxion_key.get_secret_value(),
                 model,
@@ -1677,8 +1698,11 @@ class ProviderRouter:
             assert active_respan_key and active_respan_base_url
             try:
                 model = self.settings.resolve_respan_model(brain_model)
-            except ValueError:
-                model = self.settings.active_respan_model
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,
+                    user_action_required=True,
+                ) from error
             return OpenAILLMProvider(
                 active_respan_key.get_secret_value(),
                 model,
@@ -4341,6 +4365,17 @@ class ConversationService:
                     ))
                 break
 
+    def validate_model_selection(self, request: TurnRequest) -> None:
+        """Reject xKiro allowlist violations before side effects or SSE headers."""
+        if request.providerMode == "xkiro":
+            try:
+                self.settings.resolve_xkiro_model(request.brainModel)
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,
+                    user_action_required=True,
+                ) from error
+
     def _brain_model(self, mode: str | None, model: str | None) -> str | None:
         """The model a turn will really use when the caller named none.
 
@@ -4399,6 +4434,13 @@ class ConversationService:
         if brain_accepts_images(mode, model):
             return True, None
 
+        if (request.brainModel or "").strip():
+            raise HinaaError(
+                "PROVIDER_CAPABILITY_MISMATCH",
+                f"Selected model '{model}' on '{mode}' cannot accept images. "
+                "Choose an image-capable model to continue.",
+                422, user_action_required=True,
+            )
         seeing = await self._fallback_candidate_modes(mode, requires_vision=True)
         if not seeing:
             raise HinaaError(
@@ -4963,6 +5005,7 @@ class ConversationService:
         live_search_block = ""
 
         self.assert_conversation_access(request, user_id)
+        self.validate_model_selection(request)
         session_history = self._turn_history(request, user_id=user_id)
 
         # Gate First: evaluate intent before running LLM or routing
@@ -5388,7 +5431,7 @@ class ConversationService:
             async with asyncio.timeout(primary_plan_timeout):
                 provider = (
                     None
-                    if vision_required
+                    if vision_required or (request.brainModel or "").strip()
                     else self._fast_casual_provider(
                         request.providerMode, request.text, history
                     )
@@ -5403,6 +5446,14 @@ class ConversationService:
                 # so the instance — not the request — is the only honest source of
                 # what went over the wire.
                 served_model = getattr(provider, "model", "") or request.brainModel or ""
+                resolved_provider = getattr(provider, "id", None) or resolved_provider
+                resolved_model = served_model or resolved_model
+                if fast_provider_id:
+                    is_fallback = True
+                    fallback_reason = (
+                        f"Automatic casual-chat route from {requested_provider} "
+                        f"to {resolved_provider}:{resolved_model}"
+                    )
                 result = await provider.create_plan(
                     request.text,
                     request.companionId,
@@ -5447,6 +5498,9 @@ class ConversationService:
             if not primary_bench_cooloff:
                 self._record_brain_call(attempted_brain, ok=False, error=error)
 
+            if (request.brainModel or "").strip():
+                raise error
+
             if getattr(error, "code", None) == "SAFETY_REFUSAL":
                 logger.warning("Primary brain returned SAFETY_REFUSAL; raising without fallback or retry.")
                 raise error
@@ -5472,6 +5526,8 @@ class ConversationService:
                 )
                 attempted_brain = getattr(provider, "id", None) or request.providerMode
                 served_model = getattr(provider, "model", "") or request.brainModel or ""
+                resolved_provider = getattr(provider, "id", None) or resolved_provider
+                resolved_model = served_model or resolved_model
                 try:
                     async with asyncio.timeout(primary_plan_timeout):
                         result = await provider.create_plan(
@@ -5483,6 +5539,9 @@ class ConversationService:
                         )
                     resolved_model = served_model or resolved_model
                     self._record_brain_call(attempted_brain, ok=True, model=served_model)
+                    resolved_provider = getattr(provider, "id", None) or requested_provider
+                    is_fallback = True
+                    fallback_reason = f"Automatic fast route failed ({error.code}); requested brain answered"
                     retry_succeeded = True
                 except Exception as retry_err:
                     if isinstance(retry_err, HinaaError):
@@ -5524,7 +5583,7 @@ class ConversationService:
                             is_fallback = True
                             fallback_reason = f"Primary {request.providerMode} failed: {error.code}"
                             resolved_provider = fb_mode
-                            resolved_model = fb_model
+                            resolved_model = getattr(fb_provider, "model", "") or fb_model
                             break
                         except Exception as fb_exc:
                             self._record_brain_call(fb_brain, ok=False, error=fb_exc)
@@ -5993,6 +6052,7 @@ class ConversationService:
         live_search_block = ""
 
         self.assert_conversation_access(request, user_id)
+        self.validate_model_selection(request)
         session_history = self._turn_history(request, user_id=user_id)
 
         # Gate First: evaluate intent before running LLM or routing
@@ -6391,7 +6451,7 @@ class ConversationService:
                 # would answer it from the caption alone.
                 provider = (
                     None
-                    if vision_required
+                    if vision_required or (request.brainModel or "").strip()
                     else self._fast_casual_provider(
                         request.providerMode, request.text, history
                     )
@@ -6403,6 +6463,14 @@ class ConversationService:
                     )
                 attempted_brain = getattr(provider, "id", None) or request.providerMode
                 served_model = getattr(provider, "model", "") or request.brainModel or ""
+                resolved_provider = getattr(provider, "id", None) or resolved_provider
+                resolved_model = served_model or resolved_model
+                if fast_provider_id:
+                    is_fallback = True
+                    fallback_reason = (
+                        f"Automatic casual-chat route from {requested_provider} "
+                        f"to {resolved_provider}:{resolved_model}"
+                    )
                 if isinstance(provider, GeminiLLMProvider | GroqLLMProvider | OpenAILLMProvider | AgentRouterOpenAIProvider | AgentRouterAnthropicProvider):
                     result = await provider.create_live_plan(
                         request.text,
@@ -6501,6 +6569,9 @@ class ConversationService:
             if not primary_bench_cooloff:
                 self._record_brain_call(attempted_brain, ok=False, error=error)
 
+            if (request.brainModel or "").strip():
+                raise error
+
             if getattr(error, "code", None) == "SAFETY_REFUSAL":
                 logger.warning("Live primary brain returned SAFETY_REFUSAL; raising without fallback or retry.")
                 raise error
@@ -6570,6 +6641,10 @@ class ConversationService:
                                 or request.brainModel
                                 or "",
                             )
+                            resolved_provider = getattr(selected_provider, "id", None) or requested_provider
+                            resolved_model = getattr(selected_provider, "model", "") or request.brainModel
+                            is_fallback = True
+                            fallback_reason = f"Automatic fast route failed ({error.code}); requested brain answered"
                             live_retry_succeeded = True
                     except HinaaError as retry_err:
                         error = retry_err
@@ -6631,7 +6706,7 @@ class ConversationService:
                             is_fallback = True
                             fallback_reason = f"Primary {request.providerMode} failed: {error.code}"
                             resolved_provider = fb_mode
-                            resolved_model = fb_model
+                            resolved_model = getattr(fb_provider, "model", "") or fb_model
                             break
                         except Exception as fb_exc:
                             self._record_brain_call(fb_brain, ok=False, error=fb_exc)
@@ -6684,7 +6759,7 @@ class ConversationService:
                                 is_fallback = True
                                 fallback_reason = f"Primary {request.providerMode} invalid response: auto-routed to {fb_mode}"
                                 resolved_provider = fb_mode
-                                resolved_model = fb_model
+                                resolved_model = getattr(fb_provider, "model", "") or fb_model
                                 break
                             except Exception as fb_exc:
                                 self._record_brain_call(fb_brain, ok=False, error=fb_exc)

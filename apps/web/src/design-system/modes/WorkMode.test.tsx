@@ -715,3 +715,24 @@ it("shows a failed image tool result instead of an indefinite optimistic generat
   expect(screen.getByText("Provider requires credits")).toBeInTheDocument();
   expect(screen.queryByText(/Generating ·/)).not.toBeInTheDocument();
 });
+
+
+describe("model routing provenance", () => {
+  it("shows automatic fallback and its reason without hover", () => {
+    const plan = {
+      resolvedModel: "deepseek/deepseek-v3.2",
+      fallback: true,
+      fallbackReason: "Primary provider timed out; automatic fallback answered.",
+    } as AssistantTurnPlan;
+    render(<WorkMessage message={{ ...messages[0], plan }} />);
+    expect(screen.getByRole("status", { name: "Model fallback" })).toHaveTextContent(plan.fallbackReason!);
+    expect(screen.getByText(/Fallback · deepseek/)).toBeVisible();
+  });
+
+  it("does not label the explicitly selected successful model as fallback", () => {
+    const plan = { resolvedModel: "deepseek/deepseek-v3.2", fallback: false } as AssistantTurnPlan;
+    render(<WorkMessage message={{ ...messages[0], plan }} />);
+    expect(screen.queryByRole("status", { name: "Model fallback" })).toBeNull();
+    expect(screen.getByText("deepseek/deepseek-v3.2")).toBeVisible();
+  });
+});

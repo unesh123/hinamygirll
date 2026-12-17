@@ -171,3 +171,13 @@ describe("describeThrownFailure", () => {
     expect(long.endsWith("…")).toBe(true);
   });
 });
+
+describe("allowed-model error details", () => {
+  it("retains the full actionable list and strips markup", () => {
+    const message = "Allowed models: " + "approved/model, ".repeat(30) + "last/model";
+    expect(describeResponseFailure({
+      status: 422, contentType: "application/problem+json",
+      body: JSON.stringify({ code: "PROVIDER_MODEL_NOT_ALLOWED", message: "<b>" + message + "</b>" }),
+    })).toBe(message);
+  });
+});
