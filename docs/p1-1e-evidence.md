@@ -52,6 +52,9 @@ canonical run/step identity. Existing standalone simulation fixtures remain simu
 - HINAA_AGENT_MODEL_CALL_COST_BOUND_USD: trusted per-model-call upper bound including
   provider retries/repairs. Missing or nonpositive remote bounds fail closed.
 - HINAA_AGENT_DEFAULT_MAX_COST_USD defaults to 0.10.
+- Cost-bound settings load from apps/api/.env.local as well as process variables.
+  Blank model bounds disable remote execution; negative or nonfinite bounds are rejected
+  at startup. Paid-tool bounds must be positive and finite.
 - HINAA_AGENT_TOOL_COST_BOUNDS_JSON supplies trusted bounds for paid tools. Unknown
   paid-tool cost is refused before execution, even after approval.
 
@@ -81,6 +84,8 @@ configured bounds to match the provider's tariff and configured token limits.
   tool-result controls visible, restored after reload with no added file-write effects.
   Metrics: docs/evidence/p1e-browser.json. The browser check exposed and fixed history metadata loss.
 - Initial full backend: 3451 passed, 7 skipped, 3 failures, 7 warnings. The failures were the obsolete agent-stream contract/deadline expectations and the missing shared runId schema field. Corrected cold-process regression run: 15 passed.
+- Final configuration/agent/offline-eval/crash regression batch: 45 passed.
+  Includes settings loaded from an actual temporary env file and strict cost-bound validation.
 - Full latest-source CI job results are recorded in the PR after completion.
 
 ## Limits and next step

@@ -301,14 +301,23 @@ def test_cancelled_approval_cannot_restart_task(client, monkeypatch):
     assert client.get("/v1/runs/" + run_id).json()["status"] == "cancelled"
 
 
-def test_remote_model_reservation_cannot_exceed_cost_budget(client, monkeypatch):
+def test_remote_model_reservation_cannot_exceed_cost_budget(client, monkeypatch, tmp_path):
     calls = []
 
     async def propose(*args):
         calls.append(1)
         raise AssertionError("Budget must stop before the provider call")
 
-    monkeypatch.setenv("HINAA_AGENT_MODEL_CALL_COST_BOUND_USD", "0.02")
+    from hinaa_api.config import Settings
+
+    monkeypatch.delenv("HINAA_AGENT_MODEL_CALL_COST_BOUND_USD", raising=False)
+    config_file = tmp_path / "agent.env"
+    config_file.write_text("HINAA_AGENT_MODEL_CALL_COST_BOUND_USD=0.02\n", encoding="utf8")
+    config = Settings(_env_file=config_file)
+    monkeypatch.setattr(
+        client.app.state.settings, "agent_model_call_cost_bound_usd",
+        config.agent_model_call_cost_bound_usd,
+    )
     monkeypatch.setattr(client.app.state.service, "validate_model_selection", lambda request: None)
     monkeypatch.setattr(client.app.state.chat_loop.planner, "propose", propose)
     response = client.post(

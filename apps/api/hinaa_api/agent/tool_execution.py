@@ -134,8 +134,6 @@ class RuntimeToolPolicy:
         )
 
     async def __call__(self, run, step):
-        import json, os
-
         key = run.run_id + ":" + step.step_id
         permit = self.store.get_value("step-permit", key)
         valid = (
@@ -176,7 +174,7 @@ class RuntimeToolPolicy:
                     self.store.put_value("step-approval", key, pending, run.run_id)
                 raise ApprovalPending(pending["token"])
         if tier == "paid" and not self.store.get_value("step-cost", key):
-            bounds = json.loads(os.environ.get("HINAA_AGENT_TOOL_COST_BOUNDS_JSON", "{}"))
+            bounds = self.settings.agent_tool_cost_bounds
             if step.tool_name not in bounds:
                 raise HinaaError(
                     "TOOL_COST_BOUND_REQUIRED",

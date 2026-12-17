@@ -968,6 +968,18 @@ class Settings(BaseSettings):
     agent_runtime_enabled: bool = Field(True, alias="HINAA_AGENT_RUNTIME_ENABLED")
     agent_max_steps: int = Field(12, ge=1, le=100, alias="HINAA_AGENT_MAX_STEPS")
     agent_default_max_cost_usd: float = Field(0.1, ge=0, allow_inf_nan=False, alias="HINAA_AGENT_DEFAULT_MAX_COST_USD")
+    agent_model_call_cost_bound_usd: float = Field(
+        0, ge=0, allow_inf_nan=False, alias="HINAA_AGENT_MODEL_CALL_COST_BOUND_USD"
+    )
+    agent_tool_cost_bounds: dict[str, Annotated[float, Field(gt=0, allow_inf_nan=False)]] = Field(
+        default_factory=dict, alias="HINAA_AGENT_TOOL_COST_BOUNDS_JSON"
+    )
+
+    @field_validator("agent_model_call_cost_bound_usd", mode="before")
+    @classmethod
+    def empty_agent_model_cost_bound(cls, value):
+        return 0 if isinstance(value, str) and not value.strip() else value
+
     agent_max_replans: int = Field(2, ge=0, le=10, alias="HINAA_AGENT_MAX_REPLANS")
     agent_default_step_attempts: int = Field(2, ge=1, le=5, alias="HINAA_AGENT_DEFAULT_STEP_ATTEMPTS")
     agent_run_timeout_seconds: float = Field(300.0, gt=0, le=3600, alias="HINAA_AGENT_RUN_TIMEOUT_SECONDS")

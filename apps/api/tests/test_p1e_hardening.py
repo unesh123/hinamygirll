@@ -104,3 +104,67 @@ async def test_existing_1d_completed_receipt_is_reused_after_upgrade():
         runs, "owner", run_id, "offline_fixture", {}, invoke, step_id="existing-step"
     )
     assert result == {"oldReceipt": True} and calls == []
+
+@pytest.mark.parametrize("bound", ["-1", "nan", "inf"])
+def test_invalid_model_cost_bounds_are_rejected_from_env_file(tmp_path, monkeypatch, bound):
+    from hinaa_api.config import Settings
+    from pydantic import ValidationError
+
+    monkeypatch.delenv("HINAA_AGENT_MODEL_CALL_COST_BOUND_USD", raising=False)
+    config_file = tmp_path / "agent.env"
+    config_file.write_text("HINAA_AGENT_MODEL_CALL_COST_BOUND_USD=" + bound + "\n", encoding="utf8")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=config_file)
+
+
+def test_blank_model_cost_bound_stays_disabled(tmp_path, monkeypatch):
+    from hinaa_api.config import Settings
+
+    monkeypatch.delenv("HINAA_AGENT_MODEL_CALL_COST_BOUND_USD", raising=False)
+    config_file = tmp_path / "agent.env"
+    config_file.write_text("HINAA_AGENT_MODEL_CALL_COST_BOUND_USD=\n", encoding="utf8")
+    assert Settings(_env_file=config_file).agent_model_call_cost_bound_usd == 0
+
+
+@pytest.mark.parametrize("bound", ["0", "-1", "NaN", "Infinity"])
+def test_invalid_paid_tool_bounds_are_rejected_from_env_file(tmp_path, monkeypatch, bound):
+    from hinaa_api.config import Settings
+    from pydantic import ValidationError
+
+    monkeypatch.delenv("HINAA_AGENT_TOOL_COST_BOUNDS_JSON", raising=False)
+    config_file = tmp_path / "agent.env"
+    config_file.write_text('HINAA_AGENT_TOOL_COST_BOUNDS_JSON={"image_generate":' + bound + '}\n',
+                           encoding="utf8")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=config_file)
+
+
+@pytest.mark.asyncio
+async def test_paid_tool_reservation_uses_validated_env_file_config(tmp_path, monkeypatch):
+    from hinaa_api.config import Settings
+    from hinaa_api.agent.contracts import AgentRun, PlanStep, OperationType
+    from hinaa_api.agent.tool_execution import RuntimeToolPolicy
+    from hinaa_api.tools import policy
+
+    monkeypatch.delenv("HINAA_AGENT_TOOL_COST_BOUNDS_JSON", raising=False)
+    config_file = tmp_path / "agent.env"
+    config_file.write_text('HINAA_AGENT_TOOL_COST_BOUNDS_JSON={"image_generate":0.05}\n',
+                           encoding="utf8")
+    settings = Settings(_env_file=config_file)
+    runs = isolated_store()
+    run = AgentRun(user_id="owner", goal="Reserved paid tool fixture")
+    from hinaa_api.runs.contracts import Budget
+
+    runs.create("owner", run.goal, run_id=run.run_id, budget=Budget(maxCostUsd=0.1))
+    step = PlanStep(plan_id="test-plan", sequence=0, title="Image fixture",
+                    operation_type=OperationType.TOOL, tool_name="image_generate",
+                    tool_parameters={"prompt":"test only, never dispatched"})
+    guard = RuntimeToolPolicy(settings, runs, ToolApprovalService(runs=runs))
+    guard.permit(run, step, "chat")
+    token = policy.set_request_host("127.0.0.1")
+    try:
+        await guard(run, step)
+        await guard(run, step)
+    finally:
+        policy.reset_request_host(token)
+    assert runs.get("owner", run.run_id)["reservedCostMicrousd"] == 50000

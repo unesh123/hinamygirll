@@ -201,7 +201,7 @@ class ChatLoop:
                         )
                     # A configured bound is reserved before each remote call. It is not claimed as actual provider billing.
                     if request.providerMode not in {"mock", "local"}:
-                        bound = float(os.environ.get("HINAA_AGENT_MODEL_CALL_COST_BOUND_USD", "0"))
+                        bound = self.settings.agent_model_call_cost_bound_usd
                         if bound <= 0:
                             raise HinaaError(
                                 "MODEL_COST_BOUND_REQUIRED",
