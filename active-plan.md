@@ -1,59 +1,43 @@
-# PR 37 review corrections
-
-Checkpoint 20261217-084036-5a8ee8 reached 600 files. Git HEAD 8ac75703 is the complete source rollback reference.
-
-- Owner chose option A. Exact MiniMax and DeepSeek IDs are added to the existing configuration value, retaining rejection of other IDs.
-- Root discovery verifies package location and ignores a stray apps/apps/api directory. Regression leaves that directory in place.
-- Screenshot test writes into _TEST_STATE, with a generated image and explicit output-path assertion.
-- Ambiguous launch stoplist and browser routing for dotted/slashed targets. Requested six examples covered.
-- Pytest discovery defaults preserved alongside tests/manual.
-- Explicit UTF-8 script I/O, editor configuration and CI Python UTF-8 environment.
-- Vercel account restriction recorded in docs/phase0-vercel.md. No external settings changed.
-- Targeted regression run passed 111 tests. Two clean full backend runs and latest CI acceptance pending.
-- Remain on Phase 0 and keep PR draft until acceptance gates pass.
-
-# Phase 0 integration baseline
+# Phase 0 review corrections — December 17
 
 ## Changes
-Branch codex/hina-phase0 is based on origin/main 26f48658. Snapshot 20261217-075050-3f68ba reached its 600-file cap. Original checkout retained untouched.
-See docs/phase0-pr.md for the feature port table and docs/phase0-inventory.md for path overlaps.
-Fast Chat prefers MiniMax in one configuration. Upstream Qwen allowlist remains an explicit configuration conflict.
-Twelve loose provider scripts moved into tests/manual and excluded from default collection.
-Root status reports moved to docs/archive. Remote branch review in docs/branches.md. No branch deletion or merge.
+Branch codex/hina-phase0. Source acceptance commit 5219aa4b21654d9a4031c9540aff4579caca5637.
+Checkpoint 20261217-084036-5a8ee8 reached its 600-file cap. Git reference 8ac75703 retains the complete earlier source.
+- Root discovery verifies that a candidate contains this API package. The regression keeps a stray apps/apps/api directory in place and proves correct skill discovery.
+- Screenshot test writes a generated image under _TEST_STATE and asserts the output directory.
+- Launch stoplist covers it, this, that, up, file, link, tab and folder. Dotted and slashed targets route to the browser. Sentence punctuation preserves the Netflix alias.
+- Owner selected A. The existing config value includes exact MiniMax Highspeed and DeepSeek V3.2 IDs without a wildcard.
+- Pytest default exclusions retained with tests/manual.
+- UTF-8 editor config, explicit script I/O and CI Python UTF-8 mode. PR text corrected.
+- Vercel diagnosis and proposed actions recorded in docs/phase0-vercel.md. Settings unchanged.
+- No Phase 1 work, deployment, merge, branch deletion or paid provider calls.
 
 ## Evidence
 | Check | Result | Evidence | Limitation |
 | --- | --- | --- | --- |
-| Dependency pins | Pass | uv pip check, isolated Python 3.14 venv | pydantic 2.13.4, huggingface_hub 0.34.0 |
-| Credential scan | Pass | Gitleaks 8.30.1, 211 MB tracked export | Original checkout env backups have other credentials |
-| Backend first full run | 3316 passed, 17 failed, 7 skipped | hina0-api.log | Not acceptance |
-| Backend targeted routing and identity | 88 passed | hina0instant test invocation | Prior to last browser harness correction |
-| Backend provider verdicts | 24 passed | test_brain_ledger_badge.py | Offline fixtures |
-| Web | 826 passed, 2 todo | hina0-final-web.log, 119 files | Existing todo tests remain |
-| TypeScript and build | Pass | hina0-final-ts.log and hina0-final-build.log | Large bundle warnings |
-| Browser | 9 passed, 90 skipped | hina0-e2e.log | Upstream suite quarantines legacy flows |
-| Viewports | Pass | 390x844 and 1440x900 live browser checks | Initial chat and picker, zero console errors or overflow |
-| Mobile avatar | Pass | One visible canvas, zero console errors | No real-device voice test |
-| Backend clean full run | 3332 passed, 1 failed, 7 skipped | hina0-clean-api.log | Skill lookup saw old screenshot output directory |
+| Targeted regression run | 107 passed | test_feedback_routing, test_conversation_brain, test_runtime_skills, allowlist, intent and instant-action tests | Offline fixtures |
+| Sequential clean run 1 | 3347 passed, 0 failed, 10 skipped, 6 warnings | run 1, 858.52 seconds | Source 5219aa4b |
+| Sequential clean run 2 | 3343 passed, 4 failed, 10 skipped, 1 error, 6 warnings | run 2, 909.05 seconds | Source 5219aa4b |
+| Machine-readable results | Saved | docs/phase0-review-results.json | JUnit teardown errors are separate from failed tests |
+| Desktop and mobile | Passed | 1440x900 and 390x844, zero console errors, broken images and horizontal overflow | Layout and model menu; no live paid-provider benchmark |
+| Earlier web suite | 826 passed, 2 todo | 119 files | No frontend source changes in review fixes |
+| Baseline CI | All six named jobs passed | docs/phase0-review-ci.md, commit 8ac75703 | Latest correction commit must run CI |
+| Vercel | Three failures | Exact diagnostic: Account is blocked. | Account restriction; settings unchanged |
 
-## Secrets
-Both temporary keys appeared in earlier user chat. Rotate them. Local source scans found no matching values in searched source and logs, but cannot certify every OS log or deleted file.
-Other xKiro credentials exist in original .env.local, three env backups and a separate Claude worktree env. No secrets were copied into this checkout.
+Raw JUnit and logs are preserved locally under .runtime/phase0-review.
+Ten skips cover hosted-media credentials (1), frontend build/dependencies (3), optional asyncpg (1) and local Postgres configuration (5). Remote Postgres CI passed on the baseline commit.
 
-## Published review
-Draft PR https://github.com/unesh123/hinamygirll/pull/37 is open on codex/hina-phase0. Git credentials support pushing although gh CLI has no login.
-Security and web-tests CI passed on d0225979. Postgres CI is pending.
-Fresh remote inventory lists 56 branches, including this integration branch.
-
-## Blockers
-WSL Kali command test timed out twice in earlier checks, then passed in the final full run. No assertion was relaxed or test skipped. Kali is installed but the bounded execution path remains unverified. Alternatives are inspect WSL execution startup and cancellation separately, or reproduce in a provisioned environment.
-The clean full suite encountered a skill discovery failure while an old screenshot test output folder existed. That output was preserved outside source. The targeted skill/browser checks then passed 27 tests with only the WSL timeout remaining.
-
-## Remaining
-Final local full run completed in 941.76 seconds with 3332 passed, one skill-discovery failure and seven skipped. This is not a green local acceptance baseline. The skill failure was reproduced and traced to a generated apps/apps/api directory. The directory was preserved in .runtime and all six skill tests passed in the later targeted run. Remote Postgres CI remains pending. The original divergent branch has extensive unfinished and generated content and is excluded from this PR.
-No paid provider calls, deployments or DNS changes were performed.
+## Failed or unverified
+- Policy p95 was 39.89 ms against the unchanged 25 ms threshold on run 2.
+- test_frontier_pillars endpoint checks reported RuntimeError: This portal is not running. Three failures and one teardown error.
+- Run 1 passed these checks. Stability remains unresolved; no test was weakened and failures were not retried away.
+- Per the two-attempt limit, stop full-suite retries here. The two-green-run acceptance gate is unmet.
+- Latest CI results remain pending after publication. Keep PR #37 in draft.
+- Previously exposed chat credentials still require owner rotation. No credentials copied to source.
 
 ## Next three steps
-1. Finish full-suite baseline and resolve reproducible failures.
-2. Keep draft PR #37 updated with the final acceptance evidence.
-3. Review remaining provider configuration differences before any next-phase implementation.
+1. Profile policy evaluation and its database I/O without changing the 25 ms requirement.
+2. Diagnose the module-scoped TestClient lifecycle and background tasks behind the portal failures, then obtain two full green runs.
+3. Recheck CI and have the owner resolve the Vercel account restriction or authorize removal of unused integrations before readiness.
+
+Historical port scope remains in docs/phase0-pr.md and docs/phase0-inventory.md. Baseline dependency pins remain pydantic 2.13.4 and huggingface_hub 0.34.0.

@@ -1,0 +1,52 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "sourceCommit": "5219aa4b21654d9a4031c9540aff4579caca5637",
+      "cleanBeforeRun": true,
+      "passed": 3347,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 10,
+      "pytestSeconds": 858.52,
+      "failures": []
+    },
+    {
+      "run": 2,
+      "sourceCommit": "5219aa4b21654d9a4031c9540aff4579caca5637",
+      "cleanBeforeRun": true,
+      "passed": 3343,
+      "failed": 4,
+      "errors": 1,
+      "skipped": 10,
+      "pytestSeconds": 909.05,
+      "failures": [
+        {
+          "test": "tests.security.test_s15_suite.TestGroupI_ResilienceFailClosedPerformance::test_s15_71_policy_overhead_benchmark",
+          "type": "failure",
+          "message": "AssertionError: PDP p95 latency 39.89ms exceeds 25ms bound.\nassert 39.89079999882961 < 25.0"
+        },
+        {
+          "test": "tests.test_frontier_pillars::test_companion_briefing_endpoint",
+          "type": "failure",
+          "message": "RuntimeError: This portal is not running"
+        },
+        {
+          "test": "tests.test_frontier_pillars::test_vision_observe_endpoint_invalid_data",
+          "type": "failure",
+          "message": "RuntimeError: This portal is not running"
+        },
+        {
+          "test": "tests.test_frontier_pillars::test_swarm_execution_endpoint_structure",
+          "type": "failure",
+          "message": "RuntimeError: This portal is not running"
+        },
+        {
+          "test": "tests.test_frontier_pillars::test_swarm_execution_endpoint_structure",
+          "type": "error",
+          "message": "failed on teardown with \"RuntimeError: This portal is not running\""
+        }
+      ]
+    }
+  ]
+}
