@@ -1,0 +1,33 @@
+{
+  "apiMode": "offline-scripted-model-real-files",
+  "runId": "run_chat_8cd3a462705040599ebf",
+  "reloadAddedSideEffects": false,
+  "results": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 80,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "toolResultControls": 2,
+      "restoredAfterReload": true
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 66,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "toolResultControls": 2,
+      "restoredAfterReload": true
+    }
+  ]
+}

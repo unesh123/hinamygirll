@@ -37,6 +37,21 @@ interface StreamEvent {
 }
 
 function normalizeAgentEvent(event: StreamEvent): AgentRuntimeEvent | null {
+  if (event.type === "run.event" && event.event && typeof event.event === "object") {
+    const value = event.event as Record<string, any>;
+    const data = value.payload ?? {};
+    const names: Record<string, string> = {
+      "run.started": "agent.run.created", "plan.created": "agent.plan.ready",
+      "step.started": "agent.step.started", "step.finished": "agent.step.completed",
+      "approval.requested": "confirmation.required", "error": "agent.step.failed",
+    };
+    const kind = value.type === "run.finished"
+      ? (data.status === "succeeded" ? "agent.run.completed" : data.status === "cancelled" ? "agent.run.cancelled" : "agent.run.failed")
+      : names[value.type];
+    if (!kind || typeof value.runId !== "string") return null;
+    return { event_id: value.id, sequence: value.seq, event_type: kind, timestamp: value.ts,
+      run_id: value.runId, step_id: data.stepId ?? null, payload: { ...data, title: data.tool ?? data.title } };
+  }
   if (!event.type.startsWith("agent.") && event.type !== "confirmation.required") return null;
   const raw = event.event;
   if (raw && typeof raw === "object") {
@@ -164,6 +179,7 @@ export class BackendConversationProvider implements ConversationProvider {
     const decoder = new TextDecoder();
     let buffer = "";
     let lastSeenSequence = -1;
+    let canonicalRunId: string | undefined;
     try {
       while (true) {
         const { done, value } = await reader.read();
@@ -187,6 +203,7 @@ export class BackendConversationProvider implements ConversationProvider {
               { status: response.status },
             );
           }
+          if (event.type === "run.event" && event.event && typeof event.event === "object") canonicalRunId = (event.event as any).runId;
           const agentEvent = normalizeAgentEvent(event);
           if (agentEvent) yield { type: "agent.event", event: agentEvent };
           if (event.type === "thinking") yield { type: "thinking" };
@@ -276,6 +293,11 @@ export class BackendConversationProvider implements ConversationProvider {
       }
     } finally {
       reader.releaseLock();
+      if (request.signal.aborted && canonicalRunId) {
+        void fetch(apiBase + "/v1/runs/" + encodeURIComponent(canonicalRunId) + "/cancel", {
+          method: "POST", headers: hinaaIdentityHeaders(),
+        }).catch(() => undefined);
+      }
     }
   }
 }

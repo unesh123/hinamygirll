@@ -865,12 +865,17 @@ class MemoryService:
                 display_text = content
                 spoken_text = None
                 action_draft = None
+                assistant_plan = None
                 if m.role == "assistant":
                     try:
                         import json
                         data = json.loads(content)
                         display_text = data.get("displayText", content)
                         spoken_text = data.get("spokenText")
+                        if isinstance(data.get("runId"),str) and data["runId"].startswith("run_chat_"):
+                            from ..models import AssistantTurnPlan
+                            assistant_plan=AssistantTurnPlan.model_validate(data).model_dump(mode="json")
+
                         tool_requests = data.get("toolRequests") or []
                         for tr in tool_requests:
                             tool_name = tr.get("toolName")
@@ -958,6 +963,7 @@ class MemoryService:
                     "attachments": msg_attachments,
                     "action_draft": action_draft,
                     "actionDraft": action_draft,
+                    **({"plan": assistant_plan} if assistant_plan else {}),
                 })
             return results
 

@@ -1,0 +1,119 @@
+{
+  "mode": "offline-scripted-model-real-tools",
+  "intelligenceBenchmark": false,
+  "successCount": 10,
+  "taskCount": 10,
+  "elapsedSeconds": 1.38,
+  "results": [
+    {
+      "task": "summary",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_8b041a22a3a04c80977d",
+      "steps": 2,
+      "modelCalls": 3,
+      "actual": "Launch on Friday.",
+      "expected": "Launch on Friday.",
+      "errors": []
+    },
+    {
+      "task": "directory-report",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_c8fae468ceb64526a714",
+      "steps": 2,
+      "modelCalls": 3,
+      "actual": "alpha.txt\nbeta.txt",
+      "expected": "alpha.txt\nbeta.txt",
+      "errors": []
+    },
+    {
+      "task": "json-count",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_7ec2866a8bf54a0baca2",
+      "steps": 2,
+      "modelCalls": 3,
+      "actual": "3 entries",
+      "expected": "3 entries",
+      "errors": []
+    },
+    {
+      "task": "combine-files",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_83a646a536d8426b8f10",
+      "steps": 3,
+      "modelCalls": 4,
+      "actual": "first | second",
+      "expected": "first | second",
+      "errors": []
+    },
+    {
+      "task": "csv-total",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_4836dd3436094deabd80",
+      "steps": 2,
+      "modelCalls": 3,
+      "actual": "Total quantity: 5",
+      "expected": "Total quantity: 5",
+      "errors": []
+    },
+    {
+      "task": "error-report",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_f7801c76f98f412fbc1e",
+      "steps": 2,
+      "modelCalls": 3,
+      "actual": "ERROR timeout\nERROR refused",
+      "expected": "ERROR timeout\nERROR refused",
+      "errors": []
+    },
+    {
+      "task": "markdown-outline",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_5187b0ca9c354bca81b6",
+      "steps": 2,
+      "modelCalls": 3,
+      "actual": "# Setup\n## Verify",
+      "expected": "# Setup\n## Verify",
+      "errors": []
+    },
+    {
+      "task": "unicode-copy",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_908cef8c072b4c5fb56a",
+      "steps": 2,
+      "modelCalls": 3,
+      "actual": "नमस्ते Hina — अध्ययन योजना",
+      "expected": "नमस्ते Hina — अध्ययन योजना",
+      "errors": []
+    },
+    {
+      "task": "todo-filter",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_bbe0f60e05c849f4bc47",
+      "steps": 2,
+      "modelCalls": 3,
+      "actual": "ship",
+      "expected": "ship",
+      "errors": []
+    },
+    {
+      "task": "write-read-finalize",
+      "passed": true,
+      "status": "succeeded",
+      "runId": "run_chat_fd1ec977a0fd400a8e61",
+      "steps": 3,
+      "modelCalls": 4,
+      "actual": "verified draft",
+      "expected": "verified draft",
+      "errors": []
+    }
+  ]
+}

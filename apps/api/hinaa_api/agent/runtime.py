@@ -26,6 +26,7 @@ from .retry import is_retryable
 from .scheduler import StepScheduler
 from .validation import PlanValidator
 from .verifier import AgentVerifier
+from .tool_execution import ApprovalPending
 
 if TYPE_CHECKING:
     from .persistence import AgentPersistenceService
@@ -95,6 +96,11 @@ class AgentRuntime:
         self.run_timeout = run_timeout
         self.executor = executor
         self.persistence = persistence
+        if persistence:
+            self.effect_store = persistence.store
+        else:
+            from ..runs.standalone import isolated_store
+            self.effect_store = isolated_store()
         self.context_builder = ContextBuilder()
         self.interpreter = IntentInterpreter()
         self.validator = PlanValidator(max_steps, allowed_tools=allowed_tools)
@@ -104,6 +110,20 @@ class AgentRuntime:
         self.plans: dict[str, AgentPlan] = {}
         self.events: dict[str, EventLog] = {}
         self._active_tasks: dict[str, asyncio.Task[Any]] = {}
+        self.tool_guard = None
+
+    async def execute_tool_step(self, run: AgentRun, step: PlanStep, invoke):
+        """Every runtime TOOL operation crosses the same durable intent boundary."""
+        if run.cancellation_requested:
+            raise asyncio.CancelledError()
+        from ..runs.effects import execute_effect
+        self.effect_store.create(run.user_id, run.goal, run_id=run.run_id)
+        if self.tool_guard:
+            await self.tool_guard(run,step)
+        return await execute_effect(
+            self.effect_store, run.user_id, run.run_id, step.tool_name,
+            step.tool_parameters, invoke, step_id=step.step_id,
+        )
 
     def register_active_task(
         self,
@@ -719,9 +739,14 @@ class AgentRuntime:
                         active_executor = executor or self.executor
                         if active_executor is None:
                             raise RuntimeError("No runtime executor configured")
-                        step.result = await asyncio.wait_for(
-                            active_executor(step), timeout=step.timeout_seconds
+                        async def invoke_step():
+                            return await active_executor(step)
+                        operation = (
+                            self.execute_tool_step(run, step, invoke_step)
+                            if step.operation_type == OperationType.TOOL
+                            else invoke_step()
                         )
+                        step.result = await asyncio.wait_for(operation, timeout=step.timeout_seconds)
                         validate_step_transition(step.status, StepState.COMPLETED)
                         step.status = StepState.COMPLETED
                         step.completed_at = datetime.now(timezone.utc)
@@ -742,6 +767,14 @@ class AgentRuntime:
                             payload={"result": step.result if isinstance(step.result, (dict, list, str, int, float, bool)) else None},
                         )
                         break
+                    except ApprovalPending as approval:
+                        step.status=StepState.AWAITING_CONFIRMATION
+                        run.status=RunStatus.AWAITING_CONFIRMATION
+                        if self.persistence:
+                            self.persistence.save_step(step);self.persistence.save_run(run)
+                        self._emit(run.run_id,"confirmation.required",step_id=step.step_id,
+                            payload={"approvalId":approval.token,"tool":step.tool_name})
+                        return
                     except asyncio.CancelledError:
                         explicitly_cancelled = run.cancellation_requested or run.status == RunStatus.CANCELLED
                         step_target = StepState.CANCELLED if explicitly_cancelled else StepState.INTERRUPTED

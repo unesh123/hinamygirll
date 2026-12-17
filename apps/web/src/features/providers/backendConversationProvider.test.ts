@@ -284,3 +284,21 @@ describe("explicit model errors", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).brainModel).toBe("unknown/model");
   });
 });
+
+
+it("maps canonical tool steps without executing proposals again in the browser", async () => {
+  const plan = { ...buildMockPlan("Task complete", "hinaa"), runId: "run_chat_1", toolRequests: [] };
+  const body = [
+    { type: "run.event", event: { id: "step", runId: "run_chat_1", seq: 1, type: "step.started", payload: { stepId: "step_1", tool: "file_read" } } },
+    { type: "run.event", event: { id: "result", runId: "run_chat_1", seq: 2, type: "step.finished", payload: { stepId: "step_1", tool: "file_read", result: "actual content" } } },
+    { type: "plan", plan },
+  ].map(value => JSON.stringify(value)).join("\n") + "\n";
+  const fetcher = vi.fn().mockResolvedValue(new Response(body));
+  vi.stubGlobal("fetch", fetcher);
+  const events = [];
+  for await (const event of new BackendConversationProvider("mock").streamTurn({ text: "/agent inspect files", companionId: "hinaa", language: "en-US", signal: new AbortController().signal })) events.push(event);
+  expect(events[0]).toMatchObject({ type: "agent.event", event: { run_id: "run_chat_1", event_type: "agent.step.started", step_id: "step_1" } });
+  expect(events[1]).toMatchObject({ type: "agent.event", event: { event_type: "agent.step.completed" } });
+  expect(events[2]).toMatchObject({ type: "plan", plan: { runId: "run_chat_1", toolRequests: [] } });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});

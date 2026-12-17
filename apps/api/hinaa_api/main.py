@@ -497,9 +497,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .runs import RunStore
     from .runs.approvals import ToolApprovalService
     from .runs.identity import tool_run_id
-    from .runs.effects import execute_effect
     run_store = RunStore(session_factory or get_session_factory(active_settings))
-    run_approvals = ToolApprovalService(runs=run_store)
+    run_approvals = ToolApprovalService(runs=run_store, signing_key=active_settings.approval_signing_key.get_secret_value() if active_settings.approval_signing_key else None, auth_mode=active_settings.auth_mode)
     service = ConversationService(active_settings, memory_service=memory_service, task_service=task_service, session_factory=session_factory)
     astra_runtime = AstraRuntime(
         memory_service=memory_service,
@@ -578,6 +577,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allowed_tools={t.name for t in registry.get_all_tools()},
         persistence=agent_persistence,
     )
+
+    from .agent.tool_execution import RuntimeToolPolicy
+    agent_runtime.tool_guard = RuntimeToolPolicy(active_settings, run_store, run_approvals)
+    from .agent.chat_loop import ChatLoop
+    chat_loop = ChatLoop(agent_runtime, service, run_store, run_approvals, active_settings)
 
     from .agent.bridge import DurableTaskBridge
     durable_task_bridge = (
@@ -750,6 +754,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             plan = AgentPlan(run_id=run.run_id, goal=run.goal, steps=[step])
             step.plan_id = plan.plan_id
 
+        agent_runtime.tool_guard.permit(run, step, "direct")
         first_result = asyncio.get_running_loop().create_future()
 
         async def invoke(_step):
@@ -767,7 +772,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         if inspect.isawaitable(raw_res):
                             return await asyncio.wait_for(raw_res, timeout=tool_def.timeout_seconds or 60.0)
                         return raw_res
-                    value = await execute_effect(run_store,owner,run.run_id,tool_def.name,stored_params,perform)
+                    value = await perform()
                 except TimeoutError as error:
                     raise HinaaError("TOOL_TIMEOUT", "The tool exceeded its execution deadline.", 504) from error
                 if isinstance(value, dict) and value.get("status") in {"error", "failed"}:
@@ -1095,7 +1100,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             enable_persistence(
                 Path(__file__).resolve().parent / "data" / "circuit_breakers.json"
         )
+        await chat_loop.restore()
         yield
+        await chat_loop.close()
         agency_runtime.stop()
         heartbeat_daemon.stop()
         if autopilot_scheduler is not None:
@@ -1171,8 +1178,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .agents.service import AgentOrchestrationService
     from .autopilot.service import AutopilotService
     app.state.agent_service = AgentOrchestrationService(run_store=run_store)
+    from .agents.real_dispatch import SupervisorToolDispatch
+    real_dispatch=SupervisorToolDispatch(agent_runtime,active_settings,run_approvals,app.state.agent_service.task_store)
+    app.state.agent_service.supervisor.real_dispatch=real_dispatch
+    app.state.agent_service.hierarchical_supervisor.real_dispatch=real_dispatch
+
     app_autopilot = AutopilotService(run_store=run_store)
     app.state.autopilot_service = app_autopilot
+    app.state.chat_loop = chat_loop
     app.state.run_store = run_store
     app.state.run_approvals = run_approvals
     app.state.service = service
@@ -4516,6 +4529,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         run = agent_runtime.resume(run_id, user_id)
         if run is None:
             raise HTTPException(status_code=404, detail="Run not found")
+        if run_store.get_value("chat-loop",run_id):
+            chat_loop.launch(run_id,run.user_id)
+            return run.model_dump(mode="json")
         if run.project_id:
             workspace_service.update_agent_run(run.user_id, run_id, "running")
             if agent_runtime.get_plan(run.run_id):
@@ -4543,6 +4559,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not step_id:
             raise HTTPException(status_code=400, detail="step_id is required")
         approved = body.get("approved", True)
+        chat_state=run_store.get_value("chat-loop",run_id)
+        if chat_state:
+            owned=agent_runtime.get_run(run_id,user_id)
+            if owned is None: raise HTTPException(status_code=404,detail="Run not found")
+            if not approved: return chat_loop.cancel(run_id,owned.user_id)
+            pending=chat_state["pending"][0] if chat_state["pending"] else None
+            if not pending or pending["stepId"]!=step_id:
+                raise HinaaError("APPROVAL_MISMATCH","Step does not match pending approval.",409)
+            return chat_loop.approve(run_id,owned.user_id,pending.get("approvalId"))
+        owned=agent_runtime.get_run(run_id,user_id)
+        pending=run_store.get_value("step-approval",run_id+":"+step_id) if owned else None
+        if approved and pending:
+            ok,reason,_=run_approvals.approve(token=pending["token"],user_id=owned.user_id)
+            if not ok: raise HinaaError("APPROVAL_DENIED",reason,403)
         run = agent_runtime.confirm(run_id, step_id, user_id, approved)
         if run is None:
             raise HTTPException(status_code=404, detail="Run not found")
@@ -5343,6 +5373,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # conversation/session id is a plain 404, not an error event mid-stream.
         service.assert_conversation_access(body, owner_id or user_id)
         service.validate_model_selection(body)
+        autonomous = (
+            body.agentMode or body.responseMode == "automation"
+            or body.text.strip().startswith(("/agent", "/workflow"))
+            or bool(re.search(r"(?i)\b(?:read|list|write|summari[sz]e)\b.{0,100}\b(?:files?|directory|folder|report\.\w+|[\w-]+\.(?:txt|md|csv|json))\b",body.text))
+        ) and body.responseMode != "concise_voice"
+        if active_settings.agent_runtime_enabled and owner_id and autonomous:
+            from .runs.contracts import Budget
+            if not user_id:
+                raise HinaaError("AUTH_REQUIRED","Autonomous chat requires a named identity and enabled persistence.",401)
+            try:
+                budget = Budget.model_validate(body.agentBudget or {"maxSteps":active_settings.agent_max_steps,"maxWallMs":int(active_settings.agent_run_timeout_seconds*1000),"maxCostUsd":active_settings.agent_default_max_cost_usd})
+            except ValueError:
+                raise HinaaError("INVALID_RUN_BUDGET","Run budget values are invalid.",422) from None
+            run_id = chat_loop.start(body, owner_id, request.headers.get("host"), budget)
+            async def autonomous_stream():
+                yield service._event("run.started",{"runId":run_id,"mode":"agent"})
+                async for event in chat_loop.events(run_id,owner_id):
+                    yield service._event("run.event",{"event":event.model_dump(mode="json")})
+                state=chat_loop.state(run_id,owner_id)
+                if state["finalPlan"]:
+                    plan=state["finalPlan"]
+                else:
+                    from .prompts import build_plan_from_text
+                    plan=build_plan_from_text(text="Task details and required actions are shown below.",companion_id=body.companionId,language=body.language,depth="conversational").model_dump(mode="json")
+                plan["runId"]=run_id
+                plan["toolRequests"]=[]
+                yield service._event("plan",{"plan":plan})
+            return StreamingResponse(autonomous_stream(),media_type="application/x-ndjson")
         if active_settings.agent_runtime_enabled and agent_runtime is not None and owner_id and is_agent_request:
             agent_run = agent_runtime.create_run(
                 goal=body.text,
@@ -6187,6 +6245,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # =========================================================================
     from .runs.router import create_router as create_runs_router
     app.include_router(create_runs_router(run_store, conversation_auth))
+
+    def chat_owner(auth):
+        if auth is None: raise HinaaError("AUTH_REQUIRED","Authentication required.",401)
+        return auth.user_id
+
+    @app.get("/v1/runs/{run_id}/chat")
+    async def get_chat_run(run_id: str, auth=Depends(conversation_auth)):
+        state=chat_loop.state(run_id,chat_owner(auth))
+        pending=state["pending"][0] if state["pending"] else None
+        return {**run_store.get(chat_owner(auth),run_id),"finalPlan":state["finalPlan"],"pending":pending}
+
+    @app.post("/v1/runs/{run_id}/cancel")
+    async def cancel_chat_run(run_id: str, auth=Depends(conversation_auth)):
+        return chat_loop.cancel(run_id,chat_owner(auth))
+
+    @app.post("/v1/runs/{run_id}/resume")
+    async def resume_chat_run(run_id: str, auth=Depends(conversation_auth)):
+        state=chat_loop.state(run_id,chat_owner(auth))
+        if run_store.get(chat_owner(auth),run_id)["status"] in {"succeeded","failed","cancelled","budget_exhausted"}:
+            raise HinaaError("RUN_TERMINAL","A terminal run cannot be resumed.",409)
+        chat_loop.launch(run_id,chat_owner(auth))
+        return {"runId":run_id,"status":"resuming"}
+
+    @app.post("/v1/runs/{run_id}/approve")
+    async def approve_chat_step(run_id: str, body: dict=Body(...), auth=Depends(conversation_auth)):
+        return chat_loop.approve(run_id,chat_owner(auth),body.get("approvalId"))
+
     from .routers.autopilot_router import router as autopilot_router
     app.include_router(autopilot_router, dependencies=[Depends(bind_run_owner)])
 

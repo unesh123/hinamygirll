@@ -112,6 +112,7 @@ const toolRequestSchema = z
 export const assistantTurnPlanSchema = z
   .object({
     schemaVersion: z.number().optional(),
+    runId: z.string().nullable().optional(),
     spokenText: z.string().min(1).max(50000),
     displayText: z.string().min(1).max(150000),
     language: z.enum(["en-US", "hi-IN", "mixed"]),

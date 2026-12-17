@@ -423,6 +423,7 @@ FILE_TOOL_ROOT = Path(__file__).resolve().parents[2] / "data"
 def resolve_tool_file(file_path: str) -> Path:
     candidate = Path(file_path)
     allowed_roots = [
+        Path(os.environ.get("HINAA_LOCAL_WORKSPACE_DIR") or (Path.home() / ".hinaa" / "workspace")).resolve(),
         FILE_TOOL_ROOT.resolve(),
         Path.cwd().resolve(),
         (Path.home() / ".hinaa").resolve(),
@@ -482,7 +483,7 @@ async def file_write(params: FileWriteParams) -> str:
             raise HinaaError("FILE_TOO_LARGE", "Text file writes are limited to 1 MiB.", 413)
         resolved.parent.mkdir(parents=True, exist_ok=True)
         mode = "w" if params.overwrite else "x"
-        with resolved.open(mode, encoding="utf-8") as target:
+        with resolved.open(mode, encoding="utf-8", newline="") as target:
             target.write(params.content)
         return f"Successfully wrote to '{file_path}' ({len(params.content)} chars)."
     except FileExistsError as error:

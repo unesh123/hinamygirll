@@ -316,7 +316,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
         if (serverMessages.length > 0 && !isCancelled) {
           const restored: TranscriptMessage[] = serverMessages.map((m) => {
             const rawContent = m.content || m.text || "";
-            const plan = m.role === "assistant" && rawContent ? deserializeAssistantTurn(rawContent) : undefined;
+            const plan = m.role === "assistant" ? deserializeAssistantTurn(m.plan) ?? (rawContent ? deserializeAssistantTurn(rawContent) : undefined) : undefined;
             return {
               id: m.id || createId(),
               role: m.role || "assistant",

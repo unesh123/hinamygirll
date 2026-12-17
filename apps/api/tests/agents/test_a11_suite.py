@@ -70,8 +70,10 @@ def service_fixture(temp_dir: Path) -> AgentOrchestrationService:
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(app)
+def client(settings) -> TestClient:
+    from hinaa_api.main import create_app
+    with TestClient(create_app(settings), base_url="http://127.0.0.1:8000", headers={"X-HINAA-Dev-User":"agent-suite-owner"}) as value:
+        yield value
 
 
 # =============================================================================
@@ -319,8 +321,8 @@ def test_a11_20_idempotency_key_tracking(service_fixture: AgentOrchestrationServ
     assert exec_node.receipts[0].idempotency_key.startswith("idem-")
 
 
-def test_a11_21_sandbox_file_write_physical_artifact(temp_dir: Path, service_fixture: AgentOrchestrationService):
-    """Verify file write creates physical file and verifier records matching SHA-256."""
+def test_a11_21_unbound_simulation_never_writes_physical_artifact(temp_dir: Path, service_fixture: AgentOrchestrationService):
+    """Unbound simulation has no write side effect; real API writes are covered in test_p1e_supervisor."""
     target_file = str(temp_dir / "gen_artifact.txt")
     task = service_fixture.create_task("Generate file")
     node = TaskNode(
@@ -335,9 +337,9 @@ def test_a11_21_sandbox_file_write_physical_artifact(temp_dir: Path, service_fix
     task.nodes.append(node)
     exec_node = service_fixture.supervisor.execute_node(task, node)
     assert exec_node.status == TaskStatus.COMPLETED
-    assert os.path.isfile(target_file)
-    with open(target_file, "r") as f:
-        assert f.read() == "HINAA Verification Test Content"
+    assert not os.path.exists(target_file)
+    assert exec_node.receipts[0].simulated is True
+    assert exec_node.result_data["effects_executed"] is False
 
 
 def test_a11_22_test_suite_execution_exit_code(service_fixture: AgentOrchestrationService):
