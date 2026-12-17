@@ -265,7 +265,7 @@ describe("explicit model errors", () => {
   it.each([422, 200])("surfaces the selected-model failure with HTTP %s and makes one request", async (status) => {
     const failure = {
       type: "error", code: "PROVIDER_MODEL_NOT_ALLOWED",
-      message: "Unknown model. Allowed models: deepseek/deepseek-v3.2",
+      message: "Unknown model. Allowed models: " + "qwen/example, ".repeat(30) + "deepseek/deepseek-v3.2",
       retryable: false, userActionRequired: true, correlationId: "test",
     };
     const fetchMock = vi.fn().mockResolvedValue(new Response(
@@ -279,7 +279,7 @@ describe("explicit model errors", () => {
         signal: new AbortController().signal,
       })) { void event; }
     };
-    await expect(consume()).rejects.toThrow("Allowed models: deepseek/deepseek-v3.2");
+    await expect(consume()).rejects.toMatchObject({ code: "PROVIDER_MODEL_NOT_ALLOWED", message: failure.message });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).brainModel).toBe("unknown/model");
   });

@@ -42,14 +42,14 @@ export function looksLikeHtml(text: string): boolean {
  * Flatten anything into a single displayable line: markup dropped, whitespace
  * collapsed, length capped.
  */
-export function singleLine(value: unknown, fallback = ""): string {
+export function singleLine(value: unknown, fallback = "", maxLength = MAX_LINE): string {
   let text = typeof value === "string" ? value : value == null ? "" : String(value);
   text = text.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ");
   text = text.replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|amp|lt|gt|quot|#39);/gi, " ");
   text = text.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
   if (!text) return fallback;
-  if (text.length <= MAX_LINE) return text;
-  return `${text.slice(0, MAX_LINE - 1).trimEnd()}…`;
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
 /**
@@ -75,13 +75,22 @@ const CODE_LINES: Record<string, string> = {
   AUTH_ERROR: "HINAA refused the request — the caller was not recognised.",
 };
 
+/** Keep the actionable allowed-model list for typed selection failures. */
+export function errorLine(value: unknown, code?: string, fallback = ""): string {
+  return singleLine(value, fallback, code === "PROVIDER_MODEL_NOT_ALLOWED" ? 4096 : MAX_LINE);
+}
+
+export function responseErrorCode(body: string): string | undefined {
+  return readCode(safeJson(body));
+}
+
 export function describeCode(code?: string, detail?: string): string | null {
   if (!code) return null;
   const mapped = CODE_LINES[code.toUpperCase()];
   if (mapped) return mapped;
   const upper = code.toUpperCase();
   if (upper.startsWith("PROVIDER_"))
-    return singleLine(detail, `The selected brain failed (${upper}).`);
+    return errorLine(detail, upper, `The selected brain failed (${upper}).`);
   return null;
 }
 
@@ -131,8 +140,9 @@ export function describeResponseFailure(input: ResponseFailureInput): string {
   const parsed = safeJson(body);
   const detail = detailFromBody(parsed);
   if (detail) {
-    return singleLine(
+    return errorLine(
       describeCode(readCode(parsed), detail) || detail,
+      readCode(parsed),
       fallbackFor(status),
     );
   }
@@ -175,7 +185,7 @@ function detailFromBody(value: unknown): string {
   const record = value as Record<string, unknown>;
   for (const key of ["detail", "message", "error", "userMessage", "user_message"]) {
     const candidate = record[key];
-    if (typeof candidate === "string" && candidate.trim()) return singleLine(candidate);
+    if (typeof candidate === "string" && candidate.trim()) return errorLine(candidate, readCode(value));
     if (Array.isArray(candidate) && candidate.length > 0) {
       const first = candidate[0];
       const text =

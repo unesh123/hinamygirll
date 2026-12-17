@@ -16,9 +16,9 @@ Base: main a007e31d. Branch: codex/p1-1b.
 
 Backend regressions are in tests/test_explicit_model_selection.py. They cover REST/service, live service, HTTP pre-stream rejection, streaming provider failure, unchanged explicit IDs, automatic provenance, and the repeated gateway allowlist bug. Existing fast-path and vision tests also run.
 
-Browser wire tests verify HTTP and stream errors preserve the choice and do not issue a recovery request. Selection tests preserve unknown saved IDs across provider health states. WorkMessage tests check the visible fallback reason and normal explicit-model badge.
+Browser wire tests verify HTTP and stream errors preserve the choice and do not issue a recovery request. Typed selection errors retain their allowed-model list through the browser error formatter and controller instead of being cut off at 220 characters. Selection tests preserve unknown saved IDs across provider health states. WorkMessage tests check the visible fallback reason and normal explicit-model badge.
 
-Local rendered checks use a clearly simulated automatic-fallback plan, not a live provider response. Desktop 1440x900 and mobile 390x844 show the fallback reason inline. Both report zero horizontal overflow and broken images. The full application shell is rendered; avatar rendering is outside this step.
+Local rendered checks use a clearly simulated automatic-fallback plan, not a live provider response. Desktop 1440x900 and mobile 390x844 show the fallback reason inline. Both report zero horizontal overflow and broken images. A second browser check sends an unknown saved ID to the real local API on both viewports: exactly one request per viewport, unchanged ID, HTTP 422, and the full allowed list visible in chat. The full application shell is rendered; avatar rendering is outside this step.
 
 Exact test totals, the unsuppressed pytest warning inventory, final CI job links and measured timings are maintained in the PR description.
 
