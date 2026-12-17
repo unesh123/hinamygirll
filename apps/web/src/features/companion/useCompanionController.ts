@@ -794,7 +794,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
               ? "Claude could not authenticate. Please verify your Claude gateway key and endpoint."
               : "The selected brain could not authenticate. Check its configuration and retry."
             : code === "PROVIDER_UNAVAILABLE" || message.includes("cooldown") || message.includes("timeout")
-            ? "The primary brain is reconnecting. You can send your message again or switch to Gemini in brain settings."
+            ? "The selected brain is unavailable. Retry or choose another model in brain settings."
             : message || "HINAA could not finish this turn. Your prompt is preserved.";
         finalizeTurn(turnId, { errorText: errorLine(friendly, code, "HINAA could not finish this turn.") });
         return undefined;
