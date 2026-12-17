@@ -355,7 +355,9 @@ def test_a11_22_test_suite_execution_exit_code(service_fixture: AgentOrchestrati
     task.nodes.append(node)
     exec_node = service_fixture.supervisor.execute_node(task, node)
     assert exec_node.status == TaskStatus.COMPLETED
-    assert exec_node.result_data["qa_passed"] is True
+    assert exec_node.result_data["qa_passed"] is None
+    assert exec_node.result_data["tests_executed"] is False
+    assert exec_node.result_data["simulated"] is True
     assert exec_node.result_data["exit_code"] == 0
 
 

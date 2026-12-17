@@ -120,6 +120,8 @@ class IndependentVerifier:
         # 3. If QA specialist, check that QA approved
         if node.specialist_role == AgentRole.QA:
             qa_approved = node.result_data.get("qa_passed", True) if node.result_data else True
+            if node.result_data and node.result_data.get("simulated") and qa_approved is None:
+                qa_approved = node.result_data.get("simulation_ok", False)
             if not qa_approved:
                 evidence.append("QA agent explicitly rejected verification")
                 return VerificationResult(

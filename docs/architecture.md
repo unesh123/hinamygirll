@@ -1,6 +1,12 @@
 # Hina architecture - Phase 1c measured decisions
 
-Status: **PROPOSED for owner review**. Base main `cc388b6b`. No runtime moves, deletions, or Phase 1d consolidation are implemented here. The only product changes are the four requested pre-stream validators and provider-neutral error wording.
+Status: **ACCEPTED by owner after PR #40**, with A1/A2 below. Base main `cc388b6b`. No runtime moves, deletions, or Phase 1d consolidation are implemented here. The only product changes are the four requested pre-stream validators and provider-neutral error wording.
+
+## Accepted amendments for Phase 1d and later
+
+A1: Until agents dispatch is bound to real tools, simulated dispatch responses, events and receipts carry simulated:true, and UI receipts show Simulated. Simulated QA does not report tests passed. The honesty change is a separate tested commit in 1d.
+
+A2: After 1d, step 1e implements the autonomous chat tool loop first: proposal, policy/approval, real AgentRuntime execution, result feedback and bounded continuation. The proposal-dropping gap is first priority. Memory consolidation follows in 1f.
 
 ## What was measured
 

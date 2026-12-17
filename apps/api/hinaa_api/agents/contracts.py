@@ -156,6 +156,7 @@ class TeamSpec(BaseModel):
 
 
 class ToolReceipt(BaseModel):
+    simulated: bool = True
     receipt_id: str = Field(default_factory=lambda: f"rcpt-{uuid.uuid4().hex[:12]}")
     task_id: str
     node_id: Optional[str] = None
@@ -247,6 +248,7 @@ class DelegationRequest(BaseModel):
 
 
 class TeamResult(BaseModel):
+    simulated: bool = True
     team_run_id: str
     parent_task_id: str
     team_type: TeamType
@@ -262,6 +264,7 @@ class TeamResult(BaseModel):
 
 
 class TaskNode(BaseModel):
+    simulated: bool = True
     node_id: str = Field(default_factory=lambda: f"node-{uuid.uuid4().hex[:8]}")
     task_id: str
     title: str
@@ -289,6 +292,7 @@ class TaskNode(BaseModel):
 
 
 class TaskEvent(BaseModel):
+    simulated: bool = True
     event_id: str = Field(default_factory=lambda: f"evt-{uuid.uuid4().hex[:10]}")
     sequence: int
     task_id: str
@@ -305,6 +309,7 @@ class TaskEvent(BaseModel):
 
 
 class TaskSpec(BaseModel):
+    simulated: bool = True
     task_id: str = Field(default_factory=lambda: f"task-{uuid.uuid4().hex[:10]}")
     tenant_id: str = "default"
     user_id: str = "user-default"
@@ -327,6 +332,7 @@ class TaskSpec(BaseModel):
 
 
 class TaskResult(BaseModel):
+    simulated: bool = True
     task_id: str
     status: TaskStatus
     summary: str

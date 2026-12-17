@@ -13,6 +13,16 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from ..agents import ExecutionMode, agent_service
 
+class SimulationResponse(JSONResponse):
+    """This facade currently dispatches simulated agents, never real tool QA."""
+    def __init__(self, content, *args, **kwargs):
+        if isinstance(content, dict):
+            content = {**content, "simulated": True}
+        super().__init__(content, *args, **kwargs)
+
+
+JSONResponse = SimulationResponse
+
 router = APIRouter(tags=["agents"])
 
 

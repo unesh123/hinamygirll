@@ -43,6 +43,7 @@ export interface TaskArtifact {
 }
 
 export interface TaskEventLog {
+  simulated?: boolean;
   event_id: string;
   sequence: number;
   task_id: string;
@@ -252,7 +253,7 @@ export const AgentOrchestrationPanel: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Nested team leads, bounded workstream budgets, cryptographic receipts, complete ancestry binding, and independent QA verification.
+            Simulated team dispatch. Receipts describe simulation checks; no test suite is executed.
           </p>
         </div>
 
@@ -465,7 +466,7 @@ export const AgentOrchestrationPanel: React.FC = () => {
                   >
                     <span className="text-slate-600 w-6">#{evt.sequence}</span>
                     <span className="text-cyan-400 w-24 truncate">{evt.actor_role}</span>
-                    <span className="text-purple-300 font-medium">{evt.event_type}</span>
+                    <span className="text-purple-300 font-medium">{(evt.simulated || evt.payload?.simulated === true) && <span>Simulated · </span>}{evt.event_type}</span>
                     <span className="text-slate-500 text-[10px] truncate max-w-xs">
                       {JSON.stringify(evt.payload)}
                     </span>
