@@ -42,7 +42,8 @@ chat loop are not implemented here; zero-cost defaults do not grant a paid allow
 - API undefined-name lint: passed.
 - Adapter checks before owner binding: 256 passed, one owner-link regression found and fixed.
 - Full API suite and six required CI jobs: results recorded in the PR after completion.
-- Manual desktop/mobile rendered inspection: not yet performed.
+- Rendered shell: inspected at 1440x900 and 390x844; both have zero horizontal overflow, zero broken images and zero page errors. Interactive controls: 81 desktop, 66 mobile. This verifies the shell layout, not every connected service.
+- Final targeted run: 17 passed, including both hard-kill cases, canonical store and legacy durable import.
 
 ## Next
 Review and merge 1d only. Accepted 1e is the real autonomous chat tool loop through

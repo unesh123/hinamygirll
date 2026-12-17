@@ -249,3 +249,21 @@ def test_legacy_durable_import_keeps_source_and_is_idempotent(tmp_path):
         assert len(rows) == 1 and rows[0].id == "legacy-event" and rows[0].type == "run.started"
         assert runtime.store.verify_chain(runtime.owner, "original-run")
     assert source.exists() and checkpoint_path.exists()
+
+
+def test_terminal_run_cannot_start_a_new_effect(store):
+    run = store.create("alice", "Cancelled")
+    store.set_status("alice", run, "cancelled")
+    with pytest.raises(HinaaError) as error:
+        store.reserve_effect("alice", run, "test", {}, "new", "worker")
+    assert error.value.code == "RUN_TERMINAL"
+
+
+def test_concurrent_effect_completion_emits_one_receipt(store):
+    run = store.create("alice", "Complete once")
+    key, _, _ = store.reserve_effect("alice", run, "test", {}, "key", "worker")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda _: store.complete_effect("alice", key, {"ok": True}), range(4)))
+    receipts = [event for event in store.events("alice", run) if event.type == "tool.result"]
+    assert len(receipts) == 1
+    assert store.verify_chain("alice", run)

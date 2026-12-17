@@ -267,6 +267,8 @@ class RunStore:
                     row.status,
                     json.loads(row.result_json) if row.result_json else None,
                 )
+            if run.status in {"completed", "failed", "cancelled"}:
+                raise HinaaError("RUN_TERMINAL", "A terminal run cannot start another effect.", 409)
             head = self._head(session, run)
             budget = Budget.model_validate_json(head.budget_json)
             now = int(time.time() * 1000)
@@ -330,10 +332,11 @@ class RunStore:
 
     def complete_effect(self, owner, key, result, *, recovered=False):
         with self.transaction() as session:
-            effect = session.get(EffectRow, key)
-            if effect is None:
+            run_id = session.scalar(select(EffectRow.run_id).where(EffectRow.key == key))
+            if run_id is None:
                 raise HinaaError("EFFECT_NOT_FOUND", "Effect not found.", 404)
-            run = self._run(session, effect.run_id, owner, lock=True)
+            run = self._run(session, run_id, owner, lock=True)
+            effect = session.get(EffectRow, key, populate_existing=True)
             if effect.status == "completed":
                 return
             effect.status = "completed"
