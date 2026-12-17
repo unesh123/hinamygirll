@@ -11,7 +11,7 @@ def test_feedback_is_not_an_application_launch():
 import pytest
 
 @pytest.mark.parametrize("text", ["open it", "open this", "open that", "open up",
-    "open file", "open link", "open tab", "open folder", "start working"])
+    "open file", "open link", "open tab", "open folder", "open it.", "start working"])
 def test_ambiguous_launch_never_touches_desktop(text):
     from hinaa_api.tools.intent_gate import sanction_tools
     assert "computer_operator" not in sanction_tools(text).allowed

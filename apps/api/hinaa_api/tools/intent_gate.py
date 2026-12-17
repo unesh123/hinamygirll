@@ -985,7 +985,7 @@ def _sanction_single(
 
     launch = re.fullmatch(r"(?i)(?:please\s+)?(?:open|launch)\s+(\S+)", raw)
     if launch:
-        target = launch.group(1)
+        target = launch.group(1).rstrip("!?.,;")
         if target.casefold() in {"it", "this", "that", "up", "file", "link", "tab", "folder"}:
             return sanction
         if "." in target or "/" in target or "\\" in target:
