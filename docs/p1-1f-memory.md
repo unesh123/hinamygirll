@@ -59,7 +59,10 @@ retrieval and candidate extraction.
   auto chooses a configured provider; free restricts web_search to public HTML search and
   cannot call a paid provider. Paid providers remain behind approval. Policy classification
   and actual handler dispatch use the same Settings snapshot.
-- Existing persistence and approval-signing-key configuration from 1e still applies.
+- HINAA_PERSISTENCE_ENABLED=true is required for the saved-memory UI/API and durable recall.
+  The example env now enables it, matching the code default. Persistence-disabled compatibility
+  mode retains session-only behavior and does not expose the saved-memory endpoints.
+- Existing approval-signing-key configuration from 1e still applies.
 
 ## Data upgrade
 
@@ -91,9 +94,13 @@ ID, owner, content and approval state are unchanged. Postgres is a required CI g
   The earlier final 60-sample pair is retained too: p95 26.000 -> 26.874 ms.
   These small absolute tail differences and the earlier paired run show host variance;
   they do not establish a literal zero-regression guarantee or live-provider latency.
-- Local final targeted backend: 69 passed. Full frontend: 849 passed, 2 existing TODOs.
-  Typecheck/production build/lint and API F821 lint pass. Full backend and Postgres CI
+- Local final full backend: 3512 passed, 7 skipped, 0 failed. Targeted backend: 69 passed.
+  Full frontend: 849 passed, 2 existing TODOs.
+  Typecheck/production build/lint and API F821 lint pass. SQLite and Postgres CI
   remain release gates; their final results are recorded in the PR description.
+  Local warnings: google-genai types.py:42 (1), test_lyric_video.py:250/262 Pillow (2),
+  Alembic config.py:598 path_separator (3), and one Windows closed-subprocess-pipe
+  deallocator warning reported during test_tool_dispatch.py. None were suppressed.
 
 ## Remaining limits
 

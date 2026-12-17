@@ -9,7 +9,7 @@ Branch codex/p1-1f from main e5a8a935. DONE: Do not merge or start 1g.
 6. DONE: Hybrid embedding/keyword/recency recall with token cap; skip casual retrieval.
 7. DONE: Owner-scoped memory list/edit/delete/JSON export UI; one search-cost config for free versus paid web_search.
 8. DONE: Evals: cross-session 10, contradictions 5, deletion 5; privacy/migration tests; before/after TTFT and desktop/mobile render.
-9. IN PROGRESS: full backend/CI gates; web 849 passed, targeted backend 69 passed; push draft PR; six CI green; report SHA.
+9. IN PROGRESS: full backend/CI gates; backend 3512 passed/7 skipped; web 849 passed; push draft PR; six CI green; report SHA.
 ## Pending / limits
 Live xKiro rerun waits for owner confirmation of a new key in apps/api/.env.local; not a 1f blocker.
 Phase 1 item #2: Never silently replace the selected model.
