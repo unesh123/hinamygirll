@@ -11,4 +11,4 @@ Commit 8ac75703, checked December 17. These are the completed jobs requested in 
 | dependency audit (pip-audit) | success | [Run](https://github.com/unesh123/hinamygirll/actions/runs/49962752838/job/154001761430) |
 | docker build check | success | [Run](https://github.com/unesh123/hinamygirll/actions/runs/49962752838/job/154001761555) |
 
-Vercel reports Account is blocked. for hinamygirll, web and hinaa-workspace. See phase0-vercel.md. No Vercel settings were changed. Latest correction results are visible on [PR 37 checks](https://github.com/unesh123/hinamygirll/pull/37/checks).
+Vercel reports "Account is blocked." for hinamygirll, web and hinaa-workspace. See phase0-vercel.md. No Vercel settings were changed. Latest correction results are visible on [PR 37 checks](https://github.com/unesh123/hinamygirll/pull/37/checks).

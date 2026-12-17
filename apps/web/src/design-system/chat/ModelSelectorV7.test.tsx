@@ -80,3 +80,17 @@ it("offers Fast Chat only for configured matching models and waits for a click",
   fireEvent.click(screen.getByText("Fast Chat"));
   expect(select).toHaveBeenLastCalledWith(backup);
 });
+
+
+it.each(["non-preferred", "provider-disabled", "backend-disconnected"])(
+  "hides Fast Chat for %s", (condition) => {
+    const fast: DiscoveredModel = { ...models[0], provider: "xkiro",
+      id: condition === "non-preferred" ? "qwen/qwen3.8-max:free" : "minimax/minimax-m2.5-highspeed" };
+    render(<ModelSelectorV7 models={[fast]} onSelectAuto={vi.fn()} onSelectModel={vi.fn()}
+      backendConnected={condition !== "backend-disconnected"}
+      providers={[{ id: "xkiro", name: "xKiro", configured: condition !== "provider-disabled",
+        defaultModel: fast.id, allowedModels: [fast.id], protocol: "openai-compatible" }]} />);
+    fireEvent.click(screen.getByTestId("composer-model-selector-btn"));
+    expect(screen.queryByText("Fast Chat")).toBeNull();
+  },
+);

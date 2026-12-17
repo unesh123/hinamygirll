@@ -116,10 +116,10 @@ export function ConversationSidebar({
       setConversations((prev) =>
         prev.map((c) => (c.id === id ? { ...c, title: editTitle.trim() } : c)),
       );
+      setEditingId(null);
     } catch {
       setError("Could not rename this chat. Try again.");
     }
-    setEditingId(null);
   };
 
   const handleDelete = async (id: string) => {
@@ -287,7 +287,7 @@ export function ConversationSidebar({
                 >
                   Loading...
                 </div>
-              ) : filtered.length === 0 ? (
+              ) : filtered.length === 0 ? (error ? null : (
                 <div
                   style={{
                     padding: "var(--space-6)",
@@ -298,7 +298,7 @@ export function ConversationSidebar({
                 >
                   {searchQuery ? "No matching conversations" : "No conversations yet. Start chatting!"}
                 </div>
-              ) : (
+              )) : (
                 groupOrder
                   .filter((label) => grouped[label]?.length)
                   .map((label) => (
@@ -317,6 +317,21 @@ export function ConversationSidebar({
                       </div>
                       {grouped[label].map((convo) => (
                         <motion.div key={convo.id} className="conversation-entry"
+                          data-testid="conversation-entry"
+                          role="group"
+                          aria-label={"Conversation " + convo.title}
+                          tabIndex={0}
+                          onClick={(e) => {
+                            if (editingId !== convo.id && deleteConfirmId !== convo.id &&
+                              !(e.target as Element).closest("button, input")) onSelectConversation(convo.id);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") &&
+                              editingId !== convo.id && deleteConfirmId !== convo.id) {
+                              e.preventDefault();
+                              onSelectConversation(convo.id);
+                            }
+                          }}
                           whileHover={{ backgroundColor: "var(--bg-surface-raised)" }}
                           style={{
                             display: "flex",
@@ -385,6 +400,7 @@ export function ConversationSidebar({
                                   }}
                                 />
                                 <button
+                                  aria-label="Save conversation title"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleRename(convo.id);
@@ -466,6 +482,7 @@ export function ConversationSidebar({
                                     Delete
                                   </button>
                                   <button
+                                    aria-label="Cancel delete"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setDeleteConfirmId(null);

@@ -1,10 +1,9 @@
 # Remote branch review
 
-Fetched remote references on December 17. 57 branches listed. No branch deleted. Proposals require owner approval and review of unique work.
+Fetched remote references on December 17. 56 branches listed. No branch deleted. Proposals require owner approval and review of unique work.
 
 | Branch | Last commit | Merged into origin/main | Proposal |
 | --- | --- | --- | --- |
-| origin | 2026-12-15T04:46:22+05:45 | yes | Review merged branch |
 | origin/antigravity/hina-recovery-v3-clean | 2026-11-27T14:01:59+05:45 | no | Keep |
 | origin/arena/019fec56-hinamygirll | 2026-08-10T16:30:09Z | no | Review stale unmerged work |
 | origin/arena/01a08fd5-hinamygirll | 2026-09-11T16:31:44Z | no | Review stale unmerged work |

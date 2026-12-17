@@ -46,3 +46,27 @@ def test_desktop_extensions_never_become_browser_urls(text, target):
     assert result.parameters["computer_operator"] == {
         "action": "open_application", "target": target,
     }
+
+
+@pytest.mark.parametrize("text", ["open report.pdf", "launch config.json"])
+def test_local_documents_are_not_urls(text):
+    from hinaa_api.tools.intent_gate import sanction_tools
+    result = sanction_tools(text)
+    assert "browser_navigate" not in result.allowed
+
+@pytest.mark.parametrize("text,target", [
+    ("open visual studio code", "visual studio code"),
+    ("launch google chrome", "google chrome"),
+])
+def test_multiword_application_names(text, target):
+    from hinaa_api.tools.intent_gate import sanction_tools
+    result = sanction_tools(text)
+    assert result.parameters["computer_operator"] == {"action": "open_application", "target": target}
+
+@pytest.mark.parametrize("target", ["example.com", "example.org", "example.np", "example.in",
+    "docs.example.co/path", "http://localhost:8000", "example.dev", "example.gov"])
+def test_known_web_addresses(target):
+    from hinaa_api.tools.intent_gate import sanction_tools
+    result = sanction_tools("open " + target)
+    assert "browser_navigate" in result.allowed
+    assert "computer_operator" not in result.allowed

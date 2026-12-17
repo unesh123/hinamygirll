@@ -10,14 +10,14 @@ from hinaa_api.identity.models import CharacterIdentity
 
 logger = logging.getLogger("hinaa.identity.store")
 
-DEFAULT_STORAGE_PATH = Path(os.environ.get("HINAA_IDENTITY_PATH", "data/identity/character_profile.json"))
+DEFAULT_STORAGE_PATH = Path("data/identity/character_profile.json")
 
 
 class IdentityStore:
     """Manages disk persistence and recovery of the CharacterIdentity model."""
 
     def __init__(self, file_path: Path | str | None = None) -> None:
-        self.file_path = Path(file_path) if file_path else DEFAULT_STORAGE_PATH
+        self.file_path = Path(file_path) if file_path else Path(os.environ.get("HINAA_IDENTITY_PATH", "").strip() or DEFAULT_STORAGE_PATH)
         self.file_path.parent.mkdir(parents=True, exist_ok=True)
 
     def load(self) -> CharacterIdentity:

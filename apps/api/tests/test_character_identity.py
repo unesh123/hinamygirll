@@ -86,3 +86,19 @@ def test_identity_manager_prompt_generation(tmp_path: Path):
 
     count = manager.increment_interaction()
     assert count == 1
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+def test_empty_identity_override_uses_writable_default(monkeypatch, tmp_path, value):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HINAA_IDENTITY_PATH", value)
+    store = IdentityStore()
+    assert store.file_path == Path("data/identity/character_profile.json")
+    identity = CharacterIdentity(name="Default path regression")
+    assert store.save(identity)
+    assert store.load().name == identity.name
+
+def test_identity_environment_override_still_applies(monkeypatch, tmp_path):
+    location = tmp_path / "override" / "identity.json"
+    monkeypatch.setenv("HINAA_IDENTITY_PATH", str(location))
+    assert IdentityStore().file_path == location
