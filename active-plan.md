@@ -20,17 +20,26 @@ Root status reports moved to docs/archive. Remote branch review in docs/branches
 | Browser | 9 passed, 90 skipped | hina0-e2e.log | Upstream suite quarantines legacy flows |
 | Viewports | Pass | 390x844 and 1440x900 live browser checks | Initial chat and picker, zero console errors or overflow |
 | Mobile avatar | Pass | One visible canvas, zero console errors | No real-device voice test |
-| Backend clean full run | In progress | hina0-clean-api.log | Acceptance pending |
+| Backend clean full run | 3332 passed, 1 failed, 7 skipped | hina0-clean-api.log | Skill lookup saw old screenshot output directory |
 
 ## Secrets
 Both temporary keys appeared in earlier user chat. Rotate them. Local source scans found no matching values in searched source and logs, but cannot certify every OS log or deleted file.
 Other xKiro credentials exist in original .env.local, three env backups and a separate Claude worktree env. No secrets were copied into this checkout.
 
+## Published review
+Draft PR https://github.com/unesh123/hinamygirll/pull/37 is open on codex/hina-phase0. Git credentials support pushing although gh CLI has no login.
+Security and web-tests CI passed on d0225979. Postgres CI is pending.
+Fresh remote inventory lists 56 branches, including this integration branch.
+
+## Blockers
+WSL Kali command test timed out twice in earlier checks, then passed in the final full run. No assertion was relaxed or test skipped. Kali is installed but the bounded execution path remains unverified. Alternatives are inspect WSL execution startup and cancellation separately, or reproduce in a provisioned environment.
+The clean full suite encountered a skill discovery failure while an old screenshot test output folder existed. That output was preserved outside source. The targeted skill/browser checks then passed 27 tests with only the WSL timeout remaining.
+
 ## Remaining
-Full backend acceptance and remote CI are pending. The original divergent branch has extensive unfinished and generated content and is excluded from this PR.
+Final local full run completed in 941.76 seconds with 3332 passed, one skill-discovery failure and seven skipped. This is not a green local acceptance baseline. The skill failure was reproduced and traced to a generated apps/apps/api directory. The directory was preserved in .runtime and all six skill tests passed in the later targeted run. Remote Postgres CI remains pending. The original divergent branch has extensive unfinished and generated content and is excluded from this PR.
 No paid provider calls, deployments or DNS changes were performed.
 
 ## Next three steps
 1. Finish full-suite baseline and resolve reproducible failures.
-2. Publish the reviewed integration branch and open a draft PR with evidence.
-3. Obtain CI results before any next-phase implementation.
+2. Keep draft PR #37 updated with the final acceptance evidence.
+3. Review remaining provider configuration differences before any next-phase implementation.
