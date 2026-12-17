@@ -301,14 +301,8 @@ def test_an_edited_memory_is_found_by_its_new_words() -> None:
         assert len(rows) == 1, rows
 
 
-def test_a_forgotten_fact_can_be_learned_again() -> None:
-    """The other half of "she cannot lock and learn". He told her the same thing
-    twice with a delete in between and the second time nothing was stored:
-    ``forget`` soft-deletes, so the row stays and keeps its place in the unique
-    index on (user_id, normalized_hash). The re-learn then tried to INSERT a
-    second row for the same hash and raised IntegrityError, which the persist
-    loop swallows -- so the fact was unlearnable forever after one deletion.
-    """
+def test_forgotten_fact_requires_explicit_restore_instead_of_automatic_relearning() -> None:
+    """Phase 1f: automatic extraction respects deletion; fresh explicit consent can restore."""
     text = "Remember that my cat is called Momo and she is exactly two years old."
 
     def turn(client: TestClient, headers: dict, session_id: str) -> None:
@@ -341,9 +335,12 @@ def test_a_forgotten_fact_can_be_learned_again() -> None:
 
         turn(client, headers, "relearn-second")
         again = momo_rows(client, headers)
-
-    assert len(again) == 1, f"re-learning a forgotten fact stored {len(again)} rows"
-    assert again[0]["status"] == "approved", again[0]
+        assert again == [], "Automatic extraction must honor the deletion"
+        restored = client.post("/v1/privacy/memories",headers=headers,
+                               json={"content":first[0]["content"]})
+        assert restored.status_code == 200
+        assert restored.json()["id"] == first[0]["id"]
+        assert restored.json()["status"] == "approved"
 
 
 def test_she_only_claims_a_memory_she_can_actually_keep() -> None:

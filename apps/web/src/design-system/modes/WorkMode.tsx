@@ -133,6 +133,7 @@ const LOCAL_COMMAND_ACTIONS: Record<string, string> = {
 import { GenericResultRenderer } from "../../features/chat/components/GenericResultRenderer";
 import { ResponseRenderer } from "../../components/ui/ResponseRenderer";
 import { RunTrace } from "../../features/runs/RunTrace";
+import { MemoryNotice } from "../../features/memory/MemoryNotice";
 import { AgentActivityCard, type ActivityStep } from "../../features/chat/components/AgentActivityCard";
 import { SearchingLoader, WebSearchLoader } from "../../components/ui/SearchingLoader";
 import { AvatarModelPicker } from "../../features/avatar/AvatarModelPicker";
@@ -2422,6 +2423,8 @@ export const WorkMessage = React.memo(function WorkMessage({
           </div>
         ) : null}
       </div>
+
+      {!isUser && plan?.memoryChanges?.map(receipt => <MemoryNotice key={receipt.eventId} receipt={receipt} />)}
 
       {/* User message timestamp underneath on right */}
       {isUser && (message.createdAt || onEdit) && editDraft === null && (

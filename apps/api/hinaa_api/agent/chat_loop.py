@@ -234,6 +234,9 @@ class ChatLoop:
                     )
                     if not response.toolRequests:
                         response.runId = run_id
+                        response.memoryChanges = self.service._capture_memory_receipts(request, owner)
+                        for change in response.memoryChanges:
+                            self.store.append(owner, run_id, "memory.created", change)
                         state["finalPlan"] = response.model_dump(mode="json")
                         self.save(run_id, state)
                         self.store.append(
@@ -372,9 +375,10 @@ class ChatLoop:
                     ):
                         from pathlib import Path
 
-                        Path(os.environ["HINAA_AGENT_TEST_BETWEEN_STEPS"]).write_text(
-                            run_id, encoding="utf8"
-                        )
+                        marker = Path(os.environ["HINAA_AGENT_TEST_BETWEEN_STEPS"])
+                        temporary_marker = marker.with_suffix(marker.suffix + ".tmp")
+                        temporary_marker.write_text(run_id, encoding="utf8")
+                        temporary_marker.replace(marker)
                         await asyncio.Event().wait()
                 state["phase"] = "model"
                 self.save(run_id, state)

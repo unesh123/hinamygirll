@@ -10,6 +10,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Float,
     Integer,
     Numeric,
     String,
@@ -147,6 +148,9 @@ class ExplicitMemory(Base):
     status: Mapped[str] = mapped_column(String(40), default="approved")  # pending|approved|revoked|superseded
     superseded_by_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     consent_state: Mapped[str] = mapped_column(String(40), default="explicit")
+    confidence: Mapped[float] = mapped_column(Float, default=1.0, server_default="1")
+    fact_key: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
+    embedding_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_turn_ref: Mapped[str | None] = mapped_column(String(80), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -895,3 +899,16 @@ class SocialPublishLog(Base):
     external_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     error: Mapped[str] = mapped_column(Text(), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+class MemoryLayerRecord(Base):
+    """Owner-scoped working metadata, episodes, procedures, receipts and tombstones."""
+    __tablename__ = "memory_layers"
+    __table_args__ = (UniqueConstraint("user_id", "layer", "item_key", name="uq_memory_layer_key"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    layer: Mapped[str] = mapped_column(String(40), index=True)
+    item_key: Mapped[str] = mapped_column(String(200))
+    value_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

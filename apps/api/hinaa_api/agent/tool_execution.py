@@ -16,7 +16,6 @@ PAID_TOOLS = frozenset(
         "video_generate",
         "image_upscale",
         "image_relight",
-        "web_search",
         "web_answer",
         "deep_research",
         "freepik_image_generate",
@@ -60,6 +59,9 @@ def classify(tool, arguments, settings):
         arguments = dict(arguments)
         arguments["file_path"] = str(local_path(settings, arguments.get("file_path", ".")))
         return ("read" if tool in LOCAL_READ else "write_local"), arguments
+    if tool == "web_search":
+        from ..tools.search_policy import effective_search_provider
+        return ("read" if effective_search_provider(settings) == "free" else "paid"), arguments
     if tool in policy.IRREVERSIBLE_EXTERNAL_TOOLS:
         return "external_send", arguments
     if tool in PAID_TOOLS:

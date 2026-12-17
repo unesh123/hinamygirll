@@ -111,13 +111,26 @@ def test_disk_persistence_and_reload(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_memory_consolidate_tool_handler():
-    res = await memory_consolidate_cycle_handler(
-        user_id="LORD",
-        sample_texts=["We always use Pydantic for validation."],
-        dry_run=True,
-    )
-    assert res["success"] is True
-    assert res["dry_run"] is True
-    assert len(res["extracted_triples"]) >= 1
-    assert any("pydantic" in t["target"].lower() for t in res["extracted_triples"])
+async def test_memory_consolidate_tool_handler(client):
+    from hinaa_api.memory.runtime_context import active_memory
+    system=client.app.state.memory_service
+    owner=client.get("/v1/workspace/identity").json()["userId"]
+    system.remember(owner,"User prefers Pydantic",category="preference")
+    token=active_memory.set((system,owner))
+    try:
+        res=await memory_consolidate_cycle_handler(
+            user_id="untrusted-model-owner",
+            sample_texts=["Model-invented personal facts must not be learned."],
+            dry_run=True)
+    finally:
+        active_memory.reset(token)
+    assert res["success"] is True and res["dry_run"] is True
+    assert res["recordsChecked"]==1
+    assert res["newFacts"]==0 and res["ignoredSampleTexts"]==1
+
+
+@pytest.mark.asyncio
+async def test_unbound_consolidation_cannot_write_a_shadow_graph():
+    from hinaa_api.errors import HinaaError
+    with pytest.raises(HinaaError,match="authenticated AgentRuntime"):
+        await memory_consolidate_cycle_handler(dry_run=False)

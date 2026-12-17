@@ -16,7 +16,7 @@ from hinaa_api.cognitive import (
     SessionBridge,
     HinaEvent,
 )
-from hinaa_api.memory_v2.manager import MemoryManagerV2
+from hinaa_api.memory.working import WorkingContext as MemoryManagerV2
 
 
 def test_world_model_hydration_and_observation():

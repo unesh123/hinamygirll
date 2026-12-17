@@ -154,7 +154,7 @@ def test_alembic_baseline_stamps_existing_sqlite_database(tmp_path, monkeypatch)
     command.upgrade(_alembic_config(), "head")
 
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002_canonical_runs"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003_unified_memory"
         after = conn.execute(text("SELECT version, applied_at FROM schema_migrations ORDER BY version")).all()
     assert after == before  # nothing re-applied
 
@@ -177,7 +177,7 @@ def test_alembic_baseline_on_postgres(scratch_pg_url, monkeypatch):
         run_migrations(engine)
         command.upgrade(_alembic_config(), "head")
         with engine.connect() as conn:
-            assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002_canonical_runs"
+            assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003_unified_memory"
             assert conn.execute(text("SELECT count(*) FROM schema_migrations")).scalar_one() == len(MIGRATIONS)
     finally:
         engine.dispose()

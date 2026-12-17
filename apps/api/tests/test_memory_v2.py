@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from hinaa_api.memory_v2 import (
-    MemoryManagerV2,
+from hinaa_api.memory.working import (
+    WorkingContext as MemoryManagerV2,
     MemoryPartition,
     ProceduralMemoryRule,
     ProjectMemoryFact,

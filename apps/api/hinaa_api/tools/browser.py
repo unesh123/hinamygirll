@@ -189,7 +189,8 @@ async def _legacy_search(query: str, count: int = 20) -> dict[str, Any]:
 async def search_bright_data_serp(query: str, count: int = 20) -> list[dict[str, str]]:
     """Search Google via Bright Data SERP API zone."""
     import os
-    settings = get_settings()
+    from .search_policy import search_settings
+    settings = search_settings()
     api_key = None
     if settings.bright_data_api_key and settings.bright_data_api_key.get_secret_value():
         api_key = settings.bright_data_api_key.get_secret_value().strip()
@@ -253,10 +254,14 @@ async def search_web(params: dict[str, Any] | str) -> dict[str, Any]:
         return {"error": "Query is required", "results": [], "sources": [], "sourceCount": 0}
 
     count = int(params.get("count", 20) or 20)
-    settings = get_settings()
+    from .search_policy import effective_search_provider, search_settings
+    settings = search_settings()
+    provider = effective_search_provider(settings)
+    if provider == "free":
+        return await _legacy_search(query, count=count)
 
     # If Bright Data SERP is configured, try it as a premier search source
-    bright_results = await search_bright_data_serp(query, count=count)
+    bright_results = await search_bright_data_serp(query, count=count) if provider == "bright_data" else []
     if bright_results and len(bright_results) >= 5:
         sources = [
             {
@@ -278,7 +283,7 @@ async def search_web(params: dict[str, Any] | str) -> dict[str, Any]:
         }
 
     # If Exa API is configured, use it for high-precision semantic search
-    if settings.exa_configured:
+    if provider == "exa" and settings.exa_configured:
         try:
             from .exa_tool import exa_client
             exa_res = await exa_client.search(query, num_results=min(count, 20), highlights=True)
@@ -287,7 +292,7 @@ async def search_web(params: dict[str, Any] | str) -> dict[str, Any]:
         except Exception as exc:
             logger.warning("Exa search error, falling back: %s", exc)
 
-    if not settings.youcom_configured:
+    if provider != "youcom" or not settings.youcom_configured:
         return await _legacy_search(query, count=count)
     try:
         youcom_res = await YouComClient(settings).search(

@@ -34,7 +34,7 @@ from .memory import SessionMemory
 from .models import AssistantTurnPlan, CompanionId, ProviderMode, SpeechRequest, TurnRequest, ToolRequest, Emotion, safe_extract_display_text
 
 if TYPE_CHECKING:  # pragma: no cover
-    from .persistence.memory_service import MemoryService
+    from .memory import MemorySystem as MemoryService
 
 from .prompts import PROMPT_VERSION, build_plan_from_text, neutral_fallback_plan
 from .prompts.performance import extract_executive_voice_summary
@@ -1892,7 +1892,7 @@ class ConversationService:
     ) -> None:
         self.settings = settings
         self.router = ProviderRouter(settings)
-        self.memory = SessionMemory(settings.session_limit, settings.session_turn_limit)
+        self.memory = memory_service.working if hasattr(memory_service, "working") else SessionMemory(settings.session_limit, settings.session_turn_limit)
         # sessionId -> the user whose turns fill self.memory under that key.
         self._session_owners: OrderedDict[str, str] = OrderedDict()
         self.memory_service = memory_service
@@ -1960,8 +1960,8 @@ class ConversationService:
             self.rag_service = None
         # Tier 1-4 Advanced Hybrid Memory Store (Working, Episodic Vector, Semantic Graph, Procedural)
         try:
-            from .persistence.advanced_memory import default_advanced_memory
-            self.advanced_memory = default_advanced_memory
+            from .memory.advanced import AdvancedMemoryManager
+            self.advanced_memory = memory_service.advanced if hasattr(memory_service, "advanced") else AdvancedMemoryManager()
         except Exception:
             logger.debug("AdvancedMemoryManager initialization fallback", exc_info=True)
             self.advanced_memory = None
@@ -2128,12 +2128,14 @@ class ConversationService:
                 return GeminiLLMProvider(key.get_secret_value(), model)
         return None
 
-    def _approved_blocks(self, user_id: str | None) -> tuple[str, ...]:
+    def _approved_blocks(self, user_id: str | None, query: str | None = None) -> tuple[str, ...]:
         """Durable approved memory blocks for this user, or () when not available."""
-        effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-        if self.memory_service is None:
+        if user_id is None or self.memory_service is None:
             return ()
+        effective_user = user_id
         try:
+            if query is not None and hasattr(self.memory_service, "retrieve"):
+                return tuple(self.memory_service.retrieve(effective_user, query)["blocks"])
             return self.memory_service.approved_memory_blocks(effective_user)
         except Exception:
             # Unknown/disabled user must never break a conversation turn.
@@ -2147,6 +2149,8 @@ class ConversationService:
         blocked by the store, and a store failure never fails the live turn.
         """
         if user_id is None or self.memory_service is None:
+            return
+        if hasattr(self.memory_service, "capture_turn"):
             return
         facts = self.memory.learned_memories(session_id)
         if not facts:
@@ -2212,6 +2216,11 @@ class ConversationService:
         this to the prompt so she says she cannot keep it, rather than
         measuring a stored fact she never stored.
         """
+        if hasattr(self.memory_service, "capture_turn"):
+            from .memory.system import source_ref
+            if user_id:
+                self.memory_service.capture_turn(user_id, request.text, source_ref(request))
+            return user_id is not None
         # user_id is already the dev subject when dev auth is on, so None means an
         # unauthenticated caller; never file their facts under the owner's account.
         owner_id = user_id
@@ -2282,7 +2291,7 @@ class ConversationService:
         if proj_match:
             p_name = proj_match.group(1)
             try:
-                if self.memory_service:
+                if self.memory_service and not hasattr(self.memory_service, "capture_turn"):
                     self.memory_service.remember(
                         user_id=user_id,
                         content=text.strip(),
@@ -3366,6 +3375,8 @@ class ConversationService:
             return []
         if user_id is None and self.memory_service is not None:
             return []
+        if hasattr(self.memory_service, "retrieve"):
+            return []
         return list(self.memory.learned_memories(session_id) or [])
 
     def _turn_history(self, request: TurnRequest, user_id: str | None = None) -> list[tuple[str, str]]:
@@ -3481,7 +3492,7 @@ class ConversationService:
         )
         if factory and user_id:
             try:
-                from .persistence.memory_service import MemoryService
+                from .memory import MemorySystem as MemoryService
 
                 owner_scoped = (
                     self.memory_service
@@ -3799,10 +3810,21 @@ class ConversationService:
             committed.append(req)
         return committed
 
+    def _capture_memory_receipts(self, request, user_id):
+        from .memory.extraction import is_casual
+        if is_casual(request.text):
+            return []
+        if not user_id or not hasattr(self.memory_service, "capture_turn"):
+            return []
+        from .memory.system import source_ref
+        self.memory_service.capture_turn(user_id, request.text, source_ref(request))
+        return self.memory_service.turn_receipts(user_id, request)
+
     def _persist_instant_turn(
         self, request: TurnRequest, plan: AssistantTurnPlan, *, user_id: str | None
     ) -> None:
         """Record an instant turn the way create_live_plan records a full one."""
+        plan.memoryChanges = self._capture_memory_receipts(request, user_id)
         plan_json = plan.model_dump_json()
         self.memory.append_turn(request.sessionId, request.text, plan_json)
         if self.memory_service and user_id:
@@ -5319,26 +5341,10 @@ class ConversationService:
         durable_memory = self._capture_turn_facts(request, user_id)
         history = self._turn_history(request, user_id=user_id)
         effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-        approved = self._approved_blocks(effective_user)
+        approved = self._approved_blocks(user_id, request.text)
         session_memories = _dedupe_session_facts(
             self._session_learned_memories(request.sessionId, user_id), approved
         )
-        if (
-            getattr(self, "advanced_memory", None) is not None
-            and not _route_meta.get("skip_recent_working_context")
-        ):
-            try:
-                adv_mem = self.advanced_memory.assemble_memory_context(
-                    user_id=effective_user,
-                    query=request.text,
-                    conversation_id=request.conversationId or request.sessionId,
-                )
-                if adv_mem.get("graph_facts"):
-                    session_memories = session_memories + tuple(f"[Knowledge Fact]: {gf}" for gf in adv_mem["graph_facts"])
-                if adv_mem.get("recalled_episodes"):
-                    approved = approved + tuple(f"[Past Interaction]: {ep}" for ep in adv_mem["recalled_episodes"])
-            except Exception:
-                logger.debug("Advanced memory retrieval failed in create_plan", exc_info=True)
         live_search_block = self._with_nepal_facts(nepal_facts_block, live_search_block)
         # B2.1 §1 — canonical context selection BEFORE assembly. The compiler
         # (not the assembler/providers) decides which turns reach the model.
@@ -5633,20 +5639,9 @@ class ConversationService:
         result.value.fallbackReason = fallback_reason
         result.value.latencyMs = result.latency_ms
 
-        # Auto-persist learned memory candidates
-        if getattr(result.value, "memoryCandidates", None):
-            for candidate in result.value.memoryCandidates:
-                try:
-                    if self.memory_service and user_id:
-                        self.memory_service.remember(
-                            user_id=user_id,
-                            content=candidate.content,
-                            category=getattr(candidate, 'category', None) or "conversation",
-                            source_turn_ref=f"auto:{request.conversationId or request.sessionId}",
-                            explicit=True,
-                        )
-                except Exception:
-                    logger.debug("Failed to persist memory candidate: %s", candidate.content[:50], exc_info=True)
+        # Canonical memory owns extraction and persistence.
+        # Only canonical extraction of the user's assertions may create durable facts.
+        result.value.memoryCandidates = []
 
         if allowed_tools == ():
             result.value.toolRequests = []
@@ -5989,9 +5984,10 @@ class ConversationService:
                     tr for tr in result.value.toolRequests if tr.toolName not in SEARCH_TOOLS
                 ]
 
+        result.value.memoryChanges = self._capture_memory_receipts(request, user_id)
         self.memory.append_turn(request.sessionId, request.text, result.value.model_dump_json())
 
-        if getattr(self, "advanced_memory", None) is not None:
+        if getattr(self, "advanced_memory", None) is not None and (user_id is not None or self.memory_service is None):
             try:
                 effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
                 assistant_display = result.value.displayText or result.value.spokenText or ""
@@ -6007,7 +6003,7 @@ class ConversationService:
         # Persist to durable storage
         try:
             effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-            if self.memory_service and effective_user:
+            if self.memory_service and user_id:
                 self.memory_service.append_turn(
                     user_id=effective_user,
                     companion_id=request.companionId or "hinaa",
@@ -6321,26 +6317,10 @@ class ConversationService:
         durable_memory = self._capture_turn_facts(request, user_id)
         history = session_history or self._resolve_session_history(request.sessionId, request.conversationId, user_id=user_id)
         effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-        approved = self._approved_blocks(effective_user)
+        approved = self._approved_blocks(user_id, request.text)
         session_memories = _dedupe_session_facts(
             self._session_learned_memories(request.sessionId, user_id), approved
         )
-        if (
-            getattr(self, "advanced_memory", None) is not None
-            and not _route_meta.get("skip_recent_working_context")
-        ):
-            try:
-                adv_mem = self.advanced_memory.assemble_memory_context(
-                    user_id=effective_user,
-                    query=request.text,
-                    conversation_id=request.conversationId or request.sessionId,
-                )
-                if adv_mem.get("graph_facts"):
-                    session_memories = session_memories + tuple(f"[Knowledge Fact]: {gf}" for gf in adv_mem["graph_facts"])
-                if adv_mem.get("recalled_episodes"):
-                    approved = approved + tuple(f"[Past Interaction]: {ep}" for ep in adv_mem["recalled_episodes"])
-            except Exception:
-                logger.debug("Advanced memory retrieval failed in create_plan", exc_info=True)
         live_search_block = self._with_nepal_facts(nepal_facts_block, live_search_block)
         # B2.1 §1 — canonical context selection BEFORE assembly (realtime path).
         route_decision_rt, _route_meta_rt = self._route_context_for_turn(request, user_id, d_state)
@@ -6916,20 +6896,9 @@ class ConversationService:
         result.value.fallbackReason = fallback_reason
         result.value.latencyMs = result.latency_ms
 
-        # Auto-persist learned memory candidates
-        if getattr(result.value, "memoryCandidates", None):
-            for candidate in result.value.memoryCandidates:
-                try:
-                    if self.memory_service and user_id:
-                        self.memory_service.remember(
-                            user_id=user_id,
-                            content=candidate.content,
-                            category=getattr(candidate, 'category', None) or "conversation",
-                            source_turn_ref=f"auto:{request.conversationId or request.sessionId}",
-                            explicit=True,
-                        )
-                except Exception:
-                    logger.debug("Failed to persist memory candidate: %s", candidate.content[:50], exc_info=True)
+        # Canonical memory owns extraction and persistence.
+        # Only canonical extraction of the user's assertions may create durable facts.
+        result.value.memoryCandidates = []
 
         # The live path used to receive a tool-free prompt and a blanket
         # ``toolRequests = []`` afterwards. That wiped image and document
@@ -7263,9 +7232,10 @@ class ConversationService:
                     tr for tr in result.value.toolRequests if tr.toolName not in SEARCH_TOOLS
                 ]
 
+        result.value.memoryChanges = self._capture_memory_receipts(request, user_id)
         self.memory.append_turn(request.sessionId, request.text, result.value.model_dump_json())
 
-        if getattr(self, "advanced_memory", None) is not None:
+        if getattr(self, "advanced_memory", None) is not None and (user_id is not None or self.memory_service is None):
             try:
                 effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
                 assistant_display = result.value.displayText or result.value.spokenText or ""
@@ -7281,7 +7251,7 @@ class ConversationService:
         # Persist to durable storage
         try:
             effective_user = user_id or getattr(self.settings, "dev_auth_subject", None) or "local-dev-user"
-            if self.memory_service and effective_user:
+            if self.memory_service and user_id:
                 self.memory_service.append_turn(
                     user_id=effective_user,
                     companion_id=request.companionId or "hinaa",

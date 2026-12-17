@@ -12,7 +12,7 @@ class MemoryPartition(str, Enum):
     EPISODIC = "episodic"
     SEMANTIC = "semantic"
     PROCEDURAL = "procedural"
-    PROJECT = "project"
+    PROJECT = "working"  # Legacy alias: project metadata belongs to the working layer.
 
 
 @dataclass
@@ -59,9 +59,11 @@ class SemanticMemoryItem:
             return True
         try:
             exp = datetime.fromisoformat(self.valid_until)
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=UTC)
             return datetime.now(UTC) < exp
-        except Exception:
-            return True
+        except TypeError, ValueError:
+            return False
 
 
 @dataclass

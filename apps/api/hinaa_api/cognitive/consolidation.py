@@ -8,7 +8,7 @@ Performs the end-of-session Memory Consolidation Pass:
    - Detects when a new fact contradicts or overrides an older fact.
    - Marks older fact 'superseded', links superseded_by_id, and sets active status.
 4. Distinguishes global profile preferences from project-specific overrides.
-5. Persists consolidated facts to MemoryManagerV2.
+5. Persists consolidated facts to the canonical working-memory view.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ logger = logging.getLogger("hinaa.cognitive.consolidation")
 class DurableMemoryAdapter:
     """Adapts the durable MemoryService to the consolidator's manager surface.
 
-    The consolidator was written against MemoryManagerV2 (attribute-style
+    The consolidator was written against the canonical working-memory view (attribute-style
     records); the live turn path owns the durable MemoryService (dict-style
     rows, consent-gated writes). This adapter bridges them so consolidation —
     preference extraction, conflict detection, supersession — runs on real

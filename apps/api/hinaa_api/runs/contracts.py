@@ -33,6 +33,7 @@ EventType = Literal[
     "verify.failed",
     "text.delta",
     "budget.update",
+    "memory.created",
     "run.finished",
     "error",
 ]

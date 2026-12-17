@@ -1,0 +1,120 @@
+{
+  "mode": "offline-scripted-provider-real-api-sql-prompts",
+  "cases": [
+    {
+      "id": "recall-name",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "recall-location",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "recall-work",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "recall-study",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "recall-color",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "recall-timezone",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "recall-like",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "recall-dislike",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "recall-language",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "recall-pet",
+      "kind": "recall",
+      "passed": true
+    },
+    {
+      "id": "update-name",
+      "kind": "update",
+      "passed": true
+    },
+    {
+      "id": "update-location",
+      "kind": "update",
+      "passed": true
+    },
+    {
+      "id": "update-work",
+      "kind": "update",
+      "passed": true
+    },
+    {
+      "id": "update-study",
+      "kind": "update",
+      "passed": true
+    },
+    {
+      "id": "update-color",
+      "kind": "update",
+      "passed": true
+    },
+    {
+      "id": "delete-name",
+      "kind": "delete",
+      "passed": true
+    },
+    {
+      "id": "delete-location",
+      "kind": "delete",
+      "passed": true
+    },
+    {
+      "id": "delete-work",
+      "kind": "delete",
+      "passed": true
+    },
+    {
+      "id": "delete-study",
+      "kind": "delete",
+      "passed": true
+    },
+    {
+      "id": "delete-color",
+      "kind": "delete",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "recall": {
+      "passed": 10,
+      "total": 10
+    },
+    "update": {
+      "passed": 5,
+      "total": 5
+    },
+    "delete": {
+      "passed": 5,
+      "total": 5
+    }
+  },
+  "elapsedSeconds": 10.707
+}

@@ -438,3 +438,11 @@ These lists include internal facade imports, tests and scripts. The JSON artifac
 - `apps/api/tests/test_coding_agent_loop.py` (test)
 - `apps/api/tests/test_dogfood_live_repo.py` (test)
 - `apps/api/tests/test_sandbox_security.py` (test)
+
+
+## Phase 1f implementation
+
+The accepted memory consolidation is implemented in [Phase 1f evidence](p1-1f-memory.md).
+The trace above is the historical 1c baseline. Active personal-memory callers now share
+`memory.MemorySystem`; the persistence paths are adapters, cognitive working views use
+that system, and memory_v2 has been removed. brain_ledger remains provider-health only.

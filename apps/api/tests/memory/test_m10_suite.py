@@ -27,7 +27,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from hinaa_api.main import app
+from hinaa_api.main import app, create_app
 from hinaa_api.memory import (
     CandidateStatus,
     ContradictionDetector,
@@ -42,7 +42,7 @@ from hinaa_api.memory import (
     MemoryRecord,
     MemoryRepository,
     MemoryScope,
-    MemoryService,
+    KnowledgeStore as MemoryService,
     MemoryType,
     ReviewCandidateRequest,
     SessionMemory,
@@ -71,8 +71,10 @@ def temp_service(temp_repo: MemoryRepository) -> MemoryService:
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(app)
+def client(settings):
+    settings.persistence_enabled = True
+    with TestClient(create_app(settings), headers={"X-HINAA-Dev-User":"memory-acceptance-owner"}) as api:
+        yield api
 
 
 # ---------------------------------------------------------------------------

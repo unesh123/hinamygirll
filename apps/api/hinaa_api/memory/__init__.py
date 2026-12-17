@@ -49,7 +49,7 @@ from .retrieval import HybridRetrievalEngine
 from .contradictions import ContradictionDetector
 from .ingestion import KnowledgeIngestionPipeline
 from .lifecycle import MemoryLifecycleCoordinator
-from .service import MemoryService
+from .service import KnowledgeStore
 
 __all__ = [
     # Legacy
@@ -92,3 +92,8 @@ __all__ = [
     "MemoryLifecycleCoordinator",
     "MemoryService",
 ]
+
+# Canonical runtime boundary; MemoryService above is the legacy knowledge-catalog API.
+from .system import MemorySystem
+MemoryService = MemorySystem
+__all__.extend(["MemorySystem", "KnowledgeStore"])

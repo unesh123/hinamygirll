@@ -965,6 +965,9 @@ class Settings(BaseSettings):
     local_workspace_dir: Path = Field(
         Path.home() / ".hinaa" / "workspace", alias="HINAA_LOCAL_WORKSPACE_DIR"
     )
+    web_search_provider: Literal["auto","free","bright_data","exa","youcom"] = Field(
+        "auto", alias="HINAA_WEB_SEARCH_PROVIDER")
+    memory_token_budget: int = Field(1024, ge=64, le=16000, alias="HINAA_MEMORY_TOKEN_BUDGET")
     agent_runtime_enabled: bool = Field(True, alias="HINAA_AGENT_RUNTIME_ENABLED")
     agent_max_steps: int = Field(12, ge=1, le=100, alias="HINAA_AGENT_MAX_STEPS")
     agent_default_max_cost_usd: float = Field(0.1, ge=0, allow_inf_nan=False, alias="HINAA_AGENT_DEFAULT_MAX_COST_USD")

@@ -110,6 +110,7 @@ def test_agent_process_kill_recovers_without_duplicate_effects(tmp_path, case):
                 future = pool.submit(turn)
                 wait_for(marker.exists)
                 run_id = marker.read_text(encoding="utf8")
+                assert run_id.startswith("run_chat_"), "A visible marker must contain a complete run ID"
                 assert (workspace / "first.txt").read_text(encoding="utf8") == "first once"
                 assert not (workspace / "second.txt").exists()
                 assert counter.read_text(encoding="utf8").splitlines() == ["first.txt"]
