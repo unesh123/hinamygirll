@@ -564,11 +564,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return res
         return {"status": "success", "content": step.description or step.title}
 
-    agent_persistence = (
-        AgentPersistenceService(get_session_factory(active_settings))
-        if active_settings.persistence_enabled
-        else None
-    )
+    # Run safety is independent of optional conversational memory persistence.
+    # Even a memory-disabled app must journal tool intent before side effects.
+    agent_persistence = AgentPersistenceService(run_store.factory)
 
     agent_runtime = AgentRuntime(
         executor=_agent_executor,
