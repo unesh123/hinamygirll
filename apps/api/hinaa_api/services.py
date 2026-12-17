@@ -29,6 +29,7 @@ from .brain_ledger import (
 from .capabilities import brain_accepts_images
 from .response.notation import MathNotationStream, ascii_math, plainify_math
 from .errors import HinaaError
+from .tools.search_policy import PaidSearchApprovalRequired
 from .reachability import probe_gateway_models
 from .memory import SessionMemory
 from .models import AssistantTurnPlan, CompanionId, ProviderMode, SpeechRequest, TurnRequest, ToolRequest, Emotion, safe_extract_display_text
@@ -2127,6 +2128,18 @@ class ConversationService:
                 )
                 return GeminiLLMProvider(key.get_secret_value(), model)
         return None
+
+    async def _prefetch_web_search(self, parameters):
+        """Automatic grounding cannot spend credits outside the approved run loop."""
+        from .tools.search_policy import active_tool_settings, effective_search_provider
+        if effective_search_provider(self.settings) != "free":
+            raise PaidSearchApprovalRequired()
+        from .tools.browser import search_web
+        token = active_tool_settings.set(self.settings)
+        try:
+            return await search_web(parameters)
+        finally:
+            active_tool_settings.reset(token)
 
     def _approved_blocks(self, user_id: str | None, query: str | None = None) -> tuple[str, ...]:
         """Durable approved memory blocks for this user, or () when not available."""
@@ -5221,11 +5234,10 @@ class ConversationService:
                 search_budget = 6
 
             try:
-                from hinaa_api.tools.browser import search_web
                 from hinaa_api.grounding.citations import EvidenceSource, CitationRenderer
                 from datetime import datetime, timezone
                 search_res = await asyncio.wait_for(
-                    search_web({"query": search_query, "count": search_budget}),
+                    self._prefetch_web_search({"query": search_query, "count": search_budget}),
                     timeout=15.0,
                 )
                 items = search_res.get("results") or search_res.get("sources") or []
@@ -5300,6 +5312,8 @@ class ConversationService:
                         except Exception:
                             pass
                     return result
+            except PaidSearchApprovalRequired:
+                raise
             except Exception:
                 logger.debug("Pre-search grounding skipped or timed out", exc_info=True)
                 if gate_decision.intent == HinaaIntent.WEB_SEARCH:
@@ -6243,11 +6257,10 @@ class ConversationService:
                 except Exception:
                     pass
             try:
-                from hinaa_api.tools.browser import search_web
                 from hinaa_api.grounding.citations import EvidenceSource, CitationRenderer
                 from datetime import datetime, timezone
                 search_res = await asyncio.wait_for(
-                    search_web({"query": search_query, "count": search_budget}),
+                    self._prefetch_web_search({"query": search_query, "count": search_budget}),
                     timeout=15.0,
                 )
                 items = search_res.get("results") or search_res.get("sources") or []
@@ -6304,6 +6317,8 @@ class ConversationService:
                             self.dialogue_state_service.save(d_state)
                         except Exception:
                             pass
+            except PaidSearchApprovalRequired:
+                raise
             except Exception:
                 logger.debug("Live pre-search grounding skipped or timed out", exc_info=True)
 
@@ -6798,7 +6813,6 @@ class ConversationService:
                 recovery_query = self._extract_search_query(request.text, d_state=d_state)
 
             try:
-                from hinaa_api.tools.browser import search_web
                 from hinaa_api.grounding.citations import EvidenceSource
                 from datetime import datetime, timezone
                 if emit_event:
@@ -6806,7 +6820,7 @@ class ConversationService:
                         await emit_event("search.started", {"query": recovery_query, "correlationId": convo_id})
                     except Exception:
                         pass
-                search_res = await asyncio.wait_for(search_web({"query": recovery_query, "count": 6}), timeout=10.0)
+                search_res = await asyncio.wait_for(self._prefetch_web_search({"query": recovery_query, "count": 6}), timeout=10.0)
                 rec_items = search_res.get("results") or search_res.get("sources") or []
                 if emit_event:
                     try:
@@ -6884,6 +6898,8 @@ class ConversationService:
                         else:
                             result.value.displayText = rec_text
                         result.value.spokenText = rec_res.value.spokenText or rec_text
+            except PaidSearchApprovalRequired:
+                raise
             except Exception as rec_exc:
                 logger.warning("Simulated tool recovery failed: %r", rec_exc, exc_info=True)
 

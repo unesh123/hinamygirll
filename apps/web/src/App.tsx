@@ -663,6 +663,7 @@ export default function App() {
   const controller = useCompanionController({
     conversationId: activeConversationId,
     routing,
+    backendConnected: providers.loaded && !providers.error,
     languagePolicy: settings.language.activePolicy,
     autoRunTools: settings.automation.autoRunTools,
   });

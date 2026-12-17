@@ -366,3 +366,114 @@ def test_anonymous_turn_never_receives_the_dev_owners_private_memory(client, mon
     )
     assert response.status_code == 200, response.text
     assert "Private dev owner canary" not in model.prompts[-1]
+
+
+@pytest.mark.parametrize("provider", ["bright_data", "exa", "youcom"])
+def test_automatic_prefetch_cannot_bypass_paid_search_approval(client, monkeypatch, provider):
+    import asyncio
+    from hinaa_api.tools import browser
+    from hinaa_api.tools.search_policy import PaidSearchApprovalRequired
+
+    async def forbidden(*args, **kwargs):
+        pytest.fail("Automatic grounding spent paid search credits")
+
+    service = client.app.state.service
+    monkeypatch.setattr(service.settings, "web_search_provider", provider)
+    monkeypatch.setattr(browser, "search_web", forbidden)
+    with pytest.raises(PaidSearchApprovalRequired) as failure:
+        asyncio.run(service._prefetch_web_search({"query": "current architecture"}))
+    assert failure.value.status_code == 409
+
+
+def test_free_prefetch_uses_the_same_settings_snapshot(client, monkeypatch):
+    import asyncio
+    from hinaa_api.tools import browser
+    from hinaa_api.tools.search_policy import active_tool_settings
+
+    service = client.app.state.service
+    monkeypatch.setattr(service.settings, "web_search_provider", "free")
+
+    async def free(query, count=20):
+        assert active_tool_settings.get() is service.settings
+        return {"sources": [{"title": query}], "provider": "free-fixture"}
+
+    monkeypatch.setattr(browser, "_legacy_search", free)
+    result = asyncio.run(service._prefetch_web_search({"query": "architecture"}))
+    assert result["provider"] == "free-fixture"
+    assert active_tool_settings.get() is None
+
+
+@pytest.mark.parametrize("provider", ["bright_data", "exa", "youcom"])
+def test_ordinary_paid_search_waits_then_executes_once_after_owner_approval(
+    client, monkeypatch, provider
+):
+    from tests.test_p1e_chat_loop import OneToolModel, wait_status
+    from hinaa_api.tools.registry import registry
+
+    calls = []
+
+    async def search(arguments):
+        calls.append(arguments)
+        return {
+            "sources": [{"title": "Offline approved search receipt", "url": "https://example.org"}]
+        }
+
+    monkeypatch.setattr(client.app.state.settings, "web_search_provider", provider)
+    monkeypatch.setattr(client.app.state.settings, "agent_tool_cost_bounds", {"web_search": 0.01})
+    monkeypatch.setattr(
+        client.app.state.service.router,
+        "mock_llm",
+        OneToolModel("web_search", {"query": "memory architecture"}),
+    )
+    monkeypatch.setitem(registry._handlers, "web_search", search)
+    response = client.post(
+        "/v1/conversations/turns:stream",
+        json={
+            "sessionId": "ordinary-paid-search",
+            "text": "Search the web for memory architecture",
+            "providerMode": "mock",
+            "responseMode": "conversation",
+        },
+    )
+    assert response.status_code == 200, response.text
+    events = [json.loads(line) for line in response.text.splitlines() if line]
+    run_id = next(event["runId"] for event in events if event["type"] == "run.started")
+    assert calls == []
+    assert client.get("/v1/runs/" + run_id).json()["status"] == "waiting_approval"
+    assert any(event.get("event", {}).get("type") == "approval.requested" for event in events)
+    pending = client.get("/v1/runs/" + run_id + "/chat").json()["pending"]
+    approved = client.post(
+        "/v1/runs/" + run_id + "/approve", json={"approvalId": pending["approvalId"]}
+    )
+    assert approved.status_code == 200, approved.text
+    try:
+        wait_status(client, run_id, "succeeded")
+    except AssertionError:
+        owner = client.get("/v1/runs/" + run_id).json()["ownerId"]
+        failures = [event.payload for event in client.app.state.run_store.events(owner, run_id, 0)
+                    if event.type == "error"]
+        pytest.fail(str(failures))
+    assert len(calls) == 1
+
+
+def test_paid_search_on_concise_voice_returns_typed_actionable_error(client, monkeypatch):
+    monkeypatch.setattr(client.app.state.settings, "web_search_provider", "exa")
+    response = client.post("/v1/conversations/turns:stream", json={
+        "sessionId": "voice-paid-search", "text": "Search the web for memory architecture",
+        "providerMode": "mock", "responseMode": "concise_voice",
+    })
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "APPROVAL_REQUIRED"
+    assert response.json()["userActionRequired"] is True
+
+
+def test_casual_chat_does_not_enter_paid_search_loop(client, monkeypatch):
+    monkeypatch.setattr(client.app.state.settings, "web_search_provider", "exa")
+    response = client.post("/v1/conversations/turns:stream", json={
+        "sessionId": "paid-search-casual", "text": "How is your afternoon going today?",
+        "providerMode": "mock", "responseMode": "conversation",
+    })
+    assert response.status_code == 200, response.text
+    events = [json.loads(line) for line in response.text.splitlines() if line]
+    assert not [event for event in events if event["type"] == "run.event"]
+    assert any(event["type"] == "plan" for event in events)

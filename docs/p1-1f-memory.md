@@ -37,6 +37,9 @@ Candidates deduplicate by normalized hash. Supported profile/preference keys sup
 facts transactionally. Deleted hashes/rows block automatic re-learning; a new explicit owner
 request can restore a fact. Fresh memory.created receipts are durable and stream to chat.
 The chat receipt verifies it still refers to a saved memory before showing Hina remembered X.
+Connected mock-mode chat now uses the backend mock provider, so actual typed turns reach
+memory and approval handling. Browser-only mock replies remain an offline development fallback;
+forcing backend mock execution preserves the selected mock provider.
 Undo removes the new fact and can restore the fact it superseded. Receipts are versioned;
 a stale Undo cannot remove a fact edited since it was created.
 
@@ -58,7 +61,10 @@ retrieval and candidate extraction.
 - HINAA_WEB_SEARCH_PROVIDER=auto|free|bright_data|exa|youcom is the single search selector.
   auto chooses a configured provider; free restricts web_search to public HTML search and
   cannot call a paid provider. Paid providers remain behind approval. Policy classification
-  and actual handler dispatch use the same Settings snapshot.
+  and actual handler dispatch use the same Settings snapshot. Automatic pre-search/recovery
+  cannot bypass approval: ordinary paid-search chat enters the durable agent loop;
+  paid search from concise voice or a disabled agent runtime returns typed APPROVAL_REQUIRED.
+  Existing 1e trusted cost-bound configuration is required for any paid execution.
 - HINAA_PERSISTENCE_ENABLED=true is required for the saved-memory UI/API and durable recall.
   The example env now enables it, matching the code default. Persistence-disabled compatibility
   mode retains session-only behavior and does not expose the saved-memory endpoints.
@@ -95,12 +101,27 @@ ID, owner, content and approval state are unchanged. Postgres is a required CI g
   These small absolute tail differences and the earlier paired run show host variance;
   they do not establish a literal zero-regression guarantee or live-provider latency.
 - Local final full backend: 3512 passed, 7 skipped, 0 failed. Targeted backend: 69 passed.
-  Full frontend: 849 passed, 2 existing TODOs.
+  Full frontend after connected-chat follow-up: 852 passed, 2 existing TODOs.
   Typecheck/production build/lint and API F821 lint pass. SQLite and Postgres CI
   remain release gates; their final results are recorded in the PR description.
+  Final approval/UI-routing targeted checks: 72 passed. Its full-suite counts and
+  CI evidence are recorded in the PR description.
   Local warnings: google-genai types.py:42 (1), test_lyric_video.py:250/262 Pillow (2),
   Alembic config.py:598 path_separator (3), and one Windows closed-subprocess-pipe
   deallocator warning reported during test_tool_dispatch.py. None were suppressed.
+
+- Latest approval/UI-routing source: 300-sample mock control (310 model calls each):
+  median 25.382 -> 25.497 ms; p95 26.595 -> 26.637 ms (+0.042 ms); SQL 31 -> 29.
+  See p1f-ttft-approval-before-300.json / approval-after-300.json.
+- Actual typed chat (not API-seeded history) now reaches the backend mock on desktop/mobile.
+  Durable receipt, reload and Undo pass; see p1f-typed-memory-browser.json.
+- Paid-search UI approval reaches completion on desktop/mobile with a deliberately offline
+  paid-tool fixture; no real paid API is called. See p1f-paid-search-browser.json.
+  Its trusted $0.01 bound is a test fixture, not a provider-price recommendation.
+- These typed-chat tests also surface the existing unconfigured cloud speech stream:
+  HTTP 503 at /api/v1/speech/synthesis/stream, reported as browser console resource errors.
+  This is retained in the browser evidence; zero-console-error claims above apply to the
+  memory CRUD/history checks, not the unconfigured automatic cloud voice path.
 
 ## Remaining limits
 

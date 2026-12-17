@@ -5380,6 +5380,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             or body.text.strip().startswith(("/agent", "/workflow"))
             or bool(re.search(r"(?i)\b(?:read|list|write|summari[sz]e)\b.{0,100}\b(?:files?|directory|folder|report\.\w+|[\w-]+\.(?:txt|md|csv|json))\b",body.text))
         ) and body.responseMode != "concise_voice"
+        from .tools.search_policy import effective_search_provider, PaidSearchApprovalRequired
+        from .memory.extraction import is_casual
+        paid_search_turn = not is_casual(body.text) and effective_search_provider(active_settings) != "free" and (
+            body.responseMode == "research" or service._should_pre_search(body.text)
+        )
+        if paid_search_turn:
+            if not active_settings.agent_runtime_enabled or body.responseMode == "concise_voice":
+                raise PaidSearchApprovalRequired()
+            autonomous = True
         if active_settings.agent_runtime_enabled and owner_id and autonomous:
             from .runs.contracts import Budget
             if not user_id:

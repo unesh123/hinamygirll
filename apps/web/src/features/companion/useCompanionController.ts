@@ -220,6 +220,7 @@ export interface CompanionController {
 export interface CompanionControllerOptions {
   conversationId?: string | null;
   routing: ProviderRuntimeSelection;
+  backendConnected?: boolean;
   languagePolicy: ActiveLanguagePolicy;
   /**
    * Standing consent for tool execution. When true, proposed actions run
@@ -235,7 +236,7 @@ function resolveTurnLanguage(text: string, policy: ActiveLanguagePolicy) {
   return resolveConversationLocale(text, policy);
 }
 
-export function useCompanionController({ conversationId, routing, languagePolicy, autoRunTools = false }: CompanionControllerOptions): CompanionController {
+export function useCompanionController({ conversationId, routing, languagePolicy, autoRunTools = false, backendConnected = false }: CompanionControllerOptions): CompanionController {
   const [companionId, setCompanionId] = useState<CompanionId>("hinaa");
   const [state, setState] = useState<CompanionState>("idle");
   // Mirror every companion state change into the backend run ledger. The
@@ -612,15 +613,12 @@ export function useCompanionController({ conversationId, routing, languagePolicy
         const language = resolveTurnLanguage(text, languagePolicy);
         // Snapshot routing for this turn so it can't change mid-stream
         const isMockAllowed = !import.meta.env.PROD || import.meta.env.VITE_ALLOW_MOCK === "true";
-        let turnMode = routing.activeMode ?? (import.meta.env.PROD ? "claude" : "mock");
-        if (!isMockAllowed && turnMode === "mock") {
-          turnMode = "claude";
-        }
+        const turnMode = routing.activeMode ?? (import.meta.env.PROD ? "claude" : "mock");
         const turnModel = routing.activeModel ?? "";
         
         const selectedProvider =
-          turnMode !== "mock" || options?.forceBackend || !isMockAllowed
-            ? new BackendConversationProvider(turnMode === "mock" ? "claude" : turnMode)
+          turnMode !== "mock" || backendConnected || options?.forceBackend || !isMockAllowed
+            ? new BackendConversationProvider(turnMode)
             : provider.current;
 
         const historyPayload = priorMessages
@@ -803,7 +801,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
         if (currentAbort.current === abortController) currentAbort.current = undefined;
       }
     },
-    [clearTimers, companionId, finalizeTurn, languagePolicy, routing],
+    [clearTimers, companionId, finalizeTurn, languagePolicy, routing, backendConnected],
   );
 
   const resolveToolRequest = useCallback(

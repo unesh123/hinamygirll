@@ -11,7 +11,7 @@ import { useCompanionController } from "./useCompanionController";
 
 const routing = { activeMode: "claude", useBackend: true } as unknown as ProviderRuntimeSelection;
 
-type StreamBody = { text: string; language?: string; history?: Array<{ role: string; content: string }> };
+type StreamBody = { providerMode?: string; text: string; language?: string; history?: Array<{ role: string; content: string }> };
 
 function replyStream(reply: string): Response {
   const plan = buildMockPlan(reply, "hinaa");
@@ -49,6 +49,40 @@ describe("conversation history sent with each turn", () => {
   function renderController(languagePolicy: "en-US" | "auto" = "en-US") {
     return renderHook(() => useCompanionController({ routing, languagePolicy }));
   }
+
+  it("uses server memory and approvals for connected mock mode without switching models", async () => {
+    const mockRouting = { ...routing, activeMode: "mock" } as ProviderRuntimeSelection;
+    const { result } = renderHook(() => useCompanionController({
+      routing: mockRouting, languagePolicy: "en-US", backendConnected: true,
+    }));
+    await act(async () => { await result.current.sendText("My name is Amethyst."); });
+    expect(turnBodies).toHaveLength(1);
+    expect(turnBodies[0].providerMode).toBe("mock");
+  });
+
+  it("keeps the chosen mock model when backend execution is explicitly requested", async () => {
+    const mockRouting = { ...routing, activeMode: "mock" } as ProviderRuntimeSelection;
+    const { result } = renderHook(() => useCompanionController({
+      routing: mockRouting, languagePolicy: "en-US",
+    }));
+    await act(async () => { await result.current.sendText("Save this assertion.", { forceBackend: true }); });
+    expect(turnBodies).toHaveLength(1);
+    expect(turnBodies[0].providerMode).toBe("mock");
+  });
+
+  it("preserves explicit mock mode through the backend when browser mocks are forbidden", async () => {
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("VITE_ALLOW_MOCK", "false");
+    try {
+      const mockRouting = { ...routing, activeMode: "mock" } as ProviderRuntimeSelection;
+      const { result } = renderHook(() => useCompanionController({
+        routing: mockRouting, languagePolicy: "en-US",
+      }));
+      await act(async () => { await result.current.sendText("My name is Amethyst."); });
+      expect(turnBodies).toHaveLength(1);
+      expect(turnBodies[0].providerMode).toBe("mock");
+    } finally { vi.unstubAllEnvs(); }
+  });
 
   it("includes the previous exchange in the next turn", async () => {
     const { result } = renderController();
