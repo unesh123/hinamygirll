@@ -55,7 +55,7 @@ def calls(monkeypatch):
         monkeypatch.setitem(registry._tools, name, definition)
         monkeypatch.setitem(registry._handlers, name, make(name))
     # A fresh token store per test.
-    monkeypatch.setattr(tool_approvals, "_service", ToolApprovalService())
+    # Each API fixture now owns a fresh SQL-backed approval service.
     return seen
 
 
@@ -168,7 +168,7 @@ def test_token_is_bound_to_tool(api, calls) -> None:
 
 
 def test_expired_token_is_refused(api, calls, monkeypatch) -> None:
-    monkeypatch.setattr(tool_approvals, "_service", ToolApprovalService(ttl_seconds=0.05))
+    monkeypatch.setattr(api.app.state.run_approvals, "ttl_seconds", 0.05)
     token = _challenge(api)["approvalToken"]
     time.sleep(0.2)
     assert _approve(api, token).status_code == 403

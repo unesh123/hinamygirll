@@ -45,8 +45,9 @@ class AutopilotService:
         self,
         db_path: str = "hinaa_autopilot.db",
         agent_service: Optional[Any] = None,
+        run_store=None,
     ):
-        self.store = AutopilotStore(db_path=db_path)
+        self.store = AutopilotStore(db_path=db_path, run_store=run_store)
         self.governor = ResourceGovernor()
         self.worker = AutopilotWorker(
             worker_id=f"worker-{uuid.uuid4().hex[:8]}",

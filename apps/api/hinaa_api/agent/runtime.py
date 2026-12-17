@@ -152,6 +152,7 @@ class AgentRuntime:
         self.events[run.run_id] = EventLog(run.run_id, conversation_id)
         if self.persistence:
             self.persistence.save_run(run)
+            self.events[run.run_id]._events.extend(self.persistence.get_events(run.run_id))
         self._emit(run.run_id, "agent.run.created", payload={"goal": goal[:500]})
         return run
 
@@ -165,7 +166,7 @@ class AgentRuntime:
         safe = _sanitize_payload(payload or {})
         event = self.events[run_id].emit(event_type, step_id=step_id, payload=safe)
         if self.persistence:
-            self.persistence.save_event(
+            saved_sequence = self.persistence.save_event(
                 run_id,
                 sequence=event.sequence,
                 event_type=event_type,
@@ -173,6 +174,8 @@ class AgentRuntime:
                 payload=safe,
                 event_id=event.event_id,
             )
+            if isinstance(saved_sequence, int):
+                event.sequence = saved_sequence
         return event
 
     def begin_stream_turn(self, run: AgentRun) -> tuple[AgentPlan, PlanStep, list[Any]]:

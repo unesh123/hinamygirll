@@ -71,6 +71,9 @@ jobs:
           alembic upgrade head
           alembic current
 
+      - name: Kill API during write and pending approval; recover without duplicate effects
+        run: pytest tests/test_runs_kill_recovery.py -v --tb=short --timeout=180
+
       - name: Full API suite on Postgres
         # -v names each failure as it happens, so a run cut short still says what broke.
         run: pytest -p no:cacheprovider -v --tb=short --timeout=300 --timeout-method=thread

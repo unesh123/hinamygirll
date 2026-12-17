@@ -1,142 +1,74 @@
-"""
-HINAA OS — Phase 11 Durable Event Journal & SSE Streamer
-Provides append-only persistence of task lifecycle events and tool receipts
-with monotonic sequence numbering and cursor-based SSE reconnection.
-"""
-
+"""Compatibility adapter for canonical run event sequencing and replay."""
 from __future__ import annotations
-
+import hashlib
 import json
-import logging
-import sqlite3
-import threading
 from pathlib import Path
-from typing import AsyncGenerator, List, Optional
-
+import sqlite3
 from ..persistence import sqlcompat
-from .contracts import TaskEvent, TaskStatus, _now_iso
-
-logger = logging.getLogger("hinaa.agents.event_log")
-
+from ..runs.store import default_store
+from ..runs.standalone import isolated_store
+from .contracts import TaskEvent
 
 class EventLogStore:
-    """Thread-safe SQLite-backed append-only task event journal."""
-
-    def __init__(self, db_path: Optional[str | Path] = None) -> None:
-        self._pg = sqlcompat.pg_target(db_path, is_default=db_path is None)
-        if self._pg:
-            self.db_path = Path(":memory:")
-        elif db_path is None:
-            try:
-                from ..config import DATA_DIR
-                self.db_path = DATA_DIR / "hinaa_agent_events.db"
-            except Exception:
-                base = Path(__file__).resolve().parents[4]
-                self.db_path = base / "apps" / "api" / "data" / "hinaa_agent_events.db"
+    def __init__(self, db_path=None, owner_resolver=None, runs=None):
+        from ..config import DATA_DIR
+        self.db_path=Path(db_path) if db_path is not None else DATA_DIR / "hinaa_agent_events.db"
+        self._pg=sqlcompat.pg_target(db_path,is_default=db_path is None)
+        self.owner_resolver=owner_resolver
+        if runs is not None:
+            self.runs=runs
+        elif self._pg or db_path is None:
+            self.runs=default_store()
         else:
-            self.db_path = Path(db_path)
+            url="sqlite+pysqlite:///:memory:" if str(db_path)==":memory:" else "sqlite+pysqlite:///"+str(Path(db_path).resolve())
+            self.runs=isolated_store(url)
+        if db_path is not None or owner_resolver:
+            self._import_legacy()
 
-        if not self._pg:
-            self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.RLock()
-        self._init_db()
+    def _owner(self, task_id):
+        task=self.owner_resolver(task_id) if self.owner_resolver else None
+        return task.user_id if task else "legacy:swarm"
 
-    def _get_connection(self) -> sqlite3.Connection:
-        if self._pg:
-            return sqlcompat.connect_pg(self._pg, autocommit=True)  # type: ignore[return-value]
-        if str(self.db_path) == ":memory:":
-            if not hasattr(self, "_mem_conn") or self._mem_conn is None:
-                self._mem_conn = sqlite3.connect(":memory:", check_same_thread=False, isolation_level=None)
-                self._mem_conn.row_factory = sqlite3.Row
-            return self._mem_conn
-        conn = sqlite3.connect(str(self.db_path), check_same_thread=False, isolation_level=None)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=NORMAL")
-        return conn
+    def _import_legacy(self):
+        if str(self.db_path)==":memory:": return
+        if not self._pg and not self.db_path.exists(): return
+        conn=sqlcompat.connect_pg(self._pg) if self._pg else sqlite3.connect(self.db_path)
+        try:
+            try:
+                cursor=conn.execute("SELECT * FROM agent_events ORDER BY task_id, sequence")
+                columns=[c[0] for c in cursor.description]
+                if "task_id" not in columns: return
+                rows=[dict(zip(columns,row)) for row in cursor.fetchall()]
+            except Exception as error:
+                # Only a missing legacy table is harmless.
+                if "no such table" in str(error).lower() or "does not exist" in str(error).lower(): return
+                raise
+        finally: conn.close()
+        for row in rows:
+            event=TaskEvent.model_validate({**row,"payload":json.loads(row["payload"])})
+            self.append_event(event)
 
-    def _init_db(self) -> None:
-        with self._lock, self._get_connection() as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS agent_events (
-                    event_id TEXT PRIMARY KEY,
-                    sequence INTEGER NOT NULL,
-                    task_id TEXT NOT NULL,
-                    node_id TEXT,
-                    timestamp TEXT NOT NULL,
-                    actor_role TEXT NOT NULL,
-                    event_type TEXT NOT NULL,
-                    payload TEXT NOT NULL,
-                    state_before TEXT,
-                    state_after TEXT,
-                    trace_id TEXT NOT NULL
-                )
-                """
-            )
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_events_task_seq ON agent_events(task_id, sequence)")
-
-    def append_event(self, event: TaskEvent) -> TaskEvent:
-        """Atomically persist event with next monotonic sequence number for task."""
-        with self._lock, self._get_connection() as conn:
-            cur = conn.execute("SELECT COALESCE(MAX(sequence), 0) + 1 FROM agent_events WHERE task_id = ?", (event.task_id,))
-            next_seq = cur.fetchone()[0]
-            event.sequence = next_seq
-
-            conn.execute(
-                """
-                INSERT INTO agent_events (
-                    event_id, sequence, task_id, node_id, timestamp,
-                    actor_role, event_type, payload, state_before, state_after, trace_id
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    event.event_id,
-                    event.sequence,
-                    event.task_id,
-                    event.node_id,
-                    event.timestamp,
-                    event.actor_role.value if hasattr(event.actor_role, "value") else str(event.actor_role),
-                    event.event_type,
-                    json.dumps(event.payload, ensure_ascii=False),
-                    event.state_before.value if event.state_before else None,
-                    event.state_after.value if event.state_after else None,
-                    event.trace_id,
-                ),
-            )
+    def append_event(self,event):
+        owner=self._owner(event.task_id)
+        self.runs.create(owner,"Agent task "+event.task_id,run_id=event.task_id)
+        event_data=event.model_dump(mode="json")
+        # The original cursor is retained as provenance; canonical seq is authoritative.
+        row=self.runs.append(owner,event.task_id,event.event_type,{"legacyTaskEvent":event_data,"simulated":event.simulated},
+                             event_id=event.event_id,ts=event.timestamp,role=event.actor_role.value)
+        event.sequence=row.seq
         return event
 
-    def get_events(self, task_id: str, since_sequence: int = 0, limit: int = 100) -> List[TaskEvent]:
-        """Fetch ordered events since cursor sequence number."""
-        with self._lock, self._get_connection() as conn:
-            cur = conn.execute(
-                """
-                SELECT * FROM agent_events
-                WHERE task_id = ? AND sequence > ?
-                ORDER BY sequence ASC
-                LIMIT ?
-                """,
-                (task_id, since_sequence, limit),
-            )
-            events: List[TaskEvent] = []
-            for row in cur.fetchall():
-                events.append(
-                    TaskEvent(
-                        event_id=row["event_id"],
-                        sequence=row["sequence"],
-                        task_id=row["task_id"],
-                        node_id=row["node_id"],
-                        timestamp=row["timestamp"],
-                        actor_role=row["actor_role"],
-                        event_type=row["event_type"],
-                        payload=json.loads(row["payload"]),
-                        state_before=TaskStatus(row["state_before"]) if row["state_before"] else None,
-                        state_after=TaskStatus(row["state_after"]) if row["state_after"] else None,
-                        trace_id=row["trace_id"],
-                    )
-                )
-            return events
+    def get_events(self,task_id,since_sequence=0,limit=100):
+        owner=self._owner(task_id)
+        try: rows=self.runs.events(owner,task_id,since_sequence,limit)
+        except Exception as error:
+            if getattr(error,"code",None)=="RUN_NOT_FOUND": return []
+            raise
+        result=[]
+        for row in rows:
+            data=row.payload.get("legacyTaskEvent")
+            if data:
+                result.append(TaskEvent.model_validate({**data,"sequence":row.seq}))
+        return result
 
-
-# Singleton event log store
-event_log_store = EventLogStore()
+event_log_store=EventLogStore()

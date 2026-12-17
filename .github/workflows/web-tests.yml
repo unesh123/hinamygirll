@@ -111,6 +111,9 @@ jobs:
       - name: API lint
         run: ruff check --select F821 hinaa_api tests
 
+      - name: Kill API during write and pending approval; recover without duplicate effects
+        run: pytest tests/test_runs_kill_recovery.py -v --tb=short --timeout=180
+
       - name: API tests
         # A test that hangs fails after 5 minutes with its name and stack,
         # instead of stalling the suite at ~75% until the job is killed.

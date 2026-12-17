@@ -4,7 +4,7 @@ from hinaa_api.routers import agents_router
 
 def test_simulated_dispatch_is_labelled_in_api_receipts_and_events(client, tmp_path, monkeypatch):
     service = AgentOrchestrationService(tmp_path / "events.db", tmp_path / "tasks.db")
-    monkeypatch.setattr(agents_router, "agent_service", service)
+    monkeypatch.setattr(client.app.state, "agent_service", service)
     response = client.post("/api/agents/tasks", json={"goal": "write file and test code"})
     assert response.json()["simulated"] is True
     task_id = response.json()["task"]["task_id"]
