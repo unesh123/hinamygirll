@@ -18,7 +18,7 @@ def test_ambiguous_launch_never_touches_desktop(text):
     assert "app_launch" not in sanction_tools(text).allowed
 
 @pytest.mark.parametrize("text", ["open google.com", "open https://google.com/path",
-    "launch example.org/page", "launch myeditor.exe"])
+    "launch example.org/page", "open https://example.org/installer.exe"])
 def test_dotted_or_slash_targets_use_browser(text):
     from hinaa_api.tools.intent_gate import sanction_tools
     result = sanction_tools(text)
@@ -29,3 +29,20 @@ def test_dotted_or_slash_targets_use_browser(text):
 def test_named_app_launches_are_preserved(text):
     from hinaa_api.tools.intent_gate import sanction_tools
     assert "computer_operator" in sanction_tools(text).allowed
+
+
+@pytest.mark.parametrize("text,target", [
+    ("launch myeditor.exe", "myeditor.exe"),
+    ("open notepad.exe", "notepad.exe"),
+    ("open Editor.app", "Editor.app"),
+    ("launch Shortcut.lnk", "Shortcut.lnk"),
+    ("please launch NOTEPAD.EXE.", "NOTEPAD.EXE"),
+])
+def test_desktop_extensions_never_become_browser_urls(text, target):
+    from hinaa_api.tools.intent_gate import sanction_tools
+    result = sanction_tools(text)
+    assert "computer_operator" in result.allowed
+    assert "browser_navigate" not in result.allowed
+    assert result.parameters["computer_operator"] == {
+        "action": "open_application", "target": target,
+    }

@@ -988,6 +988,10 @@ def _sanction_single(
         target = launch.group(1).rstrip("!?.,;")
         if target.casefold() in {"it", "this", "that", "up", "file", "link", "tab", "folder"}:
             return sanction
+        if target.casefold().endswith((".exe", ".app", ".lnk")) and not re.match(r"(?i)https?://", target):
+            sanction.allowed.update(["computer_operator", "app_launch", "system_info"])
+            sanction.parameters["computer_operator"] = {"action": "open_application", "target": target}
+            return sanction
         if "." in target or "/" in target or "\\" in target:
             url = target if re.match(r"(?i)https?://", target) else "https://" + target
             sanction.allowed.add("browser_navigate")
