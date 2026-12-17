@@ -6250,6 +6250,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if auth is None: raise HinaaError("AUTH_REQUIRED","Authentication required.",401)
         return auth.user_id
 
+    @app.post("/v1/agent/turns/{client_request_id}/cancel",status_code=202)
+    async def cancel_agent_request(client_request_id: str,auth=Depends(conversation_auth)):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}",client_request_id):
+            raise HinaaError("INVALID_REQUEST_ID","Invalid client request ID.",422)
+        return chat_loop.cancel_request(chat_owner(auth),client_request_id)
+
     @app.get("/v1/runs/{run_id}/chat")
     async def get_chat_run(run_id: str, auth=Depends(conversation_auth)):
         state=chat_loop.state(run_id,chat_owner(auth))

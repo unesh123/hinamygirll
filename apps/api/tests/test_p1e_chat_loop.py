@@ -425,3 +425,44 @@ async def test_fixed_plan_privileged_tool_cannot_skip_durable_approval(client, m
         policy.reset_request_host(token)
     assert len(calls) == 1
     assert client.get("/v1/runs/" + run.run_id).json()["status"] == "succeeded"
+
+
+def test_cancel_before_first_stream_event_prevents_any_tool_or_model(client, monkeypatch):
+    model, root = fixture_model(client, monkeypatch)
+    request_id = "abort-before-first-event"
+    assert client.post("/v1/agent/turns/" + request_id + "/cancel").status_code == 202
+    response = client.post(
+        "/v1/conversations/turns:stream",
+        json={
+            "sessionId": "abort-early",
+            "clientRequestId": request_id,
+            "text": "/agent read source.txt and write report.txt",
+            "providerMode": "mock",
+        },
+    )
+    assert response.status_code == 200, response.text
+    events = [json.loads(line) for line in response.text.splitlines()]
+    run_id = events[0]["runId"]
+    assert client.get("/v1/runs/" + run_id).json()["status"] == "cancelled"
+    assert model.calls == 0
+
+
+def test_same_client_request_id_replays_without_duplicate_model_or_tool(client, monkeypatch):
+    model, root = fixture_model(client, monkeypatch)
+    body = {
+        "sessionId": "retry-task",
+        "clientRequestId": "same-task-id",
+        "text": "/agent read source.txt and write report.txt",
+        "providerMode": "mock",
+    }
+    first = client.post("/v1/conversations/turns:stream", json=body)
+    count = model.calls
+    second = client.post("/v1/conversations/turns:stream", json=body)
+    first_id = json.loads(first.text.splitlines()[0])["runId"]
+    second_id = json.loads(second.text.splitlines()[0])["runId"]
+    assert first_id == second_id and model.calls == count == 3
+    conflict = client.post(
+        "/v1/conversations/turns:stream", json={**body, "text": "/agent write something different"}
+    )
+    assert conflict.status_code == 409
+    assert conflict.json()["code"] == "IDEMPOTENCY_CONFLICT"

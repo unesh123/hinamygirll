@@ -141,6 +141,14 @@ export class BackendConversationProvider implements ConversationProvider {
       ? String(import.meta.env.VITE_HINAA_API_BASE_URL).replace(/\/+$/, "")
       : "";
     const streamUrl = `${apiBase}/api/v1/conversations/turns:stream`;
+    const clientRequestId = globalThis.crypto.randomUUID();
+    payload.clientRequestId = clientRequestId;
+    const cancelBeforeRunId = () => {
+      void fetch(apiBase + "/v1/agent/turns/" + encodeURIComponent(clientRequestId) + "/cancel", {
+        method: "POST", headers: hinaaIdentityHeaders(), keepalive: true,
+      }).catch(() => undefined);
+    };
+    request.signal.addEventListener("abort", cancelBeforeRunId, { once: true });
 
     let response: Response;
     try {
@@ -155,6 +163,7 @@ export class BackendConversationProvider implements ConversationProvider {
         signal: request.signal,
       });
     } catch (netErr: any) {
+      request.signal.removeEventListener("abort", cancelBeforeRunId);
       if (request.signal?.aborted) throw netErr;
       throw new TurnFailure(
         describeThrownFailure(netErr, "HINAA's API never answered"),
@@ -165,6 +174,7 @@ export class BackendConversationProvider implements ConversationProvider {
     // A 200 whose body is HTML is an edge error page: the tunnel or a proxy
     // answered, not HINAA, and only the content type proves it.
     if (!response.ok || !response.body || (contentType ?? "").toLowerCase().includes("text/html")) {
+      request.signal.removeEventListener("abort", cancelBeforeRunId);
       const errText = response.body ? await response.text().catch(() => "") : "";
       throw new TurnFailure(
         describeResponseFailure({
@@ -179,7 +189,6 @@ export class BackendConversationProvider implements ConversationProvider {
     const decoder = new TextDecoder();
     let buffer = "";
     let lastSeenSequence = -1;
-    let canonicalRunId: string | undefined;
     try {
       while (true) {
         const { done, value } = await reader.read();
@@ -203,7 +212,6 @@ export class BackendConversationProvider implements ConversationProvider {
               { status: response.status },
             );
           }
-          if (event.type === "run.event" && event.event && typeof event.event === "object") canonicalRunId = (event.event as any).runId;
           const agentEvent = normalizeAgentEvent(event);
           if (agentEvent) yield { type: "agent.event", event: agentEvent };
           if (event.type === "thinking") yield { type: "thinking" };
@@ -293,11 +301,7 @@ export class BackendConversationProvider implements ConversationProvider {
       }
     } finally {
       reader.releaseLock();
-      if (request.signal.aborted && canonicalRunId) {
-        void fetch(apiBase + "/v1/runs/" + encodeURIComponent(canonicalRunId) + "/cancel", {
-          method: "POST", headers: hinaaIdentityHeaders(),
-        }).catch(() => undefined);
-      }
+      request.signal.removeEventListener("abort", cancelBeforeRunId);
     }
   }
 }

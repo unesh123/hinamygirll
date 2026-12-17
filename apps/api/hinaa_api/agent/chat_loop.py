@@ -40,10 +40,32 @@ class ChatLoop:
     def save(self, run_id, state):
         self.store.put_value("chat-loop", run_id, state, run_id)
 
+    @staticmethod
+    def request_run_id(owner, request_id):
+        raw = json.dumps([owner, request_id], separators=(",", ":")).encode()
+        return "run_chat_" + hashlib.sha256(raw).hexdigest()[:24]
+
+    def cancel_request(self, owner, request_id):
+        run_id = self.request_run_id(owner, request_id)
+        self.store.put_value("cancelled-turn", run_id, {"cancelled": True}, run_id)
+        if self.store.get_value("chat-loop", run_id):
+            return self.cancel(run_id, owner)
+        return {"runId": run_id, "status": "cancel_requested"}
+
     def start(self, request, owner, host, budget):
-        run_id = self.store.create(
-            owner, request.text, budget=budget, run_id="run_chat_" + uuid4().hex[:20]
+        requested_id = (
+            self.request_run_id(owner, request.clientRequestId)
+            if request.clientRequestId
+            else "run_chat_" + uuid4().hex[:20]
         )
+        existing = self.store.get_value("chat-loop", requested_id)
+        if existing:
+            if existing["owner"] != owner or existing["request"] != request.model_dump(mode="json"):
+                raise HinaaError(
+                    "IDEMPOTENCY_CONFLICT", "Client request ID has different task content.", 409
+                )
+            return requested_id
+        run_id = self.store.create(owner, request.text, budget=budget, run_id=requested_id)
         run = self.runtime.create_run(
             request.text,
             owner,
@@ -65,7 +87,10 @@ class ChatLoop:
         }
         self.save(run_id, state)
         self.store.append(owner, run_id, "run.started", {"mode": "agent", "status": "running"})
-        self.launch(run_id, owner)
+        if self.store.get_value("cancelled-turn", run_id):
+            self.cancel(run_id, owner)
+        else:
+            self.launch(run_id, owner)
         return run_id
 
     def launch(self, run_id, owner):

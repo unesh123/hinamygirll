@@ -27,6 +27,9 @@ GET /v1/runs/{id}/events is resumable SSE (after or Last-Event-ID).
 The existing chat NDJSON endpoint carries canonical RunEvents in run.event envelopes.
 GET /v1/runs/{id}/chat exposes owner-scoped task state. POST cancel, resume and approve
 are owner-scoped; stale approval cannot restart a cancelled or terminal task.
+Stable owner-bound client request IDs make retries idempotent. Cancellation tombstones
+stop work even if Stop arrives before the first run event; the browser sends cancellation
+while the initial fetch is still pending.
 Assistant plan runId survives conversation-history restoration, so reload preserves
 the inline task panel. No browser re-execution of server tool proposals occurs.
 
@@ -71,7 +74,8 @@ configured bounds to match the provider's tariff and configured token limits.
   explicit steps in SQLite and Postgres CI. Agent cases kill between two real file
   writes and during pending privileged approval. Each audited target is written once.
 - Final pre-push vertical suite: 198 passed, including existing swarm tests, fixed-plan runtime approval/journaling, upgrade compatibility and both agent process-kill cases.
-- Frontend: 842 passed, 2 existing todos; build/typecheck and lint passed.
+- Frontend full suite before the final stop-race fix: 842 passed, 2 existing todos; build/typecheck and lint passed. Final stop/provider/UI targeted suite: 16 passed.
+- Final stop/crash backend regression batch: 17 passed.
 - Task panel rendered against a real local offline API at 1440x900 and 390x844:
   zero horizontal overflow, broken images, page errors or console errors; two actual
   tool-result controls visible, restored after reload with no added file-write effects.

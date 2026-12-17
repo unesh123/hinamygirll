@@ -272,6 +272,7 @@ class TurnRequest(BaseModel):
         Field(max_length=80, pattern=r"^[A-Za-z0-9._:/-]+$"),
     ] = None
     visibleActions: list[str] = Field(default_factory=list)
+    clientRequestId: Annotated[str | None, Field(max_length=80, pattern=r"^[A-Za-z0-9_-]+$")] = None
     agentMode: bool = False
     agentBudget: dict[str, Any] | None = None
     personality: PersonalityRequest | None = None
