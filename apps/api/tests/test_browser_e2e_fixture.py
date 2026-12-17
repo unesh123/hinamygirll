@@ -28,14 +28,15 @@ from hinaa_api.tools.browser_automation import (
 )
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "browser_fixture.html"
-EVIDENCE_DIR = Path(__file__).resolve().parents[3] / "docs" / "evidence"
+
 
 
 @pytest.mark.asyncio
-async def test_browser_end_to_end_fixture_execution(monkeypatch):
+async def test_browser_end_to_end_fixture_execution(monkeypatch, tmp_path):
     import hinaa_api.tools.browser_automation as ba
     ba._page = None
     ba._browser = None
+    ba._playwright = None
     monkeypatch.setenv("BROWSERBASE_API_KEY", "")
     monkeypatch.setenv("HINAA_BROWSERBASE_API_KEY", "")
     monkeypatch.setenv("HINAA_BROWSER_HEADLESS", "true")
@@ -96,8 +97,7 @@ async def test_browser_end_to_end_fixture_execution(monkeypatch):
     assert "VERIFIED-DOM-STATE" in extract_res
 
     # 6. Capture real binary screenshot evidence
-    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-    screenshot_file = EVIDENCE_DIR / "browser_e2e_evidence.png"
+    screenshot_file = tmp_path / "browser_e2e_evidence.png"
     await page.screenshot(path=str(screenshot_file))
     assert screenshot_file.is_file(), "Screenshot artifact was not created"
     assert screenshot_file.stat().st_size > 1000, "Screenshot artifact must contain binary image data"

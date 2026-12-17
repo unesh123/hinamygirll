@@ -9,6 +9,7 @@ import { deserializeAssistantTurn, getAssistantDisplayText } from "./assistantTu
 
 export interface ActiveSessionState {
   conversationId: string;
+  draftConversationId?: string | null;
   sakuraView: "talk" | "work" | "projects" | "images" | "library";
   avatarModel: string;
   avatarMode: "portrait" | "upperbody" | "closeup" | "full" | "companion" | "hidden";
@@ -48,7 +49,7 @@ export function getOrCreateActiveConversationId(): string {
     typeof globalThis.crypto?.randomUUID === "function"
       ? globalThis.crypto.randomUUID()
       : `convo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  saveActiveSession({ conversationId: nextId });
+  saveActiveSession({ conversationId: nextId, draftConversationId: nextId });
   return nextId;
 }
 
@@ -57,7 +58,7 @@ export function createNextConversationId(): string {
     typeof globalThis.crypto?.randomUUID === "function"
       ? globalThis.crypto.randomUUID()
       : `convo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  saveActiveSession({ conversationId: nextId });
+  saveActiveSession({ conversationId: nextId, draftConversationId: nextId });
   return nextId;
 }
 
@@ -65,9 +66,17 @@ export function getConversationStorageKey(conversationId: string): string {
   return `hinaa-messages-${conversationId}`;
 }
 
+export function isUnsavedDraft(id: string): boolean {
+  const session = loadActiveSession();
+  return session.conversationId === id && session.draftConversationId === id;
+}
+
 export function saveConversationMessages(conversationId: string, messages: TranscriptMessage[]): void {
   if (typeof window === "undefined" || !conversationId) return;
   try {
+    if (isUnsavedDraft(conversationId) && messages.some(m => m.role === "user")) {
+      saveActiveSession({ draftConversationId: null });
+    }
     window.localStorage.setItem(getConversationStorageKey(conversationId), JSON.stringify(messages));
   } catch (err) {
     console.warn("Failed to persist conversation messages:", err);

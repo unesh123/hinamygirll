@@ -12,6 +12,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  PYTHONUTF8: "1"
+
 jobs:
   test:
     name: web vitest + e2e

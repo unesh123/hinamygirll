@@ -274,12 +274,14 @@ _COMPUTER_APP_ASK = re.compile(
     )\s+
     (?:
         application | app | program | software |
-        spotify | chrome | edge | firefox | brave | notepad | calc | calculator |
+        netflix | spotify | chrome | edge | firefox | brave | notepad | calc | calculator |
         bluestacks | emulator |
         terminal | powershell | cmd | command\s+prompt | vs\s*code | vscode |
         discord | telegram | steam | slack | youtube | explorer | file\s+explorer | settings |
-        camera | paint | word | excel | powerpoint | [a-zA-Z0-9_\-\.]{2,30}
+        camera | paint | word | excel | powerpoint |
+        [a-zA-Z0-9_\-\.]{2,64}(?:\.exe|\s+(?:app|application|program|software))
     )\b
+    | ^\s*(?:please\s+)?(?:open|launch)\s+[\w.-]{2,64}(?:\s+[\w.-]{1,64}){0,8}\s*$
     | \b(?:computer\s+operator|desktop\s+operator|os\s+action|desktop\s+app|desktop\s+automation)\b
     | \b(?:media\s+(?:play|pause|toggle|next|skip|prev|previous|volume\s+up|volume\s+down|mute))\b
     | \b(?:next\s+(?:track|song)|previous\s+(?:track|song)|pause\s+music|resume\s+music|stop\s+music|mute\s+audio)\b
@@ -980,6 +982,30 @@ def _sanction_single(
         clean_q = re.sub(r"(?i)\b(?:ask|query|check|search|in|on|using|with)\s+(?:the\s+)?(?:customgpt|custom\s*gpt|rag|kb|knowledge\s*base)\b", "", clean_q).strip(" :?!,")
         sanction.parameters["customgpt_query"] = {"query": clean_q or raw}
         return sanction
+
+    launch = re.fullmatch(r"(?i)(?:please\s+)?(?:open|launch)\s+([^\r\n]+)", raw)
+    if launch:
+        target = launch.group(1).rstrip("!?.,;")
+        if target.casefold() in {"it", "this", "that", "up", "file", "link", "tab", "folder"}:
+            return sanction
+        if target.casefold().endswith((".exe", ".app", ".lnk")) and not re.match(r"(?i)https?://", target):
+            sanction.allowed.update(["computer_operator", "app_launch", "system_info"])
+            sanction.parameters["computer_operator"] = {"action": "open_application", "target": target}
+            return sanction
+        if re.match(r"(?i)https?://", target) or re.fullmatch(
+            r"(?i)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+"
+            r"(?:com|org|net|io|dev|ai|app|np|in|co|edu|gov|cc|me|info|biz|uk|us|au|ca|de|jp|fr|xyz|online|site|tech|cloud|tv)"
+            r"(?::\d+)?(?:[/?#][^\s]*)?", target
+        ):
+            url = target if re.match(r"(?i)https?://", target) else "https://" + target
+            sanction.allowed.add("browser_navigate")
+            sanction.parameters["browser_navigate"] = {"url": url}
+            return sanction
+        if (len(target.split()) > 1 and re.fullmatch(r"[\w.-]+(?:\s+[\w.-]+){1,8}", target)
+                and not _BROWSER_TASK_ASK.search(lowered) and not META_FRAMING.search(lowered)):
+            sanction.allowed.update(["computer_operator", "app_launch", "system_info"])
+            sanction.parameters["computer_operator"] = {"action": "open_application", "target": target}
+            return sanction
 
     if _BROWSER_TASK_ASK.search(lowered) and not META_FRAMING.search(lowered):
         sanction.allowed.update([

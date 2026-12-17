@@ -391,13 +391,9 @@ class Settings(BaseSettings):
         "qwen/qwen3.8-max:free",
         validation_alias=AliasChoices("XKIRO_MODEL", "XK_IRO_MODEL"),
     )
-    # Pinned to the Qwen family only. The previous list ended in ",*" and
-    # mixed DeepSeek / MiniMax / Muse Spark / stealth models in, so any
-    # model ID was accepted and a fallback could silently switch families
-    # mid-conversation. No wildcard here: resolve_xkiro_model() must reject
-    # anything not in this list.
+    # Owner-approved exact IDs. Unknown models remain rejected without a wildcard.
     xkiro_allowed_models_raw: str = Field(
-        "qwen/qwen3.8-max:free,qwen/qwen3.8-omni-flash:free,qwen/qwen3.7-flash:free,qwen/qwen3.7-max:free,qwen/qwen3.6-max-preview:free,qwen/qwen3.5-flash:free",
+        "qwen/qwen3.8-max:free,qwen/qwen3.8-omni-flash:free,qwen/qwen3.7-flash:free,qwen/qwen3.7-max:free,qwen/qwen3.6-max-preview:free,qwen/qwen3.5-flash:free,minimax/minimax-m2.5-highspeed,deepseek/deepseek-v3.2",
         validation_alias=AliasChoices("XKIRO_ALLOWED_MODELS", "XK_IRO_ALLOWED_MODELS"),
     )
     # Video generation (fal.ai) — the paid MP4 path. The key is never in

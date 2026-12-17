@@ -68,7 +68,7 @@ def main():
             'https://hinaa-workspace.vercel.app/health/live',
             'https://hinaa-workspace.vercel.app/api/v1/capabilities',
             'https://leisure-inter-town-possess.trycloudflare.com/health/live']],
-        'localRuntime': json.loads((EVIDENCE / 'restarted-runtime-2026-10-20.json').read_text()),
+        'localRuntime': json.loads((EVIDENCE / 'restarted-runtime-2026-10-20.json').read_text(encoding="utf-8")),
         'connector': json.loads((EVIDENCE / 'runtime-connector-2026-10-20.json').read_text(encoding='utf-8-sig')),
         'browser': {'state': 'BLOCKED', 'mocked': False, 'reason': 'Public API ingress is unavailable; authenticated production document journey not attempted.'},
         'publicDocumentExecution': 'BLOCKED', 'publicDocumentDownload': 'BLOCKED',

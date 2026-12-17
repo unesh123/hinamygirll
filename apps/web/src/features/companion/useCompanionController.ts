@@ -25,6 +25,7 @@ import {
   serializeAssistantTurn,
 } from "./assistantTurnCodec";
 import {
+  isUnsavedDraft,
   loadConversationMessages,
   saveConversationMessages,
 } from "./sessionManager";
@@ -268,6 +269,7 @@ export function useCompanionController({ conversationId, routing, languagePolicy
   messagesRef.current = messages;
 
   const prevConvoIdRef = useRef(conversationId);
+  const switchingThread = prevConvoIdRef.current !== conversationId;
   useEffect(() => {
     if (prevConvoIdRef.current !== conversationId) {
       prevConvoIdRef.current = conversationId;
@@ -290,15 +292,18 @@ export function useCompanionController({ conversationId, routing, languagePolicy
   }, [conversationId, companionId]);
 
   useEffect(() => {
+    // The first render after switching still holds the previous thread.
+    if (switchingThread) return;
     const key = conversationId ? `hinaa-messages-${conversationId}` : `hinaa-messages-${companionId}`;
     if (conversationId) saveConversationMessages(conversationId, messages);
     else localStorage.setItem(key, JSON.stringify(messages));
-  }, [messages, conversationId, companionId]);
+  }, [messages, conversationId, companionId, switchingThread]);
 
   // Synchronize conversation messages from backend database for persistent continuity across reloads
   useEffect(() => {
     if (typeof conversationId !== "string" || !conversationId.trim()) return;
     const targetConvoId: string = conversationId.trim();
+    if (isUnsavedDraft(targetConvoId)) return;
     let isCancelled = false;
     async function syncBackendMessages() {
       try {

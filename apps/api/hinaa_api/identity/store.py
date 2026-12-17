@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from pathlib import Path
 from hinaa_api.identity.models import CharacterIdentity
 
@@ -16,7 +17,7 @@ class IdentityStore:
     """Manages disk persistence and recovery of the CharacterIdentity model."""
 
     def __init__(self, file_path: Path | str | None = None) -> None:
-        self.file_path = Path(file_path) if file_path else DEFAULT_STORAGE_PATH
+        self.file_path = Path(file_path) if file_path else Path(os.environ.get("HINAA_IDENTITY_PATH", "").strip() or DEFAULT_STORAGE_PATH)
         self.file_path.parent.mkdir(parents=True, exist_ok=True)
 
     def load(self) -> CharacterIdentity:

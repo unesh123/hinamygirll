@@ -2,7 +2,11 @@
 addopts = "-q --basetemp=.pytest_tmp"
 asyncio_mode = "auto"
 testpaths = ["tests"]
+norecursedirs = [".*", "build", "dist", "node_modules", "venv", "*.egg", "tests/manual"]
 pythonpath = ["."]
+markers = [
+    "flaky(reason): known intermittent test, still executed with normal failure semantics in CI",
+]
 
 [tool.ruff]
 line-length = 100

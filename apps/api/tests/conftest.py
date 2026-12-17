@@ -18,11 +18,16 @@ if TEST_PG_URL:
     os.environ.setdefault("HINAA_DB_POOL_SIZE", "2")
     os.environ.setdefault("HINAA_DB_MAX_OVERFLOW", "3")
 os.environ["HINAA_LOCAL_WORKSPACE_DIR"] = str(_TEST_STATE / "workspace")
+os.environ["HINAA_SCREENSHOT_DIR"] = str(_TEST_STATE / "screenshots")
+os.environ["HINAA_IDENTITY_PATH"] = str(_TEST_STATE / "identity.json")
 os.environ["HINAA_ASSET_STORE_DIR"] = str(_TEST_STATE / "assets")
 os.environ["HINAA_VMC_PORT"] = "0"
 # The suite was written against dev auth. Pin it so a developer's local
 # .env.local (clerk mode, persistence on) cannot change what these tests mean.
 # Auth-specific tests opt back into clerk explicitly through their own Settings.
+# Use the normal endpoint default for provider fixtures, even when a local
+# launcher configured a proxy. Tests can still opt in with monkeypatch.
+os.environ.pop("HINAA_CLAUDE_BASE_URL", None)
 os.environ["HINAA_AUTH_MODE"] = "dev"
 os.environ["HINAA_PERSISTENCE_ENABLED"] = "false"
 os.environ["HINAA_ALLOW_TUNNEL_DEV_AUTH"] = "false"

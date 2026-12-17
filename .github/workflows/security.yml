@@ -14,6 +14,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  PYTHONUTF8: "1"
+
 jobs:
   pip-audit:
     name: dependency audit (pip-audit)
@@ -37,6 +40,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Check xKiro credentials including test fixtures and docs
+        run: |
+          if git grep -IlE 'sk-xt-[[:xdigit:]]{48}' -- .; then
+            echo "Remove the exposed credential and rotate it."
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
       - name: Scan working tree
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0 \
