@@ -137,9 +137,18 @@ async def test_computer_operator_search_files():
 
 
 @pytest.mark.asyncio
-async def test_computer_operator_capture_screenshot():
+async def test_computer_operator_capture_screenshot(monkeypatch, tmp_path):
     """Verify capture_screenshot executes and reports truthful status."""
+    from PIL import Image, ImageGrab
+
+    monkeypatch.setenv("HINAA_SCREENSHOT_DIR", str(tmp_path))
+    monkeypatch.setattr(NativeComputerOperator, "is_daemon_live", staticmethod(lambda: False))
+    monkeypatch.setattr(ImageGrab, "grab", lambda: Image.new("RGB", (64, 48), "teal"))
     envelope = await execute_computer_operator({"action": "capture_screenshot"})
+    assert envelope["success"] is True
+    [capture] = tmp_path.glob("screen_*.png")
+    with Image.open(capture) as image:
+        assert image.size == (64, 48)
 
     assert envelope["tool_identifier"] == "computer_operator.capture_screenshot"
     assert envelope["execution_status"] in ("COMPLETED", "FAILED")

@@ -60,3 +60,23 @@ describe("model picker", () => {
     expect(select).toHaveBeenCalledWith(expect.objectContaining({id:"shared-model", provider:"experiential"}));
   });
 });
+
+it("offers Fast Chat only for configured matching models and waits for a click", () => {
+  const select = vi.fn();
+  const fast = { ...models[0], provider: "xkiro", id: "minimax/minimax-m2.5-highspeed" };
+  const backup = { ...fast, id: "deepseek/deepseek-v3.2" };
+  const picker = (choices: DiscoveredModel[]) =>
+    <ModelSelectorV7 models={choices} onSelectAuto={vi.fn()} onSelectModel={select}
+      selectedModelId={models[0].id} selectedProviderId="claude" isAutoRouter={false} />;
+  const view = render(picker([{ ...fast, configured: false }]));
+  fireEvent.click(screen.getByTestId("composer-model-selector-btn"));
+  expect(screen.queryByText("Fast Chat")).toBeNull();
+  view.rerender(picker([backup, fast]));
+  expect(select).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Fast Chat"));
+  expect(select).toHaveBeenCalledWith(fast);
+  view.rerender(picker([backup]));
+  fireEvent.click(screen.getByTestId("composer-model-selector-btn"));
+  fireEvent.click(screen.getByText("Fast Chat"));
+  expect(select).toHaveBeenLastCalledWith(backup);
+});

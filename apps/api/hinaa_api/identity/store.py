@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from pathlib import Path
 from hinaa_api.identity.models import CharacterIdentity
 
 logger = logging.getLogger("hinaa.identity.store")
 
-DEFAULT_STORAGE_PATH = Path("data/identity/character_profile.json")
+DEFAULT_STORAGE_PATH = Path(os.environ.get("HINAA_IDENTITY_PATH", "data/identity/character_profile.json"))
 
 
 class IdentityStore:

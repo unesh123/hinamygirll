@@ -581,7 +581,7 @@ class NativeComputerOperator:
             if res and res.get("success"):
                 return res
 
-        screenshot_dir = Path(__file__).resolve().parents[3] / "apps" / "api" / "data" / "screenshots"
+        screenshot_dir = Path(os.environ.get("HINAA_SCREENSHOT_DIR") or Path(__file__).resolve().parents[2] / "data" / "screenshots")
         screenshot_dir.mkdir(parents=True, exist_ok=True)
         filename = f"screen_{int(time.time() * 1000)}.png"
         filepath = screenshot_dir / filename

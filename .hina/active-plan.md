@@ -1,4 +1,3 @@
-# Active Execution Plan
+# Active integration plan
 
-Status: In Progress
-Goal: Establish Frontier Codex Harness and Cognitive Operating System.
+Use the repository root active-plan.md for the current Phase 0 evidence, decisions, remaining failures and next steps. Later phases begin after baseline acceptance.

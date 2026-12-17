@@ -44,7 +44,7 @@ from hinaa_api.tools.browser_automation import (
 )
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "browser_fixture.html"
-EVIDENCE_DIR = Path(__file__).resolve().parents[3] / "docs" / "evidence"
+
 SCRATCH_DIR = Path(__file__).resolve().parents[1] / ".runtime" / "scratch"
 
 
@@ -94,11 +94,12 @@ async def test_phase10_desktop_rejects_unauthorized_system_paths():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_phase10_browser_controlled_form_task(monkeypatch):
+async def test_phase10_browser_controlled_form_task(monkeypatch, tmp_path):
     """Run controlled browser form task on local HTML fixture with observed DOM mutations and PNG receipt."""
     import hinaa_api.tools.browser_automation as ba
     ba._page = None
     ba._browser = None
+    ba._playwright = None
     monkeypatch.setenv("BROWSERBASE_API_KEY", "")
     monkeypatch.setenv("HINAA_BROWSERBASE_API_KEY", "")
     monkeypatch.setenv("HINAA_BROWSER_HEADLESS", "true")
@@ -134,8 +135,7 @@ async def test_phase10_browser_controlled_form_task(monkeypatch):
     assert token == "ARTIFACT-ALPHA-7782"
 
     # Capture binary PNG evidence
-    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-    screenshot_path = EVIDENCE_DIR / "browser_e2e_evidence.png"
+    screenshot_path = tmp_path / "browser_e2e_evidence.png"
     await page.screenshot(path=str(screenshot_path))
     assert screenshot_path.is_file()
     assert screenshot_path.stat().st_size > 5000, "Screenshot file size too small"

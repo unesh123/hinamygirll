@@ -1,3 +1,4 @@
+import { fastChatCandidate } from "../../features/providers/fastChat";
 import React, { useState, useRef, useEffect, useLayoutEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -36,6 +37,8 @@ export const ModelSelectorV7: React.FC<ModelSelectorV7Props> = ({
   placement = "bottom",
   isDark = false,
 }) => {
+  const fastChat = backendConnected && providers.find(p => p.id === "xkiro")?.configured !== false
+    ? fastChatCandidate(models) : undefined;
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -336,6 +339,17 @@ export const ModelSelectorV7: React.FC<ModelSelectorV7Props> = ({
                 ? "No live models are currently configured on the backend. Auto routing will use the default brain."
                 : "Loading available models… If this persists, Hina's backend is unreachable."}
             </div>
+          )}
+
+          {fastChat && (
+            <button type="button" role="menuitem" onClick={() => {
+              onSelectModel(fastChat);
+              setIsOpen(false);
+              buttonRef.current?.focus();
+            }} style={{ display: "block", width: "100%", padding: "10px 12px", cursor: "pointer",
+              textAlign: "left", background: "transparent", color: "inherit", border: 0 }}>
+              <strong>Fast Chat</strong> · {fastChat.name || fastChat.id}
+            </button>
           )}
 
           {/* Discovered Real Models Grouped by Provider */}

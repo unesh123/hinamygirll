@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { HINAA_DEV_USER } from "../../lib/hinaaIdentity";
 import { motion, AnimatePresence } from "framer-motion";
@@ -54,25 +55,26 @@ export function ConversationSidebar({
 }: ConversationSidebarProps) {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const fetchConversations = useCallback(async () => {
+    setError('');
     setLoading(true);
     try {
       const res = await fetch("/api/v1/conversations?limit=50", {
         headers: { "X-HINAA-Dev-User": HINAA_DEV_USER },
       });
-      if (res.ok) {
-        const data = await res.json();
-        // GET /v1/conversations answers with a bare array, not an envelope.
-        const items: ConversationItem[] = Array.isArray(data) ? data : data?.conversations ?? [];
-        setConversations(items);
-      }
-    } catch (err) {
-      console.error("Failed to fetch conversations:", err);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      // GET /v1/conversations answers with a bare array, not an envelope.
+      const items: ConversationItem[] = Array.isArray(data) ? data : data?.conversations ?? [];
+      setConversations(items);
+    } catch {
+      setError("Could not load saved chats. Close and reopen to retry.");
     } finally {
       setLoading(false);
     }
@@ -87,8 +89,8 @@ export function ConversationSidebar({
     const q = searchQuery.toLowerCase();
     return conversations.filter(
       (c) =>
-        c.title.toLowerCase().includes(q) ||
-        c.last_message_preview.toLowerCase().includes(q),
+        (c.title ?? '').toLowerCase().includes(q) ||
+        (c.last_message_preview ?? '').toLowerCase().includes(q),
     );
   }, [conversations, searchQuery]);
 
@@ -101,7 +103,8 @@ export function ConversationSidebar({
       return;
     }
     try {
-      await fetch(`/api/v1/conversations/${id}`, {
+      setError('');
+      const response = await fetch(`/api/v1/conversations/${id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -109,30 +112,33 @@ export function ConversationSidebar({
         },
         body: JSON.stringify({ title: editTitle.trim() }),
       });
+      if (!response.ok) throw new Error();
       setConversations((prev) =>
         prev.map((c) => (c.id === id ? { ...c, title: editTitle.trim() } : c)),
       );
     } catch {
-      // Silently fail
+      setError("Could not rename this chat. Try again.");
     }
     setEditingId(null);
   };
 
   const handleDelete = async (id: string) => {
     try {
-      await fetch(`/api/v1/privacy/conversations/${id}`, {
+      setError('');
+      const response = await fetch(`/api/v1/privacy/conversations/${id}`, {
         method: "DELETE",
         headers: { "X-HINAA-Dev-User": HINAA_DEV_USER },
       });
+      if (!response.ok) throw new Error();
       setConversations((prev) => prev.filter((c) => c.id !== id));
       if (onDeleteConversation) onDeleteConversation(id);
     } catch {
-      // Silently fail
+      setError("Could not delete this chat. Try again.");
     }
     setDeleteConfirmId(null);
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <>
@@ -146,7 +152,7 @@ export function ConversationSidebar({
               position: "fixed",
               inset: 0,
               background: "rgba(0,0,0,0.3)",
-              zIndex: 998,
+              zIndex: 12000,
             }}
           />
           {/* Sidebar panel */}
@@ -159,13 +165,13 @@ export function ConversationSidebar({
             style={{
               position: "fixed",
               top: 0,
-              left: 56,
+              left: 0,
               bottom: 0,
-              width: 320,
+              width: "min(360px, 100vw)",
               background: "var(--bg-primary)",
               borderRight: "1px solid var(--border-default)",
               boxShadow: "var(--shadow-lg)",
-              zIndex: 999,
+              zIndex: 12001,
               display: "flex",
               flexDirection: "column",
               overflow: "hidden",
@@ -235,6 +241,7 @@ export function ConversationSidebar({
               </div>
             </div>
 
+            {error && <div role="alert" style={{ padding: "8px 16px" }}>{error}</div>}
             {/* Search */}
             <div style={{ padding: "var(--space-2) var(--space-4)" }}>
               <div
@@ -309,15 +316,7 @@ export function ConversationSidebar({
                         {label}
                       </div>
                       {grouped[label].map((convo) => (
-                        <motion.button
-                          key={convo.id}
-                          type="button"
-                          data-testid="conversation-row"
-                          onClick={() => {
-                            if (editingId !== convo.id && deleteConfirmId !== convo.id) {
-                              onSelectConversation(convo.id);
-                            }
-                          }}
+                        <motion.div key={convo.id} className="conversation-entry"
                           whileHover={{ backgroundColor: "var(--bg-surface-raised)" }}
                           style={{
                             display: "flex",
@@ -402,7 +401,14 @@ export function ConversationSidebar({
                                 </button>
                               </div>
                             ) : (
-                              <>
+                              <button
+                                type="button"
+                                data-testid="conversation-row"
+                                disabled={deleteConfirmId === convo.id}
+                                onClick={() => onSelectConversation(convo.id)}
+                                style={{ background: "none", color: "inherit", font: "inherit", border: 0,
+                                  textAlign: "left", display: "grid", gap: 2, padding: 0, cursor: "pointer", minHeight: 40 }}
+                              >
                                 <span
                                   style={{
                                     fontWeight: 500,
@@ -424,7 +430,7 @@ export function ConversationSidebar({
                                 >
                                   {convo.message_count} {convo.message_count === 1 ? "message" : "messages"}
                                 </span>
-                              </>
+                              </button>
                             )}
                           </div>
 
@@ -514,7 +520,7 @@ export function ConversationSidebar({
                               )}
                             </div>
                           )}
-                        </motion.button>
+                        </motion.div>
                       ))}
                     </div>
                   ))
@@ -525,10 +531,11 @@ export function ConversationSidebar({
           {/* Hover styles */}
           <style>{`
             .convo-actions { opacity: 0 !important; }
-            button:hover > .convo-actions { opacity: 1 !important; }
+            .conversation-entry:hover > .convo-actions, .conversation-entry:focus-within > .convo-actions { opacity: 1 !important; }
+            @media (hover: none) { .convo-actions { opacity: 1 !important; } }
           `}</style>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>, document.body
   );
 }

@@ -274,12 +274,14 @@ _COMPUTER_APP_ASK = re.compile(
     )\s+
     (?:
         application | app | program | software |
-        spotify | chrome | edge | firefox | brave | notepad | calc | calculator |
+        netflix | spotify | chrome | edge | firefox | brave | notepad | calc | calculator |
         bluestacks | emulator |
         terminal | powershell | cmd | command\s+prompt | vs\s*code | vscode |
         discord | telegram | steam | slack | youtube | explorer | file\s+explorer | settings |
-        camera | paint | word | excel | powerpoint | [a-zA-Z0-9_\-\.]{2,30}
+        camera | paint | word | excel | powerpoint |
+        [a-zA-Z0-9_\-\.]{2,64}(?:\.exe|\s+(?:app|application|program|software))
     )\b
+    | ^\s*(?:please\s+)?(?:open|launch)\s+[\w.-]{2,64}\s*$
     | \b(?:computer\s+operator|desktop\s+operator|os\s+action|desktop\s+app|desktop\s+automation)\b
     | \b(?:media\s+(?:play|pause|toggle|next|skip|prev|previous|volume\s+up|volume\s+down|mute))\b
     | \b(?:next\s+(?:track|song)|previous\s+(?:track|song)|pause\s+music|resume\s+music|stop\s+music|mute\s+audio)\b
