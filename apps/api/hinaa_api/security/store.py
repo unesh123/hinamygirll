@@ -34,22 +34,51 @@ class SecurityStore:
         self._pg = sqlcompat.pg_target(db_path, is_default=db_path is None)
         self.db_path = Path(db_path) if db_path and not str(db_path).startswith("postgres") else DEFAULT_DB_PATH
         self._lock = threading.RLock()
+        self._sqlite_connection: sqlite3.Connection | None = None
+        self._closed = False
         self._init_db()
 
     def _get_connection(self) -> sqlite3.Connection:
+        if self._closed:
+            raise RuntimeError("SecurityStore is closed")
         if self._pg:
             return sqlcompat.connect_pg(self._pg)  # type: ignore[return-value]
+        # All callers hold _lock through transaction completion. Reuse one
+        # SQLite connection so PRAGMAs and WAL setup run once per store.
+        if self._sqlite_connection is not None:
+            return self._sqlite_connection
         conn = sqlite3.connect(
             str(self.db_path),
             timeout=30.0,
             check_same_thread=False,
             isolation_level="DEFERRED",
         )
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA synchronous=NORMAL;")
-        conn.execute("PRAGMA foreign_keys=ON;")
-        conn.row_factory = sqlite3.Row
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute("PRAGMA foreign_keys=ON;")
+            conn.row_factory = sqlite3.Row
+        except Exception:
+            conn.close()
+            raise
+        self._sqlite_connection = conn
         return conn
+
+    def close(self) -> None:
+        """Release this store's SQLite handle after outstanding calls finish."""
+        with self._lock:
+            self._closed = True
+            connection, self._sqlite_connection = self._sqlite_connection, None
+            if connection is not None:
+                connection.close()
+
+    def __del__(self) -> None:
+        # Explicit close is preferred. Finalization also covers existing callers
+        # that release a store without using a lifecycle hook.
+        try:
+            self.close()
+        except Exception:
+            pass
 
     def _init_db(self) -> None:
         with self._lock:

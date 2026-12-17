@@ -1,0 +1,171 @@
+{
+  "baselineCommit": "ea7b1a8d",
+  "baseline": {
+    "samples": 100,
+    "python": "3.14.4",
+    "system": "Windows",
+    "sqlite": "3.50.4",
+    "storeSourceSha256": "394ad0de1c8ca41cc90f3a548f45862dacb484b3714afb3e9364dbf845cb0d7c",
+    "p50Ms": 9.282599989091977,
+    "p95Ms": 11.752600010368042,
+    "maxMs": 15.892499999608845,
+    "calls": {
+      "connect": 400,
+      "sql": 1600,
+      "commit": 100
+    },
+    "timeMs": {
+      "connect": 128.51490001776256,
+      "sql": 770.4552001523552,
+      "commit": 20.430700096767396
+    },
+    "profile": [
+      {
+        "function": "pdp.py:201:evaluate",
+        "calls": 100,
+        "cumulativeMs": 950.4279000000001
+      },
+      {
+        "function": "store.py:39:_get_connection",
+        "calls": 400,
+        "cumulativeMs": 885.5922
+      },
+      {
+        "function": "profile_policy.py:47:execute",
+        "calls": 1600,
+        "cumulativeMs": 771.6857
+      },
+      {
+        "function": "~:0:<function main.<locals>.TimedConnection.execute at <address>>",
+        "calls": 1600,
+        "cumulativeMs": 766.4119000000001
+      },
+      {
+        "function": "store.py:308:is_revoked",
+        "calls": 200,
+        "cumulativeMs": 706.9811000000001
+      },
+      {
+        "function": "pdp.py:339:_log_audit",
+        "calls": 100,
+        "cumulativeMs": 238.9737
+      },
+      {
+        "function": "audit.py:72:log_event",
+        "calls": 100,
+        "cumulativeMs": 238.40760000000003
+      },
+      {
+        "function": "profile_policy.py:65:connect",
+        "calls": 400,
+        "cumulativeMs": 128.812
+      },
+      {
+        "function": "~:0:<built-in method _sqlite3.connect>",
+        "calls": 400,
+        "cumulativeMs": 127.58910000000002
+      },
+      {
+        "function": "store.py:143:append_audit_event",
+        "calls": 100,
+        "cumulativeMs": 122.3371
+      },
+      {
+        "function": "store.py:134:get_latest_audit_event",
+        "calls": 100,
+        "cumulativeMs": 102.1716
+      },
+      {
+        "function": "profile_policy.py:55:commit",
+        "calls": 100,
+        "cumulativeMs": 20.5145
+      }
+    ],
+    "auditRecords": 100,
+    "auditChainValid": true
+  },
+  "candidate": {
+    "samples": 100,
+    "python": "3.14.4",
+    "system": "Windows",
+    "sqlite": "3.50.4",
+    "storeSourceSha256": "64fffa71193900121c2c5b1ae7bdb7bb7c88f49b40066556897f4357a3930693",
+    "p50Ms": 0.22659999376628548,
+    "p95Ms": 0.35599998955149204,
+    "maxMs": 1.2879999994765967,
+    "calls": {
+      "connect": 0,
+      "sql": 400,
+      "commit": 100
+    },
+    "timeMs": {
+      "connect": 0.0,
+      "sql": 6.009299962897785,
+      "commit": 8.040400003665127
+    },
+    "profile": [
+      {
+        "function": "pdp.py:201:evaluate",
+        "calls": 100,
+        "cumulativeMs": 25.675600000000003
+      },
+      {
+        "function": "pdp.py:339:_log_audit",
+        "calls": 100,
+        "cumulativeMs": 21.3798
+      },
+      {
+        "function": "audit.py:72:log_event",
+        "calls": 100,
+        "cumulativeMs": 21.124200000000002
+      },
+      {
+        "function": "store.py:172:append_audit_event",
+        "calls": 100,
+        "cumulativeMs": 12.1889
+      },
+      {
+        "function": "profile_policy.py:55:commit",
+        "calls": 100,
+        "cumulativeMs": 8.1069
+      },
+      {
+        "function": "~:0:<function main.<locals>.TimedConnection.commit at <address>>",
+        "calls": 100,
+        "cumulativeMs": 7.873700000000001
+      },
+      {
+        "function": "profile_policy.py:47:execute",
+        "calls": 400,
+        "cumulativeMs": 6.266500000000001
+      },
+      {
+        "function": "~:0:<function main.<locals>.TimedConnection.execute at <address>>",
+        "calls": 400,
+        "cumulativeMs": 5.3962
+      },
+      {
+        "function": "store.py:337:is_revoked",
+        "calls": 200,
+        "cumulativeMs": 3.0388
+      },
+      {
+        "function": "store.py:163:get_latest_audit_event",
+        "calls": 100,
+        "cumulativeMs": 2.798
+      },
+      {
+        "function": "audit.py:43:_canonical_digest",
+        "calls": 100,
+        "cumulativeMs": 2.1865
+      },
+      {
+        "function": "secrets.py:44:scrub",
+        "calls": 300,
+        "cumulativeMs": 1.4565000000000001
+      }
+    ],
+    "auditRecords": 100,
+    "auditChainValid": true
+  }
+}
