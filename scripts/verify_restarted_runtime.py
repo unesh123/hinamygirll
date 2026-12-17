@@ -37,7 +37,7 @@ def main():
     assert data['status'] == 'success' and data['validationStatus'] == 'validated', data
     path = Path(data['canonicalPath'])
     sidecar_path = path.with_suffix('.metadata.json')
-    sidecar = json.loads(sidecar_path.read_text())
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
     assert sidecar['sha256'] == data['sha256']
     assert datetime.fromisoformat(sidecar['validatedAt']).timestamp() <= sidecar_path.stat().st_mtime + 2
     download = origin + data['downloadUrl']

@@ -137,7 +137,7 @@ def sanitize_path() -> None:
 
 def tunnel_origin(path: Path) -> str | None:
     try:
-        matches = re.findall(r"https://[a-z0-9-]+\.trycloudflare\.com", path.read_text(errors="replace"))
+        matches = re.findall(r"https://[a-z0-9-]+\.trycloudflare\.com", path.read_text(errors="replace", encoding="utf-8"))
         return matches[-1] if matches else None
     except OSError:
         return None
@@ -173,7 +173,7 @@ def public_environment() -> dict[str, str]:
     api_config = {**dotenv_values(API / ".env.local"), **os.environ}
     web_config = {**dotenv_values(WEB / ".env.local"), **os.environ}
     owner_path = RUNTIME / "owner-id.txt"
-    owner = owner_path.read_text().strip() if owner_path.exists() else ""
+    owner = owner_path.read_text(encoding="utf-8").strip() if owner_path.exists() else ""
     if not re.fullmatch(r"user_[A-Za-z0-9]+(?:,\s*user_[A-Za-z0-9]+)*", owner):
         raise RuntimeError("A verified owner ID is required in .runtime/live/owner-id.txt.")
     if not api_config.get("CLERK_SECRET_KEY") or not web_config.get("VITE_CLERK_PUBLISHABLE_KEY"):
@@ -199,7 +199,7 @@ class Runner:
         self.public_env = public_environment() if public else {}
         if public:
             manifest_path = ROOT / ".vercel/output/hina-live-build.json"
-            manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
             if manifest.get("authMode") != "clerk":
                 raise RuntimeError("Prepare an authenticated production build before opening the tunnel.")
         self.children: dict[str, subprocess.Popen] = {}
@@ -245,7 +245,7 @@ class Runner:
         with (RUNTIME / f"{name}.out.log").open("ab") as out, (RUNTIME / f"{name}.err.log").open("ab") as err:
             self.children[name] = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                                                    stdout=out, stderr=err, creationflags=NO_WINDOW)
-        (RUNTIME / f"{name}.pid").write_text(str(self.children[name].pid))
+        (RUNTIME / f"{name}.pid").write_text(str(self.children[name].pid), encoding="utf-8")
         self.retry_at[name] = time.monotonic() + 20
         print(f"Started {name} PID {self.children[name].pid}", flush=True)
 
@@ -288,7 +288,7 @@ class Runner:
                 self.origin = None
                 # Only the runner's own output is reset for a new tunnel.
                 for suffix in ("out", "err"):
-                    (RUNTIME / f"tunnel.{suffix}.log").write_text("")
+                    (RUNTIME / f"tunnel.{suffix}.log").write_text("", encoding="utf-8")
                 tunnel_token = os.environ.get("CLOUDFLARE_TUNNEL_TOKEN")
                 token_path = RUNTIME / "tunnel.token"
                 if not tunnel_token and token_path.exists():
@@ -427,7 +427,7 @@ def main():
             except OSError:
                 raise SystemExit("Hina's live runner is already active.")
         runner = Runner(args.public, args.dev, args.deploy)
-        (RUNTIME / "runner.pid").write_text(str(os.getpid()))
+        (RUNTIME / "runner.pid").write_text(str(os.getpid()), encoding="utf-8")
         try:
             while not (RUNTIME / "stop-requested").exists():
                 try:

@@ -1,3 +1,17 @@
+# PR 37 review corrections
+
+Checkpoint 20261217-084036-5a8ee8 reached 600 files. Git HEAD 8ac75703 is the complete source rollback reference.
+
+- Owner chose option A. Exact MiniMax and DeepSeek IDs are added to the existing configuration value, retaining rejection of other IDs.
+- Root discovery verifies package location and ignores a stray apps/apps/api directory. Regression leaves that directory in place.
+- Screenshot test writes into _TEST_STATE, with a generated image and explicit output-path assertion.
+- Ambiguous launch stoplist and browser routing for dotted/slashed targets. Requested six examples covered.
+- Pytest discovery defaults preserved alongside tests/manual.
+- Explicit UTF-8 script I/O, editor configuration and CI Python UTF-8 environment.
+- Vercel account restriction recorded in docs/phase0-vercel.md. No external settings changed.
+- Targeted regression run passed 111 tests. Two clean full backend runs and latest CI acceptance pending.
+- Remain on Phase 0 and keep PR draft until acceptance gates pass.
+
 # Phase 0 integration baseline
 
 ## Changes

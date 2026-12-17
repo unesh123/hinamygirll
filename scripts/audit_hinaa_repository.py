@@ -41,7 +41,7 @@ def inventory() -> dict:
                     routes.append({"method": decorator.func.attr.upper(), "route": decorator.args[0].value,
                                    "handler": node.name, "path": relative, "line": node.lineno})
     requirements = []
-    for line in (ROOT / "apps/api/requirements.txt").read_text().splitlines():
+    for line in (ROOT / "apps/api/requirements.txt").read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.lstrip().startswith(("#", "-")):
             continue
         name = re.split(r"[<>=!~\[]", line, maxsplit=1)[0].strip()
@@ -50,8 +50,8 @@ def inventory() -> dict:
         except importlib.metadata.PackageNotFoundError:
             installed = None
         requirements.append({"declared": line, "installedInAuditInterpreter": installed})
-    web = json.loads((ROOT / "apps/web/package.json").read_text())
-    modes = ast.parse((ROOT / "apps/api/hinaa_api/models.py").read_text())
+    web = json.loads((ROOT / "apps/web/package.json").read_text(encoding="utf-8"))
+    modes = ast.parse((ROOT / "apps/api/hinaa_api/models.py").read_text(encoding="utf-8"))
     mode_names = []
     for statement in modes.body:
         if isinstance(statement, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "ProviderMode" for t in statement.targets):

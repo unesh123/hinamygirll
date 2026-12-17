@@ -71,3 +71,18 @@ def test_prompt_injection_layer():
     layer = next(layer for layer in injected.layers if layer.name == "runtime_skills")
     assert layer.trusted is False
     assert injected.fingerprint != plain.fingerprint
+
+
+def test_stray_api_directory_cannot_redirect_skill_discovery(monkeypatch, tmp_path):
+    from hinaa_api import runtime_paths
+    root = tmp_path / "repo"
+    package = root / "apps" / "api" / "hinaa_api"
+    package.mkdir(parents=True)
+    stray = root / "apps" / "apps" / "api"
+    stray.mkdir(parents=True)
+    _write(root / ".agents" / "skills", "clerk-cli", "CLI", "Help with CLI.")
+    monkeypatch.delenv("HINAA_PROJECT_ROOT", raising=False)
+    monkeypatch.setattr(runtime_paths, "PACKAGE_DIR", package)
+    assert runtime_paths.project_root() == root
+    assert {s.name for s in SkillLoader().load()} == {"clerk-cli"}
+    assert stray.is_dir()

@@ -983,6 +983,17 @@ def _sanction_single(
         sanction.parameters["customgpt_query"] = {"query": clean_q or raw}
         return sanction
 
+    launch = re.fullmatch(r"(?i)(?:please\s+)?(?:open|launch)\s+(\S+)", raw)
+    if launch:
+        target = launch.group(1)
+        if target.casefold() in {"it", "this", "that", "up", "file", "link", "tab", "folder"}:
+            return sanction
+        if "." in target or "/" in target or "\\" in target:
+            url = target if re.match(r"(?i)https?://", target) else "https://" + target
+            sanction.allowed.add("browser_navigate")
+            sanction.parameters["browser_navigate"] = {"url": url}
+            return sanction
+
     if _BROWSER_TASK_ASK.search(lowered) and not META_FRAMING.search(lowered):
         sanction.allowed.update([
             "browser_cloud_agent",

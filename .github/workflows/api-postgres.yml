@@ -13,6 +13,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  PYTHONUTF8: "1"
+
 jobs:
   api-postgres:
     name: API tests on Postgres 16

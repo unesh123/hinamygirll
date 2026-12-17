@@ -29,12 +29,16 @@ def test_auto_fallback_is_off_by_default() -> None:
     assert _settings().auto_fallback_enabled is False
 
 
-def test_xkiro_allow_list_has_no_wildcard_and_is_qwen_only() -> None:
+def test_xkiro_allow_list_has_no_wildcard_and_only_owner_approved_models() -> None:
     settings = _settings()
     models = settings.xkiro_allowed_models
     assert "*" not in models
     assert models, "allow-list must not be empty"
-    assert all(m.startswith("qwen/") for m in models), models
+    assert {m for m in models if not m.startswith("qwen/")} == {
+        "minimax/minimax-m2.5-highspeed", "deepseek/deepseek-v3.2",
+    }
+    for model in ("minimax/minimax-m2.5-highspeed", "deepseek/deepseek-v3.2"):
+        assert settings.resolve_xkiro_model(model) == model
 
 
 def test_resolve_xkiro_model_rejects_other_families() -> None:
