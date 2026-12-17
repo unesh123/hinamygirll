@@ -1,0 +1,367 @@
+{
+  "base_commit": "cc388b6b879a1ebf09e77965f5eeb8b0892846bf",
+  "runtime_source_sha256": "faa452da1bdbc7c898dad868000d0dcacecea9d5040deee802fa6810e9fd64b4",
+  "python": "3.14.4",
+  "method": "CPython profile first-frame entries; coroutine resumes deduplicated; startup excluded; all API threads included",
+  "flows": [
+    {
+      "flow": "a",
+      "elapsed_seconds": 1.263,
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/v1/conversations/turns:stream",
+          "status": 200,
+          "conversation": "trace-casual",
+          "event_types": {
+            "thinking": 1,
+            "run.started": 1,
+            "planning.started": 1,
+            "text.delta": 8,
+            "planning.completed": 1,
+            "plan": 1,
+            "usage": 1,
+            "run.completed": 1,
+            "telemetry.trace": 1
+          },
+          "tool_names": []
+        }
+      ],
+      "provider_fixture": {
+        "tool_plan": false,
+        "recall_context_contains_marker": false
+      },
+      "blocked_nonloopback_hosts": []
+    },
+    {
+      "flow": "b",
+      "elapsed_seconds": 3.015,
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/v1/conversations/turns:stream",
+          "status": 200,
+          "conversation": "trace-agent",
+          "event_types": {
+            "thinking": 1,
+            "agent.run.created": 1,
+            "agent.run.started": 1,
+            "agent.planning.started": 1,
+            "agent.plan.ready": 1,
+            "agent.step.started": 1,
+            "run.started": 1,
+            "planning.started": 1,
+            "text.delta": 8,
+            "planning.completed": 1,
+            "plan": 1,
+            "usage": 1,
+            "run.completed": 1,
+            "agent.step.completed": 1,
+            "agent.verification.started": 1,
+            "agent.verification.completed": 1,
+            "agent.run.completed": 1,
+            "telemetry.trace": 1
+          },
+          "tool_names": []
+        },
+        {
+          "model_proposals_after_chat_gate": [],
+          "note": "Direct client tool requests below exercise the real tool API; they are not autonomous model dispatch."
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tools/execute",
+          "status": 409,
+          "fixture_approval_required": true
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tools/approvals/confirm",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tools/execute",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tools/execute",
+          "status": 409,
+          "fixture_approval_required": true
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tools/approvals/confirm",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/v1/tools/execute",
+          "status": 200
+        },
+        {
+          "real_tool_results": [
+            {
+              "tool": "file_write",
+              "result": {
+                "result": "Successfully wrote to '<STATE>\\agent-note.txt' (19 chars).",
+                "runtimeRunId": "run_48e035ad1bb3677bd3924060"
+              }
+            },
+            {
+              "tool": "file_read",
+              "result": {
+                "result": "=== File: <STATE>\\agent-note.txt ===\noffline-agent-proof",
+                "runtimeRunId": "run_8b67ac8cfc2acc812e09f2ee"
+              }
+            }
+          ],
+          "file_content_verified": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/agents/tasks",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/agents/tasks/task-49879c5627/run",
+          "status": 200
+        },
+        {
+          "separate_swarm_result": {
+            "result": {
+              "task_id": "task-49879c5627",
+              "status": "COMPLETED",
+              "summary": "Successfully coordinated 3 specialist nodes. All postconditions verified.",
+              "completed_actions": [
+                "Implement Solution & Workspace Changes",
+                "Independent QA Verification & Exit Code Auditing",
+                "Authoritative Mission Synthesis & Evidence Review"
+              ],
+              "uncompleted_actions": [],
+              "receipts": [
+                {
+                  "receipt_id": "rcpt-58fe26f03773",
+                  "task_id": "task-49879c5627",
+                  "node_id": "node-8562304a",
+                  "agent_role": "engineer",
+                  "tool_name": "sandbox_read",
+                  "action": "execute",
+                  "input_digest": "4caf915fff1296771e995bd11fb5882c3e55626c79f179961d51a384e802a12d",
+                  "output_digest": "f582c9a1683a486d118afc0252d56ec49928f5653f24e1df4b7da130a5442f7a",
+                  "exit_code": 0,
+                  "duration_ms": 0.08,
+                  "verified": true,
+                  "verification_notes": "All deterministic postconditions, exit codes, and artifact hashes verified",
+                  "idempotency_key": "idem-ebbd1bf37495",
+                  "timestamp": "2026-12-17T13:39:34.456713+00:00",
+                  "artifact_paths": []
+                },
+                {
+                  "receipt_id": "rcpt-89c1bc7b9fcf",
+                  "task_id": "task-49879c5627",
+                  "node_id": "node-8d9b65de",
+                  "agent_role": "qa",
+                  "tool_name": "run_test_suite",
+                  "action": "execute",
+                  "input_digest": "a8d376319b1f60f997e99a9b391ccf4de52013c55d9a1b96d4bb94829b4222f2",
+                  "output_digest": "7c94afea0dfe355cfa5afc32d5023fece461dd806209c7d3a256dcfa43d9c71a",
+                  "exit_code": 0,
+                  "duration_ms": 0.06,
+                  "verified": true,
+                  "verification_notes": "All deterministic postconditions, exit codes, and artifact hashes verified",
+                  "idempotency_key": "idem-6658a21efcda",
+                  "timestamp": "2026-12-17T13:39:34.541904+00:00",
+                  "artifact_paths": []
+                },
+                {
+                  "receipt_id": "rcpt-d13b575f8a27",
+                  "task_id": "task-49879c5627",
+                  "node_id": "node-aca08979",
+                  "agent_role": "supervisor",
+                  "tool_name": "plan_decomposition",
+                  "action": "execute",
+                  "input_digest": "49002d7642b9dc77644289598fdc8712fba6a98d1a290770261fa0619990d7f9",
+                  "output_digest": "7dd854a953a03457eaae23ce7b43d0e95ee66ce9a7ab2f3e6c16ab063fd21ef1",
+                  "exit_code": 0,
+                  "duration_ms": 0.06,
+                  "verified": true,
+                  "verification_notes": "All deterministic postconditions, exit codes, and artifact hashes verified",
+                  "idempotency_key": "idem-cf7879378ba2",
+                  "timestamp": "2026-12-17T13:39:34.620324+00:00",
+                  "artifact_paths": []
+                }
+              ],
+              "artifacts": [],
+              "budget_used": {
+                "allocated_tokens": 32768,
+                "consumed_tokens": 360,
+                "allocated_tool_calls": 50,
+                "consumed_tool_calls": 3,
+                "allocated_cost_usd": 2.0,
+                "consumed_cost_usd": 0.006,
+                "allocated_cost_paisa": 25000,
+                "consumed_cost_paisa": 75,
+                "allocated_seconds": 300.0,
+                "elapsed_seconds": 0.0,
+                "max_recursion_depth": 4,
+                "current_depth": 0
+              },
+              "total_duration_ms": 262.24,
+              "verification_passed": true,
+              "evidence_trail": [
+                "Node 'Implement Solution & Workspace Changes': COMPLETED",
+                "Node 'Independent QA Verification & Exit Code Auditing': COMPLETED",
+                "Node 'Authoritative Mission Synthesis & Evidence Review': COMPLETED"
+              ],
+              "team_results": [],
+              "execution_mode": "FLAT_MULTI_AGENT"
+            }
+          }
+        }
+      ],
+      "provider_fixture": {
+        "tool_plan": true,
+        "recall_context_contains_marker": false
+      },
+      "blocked_nonloopback_hosts": []
+    },
+    {
+      "flow": "c",
+      "elapsed_seconds": 2.688,
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/api/autopilot/schedules",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/autopilot/jobs",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/autopilot/jobs",
+          "status": 200
+        },
+        {
+          "scheduled_job": {
+            "job_id": "job-611cc35842ee",
+            "schedule_id": "sch-71b0973387bc",
+            "tenant_id": "default",
+            "owner_user_id": "user-default",
+            "task_id": "task-831d32b95e",
+            "status": "COMPLETED",
+            "attempt_count": 1,
+            "max_attempts": 3,
+            "current_lease_owner": null,
+            "lease_expires_at_utc": null,
+            "fencing_token": 1,
+            "last_heartbeat_at_utc": 1797514806.1503336,
+            "scheduled_for_utc": 1797514806.1096098,
+            "started_at_utc": 1797514806.1503336,
+            "completed_at_utc": 1797514806.2036474,
+            "error_message": "",
+            "idempotency_key": null,
+            "ancestry": "schedule:sch-71b0973387bc:sch:sch-71b0973387bc",
+            "budget_tokens": 100000,
+            "consumed_tokens": 5000,
+            "budget_paisa": 25000,
+            "consumed_paisa": 500,
+            "artifacts": [],
+            "trace_id": "trc-76c33dea28a3",
+            "metadata": {
+              "workflow_type": "project_continuation",
+              "checkpoint_data": {
+                "pending_steps": [
+                  "inspect saved context"
+                ]
+              },
+              "permission_tier": "TIER_A",
+              "allowed_tools": [],
+              "goal": "Continue the local checkpoint"
+            }
+          }
+        }
+      ],
+      "provider_fixture": {
+        "tool_plan": false,
+        "recall_context_contains_marker": false
+      },
+      "blocked_nonloopback_hosts": []
+    },
+    {
+      "flow": "d",
+      "elapsed_seconds": 1.548,
+      "evidence": [
+        {
+          "method": "POST",
+          "path": "/v1/conversations/turns:stream",
+          "status": 200,
+          "conversation": "trace-memory-a",
+          "event_types": {
+            "thinking": 1,
+            "run.started": 1,
+            "planning.started": 1,
+            "text.delta": 8,
+            "planning.completed": 1,
+            "plan": 1,
+            "usage": 1,
+            "run.completed": 1,
+            "telemetry.trace": 1
+          },
+          "tool_names": []
+        },
+        {
+          "method": "POST",
+          "path": "/v1/privacy/memories",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/v1/conversations/turns:stream",
+          "status": 200,
+          "conversation": "trace-memory-b",
+          "event_types": {
+            "thinking": 1,
+            "run.started": 1,
+            "planning.started": 1,
+            "text.delta": 3,
+            "planning.completed": 1,
+            "plan": 1,
+            "usage": 1,
+            "run.completed": 1,
+            "telemetry.trace": 1
+          },
+          "tool_names": []
+        },
+        {
+          "memory_saved": {
+            "id": "2d6b8534-3c72-4da9-96d1-b1f1d8bc2556",
+            "content": "Architecture preference is willow-orbit-731",
+            "category": "preference",
+            "status": "approved",
+            "consentState": "explicit",
+            "sourceTurnRef": "trace-memory-a",
+            "expiresAt": null,
+            "createdAt": "2026-12-17T13:40:25",
+            "updatedAt": "2026-12-17T13:40:25"
+          },
+          "recall_verified_from_assembled_prompt": true,
+          "distinct_conversations": [
+            "trace-memory-a",
+            "trace-memory-b"
+          ]
+        }
+      ],
+      "provider_fixture": {
+        "tool_plan": false,
+        "recall_context_contains_marker": true
+      },
+      "blocked_nonloopback_hosts": []
+    }
+  ]
+}

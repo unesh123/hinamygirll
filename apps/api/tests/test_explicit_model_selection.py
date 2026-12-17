@@ -204,3 +204,18 @@ def test_explicit_provider_failure_emitted_as_stream_error(client, settings, mon
     assert error["code"] == "PROVIDER_KEY_INVALID"
     assert not any(event["type"] == "plan" for event in events)
     fallback.assert_not_called()
+
+
+@pytest.mark.parametrize("provider", ["pgsgrove", "seekai", "tokentable", "cavoti"])
+def test_gateway_unknown_model_is_422_before_stream_headers(client, settings, provider):
+    setattr(settings, f"{provider}_allowed_models_raw", "approved-model")
+    body = request("unknown/model").model_dump()
+    body["providerMode"] = provider
+    response = client.post("/v1/conversations/turns:stream", json=body)
+    assert response.status_code == 422
+    assert response.headers["content-type"] == "application/problem+json"
+    error = response.json()
+    assert error["code"] == "PROVIDER_MODEL_NOT_ALLOWED"
+    assert error["userActionRequired"] is True
+    assert "approved-model" in error["message"]
+    assert "text.delta" not in response.text

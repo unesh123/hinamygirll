@@ -4366,10 +4366,18 @@ class ConversationService:
                 break
 
     def validate_model_selection(self, request: TurnRequest) -> None:
-        """Reject xKiro allowlist violations before side effects or SSE headers."""
-        if request.providerMode == "xkiro":
+        """Reject gateway allowlist violations before side effects or SSE headers."""
+        resolvers = {
+            "xkiro": self.settings.resolve_xkiro_model,
+            "pgsgrove": self.settings.resolve_pgsgrove_model,
+            "seekai": self.settings.resolve_seekai_model,
+            "tokentable": self.settings.resolve_tokentable_model,
+            "cavoti": self.settings.resolve_cavoti_model,
+        }
+        resolver = resolvers.get(request.providerMode)
+        if resolver is not None:
             try:
-                self.settings.resolve_xkiro_model(request.brainModel)
+                resolver(request.brainModel)
             except ValueError as error:
                 raise HinaaError(
                     "PROVIDER_MODEL_NOT_ALLOWED", str(error), 422,

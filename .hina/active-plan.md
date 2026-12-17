@@ -1,15 +1,19 @@
 # Hina active plan
 
-## Phase 1 item #2 (step 1b)
-Branch codex/p1-1b from main a007e31d. Reject disallowed models with typed 422 and the allowed list. Never silently replace the user's choice.
-Explicit choices bypass casual rerouting and image substitution; provider failures remain visible errors. Automatic routing reports actual provider/model and fallback reason to the UI.
+## Phase 1 step 1c - evidence and decisions
+Branch codex/p1-1c from main cc388b6b. No runtime moves or deletions.
+Trace four local API flows with mock/offline providers: casual chat, agent task with 2+ actual tools, scheduled autopilot job, memory write/recall across two conversations.
+Record module/class call counts and static importers, test counts, lines and trace hits for agent, memory, ledger and sandbox alternatives.
+Write docs/architecture.md with trace evidence, Mermaid dependencies and proposed KEEP / MERGE-INTO / RETIRE decisions. Zero observed hits do not prove dead code.
+
+## Phase 1 item #2 leftovers
+Validate pgsgrove/seekai/tokentable/cavoti IDs before stream headers, with four regressions.
+Remove the switch-to-Gemini error wording. Never silently replace the user's choice.
 
 ## Acceptance
-Test unknown xKiro ID, allowed ID unchanged, explicit-provider failure without swap, image capability rejection, and automatic fallback provenance.
-Run focused backend/web checks and full backend suite. List the six prior pytest warnings with sources in the PR description.
-Push one draft PR, confirm all six CI jobs green, report SHA. Do not merge or start 1c.
-Checkpoint 20261217-175522-9323dc captured 600 files; Git a007e31d is the full source rollback reference.
+Tracing is temporary and removed, or explicitly off by default with a test.
+Push one draft PR; all six required CI jobs green; report SHA. Do not merge or start 1d.
+Checkpoint 20261217-190911-554dea captured 600 files; Git cc388b6b is the complete source rollback reference.
 
 ## Next
-Owner reviews and merges 1b before another Phase 1 PR.
-Step 1c traces a real chat and agent task and records keep/merge/retire decisions for owner review before 1d consolidation.
+Owner reviews the architecture decisions before 1d. No consolidation is authorized in this PR.

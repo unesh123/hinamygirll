@@ -1,0 +1,3321 @@
+{
+  "method": "AST static imports plus literal import_module/__import__; importer count is unique files; runtime importer excludes target internals and tests/scripts; lines use universal-newline splitlines including blanks; test counts are collected cases in directly importing files, not coverage",
+  "runtime_source_sha256": "faa452da1bdbc7c898dad868000d0dcacecea9d5040deee802fa6810e9fd64b4",
+  "python_files_scanned": 922,
+  "collected_cases": 3415,
+  "targets": [
+    {
+      "target": "agent/",
+      "files": 25,
+      "lines": 6746,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/cognitive/context_compiler.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/repository/mapper.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/hinaa_api/tools/clean_room_loop.py",
+        "apps/api/hinaa_api/tools/coding_agent_tool.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/bridge.py",
+        "apps/api/hinaa_api/agent/cancellation.py",
+        "apps/api/hinaa_api/agent/coding_agent.py",
+        "apps/api/hinaa_api/agent/compiler.py",
+        "apps/api/hinaa_api/agent/context.py",
+        "apps/api/hinaa_api/agent/events.py",
+        "apps/api/hinaa_api/agent/intent.py",
+        "apps/api/hinaa_api/agent/kernel.py",
+        "apps/api/hinaa_api/agent/persistence.py",
+        "apps/api/hinaa_api/agent/planner.py",
+        "apps/api/hinaa_api/agent/recovery.py",
+        "apps/api/hinaa_api/agent/repair.py",
+        "apps/api/hinaa_api/agent/runtime.py",
+        "apps/api/hinaa_api/agent/scheduler.py",
+        "apps/api/hinaa_api/agent/validation.py",
+        "apps/api/hinaa_api/agent/verifier.py",
+        "apps/api/hinaa_api/cognitive/context_compiler.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/repository/mapper.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/hinaa_api/tools/clean_room_loop.py",
+        "apps/api/hinaa_api/tools/coding_agent_tool.py",
+        "apps/api/tests/context_ab_benchmark.py",
+        "apps/api/tests/test_advanced_architecture.py",
+        "apps/api/tests/test_agent_acceptance.py",
+        "apps/api/tests/test_agent_durability.py",
+        "apps/api/tests/test_agent_execution_v2.py",
+        "apps/api/tests/test_agent_kernel.py",
+        "apps/api/tests/test_agent_runtime_foundation.py",
+        "apps/api/tests/test_agent_stream_integration.py",
+        "apps/api/tests/test_behavioral_metrics.py",
+        "apps/api/tests/test_claude_level_parity.py",
+        "apps/api/tests/test_coding_agent_loop.py",
+        "apps/api/tests/test_cognitive_context_compiler.py",
+        "apps/api/tests/test_companion_repair.py",
+        "apps/api/tests/test_context_authority_p015.py",
+        "apps/api/tests/test_context_compiler.py",
+        "apps/api/tests/test_context_compiler_b2.py",
+        "apps/api/tests/test_context_compiler_b21.py",
+        "apps/api/tests/test_dogfood_live_repo.py",
+        "apps/api/tests/test_durable_continuous_loop.py",
+        "apps/api/tests/test_durable_recovery.py",
+        "apps/api/tests/test_e2e_200_turn_context.py",
+        "apps/api/tests/test_exa_tool.py",
+        "apps/api/tests/test_image_search_intent.py",
+        "apps/api/tests/test_prompt_injection_hardening.py",
+        "apps/api/tests/test_sandbox_security.py",
+        "apps/api/tests/test_tool_policy.py",
+        "apps/api/tests/test_untrusted_content_isolation.py",
+        "apps/api/tests/test_verification_engine.py",
+        "apps/api/tests/test_web_search_intent.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 3,
+          "target": "hinaa_api.agent.state",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 12,
+          "target": "hinaa_api.agent.planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 13,
+          "target": "hinaa_api.agent.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 14,
+          "target": "hinaa_api.agent.kernel",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 15,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 16,
+          "target": "hinaa_api.agent.context",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 17,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 24,
+          "target": "hinaa_api.agent.context_items",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 33,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 44,
+          "target": "hinaa_api.agent.intent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 45,
+          "target": "hinaa_api.agent.validation",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 46,
+          "target": "hinaa_api.agent.scheduler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 47,
+          "target": "hinaa_api.agent.runtime",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 48,
+          "target": "hinaa_api.agent.bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 50,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/__init__.py",
+          "line": 60,
+          "target": "hinaa_api.agent.repair",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/bridge.py",
+          "line": 11,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/bridge.py",
+          "line": 19,
+          "target": "hinaa_api.agent.runtime",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/cancellation.py",
+          "line": 2,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/coding_agent.py",
+          "line": 23,
+          "target": "hinaa_api.agent.repair",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/coding_agent.py",
+          "line": 24,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/coding_agent.py",
+          "line": 31,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/compiler.py",
+          "line": 29,
+          "target": "hinaa_api.agent.context_items",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/compiler.py",
+          "line": 39,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/context.py",
+          "line": 5,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/events.py",
+          "line": 2,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/intent.py",
+          "line": 5,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/kernel.py",
+          "line": 10,
+          "target": "hinaa_api.agent.state",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/kernel.py",
+          "line": 18,
+          "target": "hinaa_api.agent.planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/kernel.py",
+          "line": 19,
+          "target": "hinaa_api.agent.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/persistence.py",
+          "line": 8,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/planner.py",
+          "line": 6,
+          "target": "hinaa_api.agent.state",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/recovery.py",
+          "line": 2,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/repair.py",
+          "line": 22,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 11,
+          "target": "hinaa_api.agent.context",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 12,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 23,
+          "target": "hinaa_api.agent.events",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 24,
+          "target": "hinaa_api.agent.intent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 25,
+          "target": "hinaa_api.agent.retry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 26,
+          "target": "hinaa_api.agent.scheduler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 27,
+          "target": "hinaa_api.agent.validation",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 28,
+          "target": "hinaa_api.agent.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 31,
+          "target": "hinaa_api.agent.persistence",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 562,
+          "target": "hinaa_api.agent.recovery",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/scheduler.py",
+          "line": 3,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/validation.py",
+          "line": 3,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/verifier.py",
+          "line": 6,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agent/verifier.py",
+          "line": 14,
+          "target": "hinaa_api.agent.state",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/cognitive/context_compiler.py",
+          "line": 127,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 521,
+          "target": "hinaa_api.agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 522,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 523,
+          "target": "hinaa_api.agent.persistence",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 578,
+          "target": "hinaa_api.agent.bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/repository/mapper.py",
+          "line": 102,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/services.py",
+          "line": 1933,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/services.py",
+          "line": 4673,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/services.py",
+          "line": 4726,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/services.py",
+          "line": 4727,
+          "target": "hinaa_api.agent.context_items",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/services.py",
+          "line": 4728,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/clean_room_loop.py",
+          "line": 27,
+          "target": "hinaa_api.agent.coding_agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/clean_room_loop.py",
+          "line": 32,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/coding_agent_tool.py",
+          "line": 31,
+          "target": "hinaa_api.agent.coding_agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/coding_agent_tool.py",
+          "line": 37,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/context_ab_benchmark.py",
+          "line": 30,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/context_ab_benchmark.py",
+          "line": 31,
+          "target": "hinaa_api.agent.context_items",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/context_ab_benchmark.py",
+          "line": 32,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_advanced_architecture.py",
+          "line": 16,
+          "target": "hinaa_api.agent.self_critique",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_acceptance.py",
+          "line": 11,
+          "target": "hinaa_api.agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_acceptance.py",
+          "line": 12,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_acceptance.py",
+          "line": 20,
+          "target": "hinaa_api.agent.recovery",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_durability.py",
+          "line": 11,
+          "target": "hinaa_api.agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_durability.py",
+          "line": 12,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_durability.py",
+          "line": 20,
+          "target": "hinaa_api.agent.persistence",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_durability.py",
+          "line": 21,
+          "target": "hinaa_api.agent.recovery",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_execution_v2.py",
+          "line": 7,
+          "target": "hinaa_api.agent.bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_execution_v2.py",
+          "line": 12,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_execution_v2.py",
+          "line": 13,
+          "target": "hinaa_api.agent.runtime",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_kernel.py",
+          "line": 3,
+          "target": "hinaa_api.agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_runtime_foundation.py",
+          "line": 6,
+          "target": "hinaa_api.agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_runtime_foundation.py",
+          "line": 15,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_runtime_foundation.py",
+          "line": 26,
+          "target": "hinaa_api.agent.cancellation",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_runtime_foundation.py",
+          "line": 27,
+          "target": "hinaa_api.agent.recovery",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_runtime_foundation.py",
+          "line": 28,
+          "target": "hinaa_api.agent.retry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_stream_integration.py",
+          "line": 8,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_behavioral_metrics.py",
+          "line": 19,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_claude_level_parity.py",
+          "line": 28,
+          "target": "hinaa_api.agent.coding_agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_coding_agent_loop.py",
+          "line": 15,
+          "target": "hinaa_api.agent.coding_agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_coding_agent_loop.py",
+          "line": 24,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_coding_agent_loop.py",
+          "line": 25,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_cognitive_context_compiler.py",
+          "line": 4,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_cognitive_context_compiler.py",
+          "line": 5,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_companion_repair.py",
+          "line": 12,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_authority_p015.py",
+          "line": 20,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_authority_p015.py",
+          "line": 25,
+          "target": "hinaa_api.agent.context_items",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_compiler.py",
+          "line": 2,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_compiler_b2.py",
+          "line": 12,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_compiler_b2.py",
+          "line": 13,
+          "target": "hinaa_api.agent.context_items",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_compiler_b2.py",
+          "line": 14,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_compiler_b2.py",
+          "line": 42,
+          "target": "hinaa_api.agent.context_items",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_compiler_b21.py",
+          "line": 19,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_compiler_b21.py",
+          "line": 25,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_dogfood_live_repo.py",
+          "line": 16,
+          "target": "hinaa_api.agent.bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_dogfood_live_repo.py",
+          "line": 17,
+          "target": "hinaa_api.agent.runtime",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_dogfood_live_repo.py",
+          "line": 18,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_durable_continuous_loop.py",
+          "line": 16,
+          "target": "hinaa_api.agent.bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_durable_continuous_loop.py",
+          "line": 22,
+          "target": "hinaa_api.agent.runtime",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_durable_recovery.py",
+          "line": 8,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_durable_recovery.py",
+          "line": 16,
+          "target": "hinaa_api.agent.persistence",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_durable_recovery.py",
+          "line": 17,
+          "target": "hinaa_api.agent.runtime",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_e2e_200_turn_context.py",
+          "line": 16,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_e2e_200_turn_context.py",
+          "line": 21,
+          "target": "hinaa_api.agent.context_items",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_e2e_200_turn_context.py",
+          "line": 22,
+          "target": "hinaa_api.agent.context_profiles",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_exa_tool.py",
+          "line": 22,
+          "target": "hinaa_api.agent.coding_agent",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_image_search_intent.py",
+          "line": 294,
+          "target": "hinaa_api.agent.kernel",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_image_search_intent.py",
+          "line": 302,
+          "target": "hinaa_api.agent.kernel",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_image_search_intent.py",
+          "line": 315,
+          "target": "hinaa_api.agent.kernel",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_prompt_injection_hardening.py",
+          "line": 5,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_prompt_injection_hardening.py",
+          "line": 6,
+          "target": "hinaa_api.agent.state",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_prompt_injection_hardening.py",
+          "line": 7,
+          "target": "hinaa_api.agent.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_sandbox_security.py",
+          "line": 16,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_tool_policy.py",
+          "line": 115,
+          "target": "hinaa_api.agent.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_untrusted_content_isolation.py",
+          "line": 15,
+          "target": "hinaa_api.agent.compiler",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_untrusted_content_isolation.py",
+          "line": 16,
+          "target": "hinaa_api.agent.context_items",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_verification_engine.py",
+          "line": 10,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_verification_engine.py",
+          "line": 16,
+          "target": "hinaa_api.agent.repair",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_verification_engine.py",
+          "line": 119,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_verification_engine.py",
+          "line": 139,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_verification_engine.py",
+          "line": 174,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_verification_engine.py",
+          "line": 199,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_verification_engine.py",
+          "line": 206,
+          "target": "hinaa_api.agent.verifier_registry",
+          "kind": "dynamic-literal"
+        },
+        {
+          "file": "apps/api/tests/test_web_search_intent.py",
+          "line": 13,
+          "target": "hinaa_api.agent.planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_web_search_intent.py",
+          "line": 14,
+          "target": "hinaa_api.agent.state",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_web_search_intent.py",
+          "line": 98,
+          "target": "hinaa_api.agent.kernel",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_web_search_intent.py",
+          "line": 124,
+          "target": "hinaa_api.agent.kernel",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_web_search_intent.py",
+          "line": 124,
+          "target": "hinaa_api.agent.planner",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/context_ab_benchmark.py",
+        "apps/api/tests/test_advanced_architecture.py",
+        "apps/api/tests/test_agent_acceptance.py",
+        "apps/api/tests/test_agent_durability.py",
+        "apps/api/tests/test_agent_execution_v2.py",
+        "apps/api/tests/test_agent_kernel.py",
+        "apps/api/tests/test_agent_runtime_foundation.py",
+        "apps/api/tests/test_agent_stream_integration.py",
+        "apps/api/tests/test_behavioral_metrics.py",
+        "apps/api/tests/test_claude_level_parity.py",
+        "apps/api/tests/test_coding_agent_loop.py",
+        "apps/api/tests/test_cognitive_context_compiler.py",
+        "apps/api/tests/test_companion_repair.py",
+        "apps/api/tests/test_context_authority_p015.py",
+        "apps/api/tests/test_context_compiler.py",
+        "apps/api/tests/test_context_compiler_b2.py",
+        "apps/api/tests/test_context_compiler_b21.py",
+        "apps/api/tests/test_dogfood_live_repo.py",
+        "apps/api/tests/test_durable_continuous_loop.py",
+        "apps/api/tests/test_durable_recovery.py",
+        "apps/api/tests/test_e2e_200_turn_context.py",
+        "apps/api/tests/test_exa_tool.py",
+        "apps/api/tests/test_image_search_intent.py",
+        "apps/api/tests/test_prompt_injection_hardening.py",
+        "apps/api/tests/test_sandbox_security.py",
+        "apps/api/tests/test_tool_policy.py",
+        "apps/api/tests/test_untrusted_content_isolation.py",
+        "apps/api/tests/test_verification_engine.py",
+        "apps/api/tests/test_web_search_intent.py"
+      ],
+      "test_function_definitions": 299,
+      "collected_cases_in_direct_importer_files": 313
+    },
+    {
+      "target": "agents/",
+      "files": 18,
+      "lines": 4493,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+        "apps/api/hinaa_api/routers/agents_router.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/budget.py",
+        "apps/api/hinaa_api/agents/dispatcher.py",
+        "apps/api/hinaa_api/agents/event_log.py",
+        "apps/api/hinaa_api/agents/handoff.py",
+        "apps/api/hinaa_api/agents/hierarchy_planner.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/planner.py",
+        "apps/api/hinaa_api/agents/policy_bridge.py",
+        "apps/api/hinaa_api/agents/reflection.py",
+        "apps/api/hinaa_api/agents/registry.py",
+        "apps/api/hinaa_api/agents/resume.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/hinaa_api/agents/verifier.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+        "apps/api/hinaa_api/routers/agents_router.py",
+        "apps/api/scripts/run_mode_comparison_benchmark.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py",
+        "apps/api/tests/autopilot/test_a13_suite.py",
+        "apps/api/tests/test_advanced_architecture.py",
+        "apps/api/tests/test_specialist_agent_harness.py",
+        "apps/api/tests/test_worker_hive_results.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 8,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 27,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 28,
+          "target": "hinaa_api.agents.budget",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 29,
+          "target": "hinaa_api.agents.policy_bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 30,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 31,
+          "target": "hinaa_api.agents.planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 32,
+          "target": "hinaa_api.agents.hierarchy_planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 33,
+          "target": "hinaa_api.agents.handoff",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 34,
+          "target": "hinaa_api.agents.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 35,
+          "target": "hinaa_api.agents.resume",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 36,
+          "target": "hinaa_api.agents.dispatcher",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 37,
+          "target": "hinaa_api.agents.supervisor",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 38,
+          "target": "hinaa_api.agents.hierarchy_supervisor",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 39,
+          "target": "hinaa_api.agents.reflection",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 40,
+          "target": "hinaa_api.agents.service",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 44,
+          "target": "hinaa_api.agents.worker_hive",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/budget.py",
+          "line": 14,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/dispatcher.py",
+          "line": 13,
+          "target": "hinaa_api.agents.budget",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/dispatcher.py",
+          "line": 14,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/dispatcher.py",
+          "line": 22,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/dispatcher.py",
+          "line": 23,
+          "target": "hinaa_api.agents.resume",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/event_log.py",
+          "line": 17,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/handoff.py",
+          "line": 13,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_planner.py",
+          "line": 16,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_planner.py",
+          "line": 27,
+          "target": "hinaa_api.agents.planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_planner.py",
+          "line": 28,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 19,
+          "target": "hinaa_api.agents.budget",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 20,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 37,
+          "target": "hinaa_api.agents.dispatcher",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 38,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 39,
+          "target": "hinaa_api.agents.handoff",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 40,
+          "target": "hinaa_api.agents.hierarchy_planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 41,
+          "target": "hinaa_api.agents.policy_bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 42,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 43,
+          "target": "hinaa_api.agents.resume",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 44,
+          "target": "hinaa_api.agents.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/planner.py",
+          "line": 13,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/planner.py",
+          "line": 19,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/policy_bridge.py",
+          "line": 18,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/reflection.py",
+          "line": 13,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/registry.py",
+          "line": 12,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/resume.py",
+          "line": 18,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 14,
+          "target": "hinaa_api.agents.budget",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 15,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 28,
+          "target": "hinaa_api.agents.dispatcher",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 29,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 30,
+          "target": "hinaa_api.agents.handoff",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 31,
+          "target": "hinaa_api.agents.hierarchy_planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 32,
+          "target": "hinaa_api.agents.hierarchy_supervisor",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 33,
+          "target": "hinaa_api.agents.planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 34,
+          "target": "hinaa_api.agents.policy_bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 35,
+          "target": "hinaa_api.agents.reflection",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 36,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 37,
+          "target": "hinaa_api.agents.resume",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 38,
+          "target": "hinaa_api.agents.supervisor",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 39,
+          "target": "hinaa_api.agents.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 17,
+          "target": "hinaa_api.agents.budget",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 18,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 30,
+          "target": "hinaa_api.agents.dispatcher",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 31,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 32,
+          "target": "hinaa_api.agents.handoff",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 33,
+          "target": "hinaa_api.agents.planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 34,
+          "target": "hinaa_api.agents.policy_bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 35,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 36,
+          "target": "hinaa_api.agents.resume",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 37,
+          "target": "hinaa_api.agents.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/verifier.py",
+          "line": 15,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 4809,
+          "target": "hinaa_api.agents.worker_hive",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+          "line": 96,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+          "line": 97,
+          "target": "hinaa_api.agents.resume",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/routers/agents_router.py",
+          "line": 14,
+          "target": "hinaa_api.agents",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/scripts/run_mode_comparison_benchmark.py",
+          "line": 25,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/scripts/run_mode_comparison_benchmark.py",
+          "line": 26,
+          "target": "hinaa_api.agents.service",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 29,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 43,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 44,
+          "target": "hinaa_api.agents.budget",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 45,
+          "target": "hinaa_api.agents.policy_bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 46,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 47,
+          "target": "hinaa_api.agents.planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 48,
+          "target": "hinaa_api.agents.handoff",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 49,
+          "target": "hinaa_api.agents.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 50,
+          "target": "hinaa_api.agents.resume",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 51,
+          "target": "hinaa_api.agents.dispatcher",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 52,
+          "target": "hinaa_api.agents.supervisor",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 53,
+          "target": "hinaa_api.agents.reflection",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 54,
+          "target": "hinaa_api.agents.service",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 17,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 33,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 34,
+          "target": "hinaa_api.agents.dispatcher",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 35,
+          "target": "hinaa_api.agents.budget",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 36,
+          "target": "hinaa_api.agents.policy_bridge",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 37,
+          "target": "hinaa_api.agents.hierarchy_planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 42,
+          "target": "hinaa_api.agents.planner",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 43,
+          "target": "hinaa_api.agents.hierarchy_supervisor",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 44,
+          "target": "hinaa_api.agents.service",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 45,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 46,
+          "target": "hinaa_api.agents.resume",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 47,
+          "target": "hinaa_api.agents.verifier",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 48,
+          "target": "hinaa_api.agents.handoff",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/autopilot/test_a13_suite.py",
+          "line": 130,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/autopilot/test_a13_suite.py",
+          "line": 977,
+          "target": "hinaa_api.agents.dispatcher",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/autopilot/test_a13_suite.py",
+          "line": 1073,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/autopilot/test_a13_suite.py",
+          "line": 1074,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/autopilot/test_a13_suite.py",
+          "line": 1433,
+          "target": "hinaa_api.agents.dispatcher",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_advanced_architecture.py",
+          "line": 17,
+          "target": "hinaa_api.agents.orchestrator",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_specialist_agent_harness.py",
+          "line": 4,
+          "target": "hinaa_api.agents.contracts",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_specialist_agent_harness.py",
+          "line": 5,
+          "target": "hinaa_api.agents.registry",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_worker_hive_results.py",
+          "line": 9,
+          "target": "hinaa_api.agents.worker_hive",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py",
+        "apps/api/tests/autopilot/test_a13_suite.py",
+        "apps/api/tests/test_advanced_architecture.py",
+        "apps/api/tests/test_specialist_agent_harness.py",
+        "apps/api/tests/test_worker_hive_results.py"
+      ],
+      "test_function_definitions": 262,
+      "collected_cases_in_direct_importer_files": 262
+    },
+    {
+      "target": "memory/",
+      "files": 11,
+      "lines": 2720,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/agents/reflection.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+        "apps/api/hinaa_api/routers/memory_p10_router.py",
+        "apps/api/hinaa_api/services.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/agents/reflection.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/hinaa_api/memory/contradictions.py",
+        "apps/api/hinaa_api/memory/graph.py",
+        "apps/api/hinaa_api/memory/ingestion.py",
+        "apps/api/hinaa_api/memory/lifecycle.py",
+        "apps/api/hinaa_api/memory/repository.py",
+        "apps/api/hinaa_api/memory/retrieval.py",
+        "apps/api/hinaa_api/memory/service.py",
+        "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+        "apps/api/hinaa_api/routers/memory_p10_router.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/memory/test_m10_suite.py",
+        "apps/api/tests/memory/test_postgres_memory_search.py",
+        "apps/api/tests/security/test_s15_suite.py",
+        "apps/api/tests/test_context_compaction.py",
+        "apps/api/tests/test_contracts.py",
+        "apps/api/tests/test_conversation_brain.py",
+        "apps/api/tests/test_hina_conversation_eval.py",
+        "apps/api/tests/test_hina_single_model_fix.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/agents/reflection.py",
+          "line": 24,
+          "target": "hinaa_api.memory.service",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 1154,
+          "target": "hinaa_api.memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 10,
+          "target": "hinaa_api.memory.session_memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 23,
+          "target": "hinaa_api.memory.schemas",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 45,
+          "target": "hinaa_api.memory.privacy",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 46,
+          "target": "hinaa_api.memory.repository",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 47,
+          "target": "hinaa_api.memory.graph",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 48,
+          "target": "hinaa_api.memory.retrieval",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 49,
+          "target": "hinaa_api.memory.contradictions",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 50,
+          "target": "hinaa_api.memory.ingestion",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 51,
+          "target": "hinaa_api.memory.lifecycle",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/__init__.py",
+          "line": 52,
+          "target": "hinaa_api.memory.service",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/contradictions.py",
+          "line": 13,
+          "target": "hinaa_api.memory.graph",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/contradictions.py",
+          "line": 14,
+          "target": "hinaa_api.memory.repository",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/contradictions.py",
+          "line": 15,
+          "target": "hinaa_api.memory.schemas",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/graph.py",
+          "line": 13,
+          "target": "hinaa_api.memory.repository",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/graph.py",
+          "line": 14,
+          "target": "hinaa_api.memory.schemas",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/ingestion.py",
+          "line": 13,
+          "target": "hinaa_api.memory.privacy",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/ingestion.py",
+          "line": 14,
+          "target": "hinaa_api.memory.repository",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/ingestion.py",
+          "line": 15,
+          "target": "hinaa_api.memory.schemas",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/lifecycle.py",
+          "line": 15,
+          "target": "hinaa_api.memory.privacy",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/lifecycle.py",
+          "line": 16,
+          "target": "hinaa_api.memory.repository",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/lifecycle.py",
+          "line": 17,
+          "target": "hinaa_api.memory.schemas",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/repository.py",
+          "line": 20,
+          "target": "hinaa_api.memory.privacy",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/repository.py",
+          "line": 21,
+          "target": "hinaa_api.memory.schemas",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/retrieval.py",
+          "line": 13,
+          "target": "hinaa_api.memory.graph",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/retrieval.py",
+          "line": 14,
+          "target": "hinaa_api.memory.repository",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/retrieval.py",
+          "line": 15,
+          "target": "hinaa_api.memory.schemas",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/service.py",
+          "line": 13,
+          "target": "hinaa_api.memory.contradictions",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/service.py",
+          "line": 14,
+          "target": "hinaa_api.memory.graph",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/service.py",
+          "line": 15,
+          "target": "hinaa_api.memory.ingestion",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/service.py",
+          "line": 16,
+          "target": "hinaa_api.memory.lifecycle",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/service.py",
+          "line": 17,
+          "target": "hinaa_api.memory.privacy",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/service.py",
+          "line": 18,
+          "target": "hinaa_api.memory.repository",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/service.py",
+          "line": 19,
+          "target": "hinaa_api.memory.retrieval",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory/service.py",
+          "line": 20,
+          "target": "hinaa_api.memory.schemas",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+          "line": 100,
+          "target": "hinaa_api.memory.repository",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/routers/memory_p10_router.py",
+          "line": 12,
+          "target": "hinaa_api.memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/services.py",
+          "line": 33,
+          "target": "hinaa_api.memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 1063,
+          "target": "hinaa_api.memory.service",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/memory/test_m10_suite.py",
+          "line": 31,
+          "target": "hinaa_api.memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/memory/test_m10_suite.py",
+          "line": 321,
+          "target": "hinaa_api.memory.retrieval",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/memory/test_postgres_memory_search.py",
+          "line": 5,
+          "target": "hinaa_api.memory.repository",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/security/test_s15_suite.py",
+          "line": 1033,
+          "target": "hinaa_api.memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_context_compaction.py",
+          "line": 10,
+          "target": "hinaa_api.memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_contracts.py",
+          "line": 9,
+          "target": "hinaa_api.memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_conversation_brain.py",
+          "line": 10,
+          "target": "hinaa_api.memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_hina_conversation_eval.py",
+          "line": 27,
+          "target": "hinaa_api.memory.session_memory",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_hina_single_model_fix.py",
+          "line": 20,
+          "target": "hinaa_api.memory.session_memory",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/memory/test_m10_suite.py",
+        "apps/api/tests/memory/test_postgres_memory_search.py",
+        "apps/api/tests/security/test_s15_suite.py",
+        "apps/api/tests/test_context_compaction.py",
+        "apps/api/tests/test_contracts.py",
+        "apps/api/tests/test_conversation_brain.py",
+        "apps/api/tests/test_hina_conversation_eval.py",
+        "apps/api/tests/test_hina_single_model_fix.py"
+      ],
+      "test_function_definitions": 270,
+      "collected_cases_in_direct_importer_files": 270
+    },
+    {
+      "target": "memory_v2/",
+      "files": 3,
+      "lines": 416,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/main.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/memory_v2/__init__.py",
+        "apps/api/hinaa_api/memory_v2/manager.py",
+        "apps/api/tests/test_cognitive_core.py",
+        "apps/api/tests/test_memory_v2.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 593,
+          "target": "hinaa_api.memory_v2.manager",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory_v2/__init__.py",
+          "line": 3,
+          "target": "hinaa_api.memory_v2.manager",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory_v2/__init__.py",
+          "line": 4,
+          "target": "hinaa_api.memory_v2.partitions",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/memory_v2/manager.py",
+          "line": 9,
+          "target": "hinaa_api.memory_v2.partitions",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_cognitive_core.py",
+          "line": 19,
+          "target": "hinaa_api.memory_v2.manager",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_memory_v2.py",
+          "line": 9,
+          "target": "hinaa_api.memory_v2",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/test_cognitive_core.py",
+        "apps/api/tests/test_memory_v2.py"
+      ],
+      "test_function_definitions": 10,
+      "collected_cases_in_direct_importer_files": 10
+    },
+    {
+      "target": "brain/",
+      "files": 4,
+      "lines": 1005,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/main.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/brain/__init__.py",
+        "apps/api/hinaa_api/brain/coordinator.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/tests/security/test_brain_run_endpoint_gate.py",
+        "apps/api/tests/security/test_brain_run_gate.py",
+        "apps/api/tests/test_hina_brain_coordinator.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/brain/__init__.py",
+          "line": 1,
+          "target": "hinaa_api.brain.coordinator",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/brain/coordinator.py",
+          "line": 8,
+          "target": "hinaa_api.brain.specialists",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 6086,
+          "target": "hinaa_api.brain.coordinator",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 6104,
+          "target": "hinaa_api.brain.tool_gate",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/security/test_brain_run_endpoint_gate.py",
+          "line": 14,
+          "target": "hinaa_api.brain.coordinator",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/security/test_brain_run_endpoint_gate.py",
+          "line": 15,
+          "target": "hinaa_api.brain.specialists",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/security/test_brain_run_endpoint_gate.py",
+          "line": 16,
+          "target": "hinaa_api.brain.tool_gate",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/security/test_brain_run_gate.py",
+          "line": 7,
+          "target": "hinaa_api.brain.tool_gate",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_hina_brain_coordinator.py",
+          "line": 7,
+          "target": "hinaa_api.brain.coordinator",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_hina_brain_coordinator.py",
+          "line": 8,
+          "target": "hinaa_api.brain.specialists",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/security/test_brain_run_endpoint_gate.py",
+        "apps/api/tests/security/test_brain_run_gate.py",
+        "apps/api/tests/test_hina_brain_coordinator.py"
+      ],
+      "test_function_definitions": 16,
+      "collected_cases_in_direct_importer_files": 19
+    },
+    {
+      "target": "brain_ledger.py",
+      "files": 1,
+      "lines": 357,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/services.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/tests/conftest.py",
+        "apps/api/tests/test_brain_ledger_badge.py",
+        "apps/api/tests/test_capability_honesty.py",
+        "apps/api/tests/test_coarena_provider.py",
+        "apps/api/tests/test_omniroute_fallback.py",
+        "apps/api/tests/test_provider_completeness.py",
+        "scripts/check_configured_chat.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 48,
+          "target": "hinaa_api.brain_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/services.py",
+          "line": 22,
+          "target": "hinaa_api.brain_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/conftest.py",
+          "line": 38,
+          "target": "hinaa_api.brain_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_brain_ledger_badge.py",
+          "line": 21,
+          "target": "hinaa_api.brain_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_capability_honesty.py",
+          "line": 6,
+          "target": "hinaa_api.brain_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_coarena_provider.py",
+          "line": 11,
+          "target": "hinaa_api.brain_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_omniroute_fallback.py",
+          "line": 22,
+          "target": "hinaa_api.brain_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_provider_completeness.py",
+          "line": 12,
+          "target": "hinaa_api.brain_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "scripts/check_configured_chat.py",
+          "line": 22,
+          "target": "hinaa_api.brain_ledger",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/conftest.py",
+        "apps/api/tests/test_brain_ledger_badge.py",
+        "apps/api/tests/test_capability_honesty.py",
+        "apps/api/tests/test_coarena_provider.py",
+        "apps/api/tests/test_omniroute_fallback.py",
+        "apps/api/tests/test_provider_completeness.py"
+      ],
+      "test_function_definitions": 87,
+      "collected_cases_in_direct_importer_files": 122
+    },
+    {
+      "target": "run_ledger.py",
+      "files": 1,
+      "lines": 451,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/hinaa_api/tools/action_guard.py",
+        "apps/api/hinaa_api/tools/browser_agent.py",
+        "apps/api/hinaa_api/tools/ide_workflow.py",
+        "apps/api/hinaa_api/tools/whatsapp.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/hinaa_api/tools/action_guard.py",
+        "apps/api/hinaa_api/tools/browser_agent.py",
+        "apps/api/hinaa_api/tools/ide_workflow.py",
+        "apps/api/hinaa_api/tools/whatsapp.py",
+        "apps/api/tests/test_action_guard.py",
+        "apps/api/tests/test_desktop_ide_whatsapp.py",
+        "apps/api/tests/test_run_ledger.py",
+        "scripts/hina_demo.py",
+        "scripts/ledger_report.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 70,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/services.py",
+          "line": 68,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/action_guard.py",
+          "line": 35,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/browser_agent.py",
+          "line": 46,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/ide_workflow.py",
+          "line": 458,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/whatsapp.py",
+          "line": 22,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_action_guard.py",
+          "line": 13,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_desktop_ide_whatsapp.py",
+          "line": 12,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_run_ledger.py",
+          "line": 13,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "scripts/hina_demo.py",
+          "line": 28,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        },
+        {
+          "file": "scripts/ledger_report.py",
+          "line": 20,
+          "target": "hinaa_api.run_ledger",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/test_action_guard.py",
+        "apps/api/tests/test_desktop_ide_whatsapp.py",
+        "apps/api/tests/test_run_ledger.py"
+      ],
+      "test_function_definitions": 42,
+      "collected_cases_in_direct_importer_files": 74
+    },
+    {
+      "target": "durable/runtime.py",
+      "files": 1,
+      "lines": 232,
+      "runtime_importer_files": [],
+      "importer_files": [
+        "apps/api/tests/test_durable_runtime_temporal.py",
+        "apps/api/tests/test_osworld_scorecard_eval.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/tests/test_durable_runtime_temporal.py",
+          "line": 7,
+          "target": "hinaa_api.durable.runtime",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_osworld_scorecard_eval.py",
+          "line": 16,
+          "target": "hinaa_api.durable.runtime",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/test_durable_runtime_temporal.py",
+        "apps/api/tests/test_osworld_scorecard_eval.py"
+      ],
+      "test_function_definitions": 3,
+      "collected_cases_in_direct_importer_files": 3
+    },
+    {
+      "target": "agents/event_log.py",
+      "files": 1,
+      "lines": 142,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/agents/__init__.py",
+          "line": 30,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+          "line": 38,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/service.py",
+          "line": 29,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/agents/supervisor.py",
+          "line": 31,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+          "line": 96,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_a11_suite.py",
+          "line": 46,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/agents/test_h12_suite.py",
+          "line": 45,
+          "target": "hinaa_api.agents.event_log",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ],
+      "test_function_definitions": 160,
+      "collected_cases_in_direct_importer_files": 160
+    },
+    {
+      "target": "agent/persistence.py",
+      "files": 1,
+      "lines": 332,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/agent/runtime.py",
+        "apps/api/hinaa_api/main.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/agent/runtime.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/tests/test_agent_durability.py",
+        "apps/api/tests/test_durable_recovery.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/agent/runtime.py",
+          "line": 31,
+          "target": "hinaa_api.agent.persistence",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/main.py",
+          "line": 523,
+          "target": "hinaa_api.agent.persistence",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_agent_durability.py",
+          "line": 20,
+          "target": "hinaa_api.agent.persistence",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_durable_recovery.py",
+          "line": 16,
+          "target": "hinaa_api.agent.persistence",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/test_agent_durability.py",
+        "apps/api/tests/test_durable_recovery.py"
+      ],
+      "test_function_definitions": 9,
+      "collected_cases_in_direct_importer_files": 9
+    },
+    {
+      "target": "sandbox/docker_adapter.py",
+      "files": 1,
+      "lines": 163,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/sandbox/__init__.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/sandbox/__init__.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/sandbox/__init__.py",
+          "line": 3,
+          "target": "hinaa_api.sandbox.docker_adapter",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [],
+      "test_function_definitions": 0,
+      "collected_cases_in_direct_importer_files": 0
+    },
+    {
+      "target": "sandbox/process_adapter.py",
+      "files": 1,
+      "lines": 337,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/coding/service.py",
+        "apps/api/hinaa_api/sandbox/__init__.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/coding/service.py",
+        "apps/api/hinaa_api/sandbox/__init__.py",
+        "apps/api/tests/coding/test_phase09_autonomous_workflow.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/coding/service.py",
+          "line": 22,
+          "target": "hinaa_api.sandbox.process_adapter",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/sandbox/__init__.py",
+          "line": 11,
+          "target": "hinaa_api.sandbox.process_adapter",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/coding/test_phase09_autonomous_workflow.py",
+          "line": 32,
+          "target": "hinaa_api.sandbox.process_adapter",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/coding/test_phase09_autonomous_workflow.py"
+      ],
+      "test_function_definitions": 7,
+      "collected_cases_in_direct_importer_files": 6
+    },
+    {
+      "target": "agent/sandbox.py",
+      "files": 1,
+      "lines": 390,
+      "runtime_importer_files": [
+        "apps/api/hinaa_api/agent/coding_agent.py",
+        "apps/api/hinaa_api/tools/clean_room_loop.py",
+        "apps/api/hinaa_api/tools/coding_agent_tool.py"
+      ],
+      "importer_files": [
+        "apps/api/hinaa_api/agent/coding_agent.py",
+        "apps/api/hinaa_api/tools/clean_room_loop.py",
+        "apps/api/hinaa_api/tools/coding_agent_tool.py",
+        "apps/api/tests/test_coding_agent_loop.py",
+        "apps/api/tests/test_dogfood_live_repo.py",
+        "apps/api/tests/test_sandbox_security.py"
+      ],
+      "imports": [
+        {
+          "file": "apps/api/hinaa_api/agent/coding_agent.py",
+          "line": 24,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/clean_room_loop.py",
+          "line": 32,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/hinaa_api/tools/coding_agent_tool.py",
+          "line": 37,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_coding_agent_loop.py",
+          "line": 24,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_dogfood_live_repo.py",
+          "line": 18,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        },
+        {
+          "file": "apps/api/tests/test_sandbox_security.py",
+          "line": 16,
+          "target": "hinaa_api.agent.sandbox",
+          "kind": "static"
+        }
+      ],
+      "direct_test_files": [
+        "apps/api/tests/test_coding_agent_loop.py",
+        "apps/api/tests/test_dogfood_live_repo.py",
+        "apps/api/tests/test_sandbox_security.py"
+      ],
+      "test_function_definitions": 13,
+      "collected_cases_in_direct_importer_files": 13
+    }
+  ],
+  "modules": [
+    {
+      "module": "hinaa_api.agent",
+      "file": "apps/api/hinaa_api/agent/__init__.py",
+      "importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/tests/test_agent_acceptance.py",
+        "apps/api/tests/test_agent_durability.py",
+        "apps/api/tests/test_agent_kernel.py",
+        "apps/api/tests/test_agent_runtime_foundation.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.bridge",
+      "file": "apps/api/hinaa_api/agent/bridge.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/tests/test_agent_execution_v2.py",
+        "apps/api/tests/test_dogfood_live_repo.py",
+        "apps/api/tests/test_durable_continuous_loop.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.cancellation",
+      "file": "apps/api/hinaa_api/agent/cancellation.py",
+      "importer_files": [
+        "apps/api/tests/test_agent_runtime_foundation.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.coding_agent",
+      "file": "apps/api/hinaa_api/agent/coding_agent.py",
+      "importer_files": [
+        "apps/api/hinaa_api/tools/clean_room_loop.py",
+        "apps/api/hinaa_api/tools/coding_agent_tool.py",
+        "apps/api/tests/test_claude_level_parity.py",
+        "apps/api/tests/test_coding_agent_loop.py",
+        "apps/api/tests/test_exa_tool.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.compiler",
+      "file": "apps/api/hinaa_api/agent/compiler.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/repository/mapper.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/tests/context_ab_benchmark.py",
+        "apps/api/tests/test_behavioral_metrics.py",
+        "apps/api/tests/test_cognitive_context_compiler.py",
+        "apps/api/tests/test_context_authority_p015.py",
+        "apps/api/tests/test_context_compiler.py",
+        "apps/api/tests/test_context_compiler_b2.py",
+        "apps/api/tests/test_context_compiler_b21.py",
+        "apps/api/tests/test_e2e_200_turn_context.py",
+        "apps/api/tests/test_untrusted_content_isolation.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.context",
+      "file": "apps/api/hinaa_api/agent/context.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/runtime.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.context_items",
+      "file": "apps/api/hinaa_api/agent/context_items.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/compiler.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/tests/context_ab_benchmark.py",
+        "apps/api/tests/test_context_authority_p015.py",
+        "apps/api/tests/test_context_compiler_b2.py",
+        "apps/api/tests/test_e2e_200_turn_context.py",
+        "apps/api/tests/test_untrusted_content_isolation.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.context_profiles",
+      "file": "apps/api/hinaa_api/agent/context_profiles.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/compiler.py",
+        "apps/api/hinaa_api/cognitive/context_compiler.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/tests/context_ab_benchmark.py",
+        "apps/api/tests/test_cognitive_context_compiler.py",
+        "apps/api/tests/test_context_compiler_b2.py",
+        "apps/api/tests/test_context_compiler_b21.py",
+        "apps/api/tests/test_e2e_200_turn_context.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.contracts",
+      "file": "apps/api/hinaa_api/agent/contracts.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/bridge.py",
+        "apps/api/hinaa_api/agent/cancellation.py",
+        "apps/api/hinaa_api/agent/context.py",
+        "apps/api/hinaa_api/agent/events.py",
+        "apps/api/hinaa_api/agent/intent.py",
+        "apps/api/hinaa_api/agent/persistence.py",
+        "apps/api/hinaa_api/agent/recovery.py",
+        "apps/api/hinaa_api/agent/runtime.py",
+        "apps/api/hinaa_api/agent/scheduler.py",
+        "apps/api/hinaa_api/agent/validation.py",
+        "apps/api/hinaa_api/agent/verifier.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/tests/test_agent_acceptance.py",
+        "apps/api/tests/test_agent_durability.py",
+        "apps/api/tests/test_agent_execution_v2.py",
+        "apps/api/tests/test_agent_runtime_foundation.py",
+        "apps/api/tests/test_agent_stream_integration.py",
+        "apps/api/tests/test_companion_repair.py",
+        "apps/api/tests/test_durable_recovery.py",
+        "apps/api/tests/test_prompt_injection_hardening.py",
+        "apps/api/tests/test_tool_policy.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.events",
+      "file": "apps/api/hinaa_api/agent/events.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/runtime.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.intent",
+      "file": "apps/api/hinaa_api/agent/intent.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/runtime.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.kernel",
+      "file": "apps/api/hinaa_api/agent/kernel.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/tests/test_image_search_intent.py",
+        "apps/api/tests/test_web_search_intent.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.persistence",
+      "file": "apps/api/hinaa_api/agent/persistence.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/runtime.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/tests/test_agent_durability.py",
+        "apps/api/tests/test_durable_recovery.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.planner",
+      "file": "apps/api/hinaa_api/agent/planner.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/kernel.py",
+        "apps/api/tests/test_web_search_intent.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.recovery",
+      "file": "apps/api/hinaa_api/agent/recovery.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/runtime.py",
+        "apps/api/tests/test_agent_acceptance.py",
+        "apps/api/tests/test_agent_durability.py",
+        "apps/api/tests/test_agent_runtime_foundation.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.repair",
+      "file": "apps/api/hinaa_api/agent/repair.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/coding_agent.py",
+        "apps/api/tests/test_verification_engine.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.retry",
+      "file": "apps/api/hinaa_api/agent/retry.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/runtime.py",
+        "apps/api/tests/test_agent_runtime_foundation.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.runtime",
+      "file": "apps/api/hinaa_api/agent/runtime.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/bridge.py",
+        "apps/api/tests/test_agent_execution_v2.py",
+        "apps/api/tests/test_dogfood_live_repo.py",
+        "apps/api/tests/test_durable_continuous_loop.py",
+        "apps/api/tests/test_durable_recovery.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.sandbox",
+      "file": "apps/api/hinaa_api/agent/sandbox.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/coding_agent.py",
+        "apps/api/hinaa_api/tools/clean_room_loop.py",
+        "apps/api/hinaa_api/tools/coding_agent_tool.py",
+        "apps/api/tests/test_coding_agent_loop.py",
+        "apps/api/tests/test_dogfood_live_repo.py",
+        "apps/api/tests/test_sandbox_security.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.scheduler",
+      "file": "apps/api/hinaa_api/agent/scheduler.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/runtime.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.self_critique",
+      "file": "apps/api/hinaa_api/agent/self_critique.py",
+      "importer_files": [
+        "apps/api/tests/test_advanced_architecture.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.state",
+      "file": "apps/api/hinaa_api/agent/state.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/kernel.py",
+        "apps/api/hinaa_api/agent/planner.py",
+        "apps/api/hinaa_api/agent/verifier.py",
+        "apps/api/tests/test_prompt_injection_hardening.py",
+        "apps/api/tests/test_web_search_intent.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.validation",
+      "file": "apps/api/hinaa_api/agent/validation.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/runtime.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.verifier",
+      "file": "apps/api/hinaa_api/agent/verifier.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/kernel.py",
+        "apps/api/hinaa_api/agent/runtime.py",
+        "apps/api/tests/test_prompt_injection_hardening.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agent.verifier_registry",
+      "file": "apps/api/hinaa_api/agent/verifier_registry.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agent/__init__.py",
+        "apps/api/hinaa_api/agent/coding_agent.py",
+        "apps/api/hinaa_api/agent/repair.py",
+        "apps/api/tests/test_coding_agent_loop.py",
+        "apps/api/tests/test_verification_engine.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents",
+      "file": "apps/api/hinaa_api/agents/__init__.py",
+      "importer_files": [
+        "apps/api/hinaa_api/routers/agents_router.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.budget",
+      "file": "apps/api/hinaa_api/agents/budget.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/dispatcher.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.contracts",
+      "file": "apps/api/hinaa_api/agents/contracts.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/budget.py",
+        "apps/api/hinaa_api/agents/dispatcher.py",
+        "apps/api/hinaa_api/agents/event_log.py",
+        "apps/api/hinaa_api/agents/handoff.py",
+        "apps/api/hinaa_api/agents/hierarchy_planner.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/planner.py",
+        "apps/api/hinaa_api/agents/policy_bridge.py",
+        "apps/api/hinaa_api/agents/reflection.py",
+        "apps/api/hinaa_api/agents/registry.py",
+        "apps/api/hinaa_api/agents/resume.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/hinaa_api/agents/verifier.py",
+        "apps/api/scripts/run_mode_comparison_benchmark.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py",
+        "apps/api/tests/autopilot/test_a13_suite.py",
+        "apps/api/tests/test_specialist_agent_harness.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.dispatcher",
+      "file": "apps/api/hinaa_api/agents/dispatcher.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py",
+        "apps/api/tests/autopilot/test_a13_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.event_log",
+      "file": "apps/api/hinaa_api/agents/event_log.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.handoff",
+      "file": "apps/api/hinaa_api/agents/handoff.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.hierarchy_planner",
+      "file": "apps/api/hinaa_api/agents/hierarchy_planner.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.hierarchy_supervisor",
+      "file": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.orchestrator",
+      "file": "apps/api/hinaa_api/agents/orchestrator.py",
+      "importer_files": [
+        "apps/api/tests/test_advanced_architecture.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.planner",
+      "file": "apps/api/hinaa_api/agents/planner.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/hierarchy_planner.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.policy_bridge",
+      "file": "apps/api/hinaa_api/agents/policy_bridge.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.reflection",
+      "file": "apps/api/hinaa_api/agents/reflection.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/tests/agents/test_a11_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.registry",
+      "file": "apps/api/hinaa_api/agents/registry.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/dispatcher.py",
+        "apps/api/hinaa_api/agents/hierarchy_planner.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/planner.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py",
+        "apps/api/tests/autopilot/test_a13_suite.py",
+        "apps/api/tests/test_specialist_agent_harness.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.resume",
+      "file": "apps/api/hinaa_api/agents/resume.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/dispatcher.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.service",
+      "file": "apps/api/hinaa_api/agents/service.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/scripts/run_mode_comparison_benchmark.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.supervisor",
+      "file": "apps/api/hinaa_api/agents/supervisor.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/tests/agents/test_a11_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.verifier",
+      "file": "apps/api/hinaa_api/agents/verifier.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+        "apps/api/hinaa_api/agents/service.py",
+        "apps/api/hinaa_api/agents/supervisor.py",
+        "apps/api/tests/agents/test_a11_suite.py",
+        "apps/api/tests/agents/test_h12_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.agents.worker_hive",
+      "file": "apps/api/hinaa_api/agents/worker_hive.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/__init__.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/tests/test_worker_hive_results.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.brain",
+      "file": "apps/api/hinaa_api/brain/__init__.py",
+      "importer_files": []
+    },
+    {
+      "module": "hinaa_api.brain.coordinator",
+      "file": "apps/api/hinaa_api/brain/coordinator.py",
+      "importer_files": [
+        "apps/api/hinaa_api/brain/__init__.py",
+        "apps/api/hinaa_api/main.py",
+        "apps/api/tests/security/test_brain_run_endpoint_gate.py",
+        "apps/api/tests/test_hina_brain_coordinator.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.brain.specialists",
+      "file": "apps/api/hinaa_api/brain/specialists.py",
+      "importer_files": [
+        "apps/api/hinaa_api/brain/coordinator.py",
+        "apps/api/tests/security/test_brain_run_endpoint_gate.py",
+        "apps/api/tests/test_hina_brain_coordinator.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.brain.tool_gate",
+      "file": "apps/api/hinaa_api/brain/tool_gate.py",
+      "importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/tests/security/test_brain_run_endpoint_gate.py",
+        "apps/api/tests/security/test_brain_run_gate.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.brain_ledger",
+      "file": "apps/api/hinaa_api/brain_ledger.py",
+      "importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/tests/conftest.py",
+        "apps/api/tests/test_brain_ledger_badge.py",
+        "apps/api/tests/test_capability_honesty.py",
+        "apps/api/tests/test_coarena_provider.py",
+        "apps/api/tests/test_omniroute_fallback.py",
+        "apps/api/tests/test_provider_completeness.py",
+        "scripts/check_configured_chat.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.durable.runtime",
+      "file": "apps/api/hinaa_api/durable/runtime.py",
+      "importer_files": [
+        "apps/api/tests/test_durable_runtime_temporal.py",
+        "apps/api/tests/test_osworld_scorecard_eval.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory",
+      "file": "apps/api/hinaa_api/memory/__init__.py",
+      "importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/routers/memory_p10_router.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/tests/memory/test_m10_suite.py",
+        "apps/api/tests/security/test_s15_suite.py",
+        "apps/api/tests/test_context_compaction.py",
+        "apps/api/tests/test_contracts.py",
+        "apps/api/tests/test_conversation_brain.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.contradictions",
+      "file": "apps/api/hinaa_api/memory/contradictions.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/hinaa_api/memory/service.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.graph",
+      "file": "apps/api/hinaa_api/memory/graph.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/hinaa_api/memory/contradictions.py",
+        "apps/api/hinaa_api/memory/retrieval.py",
+        "apps/api/hinaa_api/memory/service.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.ingestion",
+      "file": "apps/api/hinaa_api/memory/ingestion.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/hinaa_api/memory/service.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.lifecycle",
+      "file": "apps/api/hinaa_api/memory/lifecycle.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/hinaa_api/memory/service.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.privacy",
+      "file": "apps/api/hinaa_api/memory/privacy.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/hinaa_api/memory/ingestion.py",
+        "apps/api/hinaa_api/memory/lifecycle.py",
+        "apps/api/hinaa_api/memory/repository.py",
+        "apps/api/hinaa_api/memory/service.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.repository",
+      "file": "apps/api/hinaa_api/memory/repository.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/hinaa_api/memory/contradictions.py",
+        "apps/api/hinaa_api/memory/graph.py",
+        "apps/api/hinaa_api/memory/ingestion.py",
+        "apps/api/hinaa_api/memory/lifecycle.py",
+        "apps/api/hinaa_api/memory/retrieval.py",
+        "apps/api/hinaa_api/memory/service.py",
+        "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+        "apps/api/tests/memory/test_postgres_memory_search.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.retrieval",
+      "file": "apps/api/hinaa_api/memory/retrieval.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/hinaa_api/memory/service.py",
+        "apps/api/tests/memory/test_m10_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.schemas",
+      "file": "apps/api/hinaa_api/memory/schemas.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/hinaa_api/memory/contradictions.py",
+        "apps/api/hinaa_api/memory/graph.py",
+        "apps/api/hinaa_api/memory/ingestion.py",
+        "apps/api/hinaa_api/memory/lifecycle.py",
+        "apps/api/hinaa_api/memory/repository.py",
+        "apps/api/hinaa_api/memory/retrieval.py",
+        "apps/api/hinaa_api/memory/service.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.service",
+      "file": "apps/api/hinaa_api/memory/service.py",
+      "importer_files": [
+        "apps/api/hinaa_api/agents/reflection.py",
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/tests/agents/test_a11_suite.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory.session_memory",
+      "file": "apps/api/hinaa_api/memory/session_memory.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory/__init__.py",
+        "apps/api/tests/test_hina_conversation_eval.py",
+        "apps/api/tests/test_hina_single_model_fix.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory_v2",
+      "file": "apps/api/hinaa_api/memory_v2/__init__.py",
+      "importer_files": [
+        "apps/api/tests/test_memory_v2.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory_v2.manager",
+      "file": "apps/api/hinaa_api/memory_v2/manager.py",
+      "importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/memory_v2/__init__.py",
+        "apps/api/tests/test_cognitive_core.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.memory_v2.partitions",
+      "file": "apps/api/hinaa_api/memory_v2/partitions.py",
+      "importer_files": [
+        "apps/api/hinaa_api/memory_v2/__init__.py",
+        "apps/api/hinaa_api/memory_v2/manager.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.run_ledger",
+      "file": "apps/api/hinaa_api/run_ledger.py",
+      "importer_files": [
+        "apps/api/hinaa_api/main.py",
+        "apps/api/hinaa_api/services.py",
+        "apps/api/hinaa_api/tools/action_guard.py",
+        "apps/api/hinaa_api/tools/browser_agent.py",
+        "apps/api/hinaa_api/tools/ide_workflow.py",
+        "apps/api/hinaa_api/tools/whatsapp.py",
+        "apps/api/tests/test_action_guard.py",
+        "apps/api/tests/test_desktop_ide_whatsapp.py",
+        "apps/api/tests/test_run_ledger.py",
+        "scripts/hina_demo.py",
+        "scripts/ledger_report.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.sandbox.docker_adapter",
+      "file": "apps/api/hinaa_api/sandbox/docker_adapter.py",
+      "importer_files": [
+        "apps/api/hinaa_api/sandbox/__init__.py"
+      ]
+    },
+    {
+      "module": "hinaa_api.sandbox.process_adapter",
+      "file": "apps/api/hinaa_api/sandbox/process_adapter.py",
+      "importer_files": [
+        "apps/api/hinaa_api/coding/service.py",
+        "apps/api/hinaa_api/sandbox/__init__.py",
+        "apps/api/tests/coding/test_phase09_autonomous_workflow.py"
+      ]
+    }
+  ],
+  "zero_importer_implementation_candidates": [
+    {
+      "module": "hinaa_api.provider_capabilities",
+      "file": "apps/api/hinaa_api/provider_capabilities.py",
+      "importer_files": []
+    },
+    {
+      "module": "hinaa_api.providers.cx_quota",
+      "file": "apps/api/hinaa_api/providers/cx_quota.py",
+      "importer_files": []
+    },
+    {
+      "module": "hinaa_api.providers.gemini_live",
+      "file": "apps/api/hinaa_api/providers/gemini_live.py",
+      "importer_files": []
+    },
+    {
+      "module": "hinaa_api.tools.captcha_solver",
+      "file": "apps/api/hinaa_api/tools/captcha_solver.py",
+      "importer_files": []
+    },
+    {
+      "module": "hinaa_api.tools.cloud_image",
+      "file": "apps/api/hinaa_api/tools/cloud_image.py",
+      "importer_files": []
+    }
+  ],
+  "unresolved_dynamic_imports": [
+    {
+      "file": "apps/api/hinaa_api/neural_lab/audit.py",
+      "line": 127,
+      "kind": "variable-dynamic"
+    },
+    {
+      "file": "apps/api/hinaa_api/tools/__init__.py",
+      "line": 84,
+      "kind": "variable-dynamic"
+    }
+  ]
+}
