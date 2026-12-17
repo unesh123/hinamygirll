@@ -69,6 +69,7 @@ def test_idempotent_tool_result_survives_runtime_cache_reset(client, monkeypatch
     assert repeated.status_code == 200
     assert repeated.json()["runtimeRunId"] == run_id
     assert calls == ["calm music"]
+    assert client.get(f"/v1/runs/{run_id}").json()["status"] == "succeeded"
     persisted_events = client.get(f"/v1/agent/runs/{run_id}/events").json()
     assert [event["event_id"] for event in persisted_events["events"]] == original_ids
     assert client.get(f"/v1/agent/runs/{run_id}/events?after={persisted_events['cursor']}").json()["events"] == []

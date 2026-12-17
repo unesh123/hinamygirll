@@ -284,6 +284,7 @@ class Job:
     def to_dict(self) -> Dict[str, Any]:
         return {
             "job_id": self.job_id,
+            "run_id": self.job_id,
             "schedule_id": self.schedule_id,
             "tenant_id": self.tenant_id,
             "owner_user_id": self.owner_user_id,

@@ -40,14 +40,23 @@ class StaleFencingTokenError(Exception):
 
 
 class AutopilotStore:
-    def __init__(self, db_path: str = "hinaa_autopilot.db"):
+    def __init__(self, db_path: str = "hinaa_autopilot.db", run_store=None):
         self.db_path = db_path
         self._pg = sqlcompat.pg_target(db_path, is_default=db_path == "hinaa_autopilot.db")
         self._mem_conn: Optional[sqlite3.Connection] = None
         if self.db_path == ":memory:":
             self._mem_conn = sqlite3.connect(":memory:", check_same_thread=False)
             self._mem_conn.row_factory = sqlite3.Row
+        self._runs=run_store
         self._init_db()
+        # Read existing job rows through the same projection path; source rows stay intact.
+        connection=self._get_connection()
+        try:
+            rows=connection.execute("SELECT * FROM jobs").fetchall()
+        finally:
+            if self._mem_conn is None: connection.close()
+        for row in rows:
+            self._row_to_job(row)
 
     def _get_connection(self) -> sqlite3.Connection:
         if self._mem_conn is not None:
@@ -372,6 +381,27 @@ class AutopilotStore:
     # -------------------------------------------------------------------------
     # JOBS & CAS LEASING
     # -------------------------------------------------------------------------
+    def _sync_run(self,job):
+        if self._runs is None:
+            from ..runs.store import default_store
+            from ..runs.standalone import isolated_store
+            if self._pg or self.db_path=="hinaa_autopilot.db":
+                self._runs=default_store()
+            else:
+                url="sqlite+pysqlite:///:memory:" if self.db_path==":memory:" else "sqlite+pysqlite:///"+os.path.abspath(self.db_path)
+                self._runs=isolated_store(url)
+        owner=job.owner_user_id
+        status=job.status.value
+        mapped={"COMPLETED":"succeeded","FAILED":"failed","CANCELLED":"cancelled",
+                "WAITING_APPROVAL":"waiting_approval","RUNNING":"running","CLAIMED":"running",
+                "RETRYING":"paused","TIMED_OUT":"failed","DEAD_LETTER":"failed"}.get(status,"queued")
+        self._runs.create(owner,job.metadata.get("goal") or "Autopilot job",run_id=job.job_id)
+        current=self._runs.get(owner,job.job_id)
+        if current["status"]!=mapped or current["lastSeq"]==0:
+            self._runs.set_status(owner,job.job_id,mapped)
+            self._runs.append(owner,job.job_id,"run.finished" if mapped in {"succeeded","failed","cancelled"} else "run.started",
+                              {"source":"autopilot","jobId":job.job_id,"status":mapped})
+
     def save_job(self, job: Job) -> None:
         conn = self._get_connection()
         try:
@@ -432,6 +462,8 @@ class AutopilotStore:
         finally:
             if self._mem_conn is None:
                 conn.close()
+
+        self._sync_run(job)
 
     def get_job(self, job_id: str) -> Optional[Job]:
         conn = self._get_connection()
@@ -646,6 +678,7 @@ class AutopilotStore:
         finally:
             if self._mem_conn is None:
                 conn.close()
+        self.get_job(job_id)
 
     def record_job_attempt(self, attempt: JobAttempt) -> None:
         conn = self._get_connection()
@@ -754,7 +787,7 @@ class AutopilotStore:
     def _row_to_job(self, row: sqlite3.Row) -> Job:
         artifacts = json.loads(row["artifacts_json"]) if row["artifacts_json"] else []
         meta = json.loads(row["metadata_json"]) if row["metadata_json"] else {}
-        return Job(
+        job = Job(
             job_id=row["job_id"],
             schedule_id=row["schedule_id"],
             tenant_id=row["tenant_id"],
@@ -781,6 +814,9 @@ class AutopilotStore:
             trace_id=row["trace_id"],
             metadata=meta,
         )
+        self._sync_run(job)
+        return job
+
 
     # -------------------------------------------------------------------------
     # PERMISSION GRANTS

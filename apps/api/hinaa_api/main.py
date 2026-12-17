@@ -494,6 +494,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     task_service = (
         TaskService(session_factory) if session_factory is not None else None
     )
+    from .runs import RunStore
+    from .runs.approvals import ToolApprovalService
+    from .runs.identity import tool_run_id
+    from .runs.effects import execute_effect
+    run_store = RunStore(session_factory or get_session_factory(active_settings))
+    run_approvals = ToolApprovalService(runs=run_store)
     service = ConversationService(active_settings, memory_service=memory_service, task_service=task_service, session_factory=session_factory)
     astra_runtime = AstraRuntime(
         memory_service=memory_service,
@@ -558,11 +564,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return res
         return {"status": "success", "content": step.description or step.title}
 
-    agent_persistence = (
-        AgentPersistenceService(get_session_factory(active_settings))
-        if active_settings.persistence_enabled
-        else None
-    )
+    # Run safety is independent of optional conversational memory persistence.
+    # Even a memory-disabled app must journal tool intent before side effects.
+    agent_persistence = AgentPersistenceService(run_store.factory)
 
     agent_runtime = AgentRuntime(
         executor=_agent_executor,
@@ -672,7 +676,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         import hashlib
         agent_runtime.validator.allowed_tools = {tool.name for tool in registry.get_all_tools()}
         key = body.idempotencyKey or body.id
-        run_id = ("run_" + hashlib.sha256(f"{owner}:{key}".encode()).hexdigest()[:24]) if key else f"run_{uuid4().hex[:24]}"
+        run_id = (run_approvals.run_for_token(body.approvalToken,owner) if body.approvalToken else None) or tool_run_id(owner,key)
         existing = agent_runtime.get_run(run_id, owner) if (key and run_id) else None
         if not existing and durable_task_bridge and key and run_id:
             try:
@@ -681,6 +685,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     existing, _ = durable_task_bridge.resume_from_checkpoint(owner, run_id)
             except Exception:
                 pass
+        if existing and agent_runtime.get_plan(existing.run_id) is None:
+            # A persisted pending-approval run has no execution plan yet.
+            existing = None
         if existing:
             previous = agent_runtime.get_plan(existing.run_id)
             prior = previous.steps[0] if previous and previous.steps else None
@@ -748,18 +755,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async def invoke(_step):
             try:
                 try:
-                    sig = inspect.signature(handler)
-                    if len(sig.parameters) == 1:
-                        raw_res = handler(parameters)
-                    else:
-                        try:
-                            raw_res = handler(**parameters)
-                        except TypeError:
+                    async def perform():
+                        sig = inspect.signature(handler)
+                        if len(sig.parameters) == 1:
                             raw_res = handler(parameters)
-                    if inspect.isawaitable(raw_res):
-                        value = await asyncio.wait_for(raw_res, timeout=tool_def.timeout_seconds or 60.0)
-                    else:
-                        value = raw_res
+                        else:
+                            try:
+                                raw_res = handler(**parameters)
+                            except TypeError:
+                                raw_res = handler(parameters)
+                        if inspect.isawaitable(raw_res):
+                            return await asyncio.wait_for(raw_res, timeout=tool_def.timeout_seconds or 60.0)
+                        return raw_res
+                    value = await execute_effect(run_store,owner,run.run_id,tool_def.name,stored_params,perform)
                 except TimeoutError as error:
                     raise HinaaError("TOOL_TIMEOUT", "The tool exceeded its execution deadline.", 504) from error
                 if isinstance(value, dict) and value.get("status") in {"error", "failed"}:
@@ -1017,6 +1025,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
+        if run_store.recover_file_effects():
+            agent_runtime.runs.clear()
+            agent_runtime.plans.clear()
+            agent_runtime.events.clear()
         # Load all registered tools and advanced agent/Kali capabilities
         from .tools import load_all_tools
         load_all_tools()
@@ -1056,8 +1068,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # scheduler was built but never started, so /autopilot schedules sat idle.
         autopilot_scheduler = None
         if active_settings.autopilot_scheduler_enabled and active_settings.persistence_enabled:
-            from .autopilot import autopilot_service
-            autopilot_scheduler = autopilot_service.scheduler
+            autopilot_scheduler = app_autopilot.scheduler
             autopilot_scheduler.tick_interval_seconds = active_settings.autopilot_tick_seconds
             autopilot_scheduler.start()
         # Autonomous Heartbeat Daemon initialization & background loop
@@ -1157,6 +1168,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .routers.memory_p10_router import build_memory_p10_router
     app.include_router(build_memory_p10_router(p10_memory_service))
     app.state.settings = active_settings
+    from .agents.service import AgentOrchestrationService
+    from .autopilot.service import AutopilotService
+    app.state.agent_service = AgentOrchestrationService(run_store=run_store)
+    app_autopilot = AutopilotService(run_store=run_store)
+    app.state.autopilot_service = app_autopilot
+    app.state.run_store = run_store
+    app.state.run_approvals = run_approvals
     app.state.service = service
     app.state.memory_service = memory_service
     app.state.workspace_service = workspace_service
@@ -3808,7 +3826,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not isinstance(token, str) or not token or len(token) > 128:
             raise HTTPException(status_code=422, detail="approvalToken is required")
         owner = _resolved_tool_owner(_resolve_user_id(request))
-        ok, reason, tool_name = get_tool_approval_service().approve(token=token, user_id=owner)
+        ok, reason, tool_name = run_approvals.approve(token=token, user_id=owner)
         if not ok:
             logger.warning("Rejected tool approval for %s: %s", tool_name or "?", reason)
             raise HinaaError(
@@ -3845,12 +3863,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # and check_arguments above already refused non-allowlisted targets.
             and tool_policy.confirmation_waived(body.toolName)
         )
+        if needs_server_approval and not body.approvalToken and (body.idempotencyKey or body.id):
+            cached_run = agent_runtime.get_run(
+                tool_run_id(approval_owner, body.idempotencyKey or body.id), approval_owner
+            )
+            if cached_run and cached_run.status == RunStatus.COMPLETED and agent_runtime.get_plan(cached_run.run_id):
+                # No new action: the executor validates exact arguments and returns the saved result.
+                needs_server_approval = False
         if needs_server_approval:
             # High-risk: a client-sent confirmed/approvalSource proves nothing.
-            approvals = get_tool_approval_service()
+            approvals = run_approvals
             if not body.approvalToken:
                 challenge = approvals.issue(
-                    user_id=approval_owner, tool_name=tool_def.name, parameters=_approval_binding(body, request)
+                    user_id=approval_owner, tool_name=tool_def.name, parameters=_approval_binding(body, request),
+                    run_id=tool_run_id(approval_owner,body.idempotencyKey or body.id),
                 )
                 return JSONResponse(
                     status_code=409,
@@ -3860,6 +3886,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         "message": f"Approve the {tool_def.display_name} action before HINAA runs it.",
                         "toolName": tool_def.name,
                         "approvalToken": challenge.token,
+                        "runtimeRunId": run_approvals.run_for_token(challenge.token,approval_owner),
                         "expiresAt": challenge.expires_at,
                         "parametersDigest": challenge.parameters_digest,
                         "retryable": False,
@@ -6150,13 +6177,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # HINAA OS — Phase 11 Multi-Agent Swarms & Autonomous Tooling Endpoints
     # -------------------------------------------------------------------------
     from .routers.agents_router import router as agents_router
-    app.include_router(agents_router)
+    async def bind_run_owner(request: Request, auth=Depends(conversation_auth)):
+        request.state.hinaa_auth = auth
+
+    app.include_router(agents_router, dependencies=[Depends(bind_run_owner)])
 
     # =========================================================================
     # PHASE 13 — AUTOPILOT & PERSISTENT BACKGROUND OPERATIONS
     # =========================================================================
+    from .runs.router import create_router as create_runs_router
+    app.include_router(create_runs_router(run_store, conversation_auth))
     from .routers.autopilot_router import router as autopilot_router
-    app.include_router(autopilot_router)
+    app.include_router(autopilot_router, dependencies=[Depends(bind_run_owner)])
 
     return app
 

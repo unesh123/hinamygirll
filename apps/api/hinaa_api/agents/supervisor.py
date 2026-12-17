@@ -80,7 +80,7 @@ class SupervisorAgent:
             node_id=node_id,
             actor_role=actor_role,
             event_type=event_type,
-            payload=payload,
+            payload={**(payload or {}), "simulated": True},
             state_before=state_before,
             state_after=state_after,
         )
@@ -174,10 +174,10 @@ class SupervisorAgent:
         elif tool_name in ("run_test_suite", "verify_file_hash", "check_exit_code"):
             exit_code = arguments.get("mock_exit_code", 0)
             output = {
-                "qa_passed": (exit_code == 0),
+                "qa_passed": None, "simulation_ok": (exit_code == 0), "tests_executed": False,
                 "exit_code": exit_code,
-                "passed_tests": 12 if exit_code == 0 else 10,
-                "failed_tests": 0 if exit_code == 0 else 2,
+                "simulated": True,
+                "simulated_failures": 0 if exit_code == 0 else 2,
             }
 
         elif tool_name in ("crag_search", "fetch_url_content", "extract_citations"):
@@ -201,7 +201,7 @@ class SupervisorAgent:
         else:
             output = {"executed": True, "tool": tool_name, "action": action}
 
-        return exit_code, output, artifacts
+        return exit_code, {**output, "simulated": True}, artifacts
 
     def execute_node(
         self,
@@ -388,7 +388,7 @@ class SupervisorAgent:
         is_verified = (task.status == TaskStatus.COMPLETED) and all(r.verified for r in all_receipts)
 
         summary_text = (
-            f"Successfully coordinated {len(task.nodes)} specialist nodes. All postconditions verified."
+            f"Successfully coordinated {len(task.nodes)} specialist nodes. Simulated dispatch only; no tests were run."
             if task.status == TaskStatus.COMPLETED
             else f"Task stopped with status {task.status.value}. Uncompleted: {', '.join(uncompleted_titles)}"
         )

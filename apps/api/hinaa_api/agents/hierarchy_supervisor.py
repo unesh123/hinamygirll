@@ -90,7 +90,7 @@ class HierarchicalSupervisor:
             team_run_id=team_run_id,
             actor_role=actor_role,
             event_type=event_type,
-            payload=payload,
+            payload={**(payload or {}), "simulated": True},
             state_before=state_before,
             state_after=state_after,
             depth=depth,
@@ -202,10 +202,10 @@ class HierarchicalSupervisor:
             exit_code = arguments.get("mock_exit_code", 0)
             qa_passed = (exit_code == 0)
             output = {
-                "qa_passed": qa_passed,
+                "qa_passed": None, "simulation_ok": qa_passed, "tests_executed": False,
                 "exit_code": exit_code,
-                "passed_tests": 12 if qa_passed else 10,
-                "failed_tests": 0 if qa_passed else 2,
+                "simulated": True,
+                "simulated_failures": 0 if qa_passed else 2,
                 "failure_details": "Independent QA verification rejected: exit code 1" if not qa_passed else None,
             }
 
@@ -271,7 +271,7 @@ class HierarchicalSupervisor:
         else:
             output = {"executed": True, "tool": tool_name, "action": action}
 
-        return exit_code, output, artifacts
+        return exit_code, {**output, "simulated": True}, artifacts
 
     def execute_node(
         self,
@@ -567,7 +567,7 @@ class HierarchicalSupervisor:
         is_verified = (task.status == TaskStatus.COMPLETED) and all(r.verified for r in all_receipts)
 
         summary_text = (
-            f"Successfully coordinated {len(task.team_runs)} hierarchical teams ({len(task.nodes)} nodes). All postconditions verified."
+            f"Successfully coordinated {len(task.team_runs)} hierarchical teams ({len(task.nodes)} nodes). Simulated dispatch only; no tests were run."
             if task.status == TaskStatus.COMPLETED
             else f"Task ended with status {task.status.value}. Uncompleted: {', '.join(uncompleted_actions)}"
         )

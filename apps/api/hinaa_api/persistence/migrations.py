@@ -431,6 +431,8 @@ def _run_migrations_locked(engine: Engine) -> list[str]:
             applied.append(version)
             logger.info("Migration %s (%s) applied successfully", version, name)
 
+    from ..runs.migrations import upgrade_runs
+    upgrade_runs(engine)
     return applied
 
 

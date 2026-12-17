@@ -48,10 +48,11 @@ class AgentOrchestrationService:
         self,
         db_path_events: Optional[str | Path] = None,
         db_path_tasks: Optional[str | Path] = None,
+        run_store=None,
     ) -> None:
         self.registry = SpecialistRegistry()
         self.task_store = TaskStore(db_path=db_path_tasks)
-        self.event_log = EventLogStore(db_path=db_path_events)
+        self.event_log = EventLogStore(db_path=db_path_events, owner_resolver=self.task_store.get_task, runs=run_store)
         self.policy_bridge = PolicyBridge()
         self.budget_controller = BudgetController()
         self.planner = TaskPlanner(self.registry)

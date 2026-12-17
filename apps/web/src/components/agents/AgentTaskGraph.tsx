@@ -29,6 +29,7 @@ export type TaskStatus =
   | "BLOCKED";
 
 export interface TaskNodeData {
+  simulated?: boolean;
   node_id: string;
   task_id: string;
   title: string;
@@ -147,7 +148,7 @@ export const AgentTaskGraph: React.FC<AgentTaskGraphProps> = ({
                 <div className="flex items-center gap-2">
                   <span className="text-base">{getRoleIcon(node.specialist_role)}</span>
                   <span className="font-medium text-sm text-slate-200">
-                    {index + 1}. {node.title}
+                    {index + 1}. {node.simulated && <span aria-label="Simulated dispatch">Simulated · </span>}{node.title}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
