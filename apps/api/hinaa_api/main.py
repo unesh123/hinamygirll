@@ -716,6 +716,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         goal_runner=ChatLoopGoalRunner(chat_loop, active_settings) if active_settings.agent_runtime_enabled else None,
     )
     app.state.autopilot_service = app_autopilot
+    from .tools.schedule_tool import bind_autopilot_service
+    bind_autopilot_service(app_autopilot, active_settings)
     app.state.chat_loop = chat_loop
     app.state.run_store = run_store
     app.state.run_approvals = run_approvals

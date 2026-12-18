@@ -180,6 +180,7 @@ class ChatLoop:
         if not run or not plan:
             raise HinaaError("RUN_NOT_FOUND", "Saved chat plan missing.", 404)
         host_token = policy.set_request_host(state["host"])
+        owner_token = policy.set_run_owner(owner)
         task = asyncio.current_task()
         self.runtime.register_active_task(run_id, task)
         try:
@@ -412,5 +413,6 @@ class ChatLoop:
             )
             self.store.append(owner, run_id, "run.finished", {"status": status})
         finally:
+            policy.reset_run_owner(owner_token)
             policy.reset_request_host(host_token)
             self.runtime.unregister_active_task(run_id, task)
