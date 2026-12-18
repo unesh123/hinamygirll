@@ -1,0 +1,2534 @@
+{
+  "base": "5f781124e2bbb90625d64dddfaba0b697ca9c900",
+  "definitionsChecked": 459,
+  "mismatches": [],
+  "oversized": [],
+  "top10": [
+    {
+      "path": "apps/api/hinaa_api/providers/elevenlabs.py",
+      "lines": 1471
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/browser_automation.py",
+      "lines": 1449
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/intent_gate.py",
+      "lines": 1447
+    },
+    {
+      "path": "apps/api/hinaa_api/dialogue_state.py",
+      "lines": 1429
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/computer_operator.py",
+      "lines": 1371
+    },
+    {
+      "path": "apps/api/hinaa_api/realtime.py",
+      "lines": 1294
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/live_planning.py",
+      "lines": 1247
+    },
+    {
+      "path": "apps/api/hinaa_api/services.py",
+      "lines": 1246
+    },
+    {
+      "path": "apps/api/hinaa_api/config.py",
+      "lines": 1232
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/planning.py",
+      "lines": 1199
+    }
+  ],
+  "files": [
+    {
+      "path": "apps/api/hinaa_api/providers/elevenlabs.py",
+      "lines": 1471
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/browser_automation.py",
+      "lines": 1449
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/intent_gate.py",
+      "lines": 1447
+    },
+    {
+      "path": "apps/api/hinaa_api/dialogue_state.py",
+      "lines": 1429
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/computer_operator.py",
+      "lines": 1371
+    },
+    {
+      "path": "apps/api/hinaa_api/realtime.py",
+      "lines": 1294
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/live_planning.py",
+      "lines": 1247
+    },
+    {
+      "path": "apps/api/hinaa_api/services.py",
+      "lines": 1246
+    },
+    {
+      "path": "apps/api/hinaa_api/config.py",
+      "lines": 1232
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/planning.py",
+      "lines": 1199
+    },
+    {
+      "path": "apps/api/hinaa_api/main.py",
+      "lines": 1158
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/pdf_generate.py",
+      "lines": 1157
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/task_service.py",
+      "lines": 1096
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/compiler.py",
+      "lines": 1073
+    },
+    {
+      "path": "apps/api/hinaa_api/autopilot/store.py",
+      "lines": 1072
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/openai_llm.py",
+      "lines": 1057
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/browser.py",
+      "lines": 1030
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/repository.py",
+      "lines": 1009
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/tool_intents.py",
+      "lines": 989
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "lines": 939
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/store.py",
+      "lines": 934
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/runtime.py",
+      "lines": 929
+    },
+    {
+      "path": "apps/api/hinaa_api/generation/continuation.py",
+      "lines": 918
+    },
+    {
+      "path": "apps/api/hinaa_api/settings_properties.py",
+      "lines": 917
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/orm.py",
+      "lines": 914
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/display_stream_decoder.py",
+      "lines": 892
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/exporters/pptx_exporter.py",
+      "lines": 887
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/magnific.py",
+      "lines": 882
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "lines": 863
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/runtime.py",
+      "lines": 847
+    },
+    {
+      "path": "apps/api/hinaa_api/response/notation.py",
+      "lines": 777
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_providers.py",
+      "lines": 773
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/provider_router.py",
+      "lines": 765
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/image_generate.py",
+      "lines": 764
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/browser_agent.py",
+      "lines": 756
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_projects.py",
+      "lines": 749
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/project_service.py",
+      "lines": 722
+    },
+    {
+      "path": "apps/api/hinaa_api/media/search_intelligence.py",
+      "lines": 718
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/website_design.py",
+      "lines": 679
+    },
+    {
+      "path": "apps/api/hinaa_api/commands/registry.py",
+      "lines": 646
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/durable.py",
+      "lines": 620
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/exa_tool.py",
+      "lines": 610
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/html_anime.py",
+      "lines": 609
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/hierarchy_supervisor.py",
+      "lines": 604
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/advanced.py",
+      "lines": 600
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/assembly.py",
+      "lines": 593
+    },
+    {
+      "path": "apps/api/hinaa_api/brain/specialists.py",
+      "lines": 586
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/memory_context.py",
+      "lines": 584
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/freepik_suite.py",
+      "lines": 577
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/github_tools.py",
+      "lines": 555
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/verifier_registry.py",
+      "lines": 553
+    },
+    {
+      "path": "apps/api/hinaa_api/documents/pdf.py",
+      "lines": 549
+    },
+    {
+      "path": "apps/api/hinaa_api/reachability.py",
+      "lines": 543
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/youcom.py",
+      "lines": 542
+    },
+    {
+      "path": "apps/api/hinaa_api/generation/orchestrator.py",
+      "lines": 540
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_health.py",
+      "lines": 521
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/computer_actions.py",
+      "lines": 518
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/agent_router.py",
+      "lines": 512
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/document_ast.py",
+      "lines": 511
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/bridge.py",
+      "lines": 509
+    },
+    {
+      "path": "apps/api/hinaa_api/orgs/service.py",
+      "lines": 500
+    },
+    {
+      "path": "apps/api/hinaa_api/productivity/service.py",
+      "lines": 499
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/local.py",
+      "lines": 488
+    },
+    {
+      "path": "apps/api/hinaa_api/social/service.py",
+      "lines": 487
+    },
+    {
+      "path": "apps/api/hinaa_api/capabilities.py",
+      "lines": 484
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/ide_workflow.py",
+      "lines": 482
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/claude_brain.py",
+      "lines": 481
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/system.py",
+      "lines": 475
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/store.py",
+      "lines": 474
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/speech.py",
+      "lines": 471
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/migrations.py",
+      "lines": 461
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/productivity.py",
+      "lines": 453
+    },
+    {
+      "path": "apps/api/hinaa_api/run_ledger.py",
+      "lines": 451
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/gemini.py",
+      "lines": 449
+    },
+    {
+      "path": "apps/api/hinaa_api/intent_gate_regex.py",
+      "lines": 446
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_tools.py",
+      "lines": 445
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/hierarchy_planner.py",
+      "lines": 444
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/registry.py",
+      "lines": 443
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/fallback.py",
+      "lines": 432
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/registry.py",
+      "lines": 430
+    },
+    {
+      "path": "apps/api/hinaa_api/models.py",
+      "lines": 429
+    },
+    {
+      "path": "apps/api/hinaa_api/autopilot/contracts.py",
+      "lines": 428
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/supervisor.py",
+      "lines": 423
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/deep_research.py",
+      "lines": 420
+    },
+    {
+      "path": "apps/api/hinaa_api/autopilot/worker.py",
+      "lines": 419
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/coding_agent_tool.py",
+      "lines": 418
+    },
+    {
+      "path": "apps/api/hinaa_api/media/extractors.py",
+      "lines": 417
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/chat_loop.py",
+      "lines": 416
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/coding_agent.py",
+      "lines": 413
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/legacy_sleep.py",
+      "lines": 413
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/groq.py",
+      "lines": 411
+    },
+    {
+      "path": "apps/api/hinaa_api/autopilot/service.py",
+      "lines": 409
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_studio.py",
+      "lines": 409
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/kernel.py",
+      "lines": 401
+    },
+    {
+      "path": "apps/api/hinaa_api/news/service.py",
+      "lines": 400
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/performance.py",
+      "lines": 400
+    },
+    {
+      "path": "apps/api/hinaa_api/continuity/retriever.py",
+      "lines": 399
+    },
+    {
+      "path": "apps/api/hinaa_api/grounding/citations.py",
+      "lines": 397
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_capabilities.py",
+      "lines": 391
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/sandbox.py",
+      "lines": 390
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/streaming.py",
+      "lines": 390
+    },
+    {
+      "path": "apps/api/hinaa_api/desktop/agent_os.py",
+      "lines": 389
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/sqlcompat.py",
+      "lines": 387
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/pty_session.py",
+      "lines": 387
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/local_comfyui.py",
+      "lines": 384
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/ugc_trend_extractor.py",
+      "lines": 377
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/kernel.py",
+      "lines": 375
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_runtime.py",
+      "lines": 371
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/agent_state.py",
+      "lines": 369
+    },
+    {
+      "path": "apps/api/hinaa_api/media/asset_store.py",
+      "lines": 366
+    },
+    {
+      "path": "apps/api/hinaa_api/security/pdp.py",
+      "lines": 366
+    },
+    {
+      "path": "apps/api/hinaa_api/agency/decision_cycle.py",
+      "lines": 365
+    },
+    {
+      "path": "apps/api/hinaa_api/security/store.py",
+      "lines": 365
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/terminal_hands.py",
+      "lines": 361
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/__init__.py",
+      "lines": 360
+    },
+    {
+      "path": "apps/api/hinaa_api/brain_ledger.py",
+      "lines": 357
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/types.py",
+      "lines": 355
+    },
+    {
+      "path": "apps/api/hinaa_api/media/timeline_spec.py",
+      "lines": 355
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/policy_engine.py",
+      "lines": 354
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "lines": 354
+    },
+    {
+      "path": "apps/api/hinaa_api/brain/coordinator.py",
+      "lines": 353
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/contracts.py",
+      "lines": 348
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/clean_room_loop.py",
+      "lines": 343
+    },
+    {
+      "path": "apps/api/hinaa_api/vmc_bridge.py",
+      "lines": 343
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/context_profiles.py",
+      "lines": 341
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/jobs/service.py",
+      "lines": 341
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/service.py",
+      "lines": 338
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/contracts.py",
+      "lines": 337
+    },
+    {
+      "path": "apps/api/hinaa_api/sandbox/process_adapter.py",
+      "lines": 337
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/autopilot_router.py",
+      "lines": 336
+    },
+    {
+      "path": "apps/api/hinaa_api/circuit_breaker.py",
+      "lines": 331
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/resume.py",
+      "lines": 328
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/loop_engine.py",
+      "lines": 326
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/git_worktrees.py",
+      "lines": 325
+    },
+    {
+      "path": "apps/api/hinaa_api/research/adapters/mock_adapter.py",
+      "lines": 324
+    },
+    {
+      "path": "apps/api/hinaa_api/autopilot/workflows.py",
+      "lines": 323
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/swarm_orchestrator.py",
+      "lines": 321
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/endpoints.py",
+      "lines": 319
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/vision_canvas.py",
+      "lines": 318
+    },
+    {
+      "path": "apps/api/hinaa_api/social/youtube.py",
+      "lines": 317
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/thread_manager.py",
+      "lines": 316
+    },
+    {
+      "path": "apps/api/hinaa_api/omega_router.py",
+      "lines": 313
+    },
+    {
+      "path": "apps/api/hinaa_api/rag/service.py",
+      "lines": 307
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/service.py",
+      "lines": 306
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/mobile_artemis.py",
+      "lines": 305
+    },
+    {
+      "path": "apps/api/hinaa_api/repository/mapper.py",
+      "lines": 302
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/harness_router.py",
+      "lines": 302
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/providers/fal_video_provider.py",
+      "lines": 301
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/coordinator.py",
+      "lines": 301
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/auth.py",
+      "lines": 301
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/planner.py",
+      "lines": 299
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/executor.py",
+      "lines": 297
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/subagent_fork.py",
+      "lines": 297
+    },
+    {
+      "path": "apps/api/hinaa_api/avatar_assets.py",
+      "lines": 296
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/depth.py",
+      "lines": 296
+    },
+    {
+      "path": "apps/api/hinaa_api/rag/retrieval.py",
+      "lines": 296
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/approvals.py",
+      "lines": 296
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "lines": 296
+    },
+    {
+      "path": "apps/api/hinaa_api/coding/loop.py",
+      "lines": 295
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/service.py",
+      "lines": 295
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/social_reach.py",
+      "lines": 294
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/repair.py",
+      "lines": 292
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/episode_service.py",
+      "lines": 291
+    },
+    {
+      "path": "apps/api/hinaa_api/evaluation/agent_eval_runner.py",
+      "lines": 287
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/azure_speech.py",
+      "lines": 287
+    },
+    {
+      "path": "apps/api/hinaa_api/security/endpoints.py",
+      "lines": 287
+    },
+    {
+      "path": "apps/api/hinaa_api/autopilot/cron_parser.py",
+      "lines": 286
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_chat.py",
+      "lines": 286
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/model_registry.py",
+      "lines": 281
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/working/context.py",
+      "lines": 280
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/voice_response_planner.py",
+      "lines": 280
+    },
+    {
+      "path": "apps/api/hinaa_api/voice_performance.py",
+      "lines": 280
+    },
+    {
+      "path": "apps/api/hinaa_api/response/intelligence.py",
+      "lines": 279
+    },
+    {
+      "path": "apps/api/hinaa_api/telephony/calls.py",
+      "lines": 277
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/cloud_image.py",
+      "lines": 274
+    },
+    {
+      "path": "apps/api/hinaa_api/media/resolver.py",
+      "lines": 273
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/companion_vision.py",
+      "lines": 272
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/session_memory.py",
+      "lines": 271
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/fabric.py",
+      "lines": 271
+    },
+    {
+      "path": "apps/api/hinaa_api/rag/ingestion.py",
+      "lines": 271
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/prodcamp.py",
+      "lines": 271
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/budget_manager.py",
+      "lines": 268
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/contracts.py",
+      "lines": 267
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/youtube.py",
+      "lines": 267
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/exporters/markdown_html.py",
+      "lines": 265
+    },
+    {
+      "path": "apps/api/hinaa_api/autopilot/security.py",
+      "lines": 265
+    },
+    {
+      "path": "apps/api/hinaa_api/media/current_event_resolver.py",
+      "lines": 261
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/consolidation.py",
+      "lines": 260
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/verifier.py",
+      "lines": 259
+    },
+    {
+      "path": "apps/api/hinaa_api/repository/github_flow.py",
+      "lines": 259
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/deepgram_voice.py",
+      "lines": 258
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/policy.py",
+      "lines": 258
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/service.py",
+      "lines": 257
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/replan.py",
+      "lines": 257
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations_hub/mcp_client.py",
+      "lines": 257
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/exporters/docx_exporter.py",
+      "lines": 256
+    },
+    {
+      "path": "apps/api/hinaa_api/research/coordinator.py",
+      "lines": 256
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/audit.py",
+      "lines": 254
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/planner.py",
+      "lines": 252
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/types.py",
+      "lines": 252
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/router.py",
+      "lines": 250
+    },
+    {
+      "path": "apps/api/hinaa_api/skills/catalog.py",
+      "lines": 250
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/context_items.py",
+      "lines": 248
+    },
+    {
+      "path": "apps/api/hinaa_api/voice/lifecycle.py",
+      "lines": 248
+    },
+    {
+      "path": "apps/api/hinaa_api/autopilot/governor.py",
+      "lines": 247
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/composer.py",
+      "lines": 247
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_speech.py",
+      "lines": 247
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/motion_brain.py",
+      "lines": 246
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/telemetry_probe.py",
+      "lines": 245
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/context_compiler.py",
+      "lines": 242
+    },
+    {
+      "path": "apps/api/hinaa_api/continuity/promotion.py",
+      "lines": 242
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/flows.py",
+      "lines": 242
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/session_manager.py",
+      "lines": 241
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_tasks.py",
+      "lines": 240
+    },
+    {
+      "path": "apps/api/hinaa_api/nepal_forex.py",
+      "lines": 239
+    },
+    {
+      "path": "apps/api/hinaa_api/dialogue_formatting.py",
+      "lines": 238
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/policy.py",
+      "lines": 237
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/memory_p10_router.py",
+      "lines": 237
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/durable_adapter.py",
+      "lines": 237
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/contracts.py",
+      "lines": 236
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/browser_environment.py",
+      "lines": 236
+    },
+    {
+      "path": "apps/api/hinaa_api/telemetry/metrics.py",
+      "lines": 236
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/document_generate.py",
+      "lines": 236
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/resilient_router.py",
+      "lines": 235
+    },
+    {
+      "path": "apps/api/hinaa_api/http_models.py",
+      "lines": 235
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/endpoints.py",
+      "lines": 234
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/action_guard.py",
+      "lines": 234
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/inspector.py",
+      "lines": 232
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/registry.py",
+      "lines": 232
+    },
+    {
+      "path": "apps/api/hinaa_api/security/approvals.py",
+      "lines": 232
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/exporters/xlsx_exporter.py",
+      "lines": 231
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/planner.py",
+      "lines": 231
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/browser_actions.py",
+      "lines": 231
+    },
+    {
+      "path": "apps/api/hinaa_api/repository/models.py",
+      "lines": 230
+    },
+    {
+      "path": "apps/api/hinaa_api/telemetry/tracer.py",
+      "lines": 230
+    },
+    {
+      "path": "apps/api/hinaa_api/security/policy_engine.py",
+      "lines": 226
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/verifier.py",
+      "lines": 224
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/schemas.py",
+      "lines": 224
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/copy_sqlite_to_postgres.py",
+      "lines": 224
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations/whatsapp_web.py",
+      "lines": 223
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/reminder.py",
+      "lines": 222
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/intake.py",
+      "lines": 220
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/tool_call_narration.py",
+      "lines": 219
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/service.py",
+      "lines": 216
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/live_vision.py",
+      "lines": 216
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/contracts.py",
+      "lines": 215
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/analyzer.py",
+      "lines": 215
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/sandbox_policy.py",
+      "lines": 215
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/data_lake.py",
+      "lines": 214
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/agent_scheduler.py",
+      "lines": 214
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/lifecycle_hooks.py",
+      "lines": 213
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/research_integrity.py",
+      "lines": 213
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/captcha_solver.py",
+      "lines": 211
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/agents_router.py",
+      "lines": 210
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/inventory.py",
+      "lines": 209
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/assets/manager.py",
+      "lines": 208
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/ledger.py",
+      "lines": 208
+    },
+    {
+      "path": "apps/api/hinaa_api/security/audit.py",
+      "lines": 208
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/world_model.py",
+      "lines": 207
+    },
+    {
+      "path": "apps/api/hinaa_api/college/vault.py",
+      "lines": 207
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/creative_router.py",
+      "lines": 207
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_commands.py",
+      "lines": 205
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/gamma.py",
+      "lines": 205
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/persona_modes.py",
+      "lines": 202
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/identity_router.py",
+      "lines": 200
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/packager.py",
+      "lines": 199
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/magnific_client.py",
+      "lines": 198
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/heartbeat.py",
+      "lines": 198
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/artifacts_router.py",
+      "lines": 195
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/lyric_video/spec.py",
+      "lines": 194
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/router.py",
+      "lines": 192
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/graph.py",
+      "lines": 192
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/durable_report.py",
+      "lines": 191
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/retrieval.py",
+      "lines": 191
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/streaming_stt.py",
+      "lines": 191
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/tool_execution.py",
+      "lines": 190
+    },
+    {
+      "path": "apps/api/hinaa_api/ops/genai.py",
+      "lines": 190
+    },
+    {
+      "path": "apps/api/hinaa_api/telephony/router.py",
+      "lines": 190
+    },
+    {
+      "path": "apps/api/hinaa_api/reply_guard.py",
+      "lines": 187
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/planner.py",
+      "lines": 186
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/navigation.py",
+      "lines": 186
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/providers/local_engine.py",
+      "lines": 186
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/providers/timeline_exporter.py",
+      "lines": 186
+    },
+    {
+      "path": "apps/api/hinaa_api/continuity/finalizer.py",
+      "lines": 184
+    },
+    {
+      "path": "apps/api/hinaa_api/media/scene_specification.py",
+      "lines": 184
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/policy_bridge.py",
+      "lines": 183
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/worker_hive.py",
+      "lines": 183
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/azure_errors.py",
+      "lines": 183
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/image_fabric.py",
+      "lines": 183
+    },
+    {
+      "path": "apps/api/hinaa_api/ops/middleware.py",
+      "lines": 181
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/datasets/curated_data.py",
+      "lines": 177
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/news.py",
+      "lines": 177
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/compiler.py",
+      "lines": 176
+    },
+    {
+      "path": "apps/api/hinaa_api/skills/loader.py",
+      "lines": 176
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations_hub/endpoints.py",
+      "lines": 174
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/contradictions.py",
+      "lines": 174
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/fish_audio.py",
+      "lines": 174
+    },
+    {
+      "path": "apps/api/hinaa_api/security/secrets.py",
+      "lines": 174
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/service.py",
+      "lines": 173
+    },
+    {
+      "path": "apps/api/hinaa_api/research/grounding.py",
+      "lines": 173
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/email.py",
+      "lines": 173
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/action_schema.py",
+      "lines": 172
+    },
+    {
+      "path": "apps/api/hinaa_api/research/intent_router.py",
+      "lines": 172
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/loop_router.py",
+      "lines": 172
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/customgpt.py",
+      "lines": 172
+    },
+    {
+      "path": "apps/api/hinaa_api/security/pep.py",
+      "lines": 171
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/intent_engine.py",
+      "lines": 169
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/openai_image.py",
+      "lines": 169
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations_hub/connectors.py",
+      "lines": 168
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/models.py",
+      "lines": 168
+    },
+    {
+      "path": "apps/api/hinaa_api/agency/runtime.py",
+      "lines": 167
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/browser_cloud.py",
+      "lines": 167
+    },
+    {
+      "path": "apps/api/hinaa_api/rag/rerank.py",
+      "lines": 166
+    },
+    {
+      "path": "apps/api/hinaa_api/research/crag.py",
+      "lines": 166
+    },
+    {
+      "path": "apps/api/hinaa_api/workspaces/diff_engine.py",
+      "lines": 166
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/blocks.py",
+      "lines": 165
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/vision_pty_bridge.py",
+      "lines": 165
+    },
+    {
+      "path": "apps/api/hinaa_api/sandbox/docker_adapter.py",
+      "lines": 163
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/ui_control.py",
+      "lines": 163
+    },
+    {
+      "path": "apps/api/hinaa_api/voice/multilingual.py",
+      "lines": 163
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/verifier.py",
+      "lines": 162
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/models.py",
+      "lines": 161
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/self_model.py",
+      "lines": 161
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/orchestrator.py",
+      "lines": 159
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/lyric_video/renderer.py",
+      "lines": 159
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/treg_gateway.py",
+      "lines": 157
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/canonical_event_bus.py",
+      "lines": 156
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/adapters/manager.py",
+      "lines": 156
+    },
+    {
+      "path": "apps/api/hinaa_api/security/contracts.py",
+      "lines": 156
+    },
+    {
+      "path": "apps/api/hinaa_api/workspaces/scanner.py",
+      "lines": 156
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations_hub/mcp_agent_tools.py",
+      "lines": 155
+    },
+    {
+      "path": "apps/api/hinaa_api/personality/mood_engine.py",
+      "lines": 155
+    },
+    {
+      "path": "apps/api/hinaa_api/reminder_scheduler.py",
+      "lines": 155
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/repository_memory.py",
+      "lines": 154
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/anthropic_direct.py",
+      "lines": 154
+    },
+    {
+      "path": "apps/api/hinaa_api/generation/continuation_contract.py",
+      "lines": 153
+    },
+    {
+      "path": "apps/api/hinaa_api/news/digest.py",
+      "lines": 153
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/tinyfish.py",
+      "lines": 152
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/dispatcher.py",
+      "lines": 150
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/extraction.py",
+      "lines": 150
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/cost_policy.py",
+      "lines": 150
+    },
+    {
+      "path": "apps/api/hinaa_api/ops/otel.py",
+      "lines": 150
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/coding_sandbox_router.py",
+      "lines": 150
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/models.py",
+      "lines": 149
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/session_bridge.py",
+      "lines": 148
+    },
+    {
+      "path": "apps/api/hinaa_api/rag/provenance.py",
+      "lines": 148
+    },
+    {
+      "path": "apps/api/hinaa_api/sandbox/runtime_discovery.py",
+      "lines": 148
+    },
+    {
+      "path": "apps/api/hinaa_api/skills/router.py",
+      "lines": 148
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/entities/extractor.py",
+      "lines": 147
+    },
+    {
+      "path": "apps/api/hinaa_api/voice/prosody.py",
+      "lines": 147
+    },
+    {
+      "path": "apps/api/hinaa_api/productivity/router.py",
+      "lines": 144
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/companions.py",
+      "lines": 143
+    },
+    {
+      "path": "apps/api/hinaa_api/document_ingestion.py",
+      "lines": 142
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/lyric_video/jobs.py",
+      "lines": 141
+    },
+    {
+      "path": "apps/api/hinaa_api/security/identity.py",
+      "lines": 141
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/providers/hf_video_provider.py",
+      "lines": 140
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/compaction_worker.py",
+      "lines": 140
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/browser_tasks_router.py",
+      "lines": 140
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/gemini_live.py",
+      "lines": 139
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/entities/resolver.py",
+      "lines": 138
+    },
+    {
+      "path": "apps/api/hinaa_api/repository/search.py",
+      "lines": 137
+    },
+    {
+      "path": "apps/api/hinaa_api/security/posture.py",
+      "lines": 137
+    },
+    {
+      "path": "apps/api/hinaa_api/coding/service.py",
+      "lines": 136
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/__init__.py",
+      "lines": 136
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations_hub/mcp_store.py",
+      "lines": 136
+    },
+    {
+      "path": "apps/api/hinaa_api/ops/setup.py",
+      "lines": 135
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_conversations.py",
+      "lines": 134
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/models/registry.py",
+      "lines": 133
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_telemetry.py",
+      "lines": 133
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/extraction.py",
+      "lines": 132
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations/saas_bridge.py",
+      "lines": 131
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/cx_quota.py",
+      "lines": 131
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/budget.py",
+      "lines": 130
+    },
+    {
+      "path": "apps/api/hinaa_api/productivity/schemas.py",
+      "lines": 130
+    },
+    {
+      "path": "apps/api/hinaa_api/rag/predictive_retriever.py",
+      "lines": 130
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/real_dispatch.py",
+      "lines": 129
+    },
+    {
+      "path": "apps/api/hinaa_api/orgs/router.py",
+      "lines": 129
+    },
+    {
+      "path": "apps/api/hinaa_api/repository/workspace.py",
+      "lines": 128
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/handoff.py",
+      "lines": 126
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/self_critique.py",
+      "lines": 124
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/skill_doctrine.py",
+      "lines": 124
+    },
+    {
+      "path": "apps/api/hinaa_api/voice_fallback.py",
+      "lines": 124
+    },
+    {
+      "path": "apps/api/hinaa_api/coding/models.py",
+      "lines": 123
+    },
+    {
+      "path": "apps/api/hinaa_api/security/__init__.py",
+      "lines": 123
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/runtime.py",
+      "lines": 122
+    },
+    {
+      "path": "apps/api/hinaa_api/research/models.py",
+      "lines": 122
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/file_transfer.py",
+      "lines": 121
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations/outlook_graph.py",
+      "lines": 121
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/layer_store.py",
+      "lines": 121
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/chat_planner.py",
+      "lines": 120
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/contracts.py",
+      "lines": 120
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/response_modes.py",
+      "lines": 119
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/elevenlabs_stt.py",
+      "lines": 118
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/swarm_tool.py",
+      "lines": 118
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/whatsapp.py",
+      "lines": 118
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/professional_answer.py",
+      "lines": 117
+    },
+    {
+      "path": "apps/api/hinaa_api/research/security.py",
+      "lines": 117
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_privacy.py",
+      "lines": 117
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations_hub/github_repos.py",
+      "lines": 116
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/__init__.py",
+      "lines": 114
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/ingestion.py",
+      "lines": 113
+    },
+    {
+      "path": "apps/api/hinaa_api/news/feeds.py",
+      "lines": 113
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/db.py",
+      "lines": 113
+    },
+    {
+      "path": "apps/api/hinaa_api/audio.py",
+      "lines": 112
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/safety.py",
+      "lines": 111
+    },
+    {
+      "path": "apps/api/hinaa_api/telephony/twilio.py",
+      "lines": 111
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/bypass_engine.py",
+      "lines": 111
+    },
+    {
+      "path": "apps/api/hinaa_api/security/secret_broker.py",
+      "lines": 110
+    },
+    {
+      "path": "apps/api/hinaa_api/harness/verifier_brain.py",
+      "lines": 109
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/training/pipeline.py",
+      "lines": 109
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/context.py",
+      "lines": 108
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/monitor.py",
+      "lines": 108
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations_hub/mcp_service.py",
+      "lines": 108
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/router_integration.py",
+      "lines": 108
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/stability_ai.py",
+      "lines": 108
+    },
+    {
+      "path": "apps/api/hinaa_api/http_helpers.py",
+      "lines": 106
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/proactive_briefing.py",
+      "lines": 106
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/jobs/store.py",
+      "lines": 104
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations/whatsapp_guard.py",
+      "lines": 104
+    },
+    {
+      "path": "apps/api/hinaa_api/skills/endpoints.py",
+      "lines": 104
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/creative_job.py",
+      "lines": 103
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/mock.py",
+      "lines": 103
+    },
+    {
+      "path": "apps/api/hinaa_api/coding/policy.py",
+      "lines": 102
+    },
+    {
+      "path": "apps/api/hinaa_api/news/text.py",
+      "lines": 102
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/social.py",
+      "lines": 102
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/state.py",
+      "lines": 101
+    },
+    {
+      "path": "apps/api/hinaa_api/skills/importer.py",
+      "lines": 101
+    },
+    {
+      "path": "apps/api/hinaa_api/agency/models.py",
+      "lines": 100
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/context.py",
+      "lines": 100
+    },
+    {
+      "path": "apps/api/hinaa_api/social/router.py",
+      "lines": 100
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/__init__.py",
+      "lines": 99
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/datasets/builder.py",
+      "lines": 99
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_catalog.py",
+      "lines": 99
+    },
+    {
+      "path": "apps/api/hinaa_api/media/models.py",
+      "lines": 97
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/reflection.py",
+      "lines": 96
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/entities/service.py",
+      "lines": 96
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/motion.py",
+      "lines": 96
+    },
+    {
+      "path": "apps/api/hinaa_api/fleet/device_fleet.py",
+      "lines": 96
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations/github_mcp.py",
+      "lines": 96
+    },
+    {
+      "path": "apps/api/hinaa_api/ops/context.py",
+      "lines": 96
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/voice_router.py",
+      "lines": 94
+    },
+    {
+      "path": "apps/api/hinaa_api/news/delivery.py",
+      "lines": 93
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/__init__.py",
+      "lines": 92
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/reflections.py",
+      "lines": 92
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/registry.py",
+      "lines": 90
+    },
+    {
+      "path": "apps/api/hinaa_api/continuity/bootstrap.py",
+      "lines": 89
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/bivia.py",
+      "lines": 89
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/lyric_video_tool.py",
+      "lines": 89
+    },
+    {
+      "path": "apps/api/hinaa_api/ops/ratelimit.py",
+      "lines": 88
+    },
+    {
+      "path": "apps/api/hinaa_api/orgs/gate.py",
+      "lines": 88
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/followup.py",
+      "lines": 88
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/__init__.py",
+      "lines": 87
+    },
+    {
+      "path": "apps/api/hinaa_api/continuity/models.py",
+      "lines": 87
+    },
+    {
+      "path": "apps/api/hinaa_api/identity/anti_repetition.py",
+      "lines": 87
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/working/contracts.py",
+      "lines": 87
+    },
+    {
+      "path": "apps/api/hinaa_api/orgs/models.py",
+      "lines": 87
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/application_retrieval.py",
+      "lines": 87
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/__init__.py",
+      "lines": 86
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/base.py",
+      "lines": 86
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/recovery.py",
+      "lines": 85
+    },
+    {
+      "path": "apps/api/hinaa_api/identity/manager.py",
+      "lines": 85
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/lifecycle.py",
+      "lines": 85
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/policy.py",
+      "lines": 84
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/hacker_agent.py",
+      "lines": 83
+    },
+    {
+      "path": "apps/api/hinaa_api/workspaces/manager.py",
+      "lines": 83
+    },
+    {
+      "path": "apps/api/hinaa_api/cognitive/__init__.py",
+      "lines": 82
+    },
+    {
+      "path": "apps/api/hinaa_api/provider_capabilities.py",
+      "lines": 82
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/router.py",
+      "lines": 82
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/planner.py",
+      "lines": 81
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/critic.py",
+      "lines": 80
+    },
+    {
+      "path": "apps/api/hinaa_api/ops/metrics.py",
+      "lines": 80
+    },
+    {
+      "path": "apps/api/hinaa_api/research/adapters/live_adapter.py",
+      "lines": 80
+    },
+    {
+      "path": "apps/api/hinaa_api/speech_stream.py",
+      "lines": 80
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/crypto_wallet.py",
+      "lines": 79
+    },
+    {
+      "path": "apps/api/hinaa_api/voice_profiles.py",
+      "lines": 79
+    },
+    {
+      "path": "apps/api/hinaa_api/autopilot/__init__.py",
+      "lines": 78
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/migrations.py",
+      "lines": 77
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/privacy.py",
+      "lines": 75
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/continuous_loop.py",
+      "lines": 75
+    },
+    {
+      "path": "apps/api/hinaa_api/agents/event_log.py",
+      "lines": 74
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/full_pc_control.py",
+      "lines": 73
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/entities/models.py",
+      "lines": 72
+    },
+    {
+      "path": "apps/api/hinaa_api/news/scheduler.py",
+      "lines": 72
+    },
+    {
+      "path": "apps/api/hinaa_api/news/schemas.py",
+      "lines": 72
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/agent_files.py",
+      "lines": 71
+    },
+    {
+      "path": "apps/api/hinaa_api/errors.py",
+      "lines": 70
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/self_improver.py",
+      "lines": 70
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/evidence.py",
+      "lines": 69
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/answer_depth.py",
+      "lines": 69
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/neural_lab_router.py",
+      "lines": 69
+    },
+    {
+      "path": "apps/api/hinaa_api/evaluation/offline_suite.py",
+      "lines": 68
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/turn_prompt.py",
+      "lines": 67
+    },
+    {
+      "path": "apps/api/hinaa_api/research/multi_hop.py",
+      "lines": 67
+    },
+    {
+      "path": "apps/api/hinaa_api/sandbox/isolation_base.py",
+      "lines": 66
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/multi_account.py",
+      "lines": 66
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/intent.py",
+      "lines": 65
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/evaluation/benchmarks.py",
+      "lines": 65
+    },
+    {
+      "path": "apps/api/hinaa_api/brain/tool_gate.py",
+      "lines": 64
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/providers/comfy_provider.py",
+      "lines": 64
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/lead_follower.py",
+      "lines": 64
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/datasets/schema.py",
+      "lines": 63
+    },
+    {
+      "path": "apps/api/hinaa_api/application_context.py",
+      "lines": 62
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/exploit_memory.py",
+      "lines": 62
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/training/lora_config.py",
+      "lines": 61
+    },
+    {
+      "path": "apps/api/hinaa_api/news/router.py",
+      "lines": 61
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/workspace.py",
+      "lines": 61
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/__init__.py",
+      "lines": 60
+    },
+    {
+      "path": "apps/api/hinaa_api/social/crypto.py",
+      "lines": 60
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/events.py",
+      "lines": 59
+    },
+    {
+      "path": "apps/api/hinaa_api/generation/__init__.py",
+      "lines": 59
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/timing.py",
+      "lines": 59
+    },
+    {
+      "path": "apps/api/hinaa_api/goals/__init__.py",
+      "lines": 58
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/request_contract.py",
+      "lines": 58
+    },
+    {
+      "path": "apps/api/hinaa_api/realtime_tickets.py",
+      "lines": 57
+    },
+    {
+      "path": "apps/api/hinaa_api/browser/__init__.py",
+      "lines": 56
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/auto_goal_decomposer.py",
+      "lines": 54
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/parallel_executor.py",
+      "lines": 54
+    },
+    {
+      "path": "apps/api/hinaa_api/identity/models.py",
+      "lines": 53
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations/remote_pc.py",
+      "lines": 52
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/effects.py",
+      "lines": 52
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/money_guard.py",
+      "lines": 52
+    },
+    {
+      "path": "apps/api/hinaa_api/identity/store.py",
+      "lines": 51
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/models.py",
+      "lines": 51
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/retry.py",
+      "lines": 48
+    },
+    {
+      "path": "apps/api/hinaa_api/explanation/__init__.py",
+      "lines": 48
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/validation.py",
+      "lines": 47
+    },
+    {
+      "path": "apps/api/hinaa_api/neural_lab/__init__.py",
+      "lines": 46
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/agency_router.py",
+      "lines": 46
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/phone_call.py",
+      "lines": 46
+    },
+    {
+      "path": "apps/api/hinaa_api/_module_compat.py",
+      "lines": 45
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/entities/salience.py",
+      "lines": 45
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/providers/video_generative_provider.py",
+      "lines": 45
+    },
+    {
+      "path": "apps/api/hinaa_api/research/__init__.py",
+      "lines": 45
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/research_router.py",
+      "lines": 45
+    },
+    {
+      "path": "apps/api/hinaa_api/runtime_paths.py",
+      "lines": 45
+    },
+    {
+      "path": "apps/api/hinaa_api/personality/models.py",
+      "lines": 44
+    },
+    {
+      "path": "apps/api/hinaa_api/repository/__init__.py",
+      "lines": 44
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/motion_video_tool.py",
+      "lines": 44
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/evals_router.py",
+      "lines": 43
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/browser_control.py",
+      "lines": 42
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/assets/video_validation.py",
+      "lines": 40
+    },
+    {
+      "path": "apps/api/hinaa_api/news/ranker.py",
+      "lines": 40
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/document_validation.py",
+      "lines": 39
+    },
+    {
+      "path": "apps/api/hinaa_api/auth_safety.py",
+      "lines": 39
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/providers/base.py",
+      "lines": 39
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations/whatsapp_selectors.py",
+      "lines": 39
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/telemetry_router.py",
+      "lines": 39
+    },
+    {
+      "path": "apps/api/hinaa_api/orgs/permissions.py",
+      "lines": 38
+    },
+    {
+      "path": "apps/api/hinaa_api/realtime_origin.py",
+      "lines": 38
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/uncensored_mode.py",
+      "lines": 38
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/proxy_manager.py",
+      "lines": 37
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/__init__.py",
+      "lines": 35
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/search_policy.py",
+      "lines": 35
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations/desktop_bridge_auth.py",
+      "lines": 34
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/standalone.py",
+      "lines": 34
+    },
+    {
+      "path": "apps/api/hinaa_api/commands/__init__.py",
+      "lines": 33
+    },
+    {
+      "path": "apps/api/hinaa_api/nepal_calendar.py",
+      "lines": 33
+    },
+    {
+      "path": "apps/api/hinaa_api/agency/__init__.py",
+      "lines": 32
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/language.py",
+      "lines": 32
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/research_detector.py",
+      "lines": 31
+    },
+    {
+      "path": "apps/api/hinaa_api/rag/__init__.py",
+      "lines": 31
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/scheduler.py",
+      "lines": 29
+    },
+    {
+      "path": "apps/api/hinaa_api/coding/__init__.py",
+      "lines": 29
+    },
+    {
+      "path": "apps/api/hinaa_api/telemetry/__init__.py",
+      "lines": 29
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/exporters/pdf_exporter.py",
+      "lines": 28
+    },
+    {
+      "path": "apps/api/hinaa_api/ops/health.py",
+      "lines": 28
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/migrations.py",
+      "lines": 27
+    },
+    {
+      "path": "apps/api/hinaa_api/continuity/__init__.py",
+      "lines": 26
+    },
+    {
+      "path": "apps/api/hinaa_api/sandbox/__init__.py",
+      "lines": 24
+    },
+    {
+      "path": "apps/api/hinaa_api/__init__.py",
+      "lines": 23
+    },
+    {
+      "path": "apps/api/hinaa_api/media/__init__.py",
+      "lines": 23
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/github_mcp_tool.py",
+      "lines": 23
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/bivia_decide.py",
+      "lines": 22
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/dynamic_tools.py",
+      "lines": 22
+    },
+    {
+      "path": "apps/api/hinaa_api/grounding/__init__.py",
+      "lines": 21
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/exporters/__init__.py",
+      "lines": 19
+    },
+    {
+      "path": "apps/api/hinaa_api/artifacts/exporters/base.py",
+      "lines": 19
+    },
+    {
+      "path": "apps/api/hinaa_api/astra/entities/__init__.py",
+      "lines": 18
+    },
+    {
+      "path": "apps/api/hinaa_api/personality/__init__.py",
+      "lines": 18
+    },
+    {
+      "path": "apps/api/hinaa_api/prompts/versioning.py",
+      "lines": 18
+    },
+    {
+      "path": "apps/api/hinaa_api/sandbox/limits.py",
+      "lines": 17
+    },
+    {
+      "path": "apps/api/hinaa_api/identity/__init__.py",
+      "lines": 16
+    },
+    {
+      "path": "apps/api/hinaa_api/research/adapters/base.py",
+      "lines": 16
+    },
+    {
+      "path": "apps/api/hinaa_api/skills/__init__.py",
+      "lines": 16
+    },
+    {
+      "path": "apps/api/hinaa_api/creative/lyric_video/__init__.py",
+      "lines": 15
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/bivia_router.py",
+      "lines": 15
+    },
+    {
+      "path": "apps/api/hinaa_api/voice/__init__.py",
+      "lines": 15
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/cancellation.py",
+      "lines": 14
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/recovery.py",
+      "lines": 14
+    },
+    {
+      "path": "apps/api/hinaa_api/tools/newbie_prompt_planner.py",
+      "lines": 14
+    },
+    {
+      "path": "apps/api/hinaa_api/workspaces/__init__.py",
+      "lines": 14
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/__init__.py",
+      "lines": 13
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/events.py",
+      "lines": 12
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/identity.py",
+      "lines": 12
+    },
+    {
+      "path": "apps/api/hinaa_api/research/adapters/__init__.py",
+      "lines": 12
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/working/__init__.py",
+      "lines": 11
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/identity.py",
+      "lines": 8
+    },
+    {
+      "path": "apps/api/hinaa_api/runs/__init__.py",
+      "lines": 6
+    },
+    {
+      "path": "apps/api/hinaa_api/memory/runtime_context.py",
+      "lines": 5
+    },
+    {
+      "path": "apps/api/hinaa_api/security/tool_approvals.py",
+      "lines": 5
+    },
+    {
+      "path": "apps/api/hinaa_api/agent/persistence.py",
+      "lines": 4
+    },
+    {
+      "path": "apps/api/hinaa_api/durable/runtime.py",
+      "lines": 4
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations/__init__.py",
+      "lines": 4
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/memory_service.py",
+      "lines": 4
+    },
+    {
+      "path": "apps/api/hinaa_api/response/__init__.py",
+      "lines": 4
+    },
+    {
+      "path": "apps/api/hinaa_api/routers/__init__.py",
+      "lines": 4
+    },
+    {
+      "path": "apps/api/hinaa_api/brain/__init__.py",
+      "lines": 2
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/sleep_consolidation.py",
+      "lines": 2
+    },
+    {
+      "path": "apps/api/hinaa_api/persistence/advanced_memory.py",
+      "lines": 2
+    },
+    {
+      "path": "apps/api/hinaa_api/conversation/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/evaluation/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/integrations_hub/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/intelligence/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/news/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/ops/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/orgs/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/productivity/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/providers/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/social/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/telephony/__init__.py",
+      "lines": 1
+    },
+    {
+      "path": "apps/api/hinaa_api/documents/__init__.py",
+      "lines": 0
+    }
+  ]
+}

@@ -1,0 +1,3218 @@
+{
+  "base": "5f781124e2bbb90625d64dddfaba0b697ca9c900",
+  "moves": [
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "azure_configured",
+      "sourceLine": 1120,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "9a44858322a083130c56f57296d238b510386b6c78a7347c84d9f9b28f558ff1"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "gemini_configured",
+      "sourceLine": 1128,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "85847eb588243d78b58c29ed269d943cdcf27f1f88434d0d3f03ab6d94f34bba"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "gemini_allowed_models",
+      "sourceLine": 1132,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "4343c63d8b9bc820b88fad2c4135b976b7e693ef1ef4da10f022f1b89fa4810e"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_gemini_model",
+      "sourceLine": 1143,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "2729329fa15fa5edd0887b728da026f736107cfe33bee77c5f3515b4cf95a6c7"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "claude_configured",
+      "sourceLine": 1150,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "03333737a8aa36ffbdf1b0decde24011b35a75063978ccc745ab680eef636b17"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_claude_key",
+      "sourceLine": 1154,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "2379d9ccdcab63e22704b2faa2606c4714cae872fa0561ec4a5a0aa47b6652c0"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_claude_base_url",
+      "sourceLine": 1160,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "febeb238e161f5b7ae28a7090c18416640c36858f265a04bc689f1c1971b2507"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "is_mwapi_claude_gateway",
+      "sourceLine": 1165,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "882b0281b4b9708f52af8ed1537fd423de1b51ff7e25d3dd0945b44222f387bc"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_claude_protocol",
+      "sourceLine": 1169,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "e58ffee153f2577a871d7f377d8a0a1917e2d0ee081490fda1ccca3ab1d381a4"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "_normalize_claude_model",
+      "sourceLine": 1176,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "7404d29897fec95063304d060e14bc0a460d1fb3cb1f5efe39eddc14314c19c4"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_claude_model",
+      "sourceLine": 1182,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "84e1d1bd61f75d6c85f9972272ff55f380f1c48f6d695c3a8a265fe0a504f920"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "claude_tier_model",
+      "sourceLine": 1185,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "886af16efdc8f66cbbe66d98060e9f0bb093359e07fd268d350a6c02edf36cda"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "claude_allowed_models",
+      "sourceLine": 1203,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "b0b2680c6b8ea3de50698058d37c3b4c581315e7351be4040f55d29a4f1f0f3b"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_claude_model",
+      "sourceLine": 1220,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "f0a05e20ee09d04414d83e7a43768d362900819d9f529d462f087d507071a51b"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "qwen_configured",
+      "sourceLine": 1228,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "8bf85966b116efed5aa29908a82122456ac5a5015da20dd8de14be3619f6c60e"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_qwen_key",
+      "sourceLine": 1232,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "ba5c75fdafc0d577c97292834259963372f0f06530984e6b03ce8eeb2669e37e"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_qwen_base_url",
+      "sourceLine": 1238,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "5dccedc8975a4d602d0e5a39e78d2dd692c4f365d8d0c77678943f9ad0efb966"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "qwen_allowed_models",
+      "sourceLine": 1243,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "ed6c5ff5d6292f3438c566c98ba20c0c448ec027605dfe65f5704f24cfc55a7b"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_qwen_model",
+      "sourceLine": 1250,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "7231c432c785e92c034b8adb8f27087c4ba436d15a577bf884137cef315d0440"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "groq_configured",
+      "sourceLine": 1258,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "8fc288cf3ebf4c9383105cf963d5b2b254fb9b2a0ca237dd560d48db7a496304"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "openai_configured",
+      "sourceLine": 1262,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "7d7d978008ea38fc70be00c7a6c4e0b6a0bcc164babe84812386f7e421e86e79"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "custom_configured",
+      "sourceLine": 1266,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "91b5fe086bd367073a77c00ef32042af7b5d026451a944a5e134b9b24112f653"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "agent_router_configured",
+      "sourceLine": 1273,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "eda927bb3c913e1c8337a94fc02022506149ccea027abe2213e65d22888913a9"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "codecraft_configured",
+      "sourceLine": 1281,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "0e138e43a93db2cae91c85f644aaa4dbcc424008b976999afe5bfe65c1c8a106"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "youcom_configured",
+      "sourceLine": 1289,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "a936574ec5ff0216e7f1be0e487bdda2578421f9ccd9b0cbf9fb5d2537ad64c1"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "exa_configured",
+      "sourceLine": 1293,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "081881a90cb89d49b0d409968f992a5258195698a7d3f05fedf8611b9dc082dc"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_exa_base_url",
+      "sourceLine": 1297,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "ec1fbc474e655eb13680e976c8e5ecd13e2c8e02066671d9b06a6aaf3a0095a0"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "magnific_configured",
+      "sourceLine": 1305,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "b7300788ae3fbd27d29a68041f418578f44b6961afd62803ad8f3e95d830bf5a"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "cx_gateway_configured",
+      "sourceLine": 1313,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "c80089041fbeebc5965af31f15848414e6384a5ad4d999928ff0b635bcc4ada0"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_cx_key",
+      "sourceLine": 1321,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "a9df3de62b316745c52cb1943527e6206f624c8ca9c9c282daf4f7acebc036b5"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "cx_allowed_models",
+      "sourceLine": 1327,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "54ec33748ef2fa42b458897269f578324080567accef0ba8fca091ca1f651b5e"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_cx_base_url",
+      "sourceLine": 1332,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "c2f2132d2b6914a76d9e05a1e84c93ed9de2d6ef33fbba8dea319e6d4b3d0fb6"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_cx_model",
+      "sourceLine": 1338,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "4ce70d5dcf80a0c52168759db9fa53594fd5d2d3227e4c5d75aa4b84de111dd0"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_freepik_key",
+      "sourceLine": 1350,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "699fd19f8e73d35c1765ed4ca9c67023760ba82b6b08f2598a013438e6dab535"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "freepik_configured",
+      "sourceLine": 1354,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "cfe943ed3a4e38b3fa871bfd58f0077c136ec02da022b5c108a55900aa8acf51"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "magnific_daily_credit_budget",
+      "sourceLine": 1359,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "9d7ed4723085ee3acbe0654a1883ffdb3d1e16046755826948273a9fe42adcf8"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "fish_audio_configured",
+      "sourceLine": 1364,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "1717fa3e956ce346477d4498bba1fb96fa4fdcfd40e8c5f4561beb738b7b8e5f"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "fish_audio_voice_ids",
+      "sourceLine": 1368,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "f5da478ac3ca51db8a4194ac2f4a507d1929ccab14acad00a3b05c05dfc4b00f"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "elevenlabs_configured",
+      "sourceLine": 1372,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "56b79467f6c9b675cae5427441d942dd57ef3970a5ed827bfa5e512331d96178"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "deepgram_configured",
+      "sourceLine": 1380,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "4c9db66fc13714982126a1c8f26d8ebb1bb2b78938e7320c11ac8c6f6cef0830"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_openai_key",
+      "sourceLine": 1384,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "a16bacfd5ef5281ae2bfc4ea8fec40656ff621bfa249a9ccae86b9582cd993f9"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_openai_model",
+      "sourceLine": 1390,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "8364dc0a21d494369654b033c8325a21639a593acd6bcc5f702794b537fbf636"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_custom_key",
+      "sourceLine": 1394,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "f05e6d47e1a4e9ffcb91f6c220a9b7c030f2c0fbcd3abec455a4f7ac0dc8a0df"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_custom_model",
+      "sourceLine": 1402,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "38492cfc55815425e9081c30b6b9ddfee6cd673f960311c8dcc9d5ea7616bdad"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "custom_allowed_models",
+      "sourceLine": 1410,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "122525cc5e3cbc6ff513bdd38a470fa0178dd5c67765929ae9b57338374f0a0f"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_custom_model",
+      "sourceLine": 1423,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "16e30c5b8a9f7778843d9843091ce17390fc9bfa4147b311fabb7abcfcb9f865"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_custom_base_url",
+      "sourceLine": 1433,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "e3c33c7c0229d878cec30f9cfc4d0e79c4f075cb06e61282ba2948d2974cfc09"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "openai_allowed_models",
+      "sourceLine": 1442,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "fc47f8db17ea3c553fb178c4db2ccd66356fc7381b5e862d22602d016d8a923b"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_openai_model",
+      "sourceLine": 1451,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "6eb0501a6f0085f7be4a260e462b869a6fe2ec82913a015c54a6112ea7e292b4"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_agent_router_key",
+      "sourceLine": 1459,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "54fd5b261e0d70c0327bbb4bfecdfc2bc97a5ba6ac068feb43f6e927f98108ff"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_agent_router_model",
+      "sourceLine": 1465,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "e4d6a864aeeeb2507a11edbec85980a75cc2a5c2f0280eabeaea92f647299887"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_agent_router_base_url",
+      "sourceLine": 1469,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "32572ab18d6e2112450ba34780519af4b94aa8df7c8607faf1a2835dd8c84d8c"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "agent_router_allowed_models",
+      "sourceLine": 1478,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "7b7bc1edfcd8dda66bde4ac3cc7454e30365a7045f36991093b478285f6fbe62"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_agent_router_model",
+      "sourceLine": 1489,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "820d7874854e2e0f774b84241d9f9244a94f9fd688a48e9ba1db22de792b2fef"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_codecraft_key",
+      "sourceLine": 1499,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "352d3b4cacb42c182590bef9602f5e6dad1c39b2a231a29b76111736d119bd54"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_codecraft_model",
+      "sourceLine": 1505,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "7b798eefc708d63c507216dc4cd9cd7b01e42abaf3cfda7897514cb5a2268035"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_codecraft_base_url",
+      "sourceLine": 1509,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "4e853c69edbbe08c2f9ac7ca2c6970a776cf72eac526a78832b28eb6ef7d6f6b"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "codecraft_allowed_models",
+      "sourceLine": 1518,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "7ff7dcb49540a5f1a5a63a1b2eb7009f892e28a7bc8a311988bbe8bd069c1cec"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_codecraft_model",
+      "sourceLine": 1529,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "78d36412be9b5ae9ceed972fc3c39da2fdf900fe0974f6f1fbcc9e6389b8c892"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "ollama_configured",
+      "sourceLine": 1539,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "dec4917c1b9d41568bf59f6d15e6678829290adaa4f78dc6b5a11473de63f70b"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_ollama_base_url",
+      "sourceLine": 1543,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "12eea923e0ed9934cd6b5e9ba37fa8dc1188849e3efaacb875292ee362819169"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_ollama_model",
+      "sourceLine": 1550,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "8dc1b1da7b0ffad0767d5a8454521a5eb14776814e858d6c18cee02cc77351b2"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "ollama_allowed_models",
+      "sourceLine": 1554,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "9886b37c6d605d439ff8462d994758149f5885b344db7713cfa40b3bdb9dd5f3"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_ollama_model",
+      "sourceLine": 1562,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "dfe311f31b2ec7fdc7f063d7983fa39c5aaffbc45d58eb43ba929c3c406d875d"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_omniroute_base_url",
+      "sourceLine": 1570,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "5a9a0ba5969d47bc4df0de51021121389a3496445e679a2d8ca5dc1664235233"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "omniroute_is_local",
+      "sourceLine": 1581,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "9f0427f9615707e3ba7a27b45d5029aa530f54a577e12eced084c3c6b0d45be7"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "omniroute_configured",
+      "sourceLine": 1593,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "9062b988f797670e86cf2634e8e496b34a173761e926f60e269faf729b644fa4"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "pgsgrove_configured",
+      "sourceLine": 1598,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "be0805b35b696cf024392558f47a60bec4aeec56abbcaca5e96fec3a503e4345"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_pgsgrove_key",
+      "sourceLine": 1606,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "fc8a11fca49bedf93a3941a45d433be623e9a42724d9148f3973bb8f83323a27"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_pgsgrove_base_url",
+      "sourceLine": 1612,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "8796d88e64a31c9dce818e9d2aa5d1ecd45c8282cab087e89a9ca764cd1a5b3a"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_pgsgrove_model",
+      "sourceLine": 1617,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "9792155752c84bf94891133b53688fe4861ae444bc02d49a6ec0b06f7c86ac3d"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "pgsgrove_allowed_models",
+      "sourceLine": 1621,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "c98e403c37b3d3abf9579df338c294372d263ca1fc1c96fea569ec73b28dc32a"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_pgsgrove_model",
+      "sourceLine": 1628,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "79d3b1fc7fca8aeb74f488415fe367869733b4309674506480f8f2052a5515bc"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "seekai_configured",
+      "sourceLine": 1636,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "0f315723c09c2b8827f060403440a03dcf776383ab656770c60e2de88fa26914"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_seekai_key",
+      "sourceLine": 1644,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "b766f212eb427b4cd7e4ac817aa3c9fb35c0cca953436712a9309cc40888dea8"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_seekai_base_url",
+      "sourceLine": 1650,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "8e7477cd5cc01c2a39d49bc82501d74866c768bf8353d199211776fcc78c85a1"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_seekai_model",
+      "sourceLine": 1655,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "bca5fa95d08c551dfeb0054c69199c96f6f9583b51883a7471f48e099d8676b7"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "seekai_allowed_models",
+      "sourceLine": 1659,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "05f1b312da8a4e476e37676eb6c63e9af5367f5c54ac6c9a562fc0211e7d272f"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_seekai_model",
+      "sourceLine": 1666,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "2bdf7df7292d6d02921caca312b27589fc166b4c2085ab403e7714e6e297d37b"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "tokentable_configured",
+      "sourceLine": 1674,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "bc1c2b9c37ba7e3eb300ff96c97e866f894efc7449ded4dd2e6794d6062cc891"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_tokentable_key",
+      "sourceLine": 1682,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "da2d6192a01d36ca56ade43b7bf205ed97fb9cd50b72c0dd13a15b34417231ed"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_tokentable_base_url",
+      "sourceLine": 1688,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "1bcb3feb232dcc47dedb5d6a7ac9d6c5d33bf369e8fe672c92b3acb01b64563d"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_tokentable_model",
+      "sourceLine": 1693,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "a92cb41aac239ffcf2c2abf81b5eb21475f98aac9adaac80317a3633ee54a4f9"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "tokentable_allowed_models",
+      "sourceLine": 1697,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "0bfb0ee37d60407d072aecbe149eece94600c33b84750365d9792f24d8622c5f"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_tokentable_model",
+      "sourceLine": 1704,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "56ce771bb536baefb8bb7e12d17a65bca66d9a95a5ffbb32c720a32220a04cd8"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "xkiro_configured",
+      "sourceLine": 1712,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "d8fa7e2fc6eca6d0ad2933429b6430c0ff1f8a4bbc7440656aa9f16705208295"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_xkiro_key",
+      "sourceLine": 1722,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "a7abaa54981a2193912fb9a9a14e7fe7321b991923de73e5f0629d5927ae3f87"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_xkiro_keys",
+      "sourceLine": 1730,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "8119f65edc4b5d3fd2b5a6e1bf20f8efd6bb34939963c0024deda2ac0b58b514"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_xkiro_base_url",
+      "sourceLine": 1739,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "4fc36cd60b8dbd1b7056746f99700df496cceb01bea30828e7cb97cf49fe11a3"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_xkiro_model",
+      "sourceLine": 1744,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "2f3ce782bd945b5cb5d7739d56b04c9e928c3102d515dc5fb77ecb7dccad2d4f"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "xkiro_allowed_models",
+      "sourceLine": 1748,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "a5b33ff73a9e55884f00ba432461c6db9043a24f916a56a04e9df401346ab648"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_xkiro_model",
+      "sourceLine": 1755,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "20497023da57112e12a0a195c90c7939b729011efbdbefc473af2abba4bba9d3"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "fal_configured",
+      "sourceLine": 1765,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "8882acf876e77648f41666210381e26a408339403e3093154195900650a26086"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "hf_configured",
+      "sourceLine": 1770,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "94d422ab11c017830f6de8c20170dc0bb1f0eaa371f14cfe08f7602dd6e14dfb"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_primary_brain",
+      "sourceLine": 1774,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "775568db73bd15ac3808f7a40c98422e29240f3421339b58d007020d4e3f51d0"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "cavoti_configured",
+      "sourceLine": 1812,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "1193a62f4a14abcb1844a81788987c41c96cedde37f6e2db3cc8629879a7a519"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_cavoti_key",
+      "sourceLine": 1820,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "b26ff8cc324f6f90bfd74cdb90fe9f02c0703a97ef7cd955e5a30b64bd2fc471"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_cavoti_base_url",
+      "sourceLine": 1826,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "7b33cecc5902589b4dfac5b1ec5ea60857ce427da6ab78dbbc4b78316ec427e3"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_cavoti_model",
+      "sourceLine": 1833,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "4c094236fe39a34a0bfa8ac6890139a3a42d14a88fdbfbde87a476259e9845a3"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "cavoti_allowed_models",
+      "sourceLine": 1837,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "e3ce34b89630bb807043566d96cb41065ec8703e34e2a608fe45390e10db20b8"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_cavoti_model",
+      "sourceLine": 1844,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "0affcfb4001454e06931fecf6c1be688fed2b3d9dd5c49ad7f6e8cc52c5c1c52"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "apmix_configured",
+      "sourceLine": 1852,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "46efda2c9e55e7e7e329ec3e1bfa6a1f17964df2e8114dce04f0e7e1b7d402e5"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_apmix_key",
+      "sourceLine": 1860,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "e862f544b34e92e08fa7d170b10a2ed526a2fcb673eede33fd445f22c9344aa4"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_apmix_base_url",
+      "sourceLine": 1866,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "5fcb6f8f277af5e8dab6500079684d23e51ea1ad0939726a43682209838bdef5"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_apmix_model",
+      "sourceLine": 1873,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "72294c8ef32f67dd7a86715208893447754c8332b92657542d357024930058dc"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "apmix_allowed_models",
+      "sourceLine": 1877,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "537e9557a191da2cbe16aea42824f4c5523745080d19744c350fc1a035ed75a1"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_apmix_model",
+      "sourceLine": 1884,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "b86a12ea7d8f3471d807d48a1b5964311bd872fdb86645a849d1655bdc352237"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "oxion_configured",
+      "sourceLine": 1892,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "5a15f1ae5e3aefad5d69362eaafd581aaa6e21b140ecd97d24c1133cd03b20cc"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_oxion_key",
+      "sourceLine": 1900,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "3bf5980e22c0e046ae7b621311ff57c38420e6add086716ccbcbbc345a5fa04c"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_oxion_base_url",
+      "sourceLine": 1906,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "7d838e2009f332557b11d66057ae8feb456e7661abe83dc340730c884009bb62"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_oxion_model",
+      "sourceLine": 1915,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "22ed6c9171cc57e62b0ea088bb0970b2f372f6ae34ab5dc2b305602f575f24bd"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "oxion_allowed_models",
+      "sourceLine": 1919,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "c6fc8a3ee515917d8e1b7b4b2f4e192fcd689806975b7f61c3884c084caf67e8"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_oxion_model",
+      "sourceLine": 1926,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "301bcd06919ad1acb2b7925ecf4258f217d42dcc573a28677fe03094d33d78f5"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "respan_configured",
+      "sourceLine": 1934,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "70a8e75615dc5912cf66b0de12854cc924bebb4a85013962f9a7b0181d06c686"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_respan_key",
+      "sourceLine": 1942,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "b9f82b9e81f088bfc70b316d816aedab4f6f15023a4a7b4d765a4e6d187e8013"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_respan_base_url",
+      "sourceLine": 1948,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "8a4463f224932281ee4fd2799965ea8ffed8ea8663cdcee8e4ea323701fdc680"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_respan_model",
+      "sourceLine": 1957,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "449fbe7d209eda9de4d4f127ad08a0d0639a5af08c406826d98115f372950bdb"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "respan_allowed_models",
+      "sourceLine": 1961,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "e5dcc4be13abc86168d04eb6527b8a96f6d7356268522147fa7b63f3ffaf0ccf"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_respan_model",
+      "sourceLine": 1968,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "63432bfe836a0f3c123954ee93574db15e1af434e52492aa57c770248a124d7b"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "coarena_configured",
+      "sourceLine": 1976,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "f11a2c830daff6714def17fc787f709d7759d06c5d78af320aef4c5a6268bad6"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_coarena_key",
+      "sourceLine": 1984,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "5638ede29d5e046d9098f14d063b1d58c28da41f314197a1bb4eb9a323ed6514"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_coarena_base_url",
+      "sourceLine": 1990,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "225774227f2ded7567d3c43722525fe2e78b10e9d83c4cb6dc9ed2b4cc56d053"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_coarena_model",
+      "sourceLine": 1997,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "f1b2fcf807a5ee2c2a5fe35504db677fe4c11229811c3dc71944f12f9dcbacda"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "coarena_allowed_models",
+      "sourceLine": 2001,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "7931e881a0e350d3ab81ad6792efdee350a92dd511533f5cb700352e84519f83"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_coarena_model",
+      "sourceLine": 2008,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "e36f39a24812dc9f73ce164a96ee68ee8266c592573a6471aebcee3800d059d3"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "articul8_configured",
+      "sourceLine": 2016,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "367fb26e68b948d8e8b81033063e2382226014f3f87f01fe9a48d15a0fa9ff1f"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_articul8_key",
+      "sourceLine": 2024,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "9026a92267f2d9a4b1ac405afd00a2bed5551cb820dbc26ed3c28339a74c1415"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_articul8_base_url",
+      "sourceLine": 2030,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "296cdde8ca302e180edfaab7ae271f0090ec3a85726b9d2eba2f42be2606323d"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_articul8_model",
+      "sourceLine": 2038,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "f6966ccc656c88f92f80a2898e87d54b5b1755e6b690918c541d5552756d04d5"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "articul8_allowed_models",
+      "sourceLine": 2042,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "517dcbad89336cd44e685ad774e57368a1a0ac0d46e7f807a3092733339b8155"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_articul8_model",
+      "sourceLine": 2049,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "921e8876b31b1f6ba4ecaa755244bfc3886dfd18eaa419f6110c0b3585765544"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "explabs_configured",
+      "sourceLine": 2057,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "2bfef2863f2d2184b676c011d5025da7a88db021f4c90db198c35d0659a0d2a1"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_explabs_key",
+      "sourceLine": 2065,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "f2571b090f81474d9dc9421985450b5dd76f8fc488ce9ecb5d03a589f5f4062d"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_explabs_base_url",
+      "sourceLine": 2071,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "82eba02fef13487cc83d221cfe408455b5f3dab794c8125b0e7d557c4147d78d"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_explabs_model",
+      "sourceLine": 2078,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "4fc7756f059a4db3e7459b49357082c5d74a09bfd1db29eea370b2d858a9b501"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "explabs_allowed_models",
+      "sourceLine": 2082,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "fff7079fe62acf5c92676383ea99bf781b47e8db94cc66f13e9049f00a8c572d"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "resolve_explabs_model",
+      "sourceLine": 2089,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "3eae2d7566784aaddd3222f056f8b1293b00de6eeb14831b50f521471d3dc0a1"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "browserbase_configured",
+      "sourceLine": 2097,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "de9f827f3d0df73efd799013999e28dd283a00d2ea1a88bdab318877d1faaa15"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "bright_data_configured",
+      "sourceLine": 2101,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "1acc648ede3503996f10ed36db2b6bd81aadc671e5bb74d33878f4a798ec2c63"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "capsolver_configured",
+      "sourceLine": 2107,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "b6c2bb3f0c2746e08696c44844d49078d68f9a5efd99a091c8f5ffff69014740"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "ez_captcha_configured",
+      "sourceLine": 2111,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "df5391bddbfa481f556ed9d89ea100528d0de20f31fb36d6de2e2c8859542762"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "stabilityai_configured",
+      "sourceLine": 2115,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "b4aa814cfeaabb82c0818f29f91ce146153227d1f83655017834b9607e399c9f"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "browser_use_configured",
+      "sourceLine": 2119,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "87826aa17ecd535344e00af5f5b32bbef83ed8232d74a84b583ff8500dbd4ad7"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "customgpt_configured",
+      "sourceLine": 2123,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "74977c1bb3ac8ef0114eda5b9c222fce77ddf4aede678dd2e7268fcbc0d11a1b"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "beautiful_ai_configured",
+      "sourceLine": 2127,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "104a677e5a516d0da7292a4f98826cc93158cdb5e58388aea8015575f6b03f6a"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_omniroute_key",
+      "sourceLine": 2131,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "93e13bc30933cc2390dff1094a58d781e10156dafe2e2dcd1a5bb23f0a0c72f9"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "active_openai_key_label",
+      "sourceLine": 2137,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "388102a02cd213abfd45a9c907f2d027ea6d4f494f573d566baba953c107705a"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "local_stt_configured",
+      "sourceLine": 2143,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "69be21a5b8ce38d277dd5820d803bf9fb1afdafceee982cde4064ff4f07f09ff"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "local_tts_configured",
+      "sourceLine": 2147,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "25d1816aeb97ca638a19df46bd5d83227f00738313a0bd1bc869d05ac006a594"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "has_voice_provider",
+      "sourceLine": 2151,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "1271dd3d8888e054a0379bdf16db3ce55f1d9496fd5fdeab68624910b160e6b2"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "missing_real_configuration",
+      "sourceLine": 2161,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "42e41a833671224d02b5bffe2a8d3ed0ddf7334e3e599158a9072caf0aae606e"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "missing_openai_voice_configuration",
+      "sourceLine": 2169,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "fbcb2da847856b36e00cae62ee2242e974fbbd9e23a86f9bfa3f0d1cb9edfdd8"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "missing_custom_voice_configuration",
+      "sourceLine": 2177,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "adabee7c2d48479a68bf19683f58e527c7d790946c5533cc4c1ce93575bedc2f"
+    },
+    {
+      "source": "apps/api/hinaa_api/config.py",
+      "symbol": "missing_agent_router_voice_configuration",
+      "sourceLine": 2187,
+      "destination": "apps/api/hinaa_api/settings_properties.py",
+      "sha256": "874154fbd286c35ca76da222fb00797da8927f802c0cecd6fca7f363fb6be954"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "append_turn",
+      "sourceLine": 481,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "f10a41d4f1f06fe4e650b731f1a21d74c60c68f57ce070e2639c537b4c6f11c3"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "clear_conversation",
+      "sourceLine": 644,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "56a66381c6381fb39bc0fcadad4691c8b20ecc79645dd51df6139c614e146552"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "list_conversations",
+      "sourceLine": 767,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "992bba2eef9fc094aaf3c0b602f9dfbd2610edfac2fa473b7f54bc4422946cd7"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "get_conversation_messages",
+      "sourceLine": 835,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "3b759724df0543dfe954b2f3bc04c83996bc5f48a6a841a4ceb4d81a2c100cec"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "conversation_accessible",
+      "sourceLine": 978,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "1274abf3b75574db17ed995d889b8f7d580501e870ae10fb7b2d48181e2d147c"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "owned_conversation_messages",
+      "sourceLine": 988,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "b9e35ed6a154f27c9caf42591dabb3c9fc9e090ea2bacca192b1dcdc49423d10"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "update_conversation_title",
+      "sourceLine": 1010,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "6de44ebe01f25109fb5beb53f911d23b805dd129dc07799ad489ee2822c6ea90"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "search_exact_archives",
+      "sourceLine": 1026,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "c7ad361c1bb8260f80febf34c7f4e97da6f99937cd56ba21b73b2129eaf55a1a"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "get_exact_archive",
+      "sourceLine": 1063,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "680a5060a5fcfc05ccd5cdc81d5999bd2462771031594ac043bb24b617b51fff"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "_entity_public",
+      "sourceLine": 1090,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "ccc90ff6ec1913f878adbea5cc57afe54f7d8e417b78ae220f8525cf01d52b69"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "_upsert_turn_entities",
+      "sourceLine": 1103,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "7d14ccf6960c97ba3cc938e75748f5e66f164fd8be65a69a787cf6b17932648b"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "_record_episodic_events",
+      "sourceLine": 1168,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "1db67acb2f1d02454576449398714554e1576c6032c2d24186acc621a3766910"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "_record_training_candidate",
+      "sourceLine": 1204,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "985d884f1fd5027580aa4a179d649de5e8ecb50d6c0553c51c22201eeddffb4d"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "_build_structured_summary",
+      "sourceLine": 1246,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "c6f8a782f0077db33e9de34c5b97abb4c799487fbe61ccc5cdd3df080fd6993b"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "recent_working_context",
+      "sourceLine": 1310,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "271f8c47e610108035183a12ef4e893261e7804d82b4e07a68cd3b043b437117"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "resolve_reference_intent",
+      "sourceLine": 1397,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "9fce6c322fef63a638099b531a0920e1e97fe19a39b9e31fd53bd24f6dbfb854"
+    },
+    {
+      "source": "apps/api/hinaa_api/memory/durable.py",
+      "symbol": "list_training_candidates",
+      "sourceLine": 1503,
+      "destination": "apps/api/hinaa_api/memory/conversation_archive.py",
+      "sha256": "2bf5cd7c086476aa8f4dae994728db4550f5e776ae0a08243c331ab9aad3aad9"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "get_system_metrics",
+      "sourceLine": 1279,
+      "destination": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "sha256": "9a567c71d062c5271361726cd5c51b202583fca494dba8e21160450691728cb8"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "inspect_processes",
+      "sourceLine": 1307,
+      "destination": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "sha256": "22f26ee73173c1edcbbd0f3a70fd1f2a57d9ba10c016849e2c82df31739e7723"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "list_applications",
+      "sourceLine": 1331,
+      "destination": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "sha256": "dcb6722b4e9e16ab08b3343f497d8a73a456a40748270c8a764c1447deac4858"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "read_folder",
+      "sourceLine": 1352,
+      "destination": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "sha256": "f522dc0cb525b7446e19f4c90b1930d1688e9171869df4c2a81c17862d438ec1"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "search_files",
+      "sourceLine": 1397,
+      "destination": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "sha256": "3255752761aa3bebca1d29f80625109044bcf093808e56295486857bc47e6cbf"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "inspect_browser",
+      "sourceLine": 1440,
+      "destination": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "sha256": "442b654e023f741c2231a8fd996f1c3d3c18c768c7a38ce0b9643ff7ddbd4dd6"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "execute_workspace_command",
+      "sourceLine": 1461,
+      "destination": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "sha256": "68af064d4bc57259c0f9e74c0aa86bc6dd4d7834d7e6f477112183c8faf9e2c4"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "inspect_docker",
+      "sourceLine": 1507,
+      "destination": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "sha256": "08adf4be2fdf3dc561c880fc28c221e5b46a9323fdd5d6953adc9ea5b035b5ec"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "get_diagnostic_logs",
+      "sourceLine": 1550,
+      "destination": "apps/api/hinaa_api/tools/computer_diagnostics.py",
+      "sha256": "d8f1c1ae5659c433978dcc4e3dd1a6470e528cfc0fc45fb24deeb585eb3ec37c"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "open_application",
+      "sourceLine": 751,
+      "destination": "apps/api/hinaa_api/tools/computer_actions.py",
+      "sha256": "43ad64156c853358ef650a9aa9d21617455faa7a65c3441040944db48cecfc57"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "draft_message",
+      "sourceLine": 939,
+      "destination": "apps/api/hinaa_api/tools/computer_actions.py",
+      "sha256": "fc42b1a4bbbc345bd4e0bcf014215cb38d80e0d70646274410cdf44696ab9132"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "send_message",
+      "sourceLine": 1002,
+      "destination": "apps/api/hinaa_api/tools/computer_actions.py",
+      "sha256": "da175da26d99039329474c7b02d0b7936de99d166890642d6ad9767657beb592"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "open_app",
+      "sourceLine": 1044,
+      "destination": "apps/api/hinaa_api/tools/computer_actions.py",
+      "sha256": "7aaa43f4029ecc4ef84cbb7488206647b5aed8c7a47d593a6ac5b07bef82a436"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "media_control",
+      "sourceLine": 1048,
+      "destination": "apps/api/hinaa_api/tools/computer_actions.py",
+      "sha256": "53a9e7739315538c1c208fc54692e484921f05e51ad6f783af4be98a6e040c25"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "type_and_send",
+      "sourceLine": 1109,
+      "destination": "apps/api/hinaa_api/tools/computer_actions.py",
+      "sha256": "5cd2b871639ba3e554e1a6bdad2a9cb331edfe4dd18c181ad04f7c454e21f2d7"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "youtube_play",
+      "sourceLine": 1114,
+      "destination": "apps/api/hinaa_api/tools/computer_actions.py",
+      "sha256": "527ef21aae6068e0a6d26a0c12a2ec60db20704e4f14b2971be9223f5148f160"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/computer_operator.py",
+      "symbol": "run_operator_loop",
+      "sourceLine": 1145,
+      "destination": "apps/api/hinaa_api/tools/computer_actions.py",
+      "sha256": "3c1fbab06ffe80e1cb7c4f7692e3b7f7578512bbacc4a12dab3d3712e85c77d1"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/browser_automation.py",
+      "symbol": "browser_extract",
+      "sourceLine": 327,
+      "destination": "apps/api/hinaa_api/tools/browser_actions.py",
+      "sha256": "bde001a900eefd79ba8be105644cf9813a8cd3c047097de9cef8a674a1bf92e6"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/browser_automation.py",
+      "symbol": "browser_click",
+      "sourceLine": 453,
+      "destination": "apps/api/hinaa_api/tools/browser_actions.py",
+      "sha256": "a256f09196bdc973e637e95cc0f320f714fa13ec231e47f4b41d48d50800fa39"
+    },
+    {
+      "source": "apps/api/hinaa_api/tools/browser_automation.py",
+      "symbol": "browser_type",
+      "sourceLine": 565,
+      "destination": "apps/api/hinaa_api/tools/browser_actions.py",
+      "sha256": "29c91101b945ef27d5b20f17a286e9a4888f2d84a68ff7c585d20212f1ba57ef"
+    },
+    {
+      "source": "apps/api/hinaa_api/dialogue_state.py",
+      "symbol": "build_semantic_turn_frame",
+      "sourceLine": 172,
+      "destination": "apps/api/hinaa_api/dialogue_formatting.py",
+      "sha256": "3d1a8634b4a352f52f896a91f65b333a3095c8fd29f6a35526ccd5c027af7d6a"
+    },
+    {
+      "source": "apps/api/hinaa_api/dialogue_state.py",
+      "symbol": "build_dialogue_state_block",
+      "sourceLine": 841,
+      "destination": "apps/api/hinaa_api/dialogue_formatting.py",
+      "sha256": "037bec0ad4730d9763c9f7453581828261d71bcb501330066df4a117b5dadecd"
+    },
+    {
+      "source": "apps/api/hinaa_api/providers/elevenlabs.py",
+      "symbol": "ElevenLabsSTTProvider",
+      "sourceLine": 1348,
+      "destination": "apps/api/hinaa_api/providers/elevenlabs_stt.py",
+      "sha256": "2d1de92bedbfcd4f6dc13ad5c75f640dddf7ba0eb4bf79223d110417d9766c7c"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_fast_key_bad",
+      "sourceLine": 1986,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "9651007a1398afadaca81b5f7b5129e2c1f1e5c8597046b4562d0a1bc768d179"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_mark_fast_key_bad",
+      "sourceLine": 1989,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "7dd44e3c09abbaff1ddeda6d3679eb2bde781bff1a63d30e83b72cdf3935d57a"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_record_brain_call",
+      "sourceLine": 1994,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "4fa9fac349cd69a4265b40e8993e6e4400965d5d94d1fe6843357fd6af2d97f9"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_primary_cooloff_remaining",
+      "sourceLine": 2046,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "9f42005fd6c6865896aceaf014883f863a850f8f098e26b810c96b80f80f056d"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_primary_probing",
+      "sourceLine": 2058,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "d08e303202c2f27aa695aca28fedcff4209c494d05a4d129550aa36d8f15aff2"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_mark_persisted",
+      "sourceLine": 2072,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "ba3839fff2713a00af0f6b89d3fa1c49d4e2e2d806b1548345b84685df4da2dc"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_fast_casual_provider",
+      "sourceLine": 2082,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "2a3aa92a256d1e05f72cdb0671617a1b7a318fa1f5708f2249dc314c4145f1d2"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "validate_model_selection",
+      "sourceLine": 4403,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "41a7c181a322feb40e18e2cff55c8689d84132b0824f041c376f1282cf4c5175"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_brain_model",
+      "sourceLine": 4422,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "bea8ada2d8fad9e0d52a233159ecdfa77a7dd728045c374312901d3083a8beb6"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_apply_vision_gate",
+      "sourceLine": 4456,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "41f774ea4f50f37c139cd61f1857e93d23a0695956474edd757e5b65f4fc2ccc"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_fallback_candidate_modes",
+      "sourceLine": 4506,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "4c4c0c9cca3440f055f4a3c0cef2b3c2064113c5c114ebceaf57fc2d0c70cf8d"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_prefetch_web_search",
+      "sourceLine": 2132,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "94ffe3af6733508848070cf555ec724779919ad0082e8202f33304b93fc711f3"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_approved_blocks",
+      "sourceLine": 2144,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "3611b41418d6d6a3eb6f949e8439a5d8f27464f4609c527c4e43c2add89c452d"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_persist_learned_memories",
+      "sourceLine": 2157,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "989dfb4df0ed512c64904dd22d4e33f7cba94cf39da67f49c8fa749710f3fce4"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_capture_turn_facts",
+      "sourceLine": 2216,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "07e62c949ef0d095a00b7da1b1d453f84e61fa3b05188e136900045ccdf93274"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_handle_continuity_promotions",
+      "sourceLine": 2269,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "d188de2c0d9240e6b248dcb8f4280808440b74aad1cafe21c31d3be826cf1453"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_nepal_facts_block",
+      "sourceLine": 3364,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "fad45bb6a0b2f8305f28c529ece8a72e809534981974ce7208dbdd0c7d2ea674"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_with_nepal_facts",
+      "sourceLine": 3377,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "ac9be7ceb78d9ed1270b6bde60b4d85574bd04987879dcb3e668d91cf644323a"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_session_learned_memories",
+      "sourceLine": 3383,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "236e04dd1089049bf4f0489cb508b9d5482492e7dde5b1d330edd77c68a6640c"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_turn_history",
+      "sourceLine": 3395,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "4e339f0f928460c9202a55332238e5cae524f5a8ae91c88657e69d11473c7ce9"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_session_identity",
+      "sourceLine": 3419,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "c221f493244d136b91fde72d02ac1f70a6d632b21b09a09fb6c1ac5d09f4f99f"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_session_owner_conflict",
+      "sourceLine": 3424,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "1ce27fba5b9df6dad2a31df904abbec42b9bc28f7406ba024be3b71473c82a93"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_bind_session_owner",
+      "sourceLine": 3430,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "646f0dd9da291b5271ab09f0f0e9765f068d6a8f8898ec544f2d3013d8968542"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "assert_conversation_access",
+      "sourceLine": 3442,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "af0f307dd282642f28d8f48ceb298f59c29a367571cfc195afe851e963c5377d"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_resolve_session_history",
+      "sourceLine": 3466,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "29e83f3b64079814c59ea905a57ce18d9444ada46a58c591ade65e4fd084c7d6"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_capture_memory_receipts",
+      "sourceLine": 3826,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "568e497bf8e9b68c8b8c90a6071af8aae5c686ffe7b41ad5823960f6053bb116"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_persist_instant_turn",
+      "sourceLine": 3836,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "980f7eed908b2580f24e0a4f0dcb4b7362f285c62a55ea59d6aea887c4e31dfd"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_durable_conversation_context",
+      "sourceLine": 4654,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "5236d04909b8c89e2d9574af6811c62c6451d7db3a34ca12dcdb8f29079dd21b"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_route_context_for_turn",
+      "sourceLine": 4693,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "a88e832f0494aced2ee782a1bdfe27660e9ebfb8714362c3cd5ba8acc6c9a89b"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_last_context_manifest",
+      "sourceLine": 4736,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "2dee53a565c5566d49d0e5e86dcfc00d84cc55b2c1073a4b67af27d8d7a5c720"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_compile_turn_context",
+      "sourceLine": 4740,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "12fdc849f277e326916332cb7d4838b3737b40b4c0195e43c3b98e5ef06ef002"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_record_episode_turn",
+      "sourceLine": 4821,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "1fb861503c55c2fa763ddbd3b9f2083696807f0dc0aa63a4217e55c8ca14ff42"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_direct_web_destination",
+      "sourceLine": 2380,
+      "destination": "apps/api/hinaa_api/conversation/tool_intents.py",
+      "sha256": "1a95715ee6547f13a7af90fa21bc66f99e7832b74fd39e31101d73d55e95e4c7"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_inject_deterministic_tool_intents",
+      "sourceLine": 2402,
+      "destination": "apps/api/hinaa_api/conversation/tool_intents.py",
+      "sha256": "4dcd2fc7085a92635bf8d66326b65ba4ac7001aeb95360f317660a9f0489da4c"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_turn_tool_whitelist",
+      "sourceLine": 3530,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "1242bb8b520252f189fc3bae1b4a990d2417044392b2789813f92a65a142d5a7"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_builtin_turn_tool_whitelist",
+      "sourceLine": 3548,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "a18d6858c19d2dcd6f005431c9585fbc3c3a3924c700a40c27e67edff0a7ed22"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_gate_tool_intents",
+      "sourceLine": 3704,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "639d1645e1e02c689d164e2ad42333341240e8540b4d06cd99ac37d84f2633f1"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_commit_instant_actions",
+      "sourceLine": 3789,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "60249871db0497f055b296fd5102d17f349506d1dfeb80f8656923791d322599"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_action_confirmation",
+      "sourceLine": 3857,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "b642f139ce4ce4d56c5aa01f1afe539441d6edbe1352913c96fd99612f270aef"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_blocked_reply",
+      "sourceLine": 3919,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "f0dc90fa1510ca4c0ec15e65a149af6e5a2c8213f630c33302e604989dec4815"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_cancel_inflight_image_jobs",
+      "sourceLine": 3934,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "7d4f424db2ad3008f98f0746668ce8c68cb12e2ecc6c3c2a7511510f4eda0e2d"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_map_explicit_command",
+      "sourceLine": 3968,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "9a0797188f025d66596a7f15058811feae7de8d5d72b0c6557d99fa3e9952eac"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_set_command_text",
+      "sourceLine": 4258,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "6d100b1a640de99bfa30df27e0ff64b14eca93379163d764109cb90921ee3954"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_apply_memory_command",
+      "sourceLine": 4263,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "a8ed87cc1af67a5e224f7bfee4ab676180716003ad624c05e4697d14ee8f0b48"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_detect_artifact_lookup",
+      "sourceLine": 4367,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "b2c3ed7ee34ac2a54b0816cafbe284d6a2dcb7fe648194d75f8f39c794e26c80"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_resolve_turn_media",
+      "sourceLine": 4616,
+      "destination": "apps/api/hinaa_api/conversation/tool_policy.py",
+      "sha256": "ef7ea117c7a38e2cd9278575ef3f2560853252959d8a39e99adecb588baa64ed"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_should_pre_search",
+      "sourceLine": 4859,
+      "destination": "apps/api/hinaa_api/conversation/planning.py",
+      "sha256": "e8afe5b6f22da60df8d62ddc2fc84e01ac517be5f583031f89a4d8795bc6a85f"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_extract_search_query",
+      "sourceLine": 4973,
+      "destination": "apps/api/hinaa_api/conversation/planning.py",
+      "sha256": "f4c7565dc57164e8a8ac5ab1c2edc66d3cc4a01b1ba6fc4569e5928e11334e95"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "create_plan",
+      "sourceLine": 5040,
+      "destination": "apps/api/hinaa_api/conversation/planning.py",
+      "sha256": "4f430fbbc754e94437cc13c3bce29773169288fdc3b2f1e8ba1a5843b98166f0"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "create_live_plan",
+      "sourceLine": 6055,
+      "destination": "apps/api/hinaa_api/conversation/live_planning.py",
+      "sha256": "661357a6c2d9c176872fab84663eccc711b4ce4fa8ceb5397d2f0d215c333434"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "stream_turn",
+      "sourceLine": 7297,
+      "destination": "apps/api/hinaa_api/conversation/streaming.py",
+      "sha256": "980fe61512cce89e72c96521973bed178abb7fb27ac9aa938c20e8504a33bf6f"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_log_prompt_meta",
+      "sourceLine": 8087,
+      "destination": "apps/api/hinaa_api/conversation/streaming.py",
+      "sha256": "55c0ba807f56a6dc6da95b2041eaf6c0625db2b89b356a77db23745bf0965eb9"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_event",
+      "sourceLine": 8104,
+      "destination": "apps/api/hinaa_api/conversation/streaming.py",
+      "sha256": "3e2820d271b75576a4ce00f788423da743f9e608a2bcec73dea1fa1dbfc5ac90"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_get_deepgram_tts_provider",
+      "sourceLine": 1971,
+      "destination": "apps/api/hinaa_api/conversation/speech.py",
+      "sha256": "41cebbf1ea178b668b67e6164cae418ab51b82804b85e968a23c5be2e5e8bcdf"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "transcribe",
+      "sourceLine": 2337,
+      "destination": "apps/api/hinaa_api/conversation/speech.py",
+      "sha256": "1cce58686dd0cc6690831699a65ecbee66f2de2d972dca4d3090ef79f0b6b749"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "synthesize",
+      "sourceLine": 7664,
+      "destination": "apps/api/hinaa_api/conversation/speech.py",
+      "sha256": "140a62ca5935c9419ca342723cd75eda8a452d09e503a42d58ba859397272705"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_voice_with_fallback",
+      "sourceLine": 7786,
+      "destination": "apps/api/hinaa_api/conversation/speech.py",
+      "sha256": "d18b29b0711889706909119b7e75cdff66f1e9acf58da4904b55feae9f34c76d"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_deepgram_fallback",
+      "sourceLine": 7858,
+      "destination": "apps/api/hinaa_api/conversation/speech.py",
+      "sha256": "635980e5b2067e6c1b5ffdbe50386ebb96197b6ba45531f5f915ac3e36e24933"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_deepgram_voice",
+      "sourceLine": 7873,
+      "destination": "apps/api/hinaa_api/conversation/speech.py",
+      "sha256": "4a92f26e5f1fa3e653f47878c51c20ce33141e4fcf23e8cb52338b748b7ca68d"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "synthesize_text",
+      "sourceLine": 7926,
+      "destination": "apps/api/hinaa_api/conversation/speech.py",
+      "sha256": "e6bbb5182e36735a5f5cfcf0f131114420195ee7f011afbf32add8166de05e47"
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "ProviderRouter",
+      "sourceLine": 1123,
+      "destination": "apps/api/hinaa_api/conversation/provider_router.py",
+      "sha256": "2d40e481eaa0690985fa93f580724be71b8164b46cc3ed159596f96e25a0dbcc"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "RememberBody",
+      "sourceLine": 89,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "3fa4ae8a1c7bd51568696d2a1ed27285072c685fd7ffc3e30bf6047bbfba18d0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "UpdateMemoryBody",
+      "sourceLine": 95,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "45e6d85b896c9441ddb30ebb80711a45466114cac6138fc45abd3f8fc022b733"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "MemoryToggleBody",
+      "sourceLine": 100,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "948a67cd511b7f45d1093c4bb6c08bfd06ee937da6f170fdd8427e1edfe4b02d"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ConversationTitleBody",
+      "sourceLine": 104,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "ef2c51c8ecee719ccbb3cd2cab9885e57e6f82db424858874a22d2ba5135464d"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ReminderBody",
+      "sourceLine": 108,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "8737a4d9514155f258bd6d95e8ce901ad323da8d4716216c252830924337efaf"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ProjectCreateBody",
+      "sourceLine": 114,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "27a3a1a874aacabebebb8b84e012ff2786bc89646b46fab02b75b0d73e8b0f8f"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ProjectPlanBody",
+      "sourceLine": 119,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "858e3602af84a3a3d470e03afd1d8cfbe34562fd8e7615bffaaff6ed8ede9dfe"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ProjectTaskBody",
+      "sourceLine": 123,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "aad610486e03f450c562ebcddf5e0522d67fe3c4f253f99bfa00d2155f926dea"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ProjectTaskStatusBody",
+      "sourceLine": 130,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "ab91d46e5c381d8fc8f8bb0b1af8e025fae6ce81f6f79ebc6d772a08265fa37b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ProjectAgentRunBody",
+      "sourceLine": 134,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "96e18710d87b543130e5351a232f0e9b159a0a1627756082d201aa844a71923b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "DocumentPdfBody",
+      "sourceLine": 139,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "a9b20dd747be8e23fdb51c89359d62a032928444ce1cf377c8109d9db1d30d17"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "VisionReactBody",
+      "sourceLine": 145,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "4125d213f5f9f6d9fa22fc1a8a90adac3f362f38880f0fcc82ff013cd9907e1c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "VisionObserveBody",
+      "sourceLine": 154,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "47b39dd432c0125e01f166e5ff2452180a887bff679acc523059bc9ed18c9a1e"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "SwarmExecutionBody",
+      "sourceLine": 161,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "bbf61d9be90ecc74ffc7500f7e9147e5ef005c851c761e4c276da6a597784e85"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ProjectAgentRunStatusBody",
+      "sourceLine": 167,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "e6f386ff80e74b4fb3ede3c0919fecda89397532a4fc62ccc59f5cfbe6c5c552"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ProjectAgentRunEventBody",
+      "sourceLine": 172,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "bda6fbfff243ec42ceff7d247a491d7332691beb2c2dfe7f09dafa6eeb5d1f62"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ProjectCodeFileBody",
+      "sourceLine": 179,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "04cc13df32bd2470ccf5a4b489d6239480375b1c8576daa55b7726a4346de24b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CreativeBudgetSnapshotBody",
+      "sourceLine": 186,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "d9601773d671a78ba295d522347fe2e49fb6fbc86d2346a10578fc2a5ea09b81"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CreativeEstimateBody",
+      "sourceLine": 190,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "1f365a739f053de60086d57aae0b2a25d57e87d4b80545fa0a335e61bb1718cd"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CreativeJobBody",
+      "sourceLine": 197,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "d66e0e26da252f83e7e34ff13eeb29138d276030a1bf07244ea13f1b08817c46"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ProjectArtifactBody",
+      "sourceLine": 202,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "a5ce7ba9f10aae8a01d76c3787c8a5b73bd46940a29147b2cd5b2645b139ef96"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "SelectionRequestBody",
+      "sourceLine": 210,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "f23d468fdf2498dde59583981505681d82c82b8e61da85afa19c79ccc9755e81"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CreateDocumentArtifactBody",
+      "sourceLine": 218,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "83e5d7ca4c26975e781346dc28042f79493c39c2d540d701490837ef17f9e4a5"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CreatePresentationArtifactBody",
+      "sourceLine": 228,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "e8c97391c295ac7e04b124aa0fa67f7136e66b46fdc9d7e5f370f19b3187444f"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CreateSpreadsheetArtifactBody",
+      "sourceLine": 237,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "8c7ddad7868621985ccd40d03d8af189fb9b0d63d1d9fe6cda3cbf6b0a9b1449"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "PackageArtifactsBody",
+      "sourceLine": 245,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "bc685afb48939e876c23d3988b24154bd02638bfce430d278815c355b523dbb0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ConversationResolveBody",
+      "sourceLine": 251,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "fb0cf13dc8e4eebf5243ba204f44479f59aafc37049967a90c94e6fc1335d1a8"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CreateTaskBody",
+      "sourceLine": 256,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "fc15000127e21dee2a136d65126354e5a3318fa1253f49c48291a699c13c4af9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ResolveTaskBody",
+      "sourceLine": 267,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "9b4a91e13923a64a8df900f6ee98e2b7621758eb11de6e3beb6a732bf0133d4c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CompleteStepBody",
+      "sourceLine": 273,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "36569cc4943bf359afc769938bc6a87954b4a5ec9137791df8b144040d574a41"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ClaimTaskBody",
+      "sourceLine": 277,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "27e95ef17ed0328aa526bdafecbfef7742c78af7521d007076dedb952f522e22"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CompleteStepWithLeaseBody",
+      "sourceLine": 284,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "88f4c23e5488e69b204815e9d297607cdf5188c2377fa198a2ec5580a778cef6"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "FailStepBody",
+      "sourceLine": 290,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "febdc12c527bcdf30bb15cd05e24dd49a2e92f79961c38ee96f634bc0e82fbc0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "SteerTaskBody",
+      "sourceLine": 295,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "42e967f9770585cc954ce347842c98fcb383af744eecc0e333d7f1563949ed3c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "CancelTaskBody",
+      "sourceLine": 299,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "bfbd854fb3260e2482e3a3d25242f77953986f97e4bc224f7eaff905c2618679"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "RollbackTaskBody",
+      "sourceLine": 303,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "c428c3970d1e0c64de4e789dcd14b9d2e75052ac68d7be339b3403dfa0ef2aa4"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "SideEffectPlannedBody",
+      "sourceLine": 307,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "ab3e083f9c2933bdad0abb31b6eaa9c7b6d13ef9e5ed57c2d3716cfbb14e1247"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "SideEffectAcceptedBody",
+      "sourceLine": 315,
+      "destination": "apps/api/hinaa_api/http_models.py",
+      "sha256": "2a0c7730ba35417f5a449c6a752e2ebcab889968f46b9aed121866100589633a"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_correlation_id",
+      "sourceLine": 320,
+      "destination": "apps/api/hinaa_api/http_helpers.py",
+      "sha256": "733061572b14790e0ba90b058c06b68c0f0f94875fd5416bc02e73d8a73353e9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_routing_truth",
+      "sourceLine": 359,
+      "destination": "apps/api/hinaa_api/http_helpers.py",
+      "sha256": "c2275bbb60f33b7c52eea96b00d9ac42ceb3b4ac57d5205a09adeb3f667918a2"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_ledger_response_text",
+      "sourceLine": 445,
+      "destination": "apps/api/hinaa_api/http_helpers.py",
+      "sha256": "1f39a715fc0fca27293754515fde576a57e2561055973163f4150ee4cd8ca2fe"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_approval_binding",
+      "sourceLine": 456,
+      "destination": "apps/api/hinaa_api/http_helpers.py",
+      "sha256": "267aa8a07fa50ef79998bfe7b2af484ec4092dfc3c6ed76b864a967a3f604fa0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_wait_image_job",
+      "sourceLine": 623,
+      "destination": "apps/api/hinaa_api/routers/application_runtime.py",
+      "sha256": "16365c114cab618764ed1f40a651fa88029fdc72f7c6f7c6ebba52d758b0ba8c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_execute_registered_tool",
+      "sourceLine": 681,
+      "destination": "apps/api/hinaa_api/routers/application_runtime.py",
+      "sha256": "c9f0996daf577e36ed89078407e138ff695f77b28f7110a002e0331ab6138afa"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_schedule_project_run",
+      "sourceLine": 967,
+      "destination": "apps/api/hinaa_api/routers/application_runtime.py",
+      "sha256": "6ce931623d50829c086a5041ba4f2fec668285e3ec7795035d05af284ecd7acd"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "readiness",
+      "sourceLine": 1438,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "7dce4ad7e000610fe876ae6ebe1ef8d8923bdb56acc602f551124e3737b198bc"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "authenticated_session",
+      "sourceLine": 1524,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "3219498565e08a585a5f54e72b483ef11503084b262ee1c19fa4a67fdd25bc56"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "upload_asset",
+      "sourceLine": 1567,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "16de36d3fc956a6491dc8b93ba661313ff3fafca7d525d9cd14c3b4cf20b4177"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_asset_file",
+      "sourceLine": 1595,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "5bcd9d5a1583aebde7d836f1fd0e18cf6129748741e25307f5efe9fa6b0966e8"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "extract_document_file",
+      "sourceLine": 1604,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "a228319813b978d8d03a99758385aa2b01edac7fa47194cd613f600064e356e0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "select_conversation_asset",
+      "sourceLine": 1635,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "41187eba4f77201842f7b6ea6b1ea584ceb34aab7627b5859110b0bc0bb5d0da"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_conversation_asset_selection",
+      "sourceLine": 1675,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "2e82351d92014e15c9ac85b2c0eef7985cd8ecd4ed56b0a4758d752d71d14171"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "creative_budget_status",
+      "sourceLine": 1694,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "bb4bd055912fc34805a028fe7c2c4649cc815c24d10c450367306baf91c328f9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "update_creative_budget_snapshot",
+      "sourceLine": 1698,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "68062afdbe5fe8fcc260ae73f080a2b7124cd718b5435849a02597ae564c0205"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "creative_models",
+      "sourceLine": 1703,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "bc90e182880b31519ca2a7111a2803be2b72b282357e04e1b086fa82c25c1599"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_creative_estimate",
+      "sourceLine": 1719,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "bdd2fd723025a2a62360ab04665887673cc425ccff64242ef95e38d27a7611c4"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_creative_estimate",
+      "sourceLine": 1736,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "b2e78dd0a14bf719e0a0068debfbd0e7bf522504473fdd02dddd0fbd8cd5d516"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "post_creative_estimate",
+      "sourceLine": 1742,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "1a3f8526d93256db387947c649c686883987eb2b4c8cee89f0aae7558b467ba4"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "comfyui_status",
+      "sourceLine": 1747,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "8bc13f0b2dd1f8d22d83f4b0c9098f7f6f73378ca08e8a45c5889e2ef79d43ec"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "avatar_asset_inventory",
+      "sourceLine": 1765,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "3107b1d1602668bc697e15fd922c9b8171a35de6b7a18fe09599a73612e37944"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "import_avatar_asset",
+      "sourceLine": 1774,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "23a26df81ffc531f57061080ad482e4ae156d39dadc79dd905a6c09f1ad0308f"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_managed_avatar_asset",
+      "sourceLine": 1797,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "fe16a1a83821a5e6fb58c5ba05baf0f5173372a23439a1bf135a06f766a646e8"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "delete_managed_avatar_asset",
+      "sourceLine": 1805,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "05a895e59bb1b183e0120391334e9f2c37538c66dc752d14286e297b713be5b5"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "vmc_status",
+      "sourceLine": 1813,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "d9dd74f5ed4ec3f186424c722b3d3e67d776aff5a668711e5b45d4983286813e"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "vmc_test_signal",
+      "sourceLine": 1818,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "1f8be7e24d62067a11e314f5b403135d87c7f44dc6381320e21bc41cc7734022"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "vmc_websocket",
+      "sourceLine": 1827,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "ff77325bba6eccaf4c34ec2720fcdce73bce3bb9a72af9187d00c2689cfa0d3b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "process_liveness",
+      "sourceLine": 1859,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "a00a5818d82d84906377efb4a24d3139b6b53406138e5644031b74e42d0b0255"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "health_alias",
+      "sourceLine": 1864,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "ed06159364183993cc31e61181ca1015b7c6c3535cbbe4be6695b09378b60ead"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "readiness",
+      "sourceLine": 1869,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "388ed393a23c583f6a149780b1d2f389a2958ac643048ff554d361b35d871107"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "context_diagnostics",
+      "sourceLine": 1906,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "97af6826377f7142a1133418547749cbc92c48bb5e6e0943a7194055f890f6c2"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "voice_diagnostics",
+      "sourceLine": 1922,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "065bce43ca3993dd52bff3c860820710a2ae7dcb6b909dcd123d5ea0470e6d58"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_capabilities",
+      "sourceLine": 1951,
+      "destination": "apps/api/hinaa_api/routers/application_capabilities.py",
+      "sha256": "5dfa4bed5773284b7c962a2dd824e95fa3a01c5b2b95a79f25e64238b2d21ac9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "provider_status",
+      "sourceLine": 2335,
+      "destination": "apps/api/hinaa_api/routers/application_providers.py",
+      "sha256": "90bd2b7b10f6d869178fc0e4bff9cf8994202937d98cdea6df1dbc059ec8300f"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "command_registry",
+      "sourceLine": 3103,
+      "destination": "apps/api/hinaa_api/routers/application_commands.py",
+      "sha256": "733d2c173579fbb23d1da7f1956ba837305021df6780b7cfe991f41c33b64df9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "voice_profiles",
+      "sourceLine": 3222,
+      "destination": "apps/api/hinaa_api/routers/application_commands.py",
+      "sha256": "0ac65abb1cd52ff7f22acabaab46bc2ead01bd495a5bff22d900b610ff4b29ed"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "realtime_ticket",
+      "sourceLine": 3230,
+      "destination": "apps/api/hinaa_api/routers/application_commands.py",
+      "sha256": "369df446f420a6571ac1447776050a1768966cb253e77d349f1d621133b3ae4f"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "realtime_session",
+      "sourceLine": 3257,
+      "destination": "apps/api/hinaa_api/routers/application_commands.py",
+      "sha256": "ae86dc506874687f93f44153b2c965690ccb46adabb0a2100e74247e41775ccf"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "realtime_url",
+      "sourceLine": 3262,
+      "destination": "apps/api/hinaa_api/routers/application_commands.py",
+      "sha256": "d629456afaf4821e442d2ad78376762aae1257f8182dbbc135081c92d3cf853b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "transcribe",
+      "sourceLine": 3303,
+      "destination": "apps/api/hinaa_api/routers/application_studio.py",
+      "sha256": "e2de982fb186202bf635491dcd2f72bb2b5ba369d561b848682754571fed31aa"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "image_studio_status",
+      "sourceLine": 3332,
+      "destination": "apps/api/hinaa_api/routers/application_studio.py",
+      "sha256": "eff5e6e81f63a4fa445d65efc562e7fa461f3933249e08fd41276d560315844c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_image_studio_config",
+      "sourceLine": 3407,
+      "destination": "apps/api/hinaa_api/routers/application_studio.py",
+      "sha256": "a13322aae576e489a24fb8fc512f57b214085466b52432837c44feef24868aec"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "update_image_studio_config",
+      "sourceLine": 3429,
+      "destination": "apps/api/hinaa_api/routers/application_studio.py",
+      "sha256": "ede65665017331148285ce62409e346aef75bbdcd2388d7b04693292a937968f"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_generated_images",
+      "sourceLine": 3486,
+      "destination": "apps/api/hinaa_api/routers/application_studio.py",
+      "sha256": "b3241dff051753de341853a672d5733f0bc86573cbf2ef82d75d1149f376a146"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_generated_image",
+      "sourceLine": 3533,
+      "destination": "apps/api/hinaa_api/routers/application_studio.py",
+      "sha256": "6075759ad255f502773e8ac05d475b1e279143601ffa9c9e208fb0045f9b9750"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_generated_document",
+      "sourceLine": 3586,
+      "destination": "apps/api/hinaa_api/routers/application_studio.py",
+      "sha256": "b5acd62d4a8183eba6caafc33649d0ffb7fd0f8b8dd12f39acedc43dc0a511d1"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "preview_generated_document",
+      "sourceLine": 3672,
+      "destination": "apps/api/hinaa_api/routers/application_studio.py",
+      "sha256": "17f6dbe5c2965a4421fe40cf62dc7ef169b287c15e54bea9814d858bc8eea8af"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "workspace_identity",
+      "sourceLine": 3707,
+      "destination": "apps/api/hinaa_api/routers/application_tools.py",
+      "sha256": "833cc7886cbd8d53d4aa754a49e699f94503d40b39230359b9ba9f4997c3ce40"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "poll_tool",
+      "sourceLine": 3716,
+      "destination": "apps/api/hinaa_api/routers/application_tools.py",
+      "sha256": "506448bf330a7243173d5e9c64aadddefbf43a111309e55dfbdc84857d0f5cca"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_tools",
+      "sourceLine": 3811,
+      "destination": "apps/api/hinaa_api/routers/application_tools.py",
+      "sha256": "fe47dc2de3c37125f5b5ca4ec1125f9854acb7dbc831d0812d5516466783d084"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "approve_tool_call",
+      "sourceLine": 3834,
+      "destination": "apps/api/hinaa_api/routers/application_tools.py",
+      "sha256": "a5633386369c1536b7742fea512fd5ffea29beb0c33f56b255212507a0d64162"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "execute_tool",
+      "sourceLine": 3858,
+      "destination": "apps/api/hinaa_api/routers/application_tools.py",
+      "sha256": "b015a19b012d43e451db0f72be2f62e7ac2fb901dfe0d76398f2d98ee82b97d8"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "execute_terminal_endpoint",
+      "sourceLine": 4140,
+      "destination": "apps/api/hinaa_api/routers/application_tools.py",
+      "sha256": "5cbb5fb406dfaf87388428f25559c0fa2af862c302dc5204e7e8dbc8e28990af"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "rag_status",
+      "sourceLine": 4158,
+      "destination": "apps/api/hinaa_api/routers/application_retrieval.py",
+      "sha256": "0b76cfe3cc2c4d8dfb6f5506c95f4e6a6703af6513b1fb629661692eeb681331"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "rag_query",
+      "sourceLine": 4167,
+      "destination": "apps/api/hinaa_api/routers/application_retrieval.py",
+      "sha256": "5d5e8fe3d1f53e86d2c067739c6d8e0dcc6eff85b117e2f31e4e490f2663f8de"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "rag_ingest_document",
+      "sourceLine": 4198,
+      "destination": "apps/api/hinaa_api/routers/application_retrieval.py",
+      "sha256": "102e081f4cf51c5d3c618d6d0ab3b400db3bb447a02f8450163e251393d82019"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "rag_reindex_specs",
+      "sourceLine": 4227,
+      "destination": "apps/api/hinaa_api/routers/application_retrieval.py",
+      "sha256": "c0534675cc735ce7182b318d76ae682e0c5b3cfe13040bcd0122d1638330d20b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_resolved_tool_owner",
+      "sourceLine": 4239,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "e7f2e02c0fbf4e565194ccc82137e9eaad5d080d03934d51e20708444e04d8ab"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_workspace_user_id",
+      "sourceLine": 4256,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "b5dea01da16e6f68eeed0cef93658cf9fa22bb485d6a06fc2db27dc6a772fc58"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_projects",
+      "sourceLine": 4260,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "ec28060e551c750504ff2c69f8dd294e3d030a154b98afe07ebfe1020fd32893"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "create_project",
+      "sourceLine": 4264,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "b21e9f4d751369b000aae9fe77c7e152c9ff5c74a11283d7dd57fe451149a2d0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "create_project_plan",
+      "sourceLine": 4270,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "6da0dc6c8f129030a4c3a1388f5874f3ef39b80082838140de7fb29e63c28c2b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_project",
+      "sourceLine": 4281,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "13b8bdb3236da1f7e9afd35f0f47d922f8c6f3d9468f8577127fa11089cdcf0d"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_run_events",
+      "sourceLine": 4288,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "79e4edfefc996ba2662976e183825e0a91d2fbc5f022e1be7db8a730d9626ba8"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "append_run_event",
+      "sourceLine": 4296,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "2236f089388183c67857aa6415e1777991ca2a33eb125c7f3ba1f37d24830fb4"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "create_project_task",
+      "sourceLine": 4312,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "0e49544d2673b0ef5dd9b8495a2360cc733eea1c08d29d1cadc57b4ab9ffe071"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_code_files",
+      "sourceLine": 4328,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "0c38f0cb99eba8f160e814ec6dd848c321f276e46b8d05940b5b5d36f94cff3c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "save_code_file",
+      "sourceLine": 4335,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "fcc7f5f92283ee7afae216f5d7e11154d4bbfcc01cbaecb18485a9e415db7e0f"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "update_project_task",
+      "sourceLine": 4356,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "e1d3b8be180bba99e054bd079de04704dd0836889ac327025bd6acfc8daad7f9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_project_runs",
+      "sourceLine": 4367,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "bca8e51a946b8ec0ec0bbb911671e85bc3eb49f9eb48263a024b1abcd17c5501"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "create_project_run",
+      "sourceLine": 4374,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "7d8a8d3a8d607599656cbe98bff198c41bb20fada43bd4c0dffda2c3e5af39e0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "update_project_run",
+      "sourceLine": 4415,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "60ff7cb8bf91d46fc644dd4cc34c5bc0e02f1c7edec355838659d933d5772a34"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "_agent_user_ids",
+      "sourceLine": 4477,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "c9ca59d287963802ef329fc639ffee74dbd087153f767f50c03237c1060579f1"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_agent_run",
+      "sourceLine": 4493,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "e8ee6da07708b00f366af39235eb132cd16946443168328fa69aed06c6cfb092"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_agent_run_steps",
+      "sourceLine": 4501,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "669e4c279eee7287f37395559a9822e6e713fd707439284e3cb48d23664ca606"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_agent_run_events",
+      "sourceLine": 4509,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "92a4388e47fd8a57f0244e6c86553d92486d7419b2d0e023afc5c5481fd8009b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "cancel_agent_run",
+      "sourceLine": 4521,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "750e2b30417758f204cfe6f054f31161d8aa0698090bf6dca621a46238ca7872"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "resume_agent_run",
+      "sourceLine": 4529,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "bd01d852fe9641d7f5f688b24320f2f06a8a3e6848236dba24c5ea38e623dfb7"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "recover_agent_run",
+      "sourceLine": 4548,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "9078d8c92694d8a87e81b89c83052154bc088c8f07f71b006c79080dbaf81cd4"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "confirm_agent_run",
+      "sourceLine": 4556,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "5a10cc65271d6befec338b61cd7f06ab582508a2210f82940d9af8af44cdeb91"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_world_state",
+      "sourceLine": 4587,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "8cf4decec81a902a9c4e26abe76a504ff528d7b6ad62b216184bc4f3cb015c25"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_session_bootstrap",
+      "sourceLine": 4594,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "373b90241af185620de937455d121edaa19a97bee522d9ded5d5591075f96ac0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "execute_cognitive_run",
+      "sourceLine": 4600,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "67b35af11985f2cffb091dcb7e42923d24ff736a81a52ba5563efc5d4b7b30a5"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_cognitive_run",
+      "sourceLine": 4615,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "1961d387e256794a0ccff88f94d7d1ab63c074353875534b7de8c8bd74992878"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "enterprise_status",
+      "sourceLine": 4624,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "4e14d002e684b821443e8bea9fcdb113305dd8c4f3dc0d5660296232575d43dd"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "enterprise_metrics",
+      "sourceLine": 4650,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "2d294e443704477d98d46353350c97958ac7fb9dff3e1158ce10c1979193d06f"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "enterprise_audit_trail",
+      "sourceLine": 4671,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "fc4e590ec0c0b81ccc090a1258bc7ca29c8344ce64a4b3cfcf7c1c48e43090c6"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "enterprise_export_compliance",
+      "sourceLine": 4683,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "ce06ad3bcae46b33cd705c93418b0fc75af976b2ebb14ce6d87c9035d2fd01e9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "create_project_artifact",
+      "sourceLine": 4691,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "5e210a000b1dbf64ae6def26600b665f9a5584d98e6baaa84a85b31053dbb7a1"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "export_document_pdf",
+      "sourceLine": 4709,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "311f3d5a9ce592e5520b8f625ce10384f5ec6625ff050abc22a6e2c4403ac910"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "export_document_pptx",
+      "sourceLine": 4745,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "623c91f486502054387dc56e442e4a4cc57ef54dee0529d8df67f807de0ddf82"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_prodcamp_features",
+      "sourceLine": 4782,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "aa470d810721f72f28c767b2d061f6ea10ae96b1d0b0ce1302fbdcbde6910c87"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "post_prodcamp_feedback",
+      "sourceLine": 4790,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "467ad4a5b9bbf8473add0327d6d65c6b6899c1448cf49fc2a5ac41056fcf9e6c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "post_prodcamp_feature",
+      "sourceLine": 4805,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "8c76a17ebe309a1f50f008b42806cf368a34d0b21c22ac40fbf2a85c7f0faf05"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "observe_vision_frame",
+      "sourceLine": 4821,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "a196eb1111d5be6c5ef7b2dd26f6503b594912f208e2ef910965ec5874c468c0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "react_to_vision_frame",
+      "sourceLine": 4833,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "f0ac8bdc45a3f4df705ed480e4907d2ee3bfbd44ab82e64d925afe24be7fd291"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_companion_briefing",
+      "sourceLine": 4854,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "7812cbd7fa8636f1d99da9bb78220239c583aa472e62ad9e1cb8f9853423f329"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "execute_agent_swarm",
+      "sourceLine": 4866,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "4995fa0e12b189a347fcbacf71b2292e13f072a7881cc177775d0351710c3da1"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "export_project_artifact",
+      "sourceLine": 4876,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "c3c79c2127386bb083138fcbb1cf42f0e369eac83bcf2e3ae7d6e3bed9f2095a"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "upload_project_file",
+      "sourceLine": 4901,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "5aa10654c4e4988d51485b339d1eca38af377607f173e7fd2f0347471fd18c40"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "analyze_project_file",
+      "sourceLine": 4919,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "581f9b00af0ecea04680da119ed54b8b4fac80f10c5a87d88cf5b9164d1b11bc"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "download_project_file",
+      "sourceLine": 4929,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "fd2d5c9dadff061db846eec11fadd243a5aeb7f516e4ce00af0b1cee20e25059"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "lookup_artifact",
+      "sourceLine": 4937,
+      "destination": "apps/api/hinaa_api/routers/application_projects.py",
+      "sha256": "a3fc82498254a8d49ada4d893647107e966b07dab78265507da06414a31b2ef0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_conversations",
+      "sourceLine": 4986,
+      "destination": "apps/api/hinaa_api/routers/application_conversations.py",
+      "sha256": "2938cb74a7555bf24fa6c09c7e6985ea53fdedb266e7e9eb47c00801cc11d840"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "conversation_messages",
+      "sourceLine": 4999,
+      "destination": "apps/api/hinaa_api/routers/application_conversations.py",
+      "sha256": "d32f7a519df0a59e4f9c112035da5f601ac63206d794db403799d2081ec93b4e"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "rename_conversation",
+      "sourceLine": 5015,
+      "destination": "apps/api/hinaa_api/routers/application_conversations.py",
+      "sha256": "9358130eafb1d1776b113ec4b208cf1f2fd83a655d32fd755dfecdc04ae40e49"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "conversation_working_context",
+      "sourceLine": 5032,
+      "destination": "apps/api/hinaa_api/routers/application_conversations.py",
+      "sha256": "21c415ed05087f73f5d5e72d6ece23d4b2a5869ea95114a605a42bb23bb0797e"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "resolve_conversation_reference",
+      "sourceLine": 5047,
+      "destination": "apps/api/hinaa_api/routers/application_conversations.py",
+      "sha256": "a7a2eb07300901984c287f8bb500a39e4d8cb9e8cebd8c7dd0b2becec9f859fc"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_reminders",
+      "sourceLine": 5063,
+      "destination": "apps/api/hinaa_api/routers/application_conversations.py",
+      "sha256": "34085db58e3a7cf16f396e4a87ac13f963f07581fd418003cd32e1b269239b32"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "create_reminder",
+      "sourceLine": 5075,
+      "destination": "apps/api/hinaa_api/routers/application_conversations.py",
+      "sha256": "15d2ce93d7e646887fbdcaa63fe86e7c94dc8f8db0521181d2a6a54782b60b14"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "cancel_scheduled_reminder",
+      "sourceLine": 5092,
+      "destination": "apps/api/hinaa_api/routers/application_conversations.py",
+      "sha256": "c94e0f11050ebcd9096be24658baf4f40232a1b25080c0ddee1b16524b6139f5"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_training_candidates",
+      "sourceLine": 5101,
+      "destination": "apps/api/hinaa_api/routers/application_conversations.py",
+      "sha256": "7318fc3a261bd34ef296de71244fc05c86d481d4dcb0d4ac8f6f6cf0e9888fe9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "create_durable_task",
+      "sourceLine": 5114,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "57e2a161ad0e35cfc4c8656d95eaac5df41f15d2df6e55e7bd4c5f6604c8bba2"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_durable_tasks",
+      "sourceLine": 5133,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "63dee5747ee30ad0ddc669cfd5d68ea686399f75cada75fee0dc8a97582f9345"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_durable_task",
+      "sourceLine": 5151,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "e0fc2654742f00741d36c411c475b093308b19cd081d9be6c355ff5b4c6c8df1"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "task_events",
+      "sourceLine": 5160,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "92d5806be143dde8363870d31dbe060fc085896e231c8f5b47340c7923b5c62a"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "task_checkpoints",
+      "sourceLine": 5170,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "9a6281a6a413e71b5c3785fb65effba40d2a948a79e1df77aa90809ad022a6b7"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "resolve_durable_task",
+      "sourceLine": 5179,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "a340786647315cd313a2da7be2db816dd996880e0688e90766f844e087d63ef1"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "continue_durable_task",
+      "sourceLine": 5193,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "96b80404ad8045c7ae25aad01cb11f5ea388afff4f5a5d7a5f1567bd03d20f6c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "claim_durable_task",
+      "sourceLine": 5202,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "85ffebfb2419c118c601a3b2e0cf97656b69dc57db73e2f5c8aad52f4bc5c371"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "complete_task_step",
+      "sourceLine": 5217,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "31236cb44b9baccf1192c13b10809aa17cb73cf566847eb4c05bd1ba91036cee"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "complete_task_step_with_lease",
+      "sourceLine": 5229,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "cbd680ed9ffc270ac8495a9f563092f59b4d14e0e1c33f2096f991ec3a9b9c74"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "fail_task_step",
+      "sourceLine": 5247,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "918ba2305d4664986aa5610b7bc06b1ed75a3c47960346d90128115cbabaddec"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "steer_durable_task",
+      "sourceLine": 5258,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "10ffa3094f7732aefc049950c175412562bebbd870447617077c8a152d1473bf"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "cancel_durable_task",
+      "sourceLine": 5268,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "0ea7b6d1f48dce4d72b774d2ba524006aefd26165bec5155c9fbd893342d666e"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "pause_durable_task",
+      "sourceLine": 5279,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "8f3882e325e2990338092e6eb1d9eee3f98dc961984a659906faa8d2681ebeb2"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "resume_durable_task",
+      "sourceLine": 5289,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "7b6ea8ff2df2fa666a2782912fe7d89fe975a626abcd825968b5b852e3f63744"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "plan_side_effect",
+      "sourceLine": 5298,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "0c1de920fb10c79a96f10e974c317f043a63938aebd6d742e606d830bcd6ace1"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "accept_side_effect",
+      "sourceLine": 5316,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "85d8fd98c00f9ae0976a03c651262353f291753ee637e77d0a657f550a2cbf92"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "rollback_durable_task",
+      "sourceLine": 5331,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "e75768fa770033620b2610e6ce25a111ce72f8568621e284f7379aecda4ad87b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "recover_durable_tasks",
+      "sourceLine": 5341,
+      "destination": "apps/api/hinaa_api/routers/application_tasks.py",
+      "sha256": "4ae3bbd03010bba9f0137c4fb2ea203f677f3c10c722ccf4d3e86ef7d824014a"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "stream_turn",
+      "sourceLine": 5350,
+      "destination": "apps/api/hinaa_api/routers/application_chat.py",
+      "sha256": "691cf914279de6cecbca3dcfada362217911f5e4f055dc3292ce5a80a0bb02f1"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "stream_astra_turn",
+      "sourceLine": 5604,
+      "destination": "apps/api/hinaa_api/routers/application_chat.py",
+      "sha256": "d7494b0b1e3e842052bdec612257d655fe34b51b89018a2ada2c20d329f85c5b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "clear_session",
+      "sourceLine": 5625,
+      "destination": "apps/api/hinaa_api/routers/application_chat.py",
+      "sha256": "b97b55faffd3a5b5de80bf2b0282b5de57f5bf0eb21c6e54104c037fdef6f58c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "text_humanize",
+      "sourceLine": 5630,
+      "destination": "apps/api/hinaa_api/routers/application_speech.py",
+      "sha256": "9548ce5fb455f78be7f6fc2dc8068d041bec1d1bb65a675212806b1f1a35f7b9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "synthesize_timed",
+      "sourceLine": 5787,
+      "destination": "apps/api/hinaa_api/routers/application_speech.py",
+      "sha256": "9c94b35a21be81c34c32621c18ee06ed3c44545dd6100c525a42cce0e668589e"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "synthesize",
+      "sourceLine": 5855,
+      "destination": "apps/api/hinaa_api/routers/application_speech.py",
+      "sha256": "8779f2306305ba804f2d4681f729e5fd8852aecf023bb63c941a589cf3ccd429"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "privacy_status",
+      "sourceLine": 5874,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "593a44b27edb90964b9068818261d94838db33ddba0374a075546f285f54db74"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "toggle_memory",
+      "sourceLine": 5878,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "2930005c552a2f0861244bae65578c76d6820237b3757159194dcea9d84059a7"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_memories",
+      "sourceLine": 5884,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "2efc2c0a7a3c9436d9dda0fccd461e5b5f5bdb9c41623566ace0bdb87943ea6d"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "remember",
+      "sourceLine": 5888,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "551631cd0f2f31684afe3905bce027eb57856f9a023c88e863b6173f38f53609"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "memory_receipt_status",
+      "sourceLine": 5900,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "5209fa2ae438f01161c728b06c33435c01f3da25fe033247cd1edbb84572f780"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "undo_memory_receipt",
+      "sourceLine": 5904,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "144d26e0cf924ac33e9b5ba423abb5f19c2261913bce246805c5f5f6c134092f"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "forget_memory",
+      "sourceLine": 5908,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "6261571af11bf03d9ae7f54c6cdbd1d98ab22cb6c8bfb65d8e792b823a06bc1b"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "update_memory",
+      "sourceLine": 5914,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "5887bc27117508b09536f0227ccea1cfbe4c67c5900b3fb5fe04b0c33a9779a8"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "supersede_memory",
+      "sourceLine": 5922,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "262a6dd6cb541400c55ce19c8f5d2070741dc7ce8b640365dd87e3643e5163b2"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "clear_all_memories",
+      "sourceLine": 5935,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "45758ae307220b9e553f9d2960cfbb2ff7a220532603d6e0624d7d52b10b31c5"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "clear_conversation",
+      "sourceLine": 5939,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "33d49faa14bc5294c27ddf3c5464757cecd71b5604a36c15060093862c441db7"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "export_data",
+      "sourceLine": 5945,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "c463d7fdf0481606d829773fc8f5430962bf9ff357ba193facccadee6f5b1b48"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "delete_all",
+      "sourceLine": 5949,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "84eeac71a4cbd6027cd5bc1b3ee3c1205d0fed8ff7af1eaa4c09c3728bee27bd"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_exact_archives",
+      "sourceLine": 5954,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "f1ac24f4eb3158450ce039e41ed28aea257ef64fe35abc95ed1f12bbf32adeec"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_exact_archive",
+      "sourceLine": 5973,
+      "destination": "apps/api/hinaa_api/routers/application_privacy.py",
+      "sha256": "deced3110a0ddabd0df2a550a3580756f5b4bd1fd498d5d141b43fe93460a349"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_generated_documents",
+      "sourceLine": 5985,
+      "destination": "apps/api/hinaa_api/routers/application_catalog.py",
+      "sha256": "c37221ca7a10c3db28f150378aa40be56d9608db1cd943d491834ce452191a49"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_artifacts",
+      "sourceLine": 5999,
+      "destination": "apps/api/hinaa_api/routers/application_catalog.py",
+      "sha256": "8fac2dd506c50a59d0b97972671f3d2136e46502244e6c147af6c7d9ea3f8572"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "college_register_student",
+      "sourceLine": 6044,
+      "destination": "apps/api/hinaa_api/routers/application_catalog.py",
+      "sha256": "c272818ad0ed70249cda1e32da35887093b41ea272ea0c1e50c4bbedc0eac14c"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "college_verify_student",
+      "sourceLine": 6049,
+      "destination": "apps/api/hinaa_api/routers/application_catalog.py",
+      "sha256": "eb5bab56b716992ce5cf8f453762332df40c574fa1562a8fea181c368eee30b0"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "college_list_resources",
+      "sourceLine": 6057,
+      "destination": "apps/api/hinaa_api/routers/application_catalog.py",
+      "sha256": "2ed8dd8f745313443063f47eb74ffebba56e7ca30def51df9d3c80c904adea83"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "college_admin_dashboard",
+      "sourceLine": 6063,
+      "destination": "apps/api/hinaa_api/routers/application_catalog.py",
+      "sha256": "d5bc8a47b521e7021121e5c2c687f0bdccbec938487a13d53e69b06082251e56"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_execution_receipts",
+      "sourceLine": 6068,
+      "destination": "apps/api/hinaa_api/routers/application_catalog.py",
+      "sha256": "04c1c2e58498291751a091e84d9d4f63c1dcbfa1b507d61b568504d5d59564a9"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ledger_turns",
+      "sourceLine": 6118,
+      "destination": "apps/api/hinaa_api/routers/application_telemetry.py",
+      "sha256": "98d7b8795f2d670a9efc3f2f055ea29c0c144c53cb0eb2fe5982196ed0dff967"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ledger_tts",
+      "sourceLine": 6124,
+      "destination": "apps/api/hinaa_api/routers/application_telemetry.py",
+      "sha256": "cf88db21e8a108e8cb4d7aee5b14ba88ce1c763ba64a2c2cdc8750c01d6738ef"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ledger_motion",
+      "sourceLine": 6130,
+      "destination": "apps/api/hinaa_api/routers/application_telemetry.py",
+      "sha256": "581913298653af3ddf5fd36312ebd2c46a488894f44857f5eb1b1a65a7c40315"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "ledger_motion_write",
+      "sourceLine": 6136,
+      "destination": "apps/api/hinaa_api/routers/application_telemetry.py",
+      "sha256": "b8d0464c807722801ff5a2f9db569ee81257e31cc3663cf96a3cb2d97dc55649"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "brain_claude_turn",
+      "sourceLine": 6145,
+      "destination": "apps/api/hinaa_api/routers/application_telemetry.py",
+      "sha256": "e48e8bb998d5a7c44e3fab9509300602fce9b7ffde5ffd561f6c9c45e3af2f23"
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "brain_run_stream",
+      "sourceLine": 6179,
+      "destination": "apps/api/hinaa_api/routers/application_telemetry.py",
+      "sha256": "9de9dad019bb3011430fafaca1b9fb881efa9f816b55553e6fc24775a006192b"
+    }
+  ]
+}

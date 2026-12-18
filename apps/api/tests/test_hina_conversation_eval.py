@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from pathlib import Path
+import inspect
 
 import httpx
 import pytest
@@ -141,21 +141,22 @@ def test_cancel_text_is_honest_about_the_count() -> None:
     # The old code always said "I have cancelled any running jobs", even
     # when zero jobs were running or it could not even look. The count now
     # decides the sentence; guard the source so it cannot silently regress.
-    source = Path(__file__).resolve().parents[1].joinpath(
-        "hinaa_api", "services.py"
-    ).read_text(encoding="utf-8")
-    assert '"Stopped. I have cancelled any running jobs."' not in source
-    assert '"Stopped. No jobs were running."' in source
-    assert "couldn't check whether any jobs were running" in source
+    from hinaa_api.services import ConversationService
+
+    for planner in (ConversationService.create_plan, ConversationService.create_live_plan):
+        source = inspect.getsource(planner)
+        assert '"Stopped. I have cancelled any running jobs."' not in source
+        assert '"Stopped. No jobs were running."' in source
+        assert "couldn't check whether any jobs were running" in source
 
 
 def test_no_invented_computer_action_in_services() -> None:
     # The deterministic guarantee used to default to
     # {"action": "create_folder", "target": <the user's whole message>}.
     # That default must never come back.
-    source = Path(__file__).resolve().parents[1].joinpath(
-        "hinaa_api", "services.py"
-    ).read_text(encoding="utf-8")
+    from hinaa_api.services import ConversationService
+
+    source = inspect.getsource(ConversationService._inject_deterministic_tool_intents)
     assert '"action": "create_folder", "target": request.text' not in source
 
 

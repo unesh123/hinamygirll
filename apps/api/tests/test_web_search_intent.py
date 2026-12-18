@@ -120,14 +120,18 @@ def test_every_path_that_can_plan_a_web_search_normalizes_its_query():
     through the model's own plan JSON, the runtime step, and /tools/execute."""
     import inspect
 
-    from hinaa_api import main, services
+    from hinaa_api import services
     from hinaa_api.agent import kernel, planner
     from hinaa_api.prompts import fallback
+    from hinaa_api.routers.application_tools import register_application_tools
 
-    for module in (planner, kernel, services, fallback, main):
-        source = inspect.getsource(module)
+    for implementation in (
+        planner, kernel, services.ConversationService.stream_turn, fallback,
+        register_application_tools,
+    ):
+        source = inspect.getsource(implementation)
         assert "compiled_web_query_parameters" in source, (
-            f"{module.__name__} no longer normalizes web_search queries"
+            f"{implementation.__name__} no longer normalizes web_search queries"
         )
 
 
