@@ -20,7 +20,7 @@ created. Reported on PR42; this does not measure model reasoning quality.
 Pre-implementation rollback ZIP: hina-p1h-before-impl.zip
 SHA256 F24F57410298EC432503BB0C8C6ED8E343221B7CDD1178C498491CB50423B090.
 
-Implementation is present; full-suite/CI verification remains in progress. Vercel migration is separate.
+Implementation is present; full-suite/CI results are tracked in [draft PR45](https://github.com/unesh123/hinamygirll/pull/45). Vercel migration is separate.
 
 Initial real local encoder result on unchanged v2: retrieval-only **19/20** (v1 4/20);
 end-to-end **8/30** (unchanged, selected offline mock cannot do LLM extraction).
@@ -140,9 +140,11 @@ Desktop 1440x900 and mobile 390x844: no horizontal overflow, no broken images, n
 page exceptions. Actual mock API/SQLite verified chat receipt, reload, mobile Undo,
 edit, exported contents, delete and reload. Four existing cloud speech requests
 returned 503 because voice is unconfigured. See p1h-browser.json.
-Existing large-bundle and lint warnings remain. Full backend and six remote CI jobs
-await final recording.
+Existing large-bundle and lint warnings remain. Full backend and all six remote CI
+results are recorded on PR45 against its exact head SHA; a queued/running check is not a pass.
 
 CLI backfill was also exercised against an isolated legacy 128-float SQLite row with the actual local encoder: one row indexed to 384 dimensions; content, owner and update timestamp preserved. See p1h-cli-backfill.json.
 
 Voice regression coverage: WebSocket turns enqueue extraction only after turn.complete, independently of the next voice turn. A mock voice protocol test verifies completion order and actual saved receipts; no configured cloud-voice claim is made.
+
+Credential filtering rejects sensitive named properties even when their evidence is literal, including tested Nepali/Hindi credential phrases. The post-reply state transaction stays short and synchronous at the existing memory boundary; heavy neural indexing is separate, avoiding cross-thread rollback on SQLite in-memory connections.

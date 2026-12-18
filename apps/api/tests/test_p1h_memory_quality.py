@@ -395,3 +395,15 @@ def test_opt_out_also_blocks_legacy_continuity_promotions(client, text):
     service.promotion_service = Forbidden()
     service._handle_continuity_promotions(owner, "no-project", text)
     assert memory.list_memories(owner) == []
+
+
+@pytest.mark.parametrize("text", [
+    "मेरो पासवर्ड 1234 हो।", "मेरी गुप्त कुंजी निजी है।",
+    "My private_key should never be a saved preference.",
+])
+def test_multilingual_credentials_are_not_extraction_input(text):
+    assert not permitted(text)
+
+
+def test_credential_property_is_not_accepted_even_with_literal_evidence():
+    assert parse_candidates(proposal(key="profile:access_token"), TEXT) == []

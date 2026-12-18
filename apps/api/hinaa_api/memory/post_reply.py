@@ -109,7 +109,11 @@ class PostReplyMemory:
                     logger.warning("MEMORY_EXTRACTION_FALLBACK: selected model unavailable or invalid (%s); regex only", type(error).__name__)
             # Recheck cancellation/consent inside the same transaction as fact writes.
             from .system import source_ref
-            await asyncio.to_thread(self.memory.capture_candidates, owner, candidates, source_ref(request), token)
+            # This is a short, hash-only state transaction, matching the existing
+            # synchronous memory boundary. Keep it on the API loop: moving it to
+            # a worker lets SQLite :memory: readers share/rollback its connection.
+            # Neural inference/backfill stays outside this transaction.
+            self.memory.capture_candidates(owner, candidates, source_ref(request), token)
             self._finish(owner, token, "completed", outcome, self.memory.turn_receipts(owner, request))
         except asyncio.CancelledError:
             # Persisted running jobs are returned to prepared on restart.
