@@ -10,6 +10,7 @@ import type { WorkTreeNode } from './WorkTree';
 import { WebsiteFoundryPreview } from './WebsiteFoundryPreview';
 import { VerifiedDocument } from './VerifiedDocument';
 import { VideoResultCard, isVideoResult } from './VideoResultCard';
+import { AudioResultCard, isAudioResult } from './AudioResultCard';
 
 interface GenericResultRendererProps {
   toolName: string;
@@ -444,6 +445,9 @@ export function GenericResultRenderer({ toolName, result, conversationId }: Gene
   }
 
   // Rendered MP4 (motion graphics): play inline instead of a document card.
+  if (isAudioResult(toolName, data)) {
+    return <AudioResultCard data={{ ...data, status: data?.status ?? result?.status }} />;
+  }
   if (isVideoResult(toolName, data)) {
     return <VideoResultCard data={{ ...data, status: data?.status ?? result?.status }} />;
   }
