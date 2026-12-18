@@ -63,6 +63,15 @@
       "sha256": "0a1f59122652d41763b159caaad901cfbc24dca9d1b37979a62a162f5569ff3d",
       "baselineSha256": "691cf914279de6cecbca3dcfada362217911f5e4f055dc3292ce5a80a0bb02f1",
       "reason": "Phase 1h: post-reply owner-scoped memory jobs/receipts; enforce memory opt-out before continuity promotion."
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_generated_document",
+      "sourceLine": 3586,
+      "destination": "apps/api/hinaa_api/routers/application_studio.py",
+      "sha256": "20252025a862aa6063f6a2050bebd7988f6da6f5ea8d2203c1913aa0f13805f9",
+      "baselineSha256": "b5acd62d4a8183eba6caafc33649d0ffb7fd0f8b8dd12f39acedc43dc0a511d1",
+      "reason": "Phase 2: serve rendered .mp4 (video/mp4) and composed .mp3 (audio/mpeg) with correct media types; no other change."
     }
   ]
 }
