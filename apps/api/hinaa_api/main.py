@@ -708,7 +708,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.agent_service.supervisor.real_dispatch=real_dispatch
     app.state.agent_service.hierarchical_supervisor.real_dispatch=real_dispatch
 
-    app_autopilot = AutopilotService(run_store=run_store)
+    from .autopilot.agent_bridge import ChatLoopGoalRunner
+    # Scheduled goals run through the real agent loop. Without this every generic
+    # schedule failed with AUTOPILOT_EXECUTOR_NOT_CONNECTED.
+    app_autopilot = AutopilotService(
+        run_store=run_store,
+        goal_runner=ChatLoopGoalRunner(chat_loop, active_settings) if active_settings.agent_runtime_enabled else None,
+    )
     app.state.autopilot_service = app_autopilot
     app.state.chat_loop = chat_loop
     app.state.run_store = run_store

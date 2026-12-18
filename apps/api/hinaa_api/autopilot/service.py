@@ -46,6 +46,7 @@ class AutopilotService:
         db_path: str = "hinaa_autopilot.db",
         agent_service: Optional[Any] = None,
         run_store=None,
+        goal_runner: Optional[Any] = None,
     ):
         self.store = AutopilotStore(db_path=db_path, run_store=run_store)
         self.governor = ResourceGovernor()
@@ -54,6 +55,7 @@ class AutopilotService:
             store=self.store,
             governor=self.governor,
             agent_service=agent_service,
+            goal_runner=goal_runner,
         )
         self.scheduler = AutopilotScheduler(
             store=self.store,

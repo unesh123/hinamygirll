@@ -45,11 +45,14 @@ class AutopilotWorker:
         governor: ResourceGovernor,
         agent_service: Optional[Any] = None,
         lease_duration_seconds: float = 30.0,
+        goal_runner: Optional[Any] = None,
     ):
         self.worker_id = worker_id
         self.store = store
         self.governor = governor
         self.agent_service = agent_service
+        # Runs a job's goal through Hina's chat agent loop (agent_bridge.ChatLoopGoalRunner).
+        self.goal_runner = goal_runner
         self.lease_duration_seconds = lease_duration_seconds
         self._is_running = False
         self._active_tasks: List[asyncio.Task] = []
@@ -164,6 +167,38 @@ class AutopilotWorker:
             elif workflow_type == "project_continuation":
                 cp = job.metadata.get("checkpoint_data", {})
                 res = await asyncio.to_thread(WorkflowExecutor.run_project_continuation, job.task_id, cp)
+
+            elif self.goal_runner is not None and str(job.metadata.get("goal") or "").strip():
+                # Generic goal: run it through the same agent loop as autonomous chat,
+                # so approvals, budgets and receipts apply exactly as they do by hand.
+                res = await self.goal_runner.run_goal(job)
+                run_id = res.get("runId")
+                if run_id:
+                    artifact = {"name": "agent_run", "run_id": run_id}
+                    if res.get("summary"):
+                        artifact["summary"] = res["summary"]
+                    artifacts.append(artifact)
+                if res.get("status") == "WAITING_APPROVAL":
+                    final_status = JobStatus.WAITING_APPROVAL
+                    error_msg = f"Agent run {run_id} is waiting for your approval in chat"
+                    permanent_failure = True
+                    self.store.save_notification(Notification(
+                        notification_id=f"notif-{uuid.uuid4().hex[:10]}",
+                        tenant_id=job.tenant_id,
+                        user_id=job.owner_user_id,
+                        event_type="job.waiting_approval",
+                        title="Scheduled task needs approval",
+                        message=f"Scheduled job {job.job_id} paused: agent run {run_id} needs your OK.",
+                        job_id=job.job_id,
+                        schedule_id=job.schedule_id,
+                        severity=SeverityLevel.WARNING,
+                    ))
+                elif res.get("status") != "COMPLETED":
+                    final_status = JobStatus.FAILED
+                    exit_code = 1
+                    error_msg = res.get("error") or "AUTOPILOT_RUN_FAILED"
+                    # A missing goal/owner will not fix itself on retry.
+                    permanent_failure = str(error_msg).startswith(("AUTOPILOT_GOAL_MISSING", "AUTOPILOT_OWNER_MISSING"))
 
             else:
                 # Default generic execution: coordinate with AgentOrchestrationService if present
