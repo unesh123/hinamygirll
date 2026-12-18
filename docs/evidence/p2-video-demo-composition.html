@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+body{font-family:Inter,system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 30% 20%,#2a1055,#07040f 70%)}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+h1{font-size:190px;font-weight:900;margin:0;letter-spacing:-6px;background:linear-gradient(90deg,#ff4fd8,#7c5cff,#3de0ff);-webkit-background-clip:text;color:transparent}
+h2{font-size:84px;font-weight:800;margin:0}
+p{font-size:42px;opacity:.75;margin:24px 0 0}
+.ring{position:absolute;width:900px;height:900px;border-radius:50%;border:3px solid rgba(124,92,255,.5);left:510px;top:90px}
+.chips{display:flex;gap:28px;margin-top:50px}
+.chip{font-size:38px;font-weight:800;padding:22px 40px;border-radius:999px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18)}
+.bar{position:absolute;bottom:0;left:0;height:10px;width:100%;background:linear-gradient(90deg,#ff4fd8,#3de0ff);transform-origin:left;transform:scaleX(0)}
+canvas{position:absolute;inset:0}
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div class="ring" id="ring"></div>
+<div class="s" id="s1"><h1>Hina</h1><p>your own AI, made in Nepal</p></div>
+<div class="s" id="s2"><h2>She can now make videos</h2><div class="chips"><div class="chip">Motion graphics</div><div class="chip">Explainers</div><div class="chip">Trailers</div></div></div>
+<div class="s" id="s3"><h2>Rendered frame by frame</h2><p>HTML · CSS · GSAP · Canvas → MP4</p></div>
+<div class="bar" id="bar"></div>
+<script>
+const c=document.getElementById('c').getContext('2d');
+const stars=[...Array(140)].map((_,i)=>({x:(i*733)%1920,y:(i*397)%1080,r:1+(i%3),s:.2+(i%7)/10}));
+window.hinaSeek=t=>{c.clearRect(0,0,1920,1080);for(const p of stars){const y=(p.y+t*60*p.s)%1080;c.globalAlpha=.25+.5*Math.abs(Math.sin(t*2+p.x));c.fillStyle='#bba8ff';c.beginPath();c.arc(p.x,y,p.r,0,7);c.fill();}};
+const tl=gsap.timeline();
+tl.fromTo('#ring',{scale:.2,opacity:0},{scale:1,opacity:1,duration:1.2,ease:'expo.out'},0)
+  .to('#ring',{rotation:180,duration:12,ease:'none'},0)
+  .fromTo('#s1',{opacity:0,y:60},{opacity:1,y:0,duration:.9,ease:'power3.out'},.3)
+  .fromTo('#s1 h1',{scale:.85},{scale:1,duration:3.5,ease:'power1.out'},.3)
+  .to('#s1',{opacity:0,y:-60,duration:.6,ease:'power2.in'},3.6)
+  .fromTo('#s2',{opacity:0},{opacity:1,duration:.6},4.2)
+  .fromTo('#s2 .chip',{opacity:0,y:50},{opacity:1,y:0,stagger:.25,duration:.6,ease:'back.out(2)'},4.5)
+  .to('#s2',{opacity:0,duration:.5},7.6)
+  .fromTo('#s3',{opacity:0,scale:.9},{opacity:1,scale:1,duration:.8,ease:'power3.out'},8.1)
+  .to('#bar',{scaleX:1,duration:12,ease:'none'},0);
+</script></body></html>

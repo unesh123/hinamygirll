@@ -347,6 +347,8 @@ def register_application_studio(_context):
             media_type = "text/html"
         elif suffix == ".md":
             media_type = "text/markdown"
+        elif suffix == ".mp4":
+            media_type = "video/mp4"
 
         # Determine clean display filename
         final_filename = filename

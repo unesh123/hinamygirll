@@ -9,6 +9,7 @@ import { renderMarkdownHtml } from '@/lib/markdown';
 import type { WorkTreeNode } from './WorkTree';
 import { WebsiteFoundryPreview } from './WebsiteFoundryPreview';
 import { VerifiedDocument } from './VerifiedDocument';
+import { VideoResultCard, isVideoResult } from './VideoResultCard';
 
 interface GenericResultRendererProps {
   toolName: string;
@@ -440,6 +441,11 @@ export function GenericResultRenderer({ toolName, result, conversationId }: Gene
     }
 
     return <WorkTree title="Autonomous Browser Task" icon={<Globe size={16} />} nodes={nodes} />;
+  }
+
+  // Rendered MP4 (motion graphics): play inline instead of a document card.
+  if (isVideoResult(toolName, data)) {
+    return <VideoResultCard data={{ ...data, status: data?.status ?? result?.status }} />;
   }
 
   // Render Live Website / Web Application Foundry Preview (Interactive Multi-Viewport Sandbox)
