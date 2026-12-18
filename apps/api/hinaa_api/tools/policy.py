@@ -246,6 +246,24 @@ def reset_request_host(token: Token[str | None]) -> None:
     _request_host.reset(token)
 
 
+# The owner of the agent run in flight, bound by the chat loop from the
+# authenticated run record. Tools that act for "the user" (schedules) read it
+# here instead of trusting a userId the model wrote into its arguments.
+_run_owner: ContextVar[str | None] = ContextVar("hinaa_run_owner", default=None)
+
+
+def set_run_owner(owner: str | None) -> Token[str | None]:
+    return _run_owner.set(owner)
+
+
+def reset_run_owner(token: Token[str | None]) -> None:
+    _run_owner.reset(token)
+
+
+def current_run_owner() -> str | None:
+    return _run_owner.get()
+
+
 def enforce(tool_name: str, settings: "Settings") -> None:
     """Raise when the tool in flight is denied for whoever is asking.
 
