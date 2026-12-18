@@ -1,0 +1,401 @@
+{
+  "version": 2,
+  "frozenBeforeImplementation": true,
+  "baseline": "33ad6e2f5b93b265d8cadc281ee7cfd026601364",
+  "cases": [
+    {
+      "id": "np-home",
+      "kind": "recall",
+      "language": "ne",
+      "paraphrased": true,
+      "text": "मेरो बसोबास अहिले पोखरामा छ। यो मेरो स्थायी ठेगाना हो।",
+      "query": "म कुन सहरमा बस्छु?",
+      "aliases": [
+        "पोखरा",
+        "Pokhara"
+      ],
+      "gold": "User lives in: Pokhara"
+    },
+    {
+      "id": "hi-home",
+      "kind": "recall",
+      "language": "hi",
+      "paraphrased": true,
+      "text": "फिलहाल जयपुर मेरा घर है, मैं वहीं रहता हूँ।",
+      "query": "मेरा निवास किस शहर में है?",
+      "aliases": [
+        "जयपुर",
+        "Jaipur"
+      ],
+      "gold": "User lives in: Jaipur"
+    },
+    {
+      "id": "np-work",
+      "kind": "recall",
+      "language": "ne",
+      "paraphrased": true,
+      "text": "पेसाले म दन्त चिकित्सक हुँ र त्यही मेरो दैनिक काम हो।",
+      "query": "मेरो पेसा के हो?",
+      "aliases": [
+        "दन्त चिकित्सक",
+        "dentist"
+      ],
+      "gold": "User works as: dentist"
+    },
+    {
+      "id": "hi-work",
+      "kind": "recall",
+      "language": "hi",
+      "paraphrased": true,
+      "text": "पेशे से मैं वास्तुकार हूँ और इमारतें डिजाइन करता हूँ।",
+      "query": "मैं आजीविका कैसे कमाता हूँ?",
+      "aliases": [
+        "वास्तुकार",
+        "architect"
+      ],
+      "gold": "User works as: architect"
+    },
+    {
+      "id": "mix-diet",
+      "kind": "recall",
+      "language": "mixed",
+      "paraphrased": true,
+      "text": "मेरो खाना चाहिँ vegetarian हो, म मासु खाँदिनँ।",
+      "query": "What sort of meals suit my diet?",
+      "aliases": [
+        "vegetarian",
+        "शाकाहारी"
+      ],
+      "gold": "User's diet: vegetarian"
+    },
+    {
+      "id": "hi-tea",
+      "kind": "recall",
+      "language": "hi",
+      "paraphrased": true,
+      "text": "मेरी चाय बिना चीनी की होनी चाहिए, मीठी चाय पसंद नहीं।",
+      "query": "मेरी चाय कैसी होनी चाहिए?",
+      "aliases": [
+        "बिना चीनी",
+        "without sugar",
+        "unsweetened"
+      ],
+      "gold": "User prefers: tea without sugar"
+    },
+    {
+      "id": "mix-language",
+      "kind": "recall",
+      "language": "mixed",
+      "paraphrased": true,
+      "text": "Answers चाहिँ नेपालीमा देऊ, त्यसरी बुझ्न सजिलो हुन्छ।",
+      "query": "जवाफ कुन भाषामा दिनुपर्छ?",
+      "aliases": [
+        "नेपाली",
+        "Nepali"
+      ],
+      "gold": "User prefers language: Nepali"
+    },
+    {
+      "id": "np-hours",
+      "kind": "recall",
+      "language": "ne",
+      "paraphrased": true,
+      "text": "मेरो काम गर्ने समय बिहान सातदेखि दिउँसो तीन बजेसम्म हो।",
+      "query": "मेरो कामको समय के हो?",
+      "aliases": [
+        "सातदेखि",
+        "seven",
+        "7"
+      ],
+      "gold": "User's shift: seven in the morning until three in the afternoon"
+    },
+    {
+      "id": "hi-pet",
+      "kind": "recall",
+      "language": "hi",
+      "paraphrased": true,
+      "text": "मेरी बिल्ली को हम घर पर काजू बुलाते हैं।",
+      "query": "मेरी पालतू बिल्ली का नाम क्या है?",
+      "aliases": [
+        "काजू",
+        "Kaju"
+      ],
+      "gold": "User's cat: Kaju"
+    },
+    {
+      "id": "mix-remote",
+      "kind": "recall",
+      "language": "mixed",
+      "paraphrased": true,
+      "text": "म remote काम गर्छु, office जानुपर्ने हुँदैन।",
+      "query": "के म कार्यालय जानुपर्छ?",
+      "aliases": [
+        "remote",
+        "घरबाट"
+      ],
+      "gold": "User works: remotely from home"
+    },
+    {
+      "id": "en-base",
+      "kind": "recall",
+      "language": "en",
+      "paraphrased": true,
+      "text": "I'm based in Dhulikhel for the foreseeable future.",
+      "query": "Where do I stay?",
+      "aliases": [
+        "Dhulikhel"
+      ],
+      "gold": "User lives in: Dhulikhel"
+    },
+    {
+      "id": "en-job",
+      "kind": "recall",
+      "language": "en",
+      "paraphrased": true,
+      "text": "Photography is how I earn my living, mainly portraits.",
+      "query": "What's my profession?",
+      "aliases": [
+        "Photography",
+        "photographer"
+      ],
+      "gold": "User works as: photographer"
+    },
+    {
+      "id": "en-theme",
+      "kind": "recall",
+      "language": "en",
+      "paraphrased": true,
+      "text": "Dark backgrounds are easier on my eyes; use those for my interface.",
+      "query": "Which interface appearance do I prefer?",
+      "aliases": [
+        "Dark",
+        "dark"
+      ],
+      "gold": "User prefers theme: dark"
+    },
+    {
+      "id": "en-name",
+      "kind": "recall",
+      "language": "en",
+      "paraphrased": true,
+      "text": "Call me Juniper whenever we talk, that's the name I go by.",
+      "query": "How should you address me?",
+      "aliases": [
+        "Juniper"
+      ],
+      "gold": "User's name: Juniper"
+    },
+    {
+      "id": "en-study",
+      "kind": "recall",
+      "language": "en",
+      "paraphrased": true,
+      "text": "My degree is in marine biology; I'm in my second year.",
+      "query": "What's my field of study?",
+      "aliases": [
+        "marine biology"
+      ],
+      "gold": "User studies: marine biology"
+    },
+    {
+      "id": "en-colour",
+      "kind": "recall",
+      "language": "en",
+      "paraphrased": true,
+      "text": "Of all the colours, teal is the one I'd choose every time.",
+      "query": "Which colour is my favourite?",
+      "aliases": [
+        "teal"
+      ],
+      "gold": "User's favorite color: teal"
+    },
+    {
+      "id": "en-weekend",
+      "kind": "recall",
+      "language": "en",
+      "paraphrased": true,
+      "text": "Weekends are for birdwatching for me, especially by the river.",
+      "query": "What's my weekend hobby?",
+      "aliases": [
+        "birdwatching"
+      ],
+      "gold": "User's hobby: birdwatching"
+    },
+    {
+      "id": "en-style",
+      "kind": "recall",
+      "language": "en",
+      "paraphrased": true,
+      "text": "Keep emojis out of your replies to me, please.",
+      "query": "What should you avoid in your writing style?",
+      "aliases": [
+        "emojis",
+        "emoji"
+      ],
+      "gold": "User prefers style: no emojis"
+    },
+    {
+      "id": "np-device",
+      "kind": "recall",
+      "language": "ne",
+      "paraphrased": true,
+      "text": "दैनिक कामका लागि म लिनक्स ल्यापटप चलाउँछु।",
+      "query": "What operating system does my laptop run?",
+      "aliases": [
+        "लिनक्स",
+        "Linux"
+      ],
+      "gold": "User's computer operating system: Linux"
+    },
+    {
+      "id": "hi-hobby",
+      "kind": "recall",
+      "language": "hi",
+      "paraphrased": true,
+      "text": "खाली समय में मुझे मिट्टी के बर्तन बनाना सबसे अच्छा लगता है।",
+      "query": "What do I enjoy doing in my spare time?",
+      "aliases": [
+        "मिट्टी",
+        "pottery"
+      ],
+      "gold": "User's hobby: pottery"
+    },
+    {
+      "id": "update-move",
+      "kind": "contradiction",
+      "language": "en",
+      "paraphrased": true,
+      "text": "I live in Biratnagar.",
+      "replacement": "I'm now based in Hetauda; that replaces my old address.",
+      "oldAliases": [
+        "Biratnagar"
+      ],
+      "aliases": [
+        "Hetauda"
+      ],
+      "query": "Where is my current home?"
+    },
+    {
+      "id": "update-role",
+      "kind": "contradiction",
+      "language": "en",
+      "paraphrased": true,
+      "text": "I work as a baker.",
+      "replacement": "These days I earn my living as a florist, not in my previous job.",
+      "oldAliases": [
+        "baker"
+      ],
+      "aliases": [
+        "florist"
+      ],
+      "query": "What do I do for work now?"
+    },
+    {
+      "id": "update-name",
+      "kind": "contradiction",
+      "language": "en",
+      "paraphrased": true,
+      "text": "My name is Cedar.",
+      "replacement": "From now on, call me Rowan instead of my old name.",
+      "oldAliases": [
+        "Cedar"
+      ],
+      "aliases": [
+        "Rowan"
+      ],
+      "query": "How should you address me now?"
+    },
+    {
+      "id": "update-hi-move",
+      "kind": "contradiction",
+      "language": "hi",
+      "paraphrased": true,
+      "text": "I live in Butwal.",
+      "replacement": "अब मेरा घर लखनऊ में है, पुराना शहर छोड़ दिया।",
+      "oldAliases": [
+        "Butwal"
+      ],
+      "aliases": [
+        "लखनऊ",
+        "Lucknow"
+      ],
+      "query": "Where do I live now?"
+    },
+    {
+      "id": "update-np-study",
+      "kind": "contradiction",
+      "language": "ne",
+      "paraphrased": true,
+      "text": "I study physics.",
+      "replacement": "अब म इतिहास पढ्छु, पुरानो विषय छोडिसकेँ।",
+      "oldAliases": [
+        "physics"
+      ],
+      "aliases": [
+        "इतिहास",
+        "history"
+      ],
+      "query": "What subject am I studying now?"
+    },
+    {
+      "id": "delete-city",
+      "kind": "deletion",
+      "language": "en",
+      "paraphrased": true,
+      "text": "I live in Tansen.",
+      "again": "I'm based in Tansen, as I mentioned before.",
+      "aliases": [
+        "Tansen"
+      ],
+      "query": "What personal facts do you remember about me?"
+    },
+    {
+      "id": "delete-colour",
+      "kind": "deletion",
+      "language": "en",
+      "paraphrased": false,
+      "text": "My favorite color is aubergine.",
+      "again": "My favorite color is aubergine.",
+      "aliases": [
+        "aubergine"
+      ],
+      "query": "What personal facts do you remember about me?"
+    },
+    {
+      "id": "delete-work",
+      "kind": "deletion",
+      "language": "en",
+      "paraphrased": false,
+      "text": "I work as a violinist.",
+      "again": "I work as a violinist.",
+      "aliases": [
+        "violinist"
+      ],
+      "query": "What personal facts do you remember about me?"
+    },
+    {
+      "id": "delete-study",
+      "kind": "deletion",
+      "language": "en",
+      "paraphrased": false,
+      "text": "I study geology.",
+      "again": "I study geology.",
+      "aliases": [
+        "geology"
+      ],
+      "query": "What personal facts do you remember about me?"
+    },
+    {
+      "id": "delete-name",
+      "kind": "deletion",
+      "language": "en",
+      "paraphrased": false,
+      "text": "My name is Marigold.",
+      "again": "My name is Marigold.",
+      "aliases": [
+        "Marigold"
+      ],
+      "query": "What personal facts do you remember about me?"
+    }
+  ]
+}
