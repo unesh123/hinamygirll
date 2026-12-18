@@ -136,6 +136,35 @@
       ],
       "minLength": 1,
       "maxLength": 64
+    },
+    "memoryChanges": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "eventId",
+          "id",
+          "content"
+        ],
+        "additionalProperties": true
+      }
     }
   },
   "$defs": {

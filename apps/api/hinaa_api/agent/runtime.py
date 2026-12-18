@@ -120,10 +120,18 @@ class AgentRuntime:
         self.effect_store.create(run.user_id, run.goal, run_id=run.run_id)
         if self.tool_guard:
             await self.tool_guard(run,step)
-        return await execute_effect(
-            self.effect_store, run.user_id, run.run_id, step.tool_name,
-            step.tool_parameters, invoke, step_id=step.step_id,
-        )
+        from ..tools.search_policy import active_tool_settings
+        token = active_tool_settings.set(getattr(self.tool_guard, "settings", None))
+        from ..memory.runtime_context import active_memory
+        memory_token = active_memory.set((getattr(self, "memory_system", None), run.user_id))
+        try:
+            return await execute_effect(
+                self.effect_store, run.user_id, run.run_id, step.tool_name,
+                step.tool_parameters, invoke, step_id=step.step_id,
+            )
+        finally:
+            active_tool_settings.reset(token)
+            active_memory.reset(memory_token)
 
     def register_active_task(
         self,

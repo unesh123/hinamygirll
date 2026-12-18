@@ -20,12 +20,13 @@ class ChatPlanner:
         service.assert_conversation_access(request, owner)
         service.validate_model_selection(request)
         history = service._turn_history(request, user_id=owner)
+        intent_text = re.sub(r"(?i)^\s*/(?:agent|workflow)\s+", "", request.text, count=1)
         names = {
             "file_read",
             "file_write",
             "workspace_list_files",
             "agent_tool_search",
-        } | sanction_tools(request.text).allowed
+        } | sanction_tools(intent_text).allowed
         for observation in observations:
             if observation["tool"] == "agent_tool_search" and isinstance(
                 observation["result"], dict
@@ -72,9 +73,9 @@ class ChatPlanner:
         # Non-gated registered proposals (e.g. file tools) remain eligible for policy.
         planned = plan.toolRequests
         kept, dropped, sanction = (
-            gate_tool_requests(request.text, planned)
+            gate_tool_requests(intent_text, planned)
             if planned
-            else ([], [], sanction_tools(request.text))
+            else ([], [], sanction_tools(intent_text))
         )
         kept = [
             call for call in kept if any(call.toolName == original.toolName for original in planned)
@@ -101,6 +102,7 @@ class ChatPlanner:
                     "The proposed file action contradicts the user's constraint.",
                     403,
                 )
+        plan.memoryCandidates = []
         plan.toolRequests = kept
         if sanction.abort:
             raise HinaaError(

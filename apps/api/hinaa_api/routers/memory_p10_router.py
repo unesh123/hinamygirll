@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException, Request, Response
+from fastapi import APIRouter, Body, HTTPException, Request, Response, Depends
 
 from ..memory import (
     CandidateStatus,
@@ -15,28 +15,38 @@ from ..memory import (
     MemoryExportRequest,
     MemoryScope,
     MemorySearchRequest,
-    MemoryService as Phase10MemoryService,
+    KnowledgeStore as Phase10MemoryService,
     MemoryType,
     ReviewCandidateRequest,
     UpdateMemoryRequest,
 )
 
 
-def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRouter:
-    router = APIRouter(tags=["memory_p10"])
+def _owner(request):
+    auth=getattr(request.state,"hinaa_auth",None)
+    if auth is None:
+        raise HTTPException(status_code=401,detail="Authentication required for memory.")
+    return auth.user_id
+
+
+def build_memory_p10_router(p10_memory_service: Phase10MemoryService, conversation_auth=None) -> APIRouter:
+    async def bind_owner(request: Request):
+        auth = await conversation_auth(request) if conversation_auth else getattr(request.state,"hinaa_auth",None)
+        if auth is None:
+            raise HTTPException(status_code=401,detail="Authentication required for memory.")
+        request.state.hinaa_auth=auth
+    router = APIRouter(tags=["memory_p10"], dependencies=[Depends(bind_owner)])
 
     @router.post("/api/memory/items", status_code=201)
     @router.post("/v1/memory/items", status_code=201)
     async def create_memory_item(request: Request, body: Any = Body(...)) -> dict[str, Any]:
         """Create a durable memory record with contradiction detection and graph linking."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         user_id = request.headers.get("X-User-ID", None)
         if isinstance(body, dict):
             payload = dict(body)
-            if "tenant_id" not in payload or payload["tenant_id"] == "default":
-                payload["tenant_id"] = tenant_id
-            if user_id and ("user_id" not in payload or not payload["user_id"]):
-                payload["user_id"] = user_id
+            payload["tenant_id"] = tenant_id
+            payload["user_id"] = tenant_id
             req = CreateMemoryRequest.model_validate(payload)
         else:
             req = body
@@ -57,8 +67,8 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
         offset: int = 0,
     ) -> dict[str, Any]:
         """List tenant memories with scope and category filters."""
-        eff_tenant = tenant_id or request.headers.get("X-Tenant-ID", "default")
-        eff_user = user_id or request.headers.get("X-User-ID", None)
+        eff_tenant = _owner(request)
+        eff_user = eff_tenant
         mem_scope = MemoryScope(scope) if scope else None
         mem_type = MemoryType(memory_type) if memory_type else None
         records = p10_memory_service.list_memories(
@@ -77,7 +87,7 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
     @router.get("/v1/memory/items/{item_id}")
     async def get_memory_item(item_id: str, request: Request) -> dict[str, Any]:
         """Retrieve memory item with full provenance and confidence metrics."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         record = p10_memory_service.get_memory(item_id, tenant_id=tenant_id)
         if not record:
             raise HTTPException(status_code=404, detail=f"Memory item '{item_id}' not found.")
@@ -87,7 +97,7 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
     @router.patch("/v1/memory/items/{item_id}")
     async def update_memory_item(item_id: str, request: Request, body: Any = Body(...)) -> dict[str, Any]:
         """Update or correct a memory item without destructive overwrites."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         req = UpdateMemoryRequest.model_validate(body) if isinstance(body, dict) else body
         updated = p10_memory_service.update_memory(item_id, req, tenant_id=tenant_id)
         if not updated:
@@ -98,7 +108,7 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
     @router.delete("/v1/memory/items/{item_id}")
     async def delete_memory_item(item_id: str, request: Request) -> dict[str, Any]:
         """Hard-delete memory with cascade to FTS index and derived knowledge edges."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         deleted = p10_memory_service.delete_memory(item_id, tenant_id=tenant_id)
         if not deleted:
             raise HTTPException(status_code=404, detail=f"Memory item '{item_id}' not found.")
@@ -108,18 +118,17 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
     @router.post("/v1/memory/search")
     async def search_memory_items(request: Request, body: Any = Body(...)) -> dict[str, Any]:
         """Hybrid retrieval combining FTS5 lexical match, dense embeddings, and graph traversal."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         if isinstance(body, dict):
             payload = dict(body)
-            if "tenant_id" not in payload or payload["tenant_id"] == "default":
-                payload["tenant_id"] = tenant_id
+            payload["tenant_id"] = tenant_id
             req = MemorySearchRequest.model_validate(payload)
         else:
             req = body
         results, tokens_used, truncated = p10_memory_service.search_memories(
             query=req.query,
             tenant_id=req.tenant_id,
-            user_id=req.user_id,
+            user_id=tenant_id,
             project_id=req.project_id,
             scope=req.scope,
             memory_type=req.memory_type,
@@ -139,17 +148,16 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
     @router.post("/v1/memory/export")
     async def export_memory_items(request: Request, body: Any = Body(...)) -> Response:
         """Export tenant memory records in JSON or CSV format."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         if isinstance(body, dict):
             payload = dict(body)
-            if "tenant_id" not in payload or payload["tenant_id"] == "default":
-                payload["tenant_id"] = tenant_id
+            payload["tenant_id"] = tenant_id
             req = MemoryExportRequest.model_validate(payload)
         else:
             req = body
         content = p10_memory_service.export_memories(
             tenant_id=req.tenant_id,
-            user_id=req.user_id,
+            user_id=tenant_id,
             project_id=req.project_id,
             scope=req.scope,
             format_type=req.format,
@@ -168,7 +176,7 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
         as_of_date: str | None = None,
     ) -> dict[str, Any]:
         """Fetch knowledge graph nodes and edges with bounded traversal and temporal filtering."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         nodes, edges = p10_memory_service.get_knowledge_graph(
             tenant_id=tenant_id,
             entity_name=entity_name,
@@ -192,7 +200,7 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
         limit: int = 50,
     ) -> dict[str, Any]:
         """List staged candidates discovered by CRAG, browser, or tools awaiting review."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         cand_status = CandidateStatus(status) if status else None
         candidates = p10_memory_service.list_candidates(tenant_id=tenant_id, status=cand_status, limit=limit)
         return {"candidates": [c.model_dump() for c in candidates], "count": len(candidates)}
@@ -201,7 +209,7 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
     @router.post("/v1/memory/ingestion/{candidate_id}/review")
     async def review_memory_candidate(candidate_id: str, request: Request, body: Any = Body(...)) -> dict[str, Any]:
         """Approve or reject a staged memory candidate."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         req = ReviewCandidateRequest.model_validate(body) if isinstance(body, dict) else body
         candidate, promoted = p10_memory_service.review_candidate(
             candidate_id=candidate_id,
@@ -222,7 +230,7 @@ def build_memory_p10_router(p10_memory_service: Phase10MemoryService) -> APIRout
     @router.get("/v1/memory/health")
     async def get_memory_health(request: Request) -> dict[str, Any]:
         """Health and telemetry report for the Phase 10 long-term memory engine."""
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
+        tenant_id = _owner(request)
         stats = p10_memory_service.get_stats(tenant_id=tenant_id)
         return {"status": "healthy", "stats": stats.model_dump()}
 

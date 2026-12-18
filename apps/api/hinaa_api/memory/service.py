@@ -35,7 +35,7 @@ from .schemas import (
 logger = logging.getLogger("hinaa.memory.service")
 
 
-class MemoryService:
+class KnowledgeStore:
     """Enterprise-grade long-term memory and knowledge graph facade."""
 
     def __init__(self, db_path: Optional[str | Path] = None) -> None:
@@ -290,3 +290,6 @@ class MemoryService:
             token_budget=token_budget,
         )
         return [f"[{r.record.memory_type.value.upper()}]: {r.record.content}" for r in results]
+
+# Compatibility for former catalog-library callers. Runtime uses MemorySystem.
+MemoryService = KnowledgeStore

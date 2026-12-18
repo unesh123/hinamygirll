@@ -145,7 +145,7 @@ class ContextCompiler:
                     importance=4,
                 ))
 
-        # 2. Semantic Memory (L6) & Profile (L5) from MemoryManagerV2
+        # 2. Semantic Memory (L6) & Profile (L5) from canonical memory view
         if memory_manager:
             try:
                 facts = (
@@ -163,7 +163,7 @@ class ContextCompiler:
                     items.append(ContextItem(
                         layer="L5" if getattr(fact, "category", "") == "preference" else "L6",
                         content=text,
-                        source="memory_v2:semantic",
+                        source="memory:semantic",
                         score=score,
                         tokens=self._estimate_tokens(text),
                         importance=imp,
@@ -179,7 +179,7 @@ class ContextCompiler:
                     items.append(ContextItem(
                         layer="L7",
                         content=rule_text,
-                        source="memory_v2:procedural",
+                        source="memory:procedural",
                         score=score,
                         tokens=self._estimate_tokens(rule_text),
                         importance=3,

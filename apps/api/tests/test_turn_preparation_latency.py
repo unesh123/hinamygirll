@@ -11,25 +11,34 @@ from hinaa_api.services import ConversationService
 
 
 @pytest.mark.parametrize("live", [False, True])
-@pytest.mark.parametrize("text,recall_count", [("hello", 0), ("Explain binary search in detail.", 1)])
+@pytest.mark.parametrize(
+    "text,recall_count", [("hello", 0), ("Explain binary search in detail.", 1)]
+)
 def test_fast_turn_skips_historical_recall_but_detailed_turn_retains_it(live, text, recall_count):
-    service = ConversationService(Settings(HINAA_PROVIDER_MODE="mock", _env_file=None))
+    from hinaa_api.memory.working import WorkingContext
+
+    memory = WorkingContext().system
+    owner = memory.ensure_user("latency-owner").id
+    service = ConversationService(
+        Settings(HINAA_PROVIDER_MODE="mock", _env_file=None), memory_service=memory
+    )
     service.rag_service = None
-    memory = Mock()
-    memory.assemble_memory_context.return_value = {"graph_facts": [], "recalled_episodes": []}
-    service.advanced_memory = memory
+    rows = Mock(wraps=memory._rows)
+    memory._rows = rows
     request = TurnRequest(text=text, sessionId="latency-test", providerMode="mock")
 
     async def run():
         if live:
+
             async def emit(_delta):
                 pass
-            return await service.create_live_plan(request, emit)
-        return await service.create_plan(request)
+
+            return await service.create_live_plan(request, emit, user_id=owner)
+        return await service.create_plan(request, user_id=owner)
 
     result = asyncio.run(run())
     assert result.value.displayText
-    assert memory.assemble_memory_context.call_count == recall_count
+    assert rows.call_count == recall_count
 
 
 def test_live_prompt_timing_includes_context_preparation(monkeypatch):
@@ -54,7 +63,10 @@ def test_live_prompt_timing_includes_context_preparation(monkeypatch):
     async def emit(_delta):
         pass
 
-    result = asyncio.run(service.create_live_plan(
-        TurnRequest(text="hello", sessionId="timing-test", providerMode="mock"), emit,
-    ))
+    result = asyncio.run(
+        service.create_live_plan(
+            TurnRequest(text="hello", sessionId="timing-test", providerMode="mock"),
+            emit,
+        )
+    )
     assert result.stages["prompt_built"] == 250

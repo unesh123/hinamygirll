@@ -1,0 +1,44 @@
+[
+  {
+    "viewport": [
+      1440,
+      900
+    ],
+    "actualBackendMockRequest": true,
+    "noticeSurvivedReload": true,
+    "undoSurvivedReload": true,
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "externalFailures": [
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      },
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      }
+    ]
+  },
+  {
+    "viewport": [
+      390,
+      844
+    ],
+    "horizontalOverflow": false,
+    "brokenImageCount": 0,
+    "interactiveCount": 73,
+    "actualBackendMockRequest": true,
+    "noticeSurvivedReload": true,
+    "undoSurvivedReload": true,
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "externalFailures": []
+  }
+]

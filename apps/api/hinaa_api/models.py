@@ -199,6 +199,7 @@ class AssistantTurnPlan(BaseModel):
     latencyMs: int | None = None
     thinking: str | None = None
     runId: str | None = None
+    memoryChanges: list[dict[str, Any]] = Field(default_factory=list)
 
 
 def safe_extract_display_text(content: str) -> str:

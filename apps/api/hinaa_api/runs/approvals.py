@@ -55,9 +55,12 @@ _MAX_PENDING = 10_000
 _IGNORED_ARGUMENT_KEYS = frozenset({"userId", "user_id"})
 
 
-def requires_server_approval(tool_def: Any) -> bool:
+def requires_server_approval(tool_def: Any, settings=None) -> bool:
     """High-risk: tier >= 3, risk "high", or a mutating tool the registry gates."""
     name = str(getattr(tool_def, "name", "") or "")
+    if name == "web_search":
+        from ..tools.search_policy import effective_search_provider, search_settings
+        return effective_search_provider(settings or search_settings()) != "free"
     if name in ALWAYS_REQUIRE_APPROVAL:
         return True
     if int(getattr(tool_def, "risk_tier", 1) or 1) >= 3:

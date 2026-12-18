@@ -34,7 +34,8 @@ from .models import ProviderStatus, SpeechRequest, ToolRequest, TranscriptRespon
 from .astra import AstraRequest, AstraRuntime
 from .creative import CreativeJobStore, CreativeModelRegistry, MagnificBudgetManager
 from .media import AssetSource, get_asset_store
-from .persistence import MemoryService, TaskService, init_db
+from .persistence import TaskService, init_db
+from .memory import MemorySystem
 from .persistence.auth import (
     AuthContext,
     auth_dependency_factory,
@@ -489,7 +490,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     reset_session_factory()
     session_factory = init_db(active_settings) if active_settings.persistence_enabled else None
     memory_service = (
-        MemoryService(session_factory) if session_factory is not None else None
+        MemorySystem(session_factory, active_settings) if session_factory is not None else None
     )
     task_service = (
         TaskService(session_factory) if session_factory is not None else None
@@ -580,6 +581,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     from .agent.tool_execution import RuntimeToolPolicy
     agent_runtime.tool_guard = RuntimeToolPolicy(active_settings, run_store, run_approvals)
+    agent_runtime.memory_system = memory_service
     from .agent.chat_loop import ChatLoop
     chat_loop = ChatLoop(agent_runtime, service, run_store, run_approvals, active_settings)
 
@@ -598,9 +600,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         get_data_lake,
         get_resilient_router,
     )
-    from .memory_v2.manager import MemoryManagerV2
+    from .memory.working import WorkingContext
 
-    memory_v2_manager = MemoryManagerV2()
+    working_context = WorkingContext(memory_service)
     session_bridge = SessionBridge(root_dir=".")
     policy_engine = get_policy_engine()
     data_lake = get_data_lake()
@@ -608,7 +610,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     cognitive_kernel = CognitiveKernel(
         session_bridge=session_bridge,
-        memory_manager=memory_v2_manager,
+        memory_manager=working_context,
         policy_engine=policy_engine,
         data_lake=data_lake,
         resilient_router=resilient_router,
@@ -1169,11 +1171,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(evals_router)
     from .routers.creative_router import build_creative_router
     app.include_router(build_creative_router(creative_jobs))
-    from .memory import MemoryService as Phase10MemoryService
-    p10_memory_service = Phase10MemoryService()
+    from .memory import KnowledgeStore as Phase10MemoryService
+    p10_memory_service = memory_service.knowledge if memory_service else Phase10MemoryService()
     app.state.p10_memory_service = p10_memory_service
     from .routers.memory_p10_router import build_memory_p10_router
-    app.include_router(build_memory_p10_router(p10_memory_service))
+    app.include_router(build_memory_p10_router(p10_memory_service, conversation_auth))
     app.state.settings = active_settings
     from .agents.service import AgentOrchestrationService
     from .autopilot.service import AutopilotService
@@ -1201,7 +1203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.task_service = task_service
     app.state.durable_task_bridge = durable_task_bridge
     app.state.cognitive_kernel = cognitive_kernel
-    app.state.memory_v2_manager = memory_v2_manager
+    app.state.working_context = working_context
     app.state.session_bridge = session_bridge
     app.state.active_voice_lifecycle = _global_voice_lifecycle
     from .research import GroundedResearchCoordinator
@@ -3869,7 +3871,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         server_user_id = _resolve_user_id(request)
         approval_owner = _resolved_tool_owner(server_user_id)
         token_redeemed = False
-        needs_server_approval = requires_server_approval(tool_def) and not (
+        needs_server_approval = requires_server_approval(tool_def, active_settings) and not (
             tool_def.name not in ALWAYS_REQUIRE_APPROVAL
             and int(tool_def.risk_tier or 1) < 3
             # The waiver is the owner's explicit opt-in (e.g. HINAA_WHATSAPP_AUTOSEND_TO_ALLOWED)
@@ -5378,6 +5380,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             or body.text.strip().startswith(("/agent", "/workflow"))
             or bool(re.search(r"(?i)\b(?:read|list|write|summari[sz]e)\b.{0,100}\b(?:files?|directory|folder|report\.\w+|[\w-]+\.(?:txt|md|csv|json))\b",body.text))
         ) and body.responseMode != "concise_voice"
+        from .tools.search_policy import effective_search_provider, PaidSearchApprovalRequired
+        from .memory.extraction import is_casual
+        paid_search_turn = not is_casual(body.text) and effective_search_provider(active_settings) != "free" and (
+            body.responseMode == "research" or service._should_pre_search(body.text)
+        )
+        if paid_search_turn:
+            if not active_settings.agent_runtime_enabled or body.responseMode == "concise_voice":
+                raise PaidSearchApprovalRequired()
+            autonomous = True
         if active_settings.agent_runtime_enabled and owner_id and autonomous:
             from .runs.contracts import Budget
             if not user_id:
@@ -5489,6 +5500,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         elif ev_type == "plan" and isinstance(decoded.get("plan"), dict):
                             final_plan_payload = decoded["plan"]
                             ledger_plan = final_plan_payload
+                            for change in final_plan_payload.get("memoryChanges", []):
+                                yield service._event("memory.created", change)
                     except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
                         pass
                     yield event
@@ -5883,6 +5896,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 explicit=True,
             )
 
+        @app.get("/v1/privacy/memory-receipts/{event_id}")
+        async def memory_receipt_status(event_id: str, auth: AuthContext = Depends(require_auth)):
+            return {"active": memory_service.receipt_active(auth.user_id, event_id)}
+
+        @app.post("/v1/privacy/memory-receipts/{event_id}/undo")
+        async def undo_memory_receipt(event_id: str, auth: AuthContext = Depends(require_auth)):
+            return memory_service.undo(auth.user_id, event_id)
+
         @app.delete("/v1/privacy/memories/{memory_id}")
         async def forget_memory(
             memory_id: str, auth: AuthContext = Depends(require_auth)
@@ -5912,9 +5933,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.delete("/v1/privacy/memories")
         async def clear_all_memories(auth: AuthContext = Depends(require_auth)) -> dict[str, object]:
-            result = memory_service.delete_all_memories(auth.user_id)
-            _forget_in_ram(auth.user_id)
-            return result
+            return memory_service.delete_all_memories(auth.user_id)
 
         @app.delete("/v1/privacy/conversations/{conversation_id}")
         async def clear_conversation(
@@ -5926,18 +5945,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async def export_data(auth: AuthContext = Depends(require_auth)) -> dict[str, object]:
             return memory_service.export_data(auth.user_id)
 
-        def _forget_in_ram(user_id: str) -> None:
-            # Per-user working/semantic caches and episodes live in RAM, outside
-            # the database rows delete_all touches; without this they survived.
-            advanced = getattr(service, "advanced_memory", None)
-            if advanced is not None and hasattr(advanced, "forget_user"):
-                advanced.forget_user(user_id)
-
         @app.delete("/v1/privacy/account")
         async def delete_all(auth: AuthContext = Depends(require_auth)) -> dict[str, object]:
-            result = memory_service.delete_all(auth.user_id)
-            _forget_in_ram(auth.user_id)
-            return result
+            return memory_service.delete_all(auth.user_id)
 
         @app.get("/v1/privacy/archives")
         @app.get("/api/memory/archives")

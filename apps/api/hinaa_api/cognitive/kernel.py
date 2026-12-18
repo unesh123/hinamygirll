@@ -106,6 +106,8 @@ class CognitiveKernel:
         Executes a complete cognitive turn across perception, planning, actuation,
         verification, memory consolidation, enterprise policy enforcement, and lake ingestion.
         """
+        memory_view = (self.memory_manager.for_user(user_id)
+                       if hasattr(self.memory_manager, "for_user") else self.memory_manager)
         run_id = f"run_{uuid4().hex[:12]}"
         start_time = time.time()
 
@@ -183,7 +185,7 @@ class CognitiveKernel:
             world_state=world_state,
             user_id=user_id,
             project_id=project_id,
-            memory_manager=self.memory_manager,
+            memory_manager=memory_view,
             project_specs=project_specs,
         )
         emit("context.compiled", {
@@ -337,7 +339,7 @@ class CognitiveKernel:
                     user_id=user_id,
                     user_text=text,
                     assistant_text=str(run.plan.nodes[0].result or ""),
-                    memory_manager=self.memory_manager,
+                    memory_manager=memory_view,
                     conversation_id=session_id,
                     project_id=project_id,
                 )

@@ -1,0 +1,86 @@
+{
+  "memory": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 17,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "editReloadDeleteVerified": true,
+      "exportVerified": true
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 17,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "editReloadDeleteVerified": true,
+      "exportVerified": true
+    }
+  ],
+  "chat": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 80,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "chatUndoVerified": true,
+      "noticeSurvivedReload": true,
+      "undoSurvivedReload": true
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 65,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "chatUndoVerified": true,
+      "noticeSurvivedReload": true,
+      "undoSurvivedReload": true
+    }
+  ],
+  "staleUndo": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "staleUndo": {
+        "active": false,
+        "undoStatus": 409,
+        "editedMemoryPreserved": true
+      },
+      "pageErrors": []
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "staleUndo": {
+        "active": false,
+        "undoStatus": 409,
+        "editedMemoryPreserved": true
+      },
+      "pageErrors": []
+    }
+  ]
+}

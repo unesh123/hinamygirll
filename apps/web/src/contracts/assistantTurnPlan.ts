@@ -120,6 +120,10 @@ export const assistantTurnPlanSchema = z
     performance: performanceSchema,
     beats: z.array(beatSchema).max(12).optional(),
     memoryCandidates: z.array(memoryCandidateSchema).max(20).optional().default([]),
+    memoryChanges: z.array(z.object({
+      eventId: z.string(), id: z.string(), content: z.string(),
+      confidence: z.number().min(0).max(1).optional(),
+    })).max(20).optional(),
     toolRequests: z.array(toolRequestSchema).max(20).optional().default([]),
     requestedProvider: z.string().nullable().optional(),
     requestedModel: z.string().nullable().optional(),
