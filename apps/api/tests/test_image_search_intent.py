@@ -317,10 +317,15 @@ def test_every_path_that_can_plan_an_image_search_compiles_its_query():
     from hinaa_api.prompts import fallback
 
     assert hasattr(search_intelligence, "compiled_image_query_parameters")
-    for module in (kernel, services, fallback):
-        source = inspect.getsource(module)
+    for implementation in (
+        kernel,
+        services.ConversationService._inject_deterministic_tool_intents,
+        services.ConversationService.stream_turn,
+        fallback,
+    ):
+        source = inspect.getsource(implementation)
         assert "compiled_image_query_parameters" in source, (
-            f"{module.__name__} no longer compiles image_search queries"
+            f"{implementation.__name__} no longer compiles image_search queries"
         )
 
 

@@ -1,0 +1,49 @@
+{
+  "base": "5f781124e2bbb90625d64dddfaba0b697ca9c900",
+  "before": {
+    "exports": "ed958c6c3ab8a3a5defd18b73376882cd685b9a6e669f084801515de6741d044",
+    "openapi": "fc4d45d71e00040f20c39c87a396a38bafda078b2eba41a3630f19f0f02481b6",
+    "routes": "21b4e7c23a66ed1fd9419e0e51112198fe2aee49578d64531455bf7e8a5485cc",
+    "settings": "59cfc4830df7ce5691ff4636b4f218f26d7ef7822615a4b0460761bc810d3848",
+    "settingsValidators": "f8fed6f72e7cfbb8635b540e6bedd3717584adb72b986a72afe090f30dcad740",
+    "starExports": "3ba47b650374e1e76b7175eca2054102c6dfb10d09ef3fef8a33da49eaeb6dc4"
+  },
+  "after": {
+    "exports": "ed958c6c3ab8a3a5defd18b73376882cd685b9a6e669f084801515de6741d044",
+    "openapi": "fc4d45d71e00040f20c39c87a396a38bafda078b2eba41a3630f19f0f02481b6",
+    "routes": "21b4e7c23a66ed1fd9419e0e51112198fe2aee49578d64531455bf7e8a5485cc",
+    "settings": "59cfc4830df7ce5691ff4636b4f218f26d7ef7822615a4b0460761bc810d3848",
+    "settingsValidators": "f8fed6f72e7cfbb8635b540e6bedd3717584adb72b986a72afe090f30dcad740",
+    "starExports": "3ba47b650374e1e76b7175eca2054102c6dfb10d09ef3fef8a33da49eaeb6dc4"
+  },
+  "equal": {
+    "exports": true,
+    "openapi": true,
+    "routes": true,
+    "settings": true,
+    "settingsValidators": true,
+    "starExports": true
+  },
+  "routeEntries": 357,
+  "openapiPaths": 581,
+  "settingsFields": 310,
+  "raw": {
+    "before": {
+      "exports": "417f84e7c646e879c1ebec1d40c083745ef5a7015344c16a9bda1f7e92d3539c",
+      "openapi": "fc4d45d71e00040f20c39c87a396a38bafda078b2eba41a3630f19f0f02481b6",
+      "routes": "21b4e7c23a66ed1fd9419e0e51112198fe2aee49578d64531455bf7e8a5485cc",
+      "settings": "2455782139439efcdbd074d2b9d982959c95ab11786120facbe71ed173226a4d",
+      "settingsValidators": "f8fed6f72e7cfbb8635b540e6bedd3717584adb72b986a72afe090f30dcad740",
+      "starExports": "3ba47b650374e1e76b7175eca2054102c6dfb10d09ef3fef8a33da49eaeb6dc4"
+    },
+    "after": {
+      "exports": "417f84e7c646e879c1ebec1d40c083745ef5a7015344c16a9bda1f7e92d3539c",
+      "openapi": "fc4d45d71e00040f20c39c87a396a38bafda078b2eba41a3630f19f0f02481b6",
+      "routes": "21b4e7c23a66ed1fd9419e0e51112198fe2aee49578d64531455bf7e8a5485cc",
+      "settings": "2455782139439efcdbd074d2b9d982959c95ab11786120facbe71ed173226a4d",
+      "settingsValidators": "f8fed6f72e7cfbb8635b540e6bedd3717584adb72b986a72afe090f30dcad740",
+      "starExports": "3ba47b650374e1e76b7175eca2054102c6dfb10d09ef3fef8a33da49eaeb6dc4"
+    }
+  },
+  "normalization": "Host home path and Path repr only; raw same-host comparisons are retained."
+}

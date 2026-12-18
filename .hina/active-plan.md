@@ -1,16 +1,13 @@
 # Hina active plan
-## Phase 1f - one memory boundary
-Branch codex/p1-1f from main e5a8a935. DONE: Do not merge or start 1g.
-1. DONE: isolated worktree and rollback checkpoint; accepted 1c decisions.
-2. DONE: baseline and paired casual mock TTFT, active-path inventory.
-3. DONE: Move active consent/privacy SQL service and advanced layers under memory/; retain old import adapters and existing rows.
-4. DONE: Migrate unique memory_v2 working/project/procedural behavior; remove memory_v2 and bind cognitive kernel to memory/.
-5. Fact extraction, dedupe/confidence, supersession and deletion tombstones; actual memory.created receipts and chat Undo.
-6. DONE: Hybrid embedding/keyword/recency recall with token cap; skip casual retrieval.
-7. DONE: Owner-scoped memory list/edit/delete/JSON export UI; one search-cost config for free versus paid web_search.
-8. DONE: evals 10/5/5, privacy/migration, TTFT and desktop/mobile including typed chat and paid-search approvals.
-9. IN PROGRESS: full backend/CI gates; prior full backend 3512 passed/7 skipped; follow-up 72 targeted; web 852 passed; push draft PR; six CI green; report SHA.
-## Pending / limits
-Live xKiro rerun waits for owner confirmation of a new key in apps/api/.env.local; not a 1f blocker.
+## Phase 1g - pure module splits
+Branch codex/p1-1g from main 5f781124. Do not merge or start 1h.
+1. DONE: fresh isolated worktree; original dirty checkout untouched; source rollback ZIP + Git base.
+2. DONE: inventory: 8 Python modules exceed 1500 lines; top 10 recorded in docs/evidence/p1g-size-before.json.
+3. DONE: split composition/routes, conversation domains, durable memory and all 8 oversized modules; 459 moved definitions match baseline ASTs.
+4. DONE: API/schema/validator/export contracts match; web 852 passed; build/lint pass; desktop/mobile CRUD/chat/Undo verified. Full backend: 3526 passed, 7 skipped, 0 failed. Remote CI remains a release gate.
+5. DONE: top 10 before/after, zero over 1500, evidence/limits in docs/p1-1g-module-splits.md.
+6. Push one draft PR; six CI green on its final SHA; report SHA; wait for owner merge.
+## Held for 1h after merge
+Write held-out multilingual/paraphrase eval v2 first; score v1; real multilingual embeddings, backfill and asynchronous selected-model JSON extraction. No memory quality changes in 1g.
 Phase 1 item #2: Never silently replace the selected model.
-brain_ledger stays untouched. No secrets or original checkout changes. No Phase 1g.
+Live xKiro rerun still awaits owner confirmation of a new key. No secrets overwritten.

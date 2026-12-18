@@ -1,0 +1,186 @@
+{
+  "metrics": [
+    {
+      "screen": "desktop-memory",
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 19,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "screen": "mobile-memory",
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 19,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "screen": "desktop-chat",
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 87,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "screen": "mobile-chat",
+      "horizontalOverflow": false,
+      "brokenImageCount": 0,
+      "interactiveCount": 72,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ],
+  "operations": {
+    "list": true,
+    "edit": true,
+    "reload": true,
+    "delete": true,
+    "exportJSON": true,
+    "typedChat": true,
+    "receiptSurvivedReload": true,
+    "undoClicked": true,
+    "undoConfirmed": true
+  },
+  "turnRequest": {
+    "sessionId": "23d682f6-d0ac-48f6-8531-dc0b1d8fe0b8",
+    "conversationId": "23d682f6-d0ac-48f6-8531-dc0b1d8fe0b8",
+    "text": "I live in Dharan and I prefer brief practical replies. Please confirm.",
+    "companionId": "hinaa",
+    "language": "mixed",
+    "providerMode": "mock",
+    "responseMode": "conversation",
+    "persona_mode": "companion",
+    "history": [
+      {
+        "role": "assistant",
+        "content": "Hey babe! I'm right here with you. Talk or text me anytime, in English, Nepali or Hindi. What's on your mind today?"
+      }
+    ],
+    "voiceEngine": "elevenlabs",
+    "clientRequestId": "27dbc89d-9cea-4724-9ee0-0dcda02c452e"
+  },
+  "consoleAndPageErrors": [],
+  "failedResponses": [
+    {
+      "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+      "status": 503
+    },
+    {
+      "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+      "status": 503
+    }
+  ],
+  "note": "Local offline mock provider only. Existing unconfigured cloud speech stream returned HTTP 503; no paid or live provider was called.",
+  "finalSourceRecheck": {
+    "metrics": [
+      {
+        "screen": "memory",
+        "viewport": [
+          1440,
+          900
+        ],
+        "horizontalOverflow": false,
+        "brokenImageCount": 0,
+        "interactiveCount": 19
+      },
+      {
+        "screen": "memory",
+        "viewport": [
+          390,
+          844
+        ],
+        "horizontalOverflow": false,
+        "brokenImageCount": 0,
+        "interactiveCount": 19
+      },
+      {
+        "screen": "chat",
+        "viewport": [
+          1440,
+          900
+        ],
+        "horizontalOverflow": false,
+        "brokenImageCount": 0,
+        "interactiveCount": 99
+      },
+      {
+        "screen": "chat",
+        "viewport": [
+          390,
+          844
+        ],
+        "horizontalOverflow": false,
+        "brokenImageCount": 0,
+        "interactiveCount": 84
+      }
+    ],
+    "editAndReload": true,
+    "delete": true,
+    "typedChat": true,
+    "receiptReload": true,
+    "undo": true,
+    "deletedFactNotRelearned": true,
+    "pageAndConsoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "httpFailures": [
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      },
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      },
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      },
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      },
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      },
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      },
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      },
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      },
+      {
+        "url": "http://127.0.0.1:4179/api/v1/speech/synthesis/stream",
+        "status": 503
+      }
+    ],
+    "provider": "mock",
+    "note": "Final source recheck against restarted split API. Existing casual-turn filter skipped the short prompt; existing tombstone correctly blocked re-learning the previously deleted Dharan fact. A new non-trivial Lalitpur fact produced a persistent receipt and Undo."
+  }
+}

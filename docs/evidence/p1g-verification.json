@@ -1,0 +1,60 @@
+{
+  "initialFullRun": {
+    "passed": 3523,
+    "failed": 3,
+    "skipped": 7,
+    "warnings": 7,
+    "seconds": 1309.42,
+    "failures": "Three existing file-location assertions after code extraction; retained assertions now inspect actual public methods/registration."
+  },
+  "affectedSourceGuardSuites": {
+    "passed": 47,
+    "failed": 0,
+    "warnings": 1,
+    "seconds": 3.37
+  },
+  "finalFullRun": {
+    "passed": 3526,
+    "failed": 0,
+    "skipped": 7,
+    "warnings": 7,
+    "seconds": 1163.77,
+    "command": "python -m pytest -p no:cacheprovider -o addopts='' -q --tb=short --show-capture=no --timeout=300 --timeout-method=thread"
+  },
+  "warnings": [
+    {
+      "source": "google/genai/types.py:42",
+      "count": 1,
+      "message": "_UnionGenericAlias deprecated for Python 3.17"
+    },
+    {
+      "source": "tests/test_lyric_video.py:250,262",
+      "count": 2,
+      "message": "Pillow Image.Image.getdata deprecation"
+    },
+    {
+      "source": "alembic/config.py:598",
+      "count": 3,
+      "message": "Missing path_separator configuration"
+    },
+    {
+      "source": "_pytest/unraisableexception.py:67 / tests/test_tool_dispatch.py",
+      "count": 1,
+      "message": "Existing Windows BaseSubprocessTransport deallocator / closed pipe warning"
+    }
+  ],
+  "web": {
+    "passed": 852,
+    "todo": 2,
+    "testFiles": 124,
+    "typecheckBuild": "pass",
+    "lint": "pass with existing warnings"
+  },
+  "localPlaywright": {
+    "passed": 9,
+    "skipped": 90,
+    "seconds": 14.4,
+    "provider": "mock"
+  },
+  "livePaidCalls": 0
+}
