@@ -962,19 +962,14 @@ class RealtimeGateway:
 
             # Auto voice turns stay "mixed" so she mirrors the speaker; forcing hi-IN made Nepali speech get Hindi replies.
             turn_lang = "mixed" if session.hello.language in ("auto", "mixed") else session.hello.language
+            memory_request = TurnRequest(
+                sessionId=session.hello.sessionId, text=transcript,
+                companionId=session.hello.companionId, language=turn_lang,
+                providerMode=session.hello.providerMode, brainModel=session.hello.brainModel,
+                responseMode="concise_voice", visibleActions=commit.visibleActions,
+            )
             plan_result = await self.service.create_live_plan(
-                TurnRequest(
-                    sessionId=session.hello.sessionId,
-                    text=transcript,
-                    companionId=session.hello.companionId,
-                    language=turn_lang,
-                    providerMode=session.hello.providerMode,
-                    brainModel=session.hello.brainModel,
-                    responseMode="concise_voice",
-                    visibleActions=commit.visibleActions,
-                ),
-                emit_delta,
-                user_id=session.user_id,
+                memory_request, emit_delta, user_id=session.user_id,
             )
             llm_ms = int((perf_counter() - llm_started) * 1000)
             # Whatever was still held back needs a resolving delta that never
@@ -1130,6 +1125,9 @@ class RealtimeGateway:
                     "voiceLifecycle": lifecycle_data,
                 },
             )
+            memory = getattr(self.service, "memory_service", None)
+            if session.user_id and hasattr(memory, "post_reply"):
+                memory.post_reply.enqueue(session.user_id, memory_request, self.service.router)
         except asyncio.CancelledError:
             raise
         except TimeoutError:

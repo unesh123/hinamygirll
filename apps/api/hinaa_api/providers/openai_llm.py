@@ -615,6 +615,26 @@ class OpenAILLMProvider:
             return self._model[3:]
         return self._model
 
+    async def extract_memory_json(self, system: str, user_message: str) -> str:
+        """One bounded request to the exact selected model; no tools or fallback."""
+        payload = {
+            "model": self._model_for_payload(),
+            "messages": [{"role": "system", "content": system},
+                         {"role": "user", "content": json.dumps({"USER_MESSAGE": user_message}, ensure_ascii=False)}],
+            "temperature": self._effective_temperature(0),
+            "max_tokens" if self._provider_id in _GATEWAY_PROVIDERS | {"qwen", "agent-router", "codecraft"} else "max_completion_tokens": 1024,
+        }
+        if self._provider_id not in _GATEWAY_PROVIDERS:
+            payload["response_format"] = {"type": "json_object"}
+        async with _pooled_client() as client:
+            response = await client.post(self._chat_url(), headers=self._headers(), json=payload)
+        self._raise_for_status(response)
+        choices = response.json().get("choices") or []
+        content = choices[0].get("message", {}).get("content") if choices else None
+        if not isinstance(content, str):
+            raise ValueError("Missing memory extraction JSON")
+        return content
+
     async def _chat_json(self, prompt: PromptPackage) -> str:
         if self._provider_id in _GATEWAY_PROVIDERS:
             return await self._chat_text(prompt)

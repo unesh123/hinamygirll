@@ -395,3 +395,50 @@ async def test_a_frame_descriptor_alone_cannot_park_the_session() -> None:
     missing = [event for event in socket.sent if event.get("code") == "AUDIO_FRAME_MISSING"]
     assert missing, "the lost frame is reported instead of waited on forever"
     assert missing[0]["retryable"] is False, "one dropped frame is not a retryable turn"
+
+
+def test_voice_memory_extraction_runs_after_turn_complete(client, monkeypatch):
+    import threading
+    import time
+    from hinaa_api.providers.mock import MockLLMProvider
+    state = {"complete": False, "afterComplete": False}
+    started = threading.Event()
+    original = RealtimeGateway._send_current
+    async def observe(self, *args, **kwargs):
+        result = await original(self, *args, **kwargs)
+        if len(args) >= 4 and args[3] == "turn.complete":
+            state["complete"] = True
+        return result
+    monkeypatch.setattr(RealtimeGateway, "_send_current", observe)
+    class Model(MockLLMProvider):
+        async def extract_memory_json(self, system, text):
+            state["afterComplete"] = state["complete"]
+            started.set()
+            return json.dumps({"facts":[{"key":"profile:location","value":"Northbay",
+                "category":"fact","confidence":0.95,"evidence":text}]})
+    client.app.state.service.router.mock_llm = Model()
+    with client.websocket_connect("/v1/realtime", headers={"X-HINAA-Dev-User":"voice-memory-owner"}) as socket:
+        socket.send_json(hello())
+        assert socket.receive_json()["type"] == "session.ready"
+        socket.send_json({"type":"audio.start","generation":1})
+        socket.receive_json()
+        send_frame(socket, 0)
+        socket.receive_json()
+        socket.send_json({"type":"audio.commit","generation":1,"endedAtMs":800,
+                          "mockTranscript":"I am based in Northbay."})
+        source = None
+        while True:
+            event = socket.receive_json()
+            if event["type"] == "assistant.plan":
+                source = event["plan"]["memorySource"]
+            if event["type"] == "turn.complete":
+                break
+        assert source and started.wait(2)
+        for _ in range(100):
+            response = client.get("/v1/privacy/memory-jobs/"+source, headers={"X-HINAA-Dev-User":"voice-memory-owner"})
+            if response.json().get("status") == "completed":
+                break
+            time.sleep(0.01)
+        assert response.json()["status"] == "completed"
+        assert response.json()["receipts"][0]["content"] == "User lives in: Northbay"
+    assert state["afterComplete"]

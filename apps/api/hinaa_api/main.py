@@ -1,6 +1,8 @@
 
 from __future__ import annotations
 
+from hinaa_api._module_compat import preserve_methods as _preserve_methods
+
 import asyncio
 import inspect
 import json
@@ -88,229 +90,191 @@ AUTH_EXEMPT_PREFIXES: tuple[str, ...] = ("/api/telemetry", "/v1/telemetry")
 
 from hinaa_api.http_models import RememberBody
 RememberBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(RememberBody, (RememberBody,))
 
 
 from hinaa_api.http_models import UpdateMemoryBody
 UpdateMemoryBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(UpdateMemoryBody, (UpdateMemoryBody,))
 
 
 from hinaa_api.http_models import MemoryToggleBody
 MemoryToggleBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(MemoryToggleBody, (MemoryToggleBody,))
 
 
 from hinaa_api.http_models import ConversationTitleBody
 ConversationTitleBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ConversationTitleBody, (ConversationTitleBody,))
 
 
 from hinaa_api.http_models import ReminderBody
 ReminderBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ReminderBody, (ReminderBody,))
 
 
 from hinaa_api.http_models import ProjectCreateBody
 ProjectCreateBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ProjectCreateBody, (ProjectCreateBody,))
 
 
 from hinaa_api.http_models import ProjectPlanBody
 ProjectPlanBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ProjectPlanBody, (ProjectPlanBody,))
 
 
 from hinaa_api.http_models import ProjectTaskBody
 ProjectTaskBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ProjectTaskBody, (ProjectTaskBody,))
 
 
 from hinaa_api.http_models import ProjectTaskStatusBody
 ProjectTaskStatusBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ProjectTaskStatusBody, (ProjectTaskStatusBody,))
 
 
 from hinaa_api.http_models import ProjectAgentRunBody
 ProjectAgentRunBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ProjectAgentRunBody, (ProjectAgentRunBody,))
 
 
 from hinaa_api.http_models import DocumentPdfBody
 DocumentPdfBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(DocumentPdfBody, (DocumentPdfBody,))
 
 
 from hinaa_api.http_models import VisionReactBody
 VisionReactBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(VisionReactBody, (VisionReactBody,))
 
 
 from hinaa_api.http_models import VisionObserveBody
 VisionObserveBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(VisionObserveBody, (VisionObserveBody,))
 
 
 from hinaa_api.http_models import SwarmExecutionBody
 SwarmExecutionBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(SwarmExecutionBody, (SwarmExecutionBody,))
 
 
 from hinaa_api.http_models import ProjectAgentRunStatusBody
 ProjectAgentRunStatusBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ProjectAgentRunStatusBody, (ProjectAgentRunStatusBody,))
 
 
 from hinaa_api.http_models import ProjectAgentRunEventBody
 ProjectAgentRunEventBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ProjectAgentRunEventBody, (ProjectAgentRunEventBody,))
 
 
 from hinaa_api.http_models import ProjectCodeFileBody
 ProjectCodeFileBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ProjectCodeFileBody, (ProjectCodeFileBody,))
 
 
 from hinaa_api.http_models import CreativeBudgetSnapshotBody
 CreativeBudgetSnapshotBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CreativeBudgetSnapshotBody, (CreativeBudgetSnapshotBody,))
 
 
 from hinaa_api.http_models import CreativeEstimateBody
 CreativeEstimateBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CreativeEstimateBody, (CreativeEstimateBody,))
 
 
 from hinaa_api.http_models import CreativeJobBody
 CreativeJobBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CreativeJobBody, (CreativeJobBody,))
 
 
 from hinaa_api.http_models import ProjectArtifactBody
 ProjectArtifactBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ProjectArtifactBody, (ProjectArtifactBody,))
 
 
 from hinaa_api.http_models import SelectionRequestBody
 SelectionRequestBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(SelectionRequestBody, (SelectionRequestBody,))
 
 
 from hinaa_api.http_models import CreateDocumentArtifactBody
 CreateDocumentArtifactBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CreateDocumentArtifactBody, (CreateDocumentArtifactBody,))
 
 
 from hinaa_api.http_models import CreatePresentationArtifactBody
 CreatePresentationArtifactBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CreatePresentationArtifactBody, (CreatePresentationArtifactBody,))
 
 
 from hinaa_api.http_models import CreateSpreadsheetArtifactBody
 CreateSpreadsheetArtifactBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CreateSpreadsheetArtifactBody, (CreateSpreadsheetArtifactBody,))
 
 
 from hinaa_api.http_models import PackageArtifactsBody
 PackageArtifactsBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(PackageArtifactsBody, (PackageArtifactsBody,))
 
 
 from hinaa_api.http_models import ConversationResolveBody
 ConversationResolveBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ConversationResolveBody, (ConversationResolveBody,))
 
 
 from hinaa_api.http_models import CreateTaskBody
 CreateTaskBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CreateTaskBody, (CreateTaskBody,))
 
 
 from hinaa_api.http_models import ResolveTaskBody
 ResolveTaskBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ResolveTaskBody, (ResolveTaskBody,))
 
 
 from hinaa_api.http_models import CompleteStepBody
 CompleteStepBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CompleteStepBody, (CompleteStepBody,))
 
 
 from hinaa_api.http_models import ClaimTaskBody
 ClaimTaskBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(ClaimTaskBody, (ClaimTaskBody,))
 
 
 from hinaa_api.http_models import CompleteStepWithLeaseBody
 CompleteStepWithLeaseBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CompleteStepWithLeaseBody, (CompleteStepWithLeaseBody,))
 
 
 from hinaa_api.http_models import FailStepBody
 FailStepBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(FailStepBody, (FailStepBody,))
 
 
 from hinaa_api.http_models import SteerTaskBody
 SteerTaskBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(SteerTaskBody, (SteerTaskBody,))
 
 
 from hinaa_api.http_models import CancelTaskBody
 CancelTaskBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(CancelTaskBody, (CancelTaskBody,))
 
 
 from hinaa_api.http_models import RollbackTaskBody
 RollbackTaskBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(RollbackTaskBody, (RollbackTaskBody,))
 
 
 from hinaa_api.http_models import SideEffectPlannedBody
 SideEffectPlannedBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(SideEffectPlannedBody, (SideEffectPlannedBody,))
 
 
 from hinaa_api.http_models import SideEffectAcceptedBody
 SideEffectAcceptedBody.__module__ = __name__
-from hinaa_api._module_compat import preserve_methods as _preserve_methods
 _preserve_methods(SideEffectAcceptedBody, (SideEffectAcceptedBody,))
 
 
@@ -658,7 +622,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 Path(__file__).resolve().parent / "data" / "circuit_breakers.json"
         )
         await chat_loop.restore()
+        if memory_service:
+            await memory_service.post_reply.restore(service.router)
         yield
+        if memory_service:
+            await memory_service.post_reply.close()
         await chat_loop.close()
         agency_runtime.stop()
         heartbeat_daemon.stop()

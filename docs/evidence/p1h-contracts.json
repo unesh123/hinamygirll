@@ -1,0 +1,13 @@
+{
+  "reason": "Phase 1h adds post-reply memorySource, owner-scoped memory job status and six embedding/extraction settings. Other schema fields and validator order retain their existing regression coverage.",
+  "after": {
+    "openapi": "a133f61e43d9749077a8f5957b240e734668087703cea781d8f01a7419b18e58",
+    "settings": "35e5b33eab2a3ceee59f82bb6c9e617c9fa53192a1fc99d713a95eae6f3eb8eb",
+    "settingsValidators": "f8fed6f72e7cfbb8635b540e6bedd3717584adb72b986a72afe090f30dcad740"
+  },
+  "counts": {
+    "routes": 359,
+    "openapiPaths": 582,
+    "settingsFields": 316
+  }
+}

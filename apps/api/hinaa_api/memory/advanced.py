@@ -553,10 +553,8 @@ class CanonicalAdvancedMemory(AdvancedMemoryManager):
     def process_turn(
         self, user_id, conversation_id, user_text, assistant_text, importance=1.0, metadata=None
     ):
-        from .extraction import is_casual
-        from .durable import SENSITIVE
-
-        if is_casual(user_text) or SENSITIVE.search(user_text):
+        from .model_extraction import permitted
+        if not permitted(user_text):
             return {"extracted_facts": [], "working_turns": 0}
         user = self.system.resolve_user(user_id)
         if not user.memory_enabled:

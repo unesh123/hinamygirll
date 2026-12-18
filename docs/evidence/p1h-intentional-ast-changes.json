@@ -1,0 +1,68 @@
+{
+  "feature": "Phase 1h memory quality",
+  "changes": [
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_capture_turn_facts",
+      "sourceLine": 2216,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "9b6919503bc9a01ef669a44f4748770b60ebde288cffd81a44450afdc4848321",
+      "baselineSha256": "07e62c949ef0d095a00b7da1b1d453f84e61fa3b05188e136900045ccdf93274",
+      "reason": "Phase 1h: post-reply owner-scoped memory jobs/receipts; enforce memory opt-out before continuity promotion."
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_handle_continuity_promotions",
+      "sourceLine": 2269,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "39d296828575072b6cdc45ca737dce9b4daf0b2dec313a428e53370477f03085",
+      "baselineSha256": "d188de2c0d9240e6b248dcb8f4280808440b74aad1cafe21c31d3be826cf1453",
+      "reason": "Phase 1h: post-reply owner-scoped memory jobs/receipts; enforce memory opt-out before continuity promotion."
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_capture_memory_receipts",
+      "sourceLine": 3826,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "a30cb9174ed81fdb1d8147d92786229cf2e7f7dd05de8e3e63763ab54abe3552",
+      "baselineSha256": "568e497bf8e9b68c8b8c90a6071af8aae5c686ffe7b41ad5823960f6053bb116",
+      "reason": "Phase 1h: post-reply owner-scoped memory jobs/receipts; enforce memory opt-out before continuity promotion."
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_persist_instant_turn",
+      "sourceLine": 3836,
+      "destination": "apps/api/hinaa_api/conversation/memory_context.py",
+      "sha256": "98af33fc6a58107e7c2b07b8c22ed7e4f62e5dae37370142a40f2dc9a25412fd",
+      "baselineSha256": "980f7eed908b2580f24e0a4f0dcb4b7362f285c62a55ea59d6aea887c4e31dfd",
+      "reason": "Phase 1h: post-reply owner-scoped memory jobs/receipts; enforce memory opt-out before continuity promotion."
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "create_plan",
+      "sourceLine": 5040,
+      "destination": "apps/api/hinaa_api/conversation/planning.py",
+      "sha256": "c68d3336cbb67c093ba49fa5035000120c6346a00e39823c3cf9907775ea9909",
+      "baselineSha256": "4f430fbbc754e94437cc13c3bce29773169288fdc3b2f1e8ba1a5843b98166f0",
+      "reason": "Phase 1h: post-reply owner-scoped memory jobs/receipts; enforce memory opt-out before continuity promotion."
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "create_live_plan",
+      "sourceLine": 6055,
+      "destination": "apps/api/hinaa_api/conversation/live_planning.py",
+      "sha256": "d9f35e9c0bdc6f7b4a4ceea0cc19be21c00cbd18242af82db834fb5069a22c9a",
+      "baselineSha256": "661357a6c2d9c176872fab84663eccc711b4ce4fa8ceb5397d2f0d215c333434",
+      "reason": "Phase 1h: post-reply owner-scoped memory jobs/receipts; enforce memory opt-out before continuity promotion."
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "stream_turn",
+      "sourceLine": 5350,
+      "destination": "apps/api/hinaa_api/routers/application_chat.py",
+      "sha256": "0a1f59122652d41763b159caaad901cfbc24dca9d1b37979a62a162f5569ff3d",
+      "baselineSha256": "691cf914279de6cecbca3dcfada362217911f5e4f055dc3292ce5a80a0bb02f1",
+      "reason": "Phase 1h: post-reply owner-scoped memory jobs/receipts; enforce memory opt-out before continuity promotion."
+    }
+  ]
+}

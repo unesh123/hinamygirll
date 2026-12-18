@@ -86,26 +86,18 @@ class MemoryContext:
                 continue
             self._mark_persisted(user_id, session_id, fact)
     def _capture_turn_facts(self, request: _legacy.TurnRequest, user_id: str | None) -> bool:
-        """Learn from what he said before asking a brain to answer it.
-
-        Self-learned facts used to be extracted and written only after the
-        provider returned, so a turn whose brain 403s -- or a phone that drops
-        the stream mid-reply -- silently discarded everything it was told. That
-        is the "she cannot lock and learn" report. His message is a complete
-        input on its own; nothing here needs her answer.
-
-        Returns whether what she learns can be kept. Without an owner there is
-        no row to write -- an anonymous public turn resolves to no user id,
-        because the dev identity header is refused through the edge -- and
-        without a store there is nowhere to write it either. The caller passes
-        this to the prompt so she says she cannot keep it, rather than
-        measuring a stored fact she never stored.
-        """
+        """Preflight memory availability; selected-model extraction runs post-reply."""
         if hasattr(self.memory_service, "capture_turn"):
-            from hinaa_api.memory.system import source_ref
-            if user_id:
-                self.memory_service.capture_turn(user_id, request.text, source_ref(request))
-            return user_id is not None
+            from hinaa_api.memory.model_extraction import permitted
+            from hinaa_api.memory.extraction import is_casual
+            if is_casual(request.text):
+                return user_id is not None
+            if not user_id or not permitted(request.text):
+                return False
+            from hinaa_api.memory.identity import lookup_user
+            with self.memory_service._factory() as session:
+                user = lookup_user(session, user_id)
+                return bool(user and user.memory_enabled)
         # user_id is already the dev subject when dev auth is on, so None means an
         # unauthenticated caller; never file their facts under the owner's account.
         owner_id = user_id
@@ -139,6 +131,15 @@ class MemoryContext:
         return can_keep
     def _handle_continuity_promotions(self, user_id: str, convo_id: str | None, text: str) -> None:
         """Promote approved assets and project architecture facts to cross-session continuity."""
+        from hinaa_api.memory.model_extraction import permitted
+        if not permitted(text):
+            return
+        if hasattr(self.memory_service, "capture_turn"):
+            from hinaa_api.memory.identity import lookup_user
+            with self.memory_service._factory() as session:
+                owner = lookup_user(session, user_id)
+                if not owner or not owner.memory_enabled:
+                    return
         # 1. Approved face/character reference (e.g. "My approved Hina face is IMG_24")
         face_match = _legacy.re.search(
             r"approved\s+(?:([A-Za-z0-9_]+)\s+)?face\s+(?:is\s+|:\s*)?([A-Za-z0-9_]+)",
@@ -355,19 +356,43 @@ class MemoryContext:
                 _legacy.logger.debug("Failed to hydrate conversation history from db for %s", cid, exc_info=True)
         return []
     def _capture_memory_receipts(self, request, user_id):
-        from hinaa_api.memory.extraction import is_casual
-        if is_casual(request.text):
+        from hinaa_api.memory.model_extraction import permitted
+        if not permitted(request.text):
             return []
         if not user_id or not hasattr(self.memory_service, "capture_turn"):
             return []
         from hinaa_api.memory.system import source_ref
-        self.memory_service.capture_turn(user_id, request.text, source_ref(request))
+        # Real selected-model extraction is authoritative; regex is its fallback,
+        # not a prior write that a later empty extraction cannot retract.
+        semantic = getattr(self.settings, "memory_llm_extraction_enabled", True) and (
+            request.providerMode != "mock"
+            or callable(getattr(self.router.mock_llm, "extract_memory_json", None))
+        )
+        if not semantic:
+            self.memory_service.capture_turn(user_id, request.text, source_ref(request))
         return self.memory_service.turn_receipts(user_id, request)
+    def _prepare_memory_update(self, plan, request, user_id):
+        plan.memorySource = None
+        plan.memoryChanges = self._capture_memory_receipts(request, user_id)
+        if user_id and hasattr(self.memory_service, "post_reply"):
+            plan.memorySource = self.memory_service.post_reply.prepare(user_id, request)
+
+    async def _process_memory_after_reply(self, request, user_id, *, allow_model=True):
+        from hinaa_api.memory.model_extraction import permitted
+        if user_id and hasattr(self.memory_service, "post_reply") and permitted(request.text):
+            from hinaa_api.memory.system import source_ref
+            import hashlib
+            token = hashlib.sha256(source_ref(request).encode()).hexdigest()
+            prepared = self.memory_service.layers.get(user_id, "memory_job", token)
+            # A provider failure never triggers another paid model call.
+            await self.memory_service.post_reply.process(request=request, owner=user_id, router=self.router,
+                allow_model=allow_model and prepared is not None)
+
     def _persist_instant_turn(
         self, request: _legacy.TurnRequest, plan: _legacy.AssistantTurnPlan, *, user_id: str | None
     ) -> None:
         """Record an instant turn the way create_live_plan records a full one."""
-        plan.memoryChanges = self._capture_memory_receipts(request, user_id)
+        self._prepare_memory_update(plan, request, user_id)
         plan_json = plan.model_dump_json()
         self.memory.append_turn(request.sessionId, request.text, plan_json)
         if self.memory_service and user_id:

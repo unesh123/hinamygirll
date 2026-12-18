@@ -1,5 +1,6 @@
 """Application bindings; definitions retain their original registration order."""
 from __future__ import annotations
+from starlette.background import BackgroundTask
 from hinaa_api._module_compat import ModuleNamespace
 _legacy = ModuleNamespace("hinaa_api.main")
 
@@ -70,7 +71,8 @@ def register_application_chat(_context):
                 plan["runId"]=run_id
                 plan["toolRequests"]=[]
                 yield _context.service._event("plan",{"plan":plan})
-            return _legacy.StreamingResponse(autonomous_stream(),media_type="application/x-ndjson")
+            return _legacy.StreamingResponse(autonomous_stream(),media_type="application/x-ndjson",
+                background=BackgroundTask(_context.service._process_memory_after_reply, body, user_id))
         if _context.active_settings.agent_runtime_enabled and _context.agent_runtime is not None and owner_id and is_agent_request:
             agent_run = _context.agent_runtime.create_run(
                 goal=body.text,
@@ -256,7 +258,8 @@ def register_application_chat(_context):
                 except Exception:
                     pass
 
-        return _legacy.StreamingResponse(guarded_stream(), media_type="application/x-ndjson")
+        return _legacy.StreamingResponse(guarded_stream(), media_type="application/x-ndjson",
+            background=BackgroundTask(_context.service._process_memory_after_reply, body, user_id))
 
     @_context.app.post("/v1/astra/turns:stream")
     @_context.app.post("/api/v1/astra/turns:stream")

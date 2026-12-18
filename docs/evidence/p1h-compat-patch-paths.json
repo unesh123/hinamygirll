@@ -1,0 +1,43 @@
+{
+  "hinaa_api.tools.computer_operator": {
+    "execute_computer_operator": [
+      "tests/test_cognitive_core.py",
+      "tests/test_cognitive_result_truthfulness.py"
+    ]
+  },
+  "hinaa_api.providers.elevenlabs": {
+    "WS_CLOSE_GRACE_SECONDS": [
+      "tests/test_elevenlabs_ws_stream.py"
+    ],
+    "WS_KEEPALIVE_SECONDS": [
+      "tests/test_elevenlabs_ws_stream.py"
+    ]
+  },
+  "hinaa_api.services": {
+    "_SILENCE_ACK_SECONDS": [
+      "tests/test_live_cross_session_api_e2e.py"
+    ],
+    "build_turn_prompt": [
+      "tests/test_tool_intent_gate.py"
+    ],
+    "probe_gateway_models": [
+      "tests/test_omniroute_fallback.py"
+    ]
+  },
+  "hinaa_api.config": {
+    "get_settings": [
+      "tests/integrations_hub/test_hub_connectors_github.py",
+      "tests/test_exa_tool.py",
+      "tests/test_hina_phase3_fal_and_capabilities.py",
+      "tests/test_hina_phase4_free_video.py"
+    ]
+  },
+  "hinaa_api.main": {
+    "run_news_scheduler": [
+      "tests/test_news.py"
+    ],
+    "probe_gateway_models": [
+      "tests/test_provider_completeness.py"
+    ]
+  }
+}

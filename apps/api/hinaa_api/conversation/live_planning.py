@@ -1200,7 +1200,7 @@ class LivePlanning:
                     tr for tr in result.value.toolRequests if tr.toolName not in SEARCH_TOOLS
                 ]
 
-        result.value.memoryChanges = self._capture_memory_receipts(request, user_id)
+        self._prepare_memory_update(result.value, request, user_id)
         self.memory.append_turn(request.sessionId, request.text, result.value.model_dump_json())
 
         if getattr(self, "advanced_memory", None) is not None and (user_id is not None or self.memory_service is None):

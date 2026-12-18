@@ -200,6 +200,7 @@ class AssistantTurnPlan(BaseModel):
     thinking: str | None = None
     runId: str | None = None
     memoryChanges: list[dict[str, Any]] = Field(default_factory=list)
+    memorySource: str | None = None
 
 
 def safe_extract_display_text(content: str) -> str:

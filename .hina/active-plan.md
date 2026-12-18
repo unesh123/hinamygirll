@@ -1,13 +1,13 @@
-# Hina active plan
-## Phase 1g - pure module splits
-Branch codex/p1-1g from main 5f781124. Do not merge or start 1h.
-1. DONE: fresh isolated worktree; original dirty checkout untouched; source rollback ZIP + Git base.
-2. DONE: inventory: 8 Python modules exceed 1500 lines; top 10 recorded in docs/evidence/p1g-size-before.json.
-3. DONE: split composition/routes, conversation domains, durable memory and all 8 oversized modules; 459 moved definitions match baseline ASTs.
-4. DONE: API/schema/validator/export contracts match; web 852 passed; build/lint pass; desktop/mobile CRUD/chat/Undo verified. Full backend: 3526 passed, 7 skipped, 0 failed. Remote CI remains a release gate.
-5. DONE: top 10 before/after, zero over 1500, evidence/limits in docs/p1-1g-module-splits.md.
-6. Push one draft PR; six CI green on its final SHA; report SHA; wait for owner merge.
-## Held for 1h after merge
-Write held-out multilingual/paraphrase eval v2 first; score v1; real multilingual embeddings, backfill and asynchronous selected-model JSON extraction. No memory quality changes in 1g.
+# Phase 1h - memory quality
+Base 33ad6e2f; branch codex/p1-1h. Never merge.
+1. DONE: 30-case held-out v2 committed first (91f8ab23). v1: 8/30 E2E, 4/20 retrieval.
+2. DONE: pinned local multilingual E5-small; hosted opt-in; warned/versioned hash fallback; safe backfill.
+3. DONE: selected-model USER-only JSON extraction after reply/voice completion; owner-scoped durable jobs, consent/opt-out, receipts and Undo.
+4. DONE: main.py compat imports 38 -> 1; layer retained; patch paths documented.
+5. Verification: web 855 pass; build/mobile/desktop checked. Paired casual p50 24.897 -> 25.438 ms, p95 33.864 -> 26.713 ms; 29 SQL/turn unchanged.
+6. Draft PR45 tracks exact-head full backend + six CI checks: https://github.com/unesh123/hinamygirll/pull/45
+Gate: six CI green before final handoff, report SHA and stop for owner review.
+Quality limit: E2E remains 8/30 with mock extraction; retrieval 19/20 is not live reasoning.
+Live xKiro: no replacement saved (owner clarified); old keys returned two 401 Invalid or disabled ClientApiKey. No retries until replaced; PR42 corrected.
+Vercel blocked/cloud voice 503 are separate.
 Phase 1 item #2: Never silently replace the selected model.
-Live xKiro rerun still awaits owner confirmation of a new key. No secrets overwritten.

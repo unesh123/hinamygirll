@@ -1,0 +1,13 @@
+{
+  "model": "multilingual-e5-small:761b726dd34fb83930e26aab4e9ac3899aa1fa78:int8:mean384:v1",
+  "dimensions": 384,
+  "verified": true,
+  "backfill": {
+    "checked": 1,
+    "indexed": 1,
+    "degraded": false,
+    "requestedModel": "multilingual-e5-small:761b726dd34fb83930e26aab4e9ac3899aa1fa78:int8:mean384:v1"
+  },
+  "preservedContentOwnerAndTimestamp": true,
+  "persistedDimensions": 384
+}

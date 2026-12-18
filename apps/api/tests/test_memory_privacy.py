@@ -368,6 +368,10 @@ def test_she_only_claims_a_memory_she_can_actually_keep() -> None:
 
     with_store = ConversationService(settings, memory_service=store)
     assert with_store._capture_turn_facts(request, owner.id) is True
+    # 1h: capability preflight does not perform extraction before the reply.
+    assert store.list_memories(owner.id) == []
+    import asyncio
+    asyncio.run(with_store._process_memory_after_reply(request, owner.id, allow_model=False))
     assert any(
         "3rd" in memory["content"] for memory in store.list_memories(owner.id)
     ), "the true case must really write the row it promised"

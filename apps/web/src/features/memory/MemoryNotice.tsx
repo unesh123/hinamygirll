@@ -31,3 +31,30 @@ export function MemoryNotice({ receipt }: { receipt: MemoryReceipt }) {
     {error && <p role="alert">{error}</p>}
   </aside>;
 }
+
+
+export function MemoryUpdates({ source, initial = [] }: { source?: string | null; initial?: MemoryReceipt[] }) {
+  const [receipts, setReceipts] = useState(initial);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (!source) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+    const poll = async () => {
+      try {
+        const result = await memoryRequest("memory-jobs/" + encodeURIComponent(source), { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setReceipts(result.receipts || []);
+        const stillPending = ["prepared", "running"].includes(result.status) && ++attempts < 40;
+        setPending(stillPending);
+        if (stillPending) {
+          timer = setTimeout(() => void poll(), 750);
+        }
+      } catch { if (!controller.signal.aborted) setPending(false); }
+    };
+    void poll();
+    return () => { controller.abort(); if (timer) clearTimeout(timer); };
+  }, [source]);
+  return <>{pending && <small role="status">Updating memory…</small>}{(source ? receipts : initial).map(receipt => <MemoryNotice key={receipt.eventId} receipt={receipt} />)}</>;
+}
