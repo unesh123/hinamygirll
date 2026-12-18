@@ -148,3 +148,5 @@ CLI backfill was also exercised against an isolated legacy 128-float SQLite row 
 Voice regression coverage: WebSocket turns enqueue extraction only after turn.complete, independently of the next voice turn. A mock voice protocol test verifies completion order and actual saved receipts; no configured cloud-voice claim is made.
 
 Credential filtering rejects sensitive named properties even when their evidence is literal, including tested Nepali/Hindi credential phrases. The post-reply state transaction stays short and synchronous at the existing memory boundary; heavy neural indexing is separate, avoiding cross-thread rollback on SQLite in-memory connections.
+
+Empty, disabled and unknown memory owners now skip embedding queries entirely. Empty retrieval also avoids a redundant validation scan; populated results still recheck for concurrent edits/deletion. The focused memory/privacy/schema/latency gate passes 67 tests. The first local full run was made before these fixes; its failures and reruns are disclosed in PR45, while exact-head full-suite CI is the final gate.

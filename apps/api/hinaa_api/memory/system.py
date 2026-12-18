@@ -252,13 +252,18 @@ class MemorySystem(DurableMemory):
         if is_casual(query):
             return {"blocks": [], "tokensUsed": 0, "skipped": True, "results": []}
         budget = self.token_budget if token_budget is None else max(0, token_budget)
+        rows = self._rows(user_id)
+        if not rows:
+            # Disabled/unknown owners and empty stores never send a query to an
+            # embedding provider, nor load a neural model merely to return [].
+            return {"blocks": [], "tokensUsed": 0, "skipped": False, "results": []}
         query_record = self.embeddings.encode(query, query=True)
         query_vec = query_record["vector"]
         import re
 
         words = set(re.findall(r"\w+", query.casefold()))
         scored = []
-        for row in self._rows(user_id):
+        for row in rows:
             record = self.embeddings.read(row.embedding_json)
             if record is None or record["model"] != query_record["model"]:
                 # Never compare vectors from different models, even at equal dimension.
@@ -279,7 +284,7 @@ class MemorySystem(DurableMemory):
         scored.sort(key=lambda item: (item[0], _utc(item[1].updated_at)), reverse=True)
         # Encoding can take time. Honor a deletion, edit or consent change that
         # happened during inference rather than returning an obsolete snapshot.
-        current = {row.id: row for row in self._rows(user_id)}
+        current = {row.id: row for row in self._rows(user_id)} if scored else {}
         scored = [entry for entry in scored if entry[1].id in current
                   and current[entry[1].id].content == entry[1].content
                   and _utc(current[entry[1].id].updated_at) == _utc(entry[1].updated_at)]

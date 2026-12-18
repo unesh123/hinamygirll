@@ -407,3 +407,17 @@ def test_multilingual_credentials_are_not_extraction_input(text):
 
 def test_credential_property_is_not_accepted_even_with_literal_evidence():
     assert parse_candidates(proposal(key="profile:access_token"), TEXT) == []
+
+
+def test_disabled_unknown_and_empty_owners_never_send_embedding_queries(client):
+    memory = client.app.state.memory_service
+    disabled = memory.ensure_user("disabled-embedding").id
+    memory.remember(disabled, "An existing private fact", explicit=True)
+    memory.set_memory_enabled(disabled, False)
+    empty = memory.ensure_user("empty-embedding").id
+    class Forbidden:
+        def encode(self, *args, **kwargs):
+            raise AssertionError("Consent/empty-store check must precede embedding query")
+    memory.embeddings = Forbidden()
+    for owner in (disabled, empty, "unknown-owner"):
+        assert memory.retrieve(owner, "A substantive query with personal context")["blocks"] == []
