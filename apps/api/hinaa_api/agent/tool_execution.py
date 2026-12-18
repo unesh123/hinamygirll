@@ -20,6 +20,7 @@ PAID_TOOLS = frozenset(
         "deep_research",
         "freepik_image_generate",
         "magnific_image_generate",
+        "compose_music",
     }
 )
 LOCAL_READ = frozenset({"file_read", "workspace_list_files"})

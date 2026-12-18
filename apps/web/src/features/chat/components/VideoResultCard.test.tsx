@@ -42,3 +42,18 @@ describe('render_html_video results', () => {
     expect(screen.getByRole('alert').textContent).toContain('ffmpeg is not installed');
   });
 });
+
+describe('compose_music results', () => {
+  it('play inline as audio with a download link', () => {
+    const { container } = render(
+      <GenericResultRenderer
+        toolName="compose_music"
+        result={{ status: 'success', format: 'mp3', docId: 'abc', title: 'Kathmandu Dusk', filename: 'kathmandu_dusk.mp3', downloadUrl: '/api/v1/generated-docs/abc', playUrl: '/api/v1/generated-docs/abc?inline=true', durationSeconds: 20.4, instrumental: true }}
+      />,
+    );
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('/api/v1/generated-docs/abc?inline=true');
+    expect(screen.getByText('Kathmandu Dusk')).toBeTruthy();
+    expect(screen.getByText(/20s · instrumental/)).toBeTruthy();
+    expect(screen.getByText(/Download MP3/).closest('a')?.getAttribute('href')).toContain('filename=kathmandu_dusk.mp3');
+  });
+});
