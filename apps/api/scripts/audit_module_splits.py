@@ -76,6 +76,15 @@ def normalize_contract(value):
 
 def audit_module_splits(repository: Path = REPOSITORY) -> dict:
     manifest = json.loads((repository / "docs/evidence/p1g-moves.json").read_text(encoding="utf-8"))
+    # Feature PRs retain the immutable move manifest and record exact, reviewed
+    # replacement digests. Unrelated definitions still use their original digest.
+    changes_path = repository / "docs/evidence/p1h-intentional-ast-changes.json"
+    changes = json.loads(changes_path.read_text(encoding="utf-8"))["changes"] if changes_path.exists() else []
+    variants = {(row["source"], row["symbol"], row["destination"]): row for row in changes}
+    originals = {(row["source"], row["symbol"], row["destination"]): row for row in manifest["moves"]}
+    for key, row in variants.items():
+        assert key in originals and row["baselineSha256"] == originals[key]["sha256"]
+        assert row["reason"]
     trees = {}
     mismatches = []
     for move in manifest["moves"]:
@@ -88,7 +97,9 @@ def audit_module_splits(repository: Path = REPOSITORY) -> dict:
             for item in ast.walk(trees[destination])
             if getattr(item, "name", None) == move["symbol"]
         )
-        if not any(definition_digest(item, module) == move["sha256"] for item in candidates):
+        variant = variants.get((move["source"], move["symbol"], destination))
+        expected = variant["sha256"] if variant else move["sha256"]
+        if not any(definition_digest(item, module) == expected for item in candidates):
             mismatches.append({"symbol": move["symbol"], "destination": destination})
     sizes = sorted(
         (

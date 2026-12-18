@@ -13,6 +13,8 @@ class FactCandidate:
     key: str
     category: str
     confidence: float
+    value: str = ""
+    evidence: str = ""
 
 
 PATTERNS = (

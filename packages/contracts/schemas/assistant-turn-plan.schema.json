@@ -165,6 +165,13 @@
         ],
         "additionalProperties": true
       }
+    },
+    "memorySource": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Owner-scoped durable post-reply memory job token, when an update was prepared."
     }
   },
   "$defs": {

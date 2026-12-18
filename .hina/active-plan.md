@@ -1,10 +1,12 @@
 # Phase 1h - memory quality
 Branch codex/p1-1h from main 33ad6e2f. Do not merge.
-1. IN PROGRESS: freeze and commit 30-case multilingual/paraphrase eval v2 before implementation; report v1 score.
-2. Real multilingual local embeddings, optional hosted interface, explicit hash fallback warning and versioned backfill.
-3. Strict selected-model extraction from USER evidence only; consent/deletion/owner isolation; run after reply.
-4. Dedupe main.py compat imports; keep compat and document dependent legacy patch paths.
-5. Evals before/after, casual mock TTFT control, privacy/background/extraction tests; full checks and desktop/mobile.
-6. Push one draft PR; all six CI green on final SHA; report scores and unverified live paths.
+1. DONE: frozen 30-case eval v2 committed before implementation (91f8ab23); v1 8/30 E2E, 4/20 retrieval.
+2. DONE: pinned multilingual E5-small ONNX CPU; hosted opt-in; warned, versioned hash fallback; resumable backfill.
+3. DONE: strict selected-model USER-only extraction after reply; durable owner jobs, consent/opt-out/cancellation, receipts and Undo.
+4. DONE: main.py compat imports 38 -> 1; compat retained; legacy patch paths documented.
+5. IN PROGRESS: full backend/CI. Web 855 passed, build passed, desktop/mobile verified. Paired casual TTFT 24.897 -> 25.438 ms p50, 33.864 -> 26.713 ms p95, same 29 SQL/turn.
+6. PENDING: push one draft PR; all six CI green on final SHA; report evidence. Never merge.
+Quality limit: new frozen eval remains 8/30 E2E (mock lacks semantic extraction); retrieval 4/20 -> 19/20.
+Live xKiro: owner clarified replacement NOT saved; existing keys returned two HTTP 401 Invalid or disabled ClientApiKey. No retries until replacement confirmed. Clarified on PR42.
+Vercel account blocked and unconfigured cloud voice 503 remain separate.
 Phase 1 item #2: Never silently replace the selected model.
-Live xKiro remains pending owner confirmation of a replacement key. Vercel account work is separate.

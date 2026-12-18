@@ -234,7 +234,7 @@ class ChatLoop:
                     )
                     if not response.toolRequests:
                         response.runId = run_id
-                        response.memoryChanges = self.service._capture_memory_receipts(request, owner)
+                        self.service._prepare_memory_update(response, request, owner)
                         for change in response.memoryChanges:
                             self.store.append(owner, run_id, "memory.created", change)
                         state["finalPlan"] = response.model_dump(mode="json")

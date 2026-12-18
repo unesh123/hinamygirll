@@ -41,3 +41,7 @@ opentelemetry-instrumentation-sqlalchemy==0.66b2
 sentry-sdk==2.74.0
 # Free video generation via Hugging Face Inference Providers (hf_video_provider.py).
 huggingface_hub==0.34.0
+
+# CPU-only multilingual memory embeddings; model assets installed separately.
+onnxruntime==1.32.0
+tokenizers==0.23.3

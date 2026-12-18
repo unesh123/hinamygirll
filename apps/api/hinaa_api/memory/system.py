@@ -13,6 +13,8 @@ from .identity import lookup_user
 from .session_memory import SessionMemory
 from ..persistence.orm import ExplicitMemory, MemoryLayerRecord, User, AuditEvent, MemoryConsent
 from ..rag.retrieval import _deterministic_embedding, _cosine_similarity
+from .embeddings import make_embeddings
+from .model_extraction import permitted
 
 
 def source_ref(request):
@@ -61,6 +63,9 @@ class MemorySystem(DurableMemory):
 
         self.advanced = CanonicalAdvancedMemory(self)
         self.token_budget = getattr(settings, "memory_token_budget", 1024)
+        self.embeddings = make_embeddings(settings)
+        from .post_reply import PostReplyMemory
+        self.post_reply = PostReplyMemory(self, settings)
 
     @property
     def knowledge(self):
@@ -113,7 +118,7 @@ class MemorySystem(DurableMemory):
                     MemoryConsent(user_id=row.user_id, purpose="explicit_memory", action="approve")
                 )
             row.confidence = max(0, min(1, float(confidence)))
-            row.embedding_json = json.dumps(_deterministic_embedding(row.content, 128))
+            row.embedding_json = json.dumps(self.embeddings.encode(row.content))
             row.fact_key = row.fact_key or _legacy_key(row.content)
             session.commit()
             result = self._public_memory(row)
@@ -121,7 +126,11 @@ class MemorySystem(DurableMemory):
 
     def capture_turn(self, user_id, text, source):
         """High-confidence user assertions only; one transaction includes supersession and receipt."""
-        candidates = extract_candidates(text)
+        if not permitted(text):
+            return []
+        return self.capture_candidates(user_id, extract_candidates(text), source)
+
+    def capture_candidates(self, user_id, candidates, source, job_token=None):
         if not user_id or not candidates:
             return []
         notices = []
@@ -129,6 +138,12 @@ class MemorySystem(DurableMemory):
             user = lookup_user(session, user_id, lock=True)
             if user is None or not user.memory_enabled:
                 return []
+            if job_token:
+                job = session.scalar(select(MemoryLayerRecord).where(
+                    MemoryLayerRecord.user_id == user.id, MemoryLayerRecord.layer == "memory_job",
+                    MemoryLayerRecord.item_key == job_token, MemoryLayerRecord.deleted_at.is_(None)).with_for_update())
+                if job is None or json.loads(job.value_json).get("status") != "running":
+                    return []
             rows = list(
                 session.scalars(
                     select(ExplicitMemory).where(ExplicitMemory.user_id == user.id)
@@ -147,6 +162,23 @@ class MemorySystem(DurableMemory):
                 ).all()
             )
             for candidate in candidates:
+                if job_token:
+                    # Background model requests may finish out of order. An old
+                    # turn must never supersede a newer assertion or manual edit.
+                    newer = False
+                    for old in rows:
+                        if (old.fact_key or _legacy_key(old.content)) != candidate.key or old.status != "approved" or old.deleted_at:
+                            continue
+                        old_token = hashlib.sha256((old.source_turn_ref or "").encode()).hexdigest()
+                        old_job = session.scalar(select(MemoryLayerRecord).where(
+                            MemoryLayerRecord.user_id == user.id, MemoryLayerRecord.layer == "memory_job",
+                            MemoryLayerRecord.item_key == old_token))
+                        origin = old_job.created_at if old_job else old.updated_at
+                        if _utc(origin) > _utc(job.created_at):
+                            newer = True
+                            break
+                    if newer:
+                        continue
                 digest = _hash(candidate.content)
                 existing = next((row for row in rows if row.normalized_hash == digest), None)
                 if digest in blocked or existing is not None:
@@ -185,6 +217,7 @@ class MemorySystem(DurableMemory):
                     "memoryVersion": _utc(memory.updated_at).isoformat(),
                     "source": source,
                     "supersededIds": replaced,
+                    **({"evidenceQuote": candidate.evidence} if candidate.evidence else {}),
                 }
                 session.add(
                     MemoryLayerRecord(
@@ -219,17 +252,23 @@ class MemorySystem(DurableMemory):
         if is_casual(query):
             return {"blocks": [], "tokensUsed": 0, "skipped": True, "results": []}
         budget = self.token_budget if token_budget is None else max(0, token_budget)
-        query_vec = _deterministic_embedding(query, 128)
+        query_record = self.embeddings.encode(query, query=True)
+        query_vec = query_record["vector"]
         import re
 
         words = set(re.findall(r"\w+", query.casefold()))
         scored = []
         for row in self._rows(user_id):
-            vector = (
-                json.loads(row.embedding_json)
-                if row.embedding_json
-                else _deterministic_embedding(row.content, 128)
-            )
+            record = self.embeddings.read(row.embedding_json)
+            if record is None or record["model"] != query_record["model"]:
+                # Never compare vectors from different models, even at equal dimension.
+                record = self.embeddings.encode(row.content)
+                if record["model"] == query_record["model"] and record["model"] != "word-hash:128:v1":
+                    from .reindex import save_embedding
+                    save_embedding(self._factory, row, record)
+            if record["model"] != query_record["model"]:
+                continue
+            vector = record["vector"]
             terms = set(re.findall(r"\w+", row.content.casefold()))
             keyword = len(words & terms) / max(1, len(words | terms))
             embedding = max(0, _cosine_similarity(query_vec, vector))
@@ -238,6 +277,12 @@ class MemorySystem(DurableMemory):
             score = (0.5 * embedding + 0.35 * keyword + 0.15 * recency) * row.confidence
             scored.append((score, row, embedding, keyword, recency))
         scored.sort(key=lambda item: (item[0], _utc(item[1].updated_at)), reverse=True)
+        # Encoding can take time. Honor a deletion, edit or consent change that
+        # happened during inference rather than returning an obsolete snapshot.
+        current = {row.id: row for row in self._rows(user_id)}
+        scored = [entry for entry in scored if entry[1].id in current
+                  and current[entry[1].id].content == entry[1].content
+                  and _utc(current[entry[1].id].updated_at) == _utc(entry[1].updated_at)]
         blocks = []
         results = []
         used = 0
@@ -278,7 +323,7 @@ class MemorySystem(DurableMemory):
                     from ..errors import HinaaError
 
                     raise HinaaError("MEMORY_NOT_FOUND", "Memory was removed.", 404)
-                row.embedding_json = json.dumps(_deterministic_embedding(content, 128))
+                row.embedding_json = json.dumps(self.embeddings.encode(content))
                 row.fact_key = _legacy_key(content)
                 if row.status == "pending":
                     row.status = "approved"
@@ -291,7 +336,13 @@ class MemorySystem(DurableMemory):
                 session.commit()
                 return self._public_memory(row)
 
+    def set_memory_enabled(self, user_id, enabled):
+        if not enabled:
+            self.post_reply.cancel(user_id)
+        return super().set_memory_enabled(user_id, enabled)
+
     def delete_all_memories(self, user_id):
+        self.post_reply.cancel(user_id)
         result = super().delete_all_memories(user_id)
         with self._factory() as session:
             for row in session.scalars(
@@ -307,6 +358,8 @@ class MemorySystem(DurableMemory):
         return result
 
     def forget(self, user_id, memory_id):
+        # Pending extraction must not resurrect facts deleted while a model is running.
+        self.post_reply.cancel(user_id)
         with self._factory() as session:
             row = session.scalar(
                 select(ExplicitMemory).where(
@@ -364,6 +417,7 @@ class MemorySystem(DurableMemory):
         return result
 
     def undo(self, user_id, event_id):
+        self.post_reply.cancel(user_id)
         from ..errors import HinaaError
 
         with self._lock, self._factory() as session:

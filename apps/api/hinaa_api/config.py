@@ -969,6 +969,12 @@ class Settings(_SettingsProperties, BaseSettings):
     )
     web_search_provider: Literal["auto","free","bright_data","exa","youcom"] = Field(
         "auto", alias="HINAA_WEB_SEARCH_PROVIDER")
+    memory_embedding_provider: Literal["local", "hosted", "hash"] = Field("local", alias="HINAA_MEMORY_EMBEDDING_PROVIDER")
+    memory_embedding_directory: Path | None = Field(None, alias="HINAA_MEMORY_EMBEDDING_DIRECTORY")
+    memory_embedding_base_url: str = Field("https://api.openai.com/v1", alias="HINAA_MEMORY_EMBEDDING_BASE_URL")
+    memory_embedding_model: str = Field("", alias="HINAA_MEMORY_EMBEDDING_MODEL")
+    memory_embedding_api_key: SecretStr | None = Field(None, alias="HINAA_MEMORY_EMBEDDING_API_KEY")
+    memory_llm_extraction_enabled: bool = Field(True, alias="HINAA_MEMORY_LLM_EXTRACTION_ENABLED")
     memory_token_budget: int = Field(1024, ge=64, le=16000, alias="HINAA_MEMORY_TOKEN_BUDGET")
     agent_runtime_enabled: bool = Field(True, alias="HINAA_AGENT_RUNTIME_ENABLED")
     agent_max_steps: int = Field(12, ge=1, le=100, alias="HINAA_AGENT_MAX_STEPS")

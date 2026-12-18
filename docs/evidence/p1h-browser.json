@@ -1,0 +1,55 @@
+{
+  "provider": "mock (real local API and SQLite)",
+  "preview": "http://127.0.0.1:4198",
+  "api": "http://127.0.0.1:8198",
+  "desktopChat": {
+    "width": 1440,
+    "height": 900,
+    "horizontalOverflow": false,
+    "brokenImageCount": 0,
+    "interactiveCount": 87
+  },
+  "mobileChat": {
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": false,
+    "brokenImageCount": 0,
+    "interactiveCount": 72
+  },
+  "mobileMemory": {
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": false,
+    "brokenImageCount": 0,
+    "interactiveCount": 19
+  },
+  "verified": [
+    "chat save receipt",
+    "reload persistence",
+    "mobile Undo",
+    "memory page edit",
+    "JSON export contents",
+    "delete",
+    "deletion persists after reload"
+  ],
+  "pageErrors": [],
+  "httpErrors": [
+    {
+      "url": "http://127.0.0.1:4198/api/v1/speech/synthesis/stream",
+      "status": 503
+    },
+    {
+      "url": "http://127.0.0.1:4198/api/v1/speech/synthesis/stream",
+      "status": 503
+    },
+    {
+      "url": "http://127.0.0.1:4198/api/v1/speech/synthesis/stream",
+      "status": 503
+    },
+    {
+      "url": "http://127.0.0.1:4198/api/v1/speech/synthesis/stream",
+      "status": 503
+    }
+  ],
+  "screenshotsDirectory": ".runtime/p1h-browser (local, not committed)"
+}

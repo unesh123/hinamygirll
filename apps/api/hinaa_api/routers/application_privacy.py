@@ -16,6 +16,12 @@ def register_application_privacy(_context):
         ) -> dict[str, object]:
             return _context.memory_service.set_memory_enabled(auth.user_id, body.enabled)
 
+        @_context.app.get("/v1/privacy/memory-jobs/{source}")
+        async def memory_job_status(source: str, auth: _legacy.AuthContext = _legacy.Depends(_context.require_auth)):
+            if not _legacy.re.fullmatch(r"[a-f0-9]{64}", source):
+                raise _legacy.HinaaError("MEMORY_JOB_NOT_FOUND", "Memory update not found.", 404)
+            return _context.memory_service.post_reply.status(auth.user_id, source)
+
         @_context.app.get("/v1/privacy/memories")
         async def list_memories(auth: _legacy.AuthContext = _legacy.Depends(_context.require_auth)) -> dict[str, object]:
             return {"memories": _context.memory_service.list_memories(auth.user_id)}
