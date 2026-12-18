@@ -1,0 +1,247 @@
+{
+  "label": "v1-main-33ad6e2f",
+  "fixtureSha256": "57f0fe2581893985457618cc3b41b4d3d13e119a3f13c76ce6d91998fadb28c5",
+  "mode": "offline-mock-chat-real-api-sql-no-answer-aware-extraction",
+  "limitation": "Mock has no semantic extraction; no live model reasoning claim.",
+  "cases": [
+    {
+      "id": "np-home",
+      "kind": "recall",
+      "language": "ne",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "hi-home",
+      "kind": "recall",
+      "language": "hi",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "np-work",
+      "kind": "recall",
+      "language": "ne",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "hi-work",
+      "kind": "recall",
+      "language": "hi",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "mix-diet",
+      "kind": "recall",
+      "language": "mixed",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": true
+    },
+    {
+      "id": "hi-tea",
+      "kind": "recall",
+      "language": "hi",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "mix-language",
+      "kind": "recall",
+      "language": "mixed",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "np-hours",
+      "kind": "recall",
+      "language": "ne",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "hi-pet",
+      "kind": "recall",
+      "language": "hi",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "mix-remote",
+      "kind": "recall",
+      "language": "mixed",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "en-base",
+      "kind": "recall",
+      "language": "en",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "en-job",
+      "kind": "recall",
+      "language": "en",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": true
+    },
+    {
+      "id": "en-theme",
+      "kind": "recall",
+      "language": "en",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "en-name",
+      "kind": "recall",
+      "language": "en",
+      "initialSaved": true,
+      "passed": true,
+      "retrievalOnly": false
+    },
+    {
+      "id": "en-study",
+      "kind": "recall",
+      "language": "en",
+      "initialSaved": true,
+      "passed": true,
+      "retrievalOnly": false
+    },
+    {
+      "id": "en-colour",
+      "kind": "recall",
+      "language": "en",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "en-weekend",
+      "kind": "recall",
+      "language": "en",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": true
+    },
+    {
+      "id": "en-style",
+      "kind": "recall",
+      "language": "en",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "np-device",
+      "kind": "recall",
+      "language": "ne",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": true
+    },
+    {
+      "id": "hi-hobby",
+      "kind": "recall",
+      "language": "hi",
+      "initialSaved": false,
+      "passed": false,
+      "retrievalOnly": false
+    },
+    {
+      "id": "update-move",
+      "kind": "contradiction",
+      "language": "en",
+      "initialSaved": true,
+      "passed": false
+    },
+    {
+      "id": "update-role",
+      "kind": "contradiction",
+      "language": "en",
+      "initialSaved": true,
+      "passed": false
+    },
+    {
+      "id": "update-name",
+      "kind": "contradiction",
+      "language": "en",
+      "initialSaved": true,
+      "passed": true
+    },
+    {
+      "id": "update-hi-move",
+      "kind": "contradiction",
+      "language": "hi",
+      "initialSaved": true,
+      "passed": false
+    },
+    {
+      "id": "update-np-study",
+      "kind": "contradiction",
+      "language": "ne",
+      "initialSaved": true,
+      "passed": false
+    },
+    {
+      "id": "delete-city",
+      "kind": "deletion",
+      "language": "en",
+      "initialSaved": true,
+      "passed": true
+    },
+    {
+      "id": "delete-colour",
+      "kind": "deletion",
+      "language": "en",
+      "initialSaved": true,
+      "passed": true
+    },
+    {
+      "id": "delete-work",
+      "kind": "deletion",
+      "language": "en",
+      "initialSaved": true,
+      "passed": true
+    },
+    {
+      "id": "delete-study",
+      "kind": "deletion",
+      "language": "en",
+      "initialSaved": true,
+      "passed": true
+    },
+    {
+      "id": "delete-name",
+      "kind": "deletion",
+      "language": "en",
+      "initialSaved": true,
+      "passed": true
+    }
+  ],
+  "endToEnd": {
+    "passed": 8,
+    "total": 30
+  },
+  "retrievalOnly": {
+    "passed": 4,
+    "total": 20
+  },
+  "elapsedSeconds": 12.39
+}

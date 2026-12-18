@@ -1,0 +1,38 @@
+{
+  "mode": "live-fast-chat",
+  "taskCount": 1,
+  "successCount": 0,
+  "maxTasks": 5,
+  "maxHttpRequests": 5,
+  "maxOutputTokensPerRequest": 768,
+  "actualCostUsd": null,
+  "http": [
+    {
+      "request": 1,
+      "status": 401,
+      "diagnostic": "{\"error\":{\"message\":\"Invalid or disabled ClientApiKey.\",\"type\":\"authentication_error\",\"code\":\"authentication_error\"}}"
+    },
+    {
+      "request": 2,
+      "status": 401,
+      "diagnostic": "{\"error\":{\"message\":\"Invalid or disabled ClientApiKey.\",\"type\":\"authentication_error\",\"code\":\"authentication_error\"}}"
+    }
+  ],
+  "provider": "xkiro",
+  "model": "minimax/minimax-m2.5-highspeed",
+  "configured": true,
+  "status": "failed",
+  "runId": "run_chat_eff723b5ab6d45b4875d",
+  "steps": 0,
+  "errors": [
+    {
+      "code": "PROVIDER_KEY_INVALID",
+      "message": "XKiro AI rejected this credential (HTTP 401). Check the key and its billing."
+    }
+  ],
+  "artifactVerified": false,
+  "artifactText": "",
+  "reservedCostUpperBoundUsd": 0.02,
+  "elapsedSeconds": 9.105,
+  "costNote": "Accounting reserves the configured per-call bound; actual provider billing was not reported. A financial guarantee requires a matching provider tariff."
+}
