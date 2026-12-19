@@ -52,6 +52,7 @@ GATED_TOOLS = {
     "html_anime_generate",
     "create_motion_video",
     "render_html_video",
+    "render_reel",
     "compose_music",
     "mobile_run_task",
     "customgpt_query",
@@ -859,7 +860,7 @@ def _sanction_single(
         # and no cloud video model. create_motion_video only filled three fixed
         # layouts, so it is no longer offered for these asks. The model writes the
         # composition, so nothing is pre-filled here.
-        sanction.allowed.update(["render_html_video", "compose_music"])
+        sanction.allowed.update(["render_reel", "render_html_video", "compose_music"])
         return sanction
 
     if _MOBILE_TASK.search(lowered) and not META_FRAMING.search(lowered):
