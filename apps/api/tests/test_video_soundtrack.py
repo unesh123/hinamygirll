@@ -119,7 +119,7 @@ def test_mix_is_exact_length_and_social_loudness(tmp_path):
     assert st.probe_duration(out) == pytest.approx(4.0, abs=0.03)
     levels = st.measure(out)
     assert levels["hasAudio"] and abs(levels["lufs"] - st.TARGET_LUFS) < 1.5
-    assert levels["truePeak"] <= st.TRUE_PEAK + 0.6
+    assert levels["truePeak"] <= st.TRUE_PEAK + 0.2  # re-encode measurement slack only
 
 
 @needs_ffmpeg
@@ -247,6 +247,22 @@ def test_effects_can_be_pinned_to_a_line_or_a_word():
     assert cue_time(SfxCue(sound="whoosh", line=0, offset=-0.1), [clip]) == pytest.approx(3.9)
     assert cue_time(SfxCue(sound="pop", line=0, word="Music"), [clip]) == pytest.approx(4.0 + 0.9)
     assert cue_time(SfxCue(sound="pop", line=0, word="drums"), [clip]) is None
+    assert cue_time(SfxCue(sound="pop", line=0, word="usic"), [clip]) is None  # whole words only
     assert cue_time(SfxCue(sound="pop", line=3), [clip]) is None
     assert cue_time(SfxCue(sound="ding", at=2.5), [clip]) == 2.5
     assert cue_time(SfxCue(sound="ding"), [clip]) is None
+
+
+def test_long_effect_at_the_end_extends_the_video():
+    clip = st.VoiceClip("hi", "v.mp3", 1.0, start=0.0)
+    boom = st.SfxClip("riser", "r.wav", 3.0, duration=2.0)
+    assert st.needed_duration([clip], [boom]) == pytest.approx(3.0 + 2.0 + st.TAIL)
+
+
+def test_hindi_lines_stay_on_the_expressive_model(monkeypatch):
+    from hinaa_api.creative import video_voice
+    s = video_voice.get_settings()
+    assert video_voice.model_for("मुझे यह गाना अच्छा लगता है") == s.elevenlabs_tts_model_expressive
+    assert video_voice.model_for("तिमीलाई कस्तो छ") == s.elevenlabs_tts_model_nepali
+    assert video_voice.model_for("Hello there") == s.elevenlabs_tts_model_expressive
+

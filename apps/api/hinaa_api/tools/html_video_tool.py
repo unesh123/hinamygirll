@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import re
 import subprocess
 import tempfile
 import uuid
@@ -31,6 +32,12 @@ POSTER_DIR = DOCS_DIR / "posters"
 MAX_LINES = 40
 MAX_SFX = 40
 COVERAGE_WARN = 0.85
+_WORD = re.compile(r"[\w']+", re.UNICODE)
+
+
+def _norm_word(text: str) -> str:
+    """A spoken word without punctuation or case, for exact cue matching."""
+    return "".join(_WORD.findall(text.lower()))
 
 
 class VoiceLine(BaseModel):
@@ -61,9 +68,9 @@ def cue_time(cue: SfxCue, clips: list[st.VoiceClip]) -> Optional[float]:
     clip = clips[cue.line]
     base = clip.start or 0.0
     if cue.word:
-        want = cue.word.lower().strip(" .,!?")
+        want = _norm_word(cue.word)
         for w in clip.words:
-            if want and want in w.text.lower():
+            if want and _norm_word(w.text) == want:
                 return max(0.0, base + w.start + cue.offset)
         return None
     return max(0.0, base + cue.offset)
@@ -142,10 +149,12 @@ async def _effects(params: HtmlVideoParams, tmp: Path, warnings: list[str],
                 data = await video_voice.sound_effect(cue.prompt)
                 path = tmp / f"sfx_gen_{i:02d}.mp3"
                 path.write_bytes(data)
-                out.append(st.SfxClip(cue.prompt[:40], str(path), at, cue.volume))
+                length = await asyncio.to_thread(st.probe_duration, path)
+                out.append(st.SfxClip(cue.prompt[:40], str(path), at, cue.volume, duration=length or 0.3))
             else:
-                path = await asyncio.to_thread(st.make_builtin_sfx, cue.sound.lower(), tmp)
-                out.append(st.SfxClip(cue.sound.lower(), path, at, cue.volume))
+                name = cue.sound.lower()
+                path = await asyncio.to_thread(st.make_builtin_sfx, name, tmp)
+                out.append(st.SfxClip(name, path, at, cue.volume, duration=st.BUILTIN_SFX[name][1]))
         except (video_voice.VoiceUnavailable, st.SoundtrackError) as exc:
             warnings.append(f"Sound effect at {at}s skipped: {exc}")
     return out
@@ -326,6 +335,7 @@ registry.register(ToolDefinition(
                       "items": {"type": "object"}},
         "voice": {"type": "string", "description": "Default voice: hina, hiro or an ElevenLabs voice id"},
         "music_doc": {"type": "string", "description": "Music file name in Hina's documents (from compose_music)"},
+        "audio_doc": {"type": "string", "description": "Older name for music_doc; still accepted"},
         "music_volume": {"type": "number", "description": "Music level 0-1 before ducking; default 0.3"},
         "sfx": {"type": "array", "description": "Sound effects: [{sound|prompt, at | line (+word, offset), volume?}]",
                 "items": {"type": "object"}},

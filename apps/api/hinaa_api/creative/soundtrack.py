@@ -68,6 +68,7 @@ class SfxClip:
     path: str
     at: float
     gain: float = 0.8
+    duration: float = 0.3
 
 
 # ---------------------------------------------------------------- word timings
@@ -130,7 +131,7 @@ def plan_starts(clips: list[VoiceClip], *, lead_in: float = LEAD_IN, gap: float 
 
 
 def needed_duration(clips: list[VoiceClip], sfx: list[SfxClip]) -> float:
-    ends = [c.end for c in clips] + [s.at + 0.3 for s in sfx]
+    ends = [c.end for c in clips] + [s.at + max(s.duration, 0.3) for s in sfx]
     return round(max(ends) + TAIL, 2) if ends else 0.0
 
 
@@ -382,6 +383,8 @@ def normalise(src: Path, out_path: Path, duration: float, target_lufs: float = T
     probe = subprocess.run([_ffmpeg(), "-hide_banner", "-nostats", "-i", str(src), "-af",
                             f"loudnorm=I={target_lufs}:TP={TRUE_PEAK}:LRA=11:print_format=json", "-f", "null", "-"],
                            capture_output=True, text=True, timeout=300)
+    if probe.returncode != 0:
+        raise SoundtrackError(f"Loudness measurement failed: {probe.stderr.strip()[-300:]}")
     m = _loudnorm_stats(probe.stderr)
     try:
         measured = (f":measured_I={float(m['input_i'])}:measured_TP={float(m['input_tp'])}"

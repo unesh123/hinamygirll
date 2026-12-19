@@ -48,9 +48,14 @@ def resolve_voice(voice: Optional[str]) -> str:
 
 
 def model_for(text: str) -> str:
+    """Nepali lines get the Nepali model; Hindi and English stay on the expressive one."""
+    from ..voice.multilingual import LanguageClass, MultilingualNormalizer
+
     settings = get_settings()
     if _DEVANAGARI.search(text):
-        return settings.elevenlabs_tts_model_nepali
+        lang = MultilingualNormalizer.detect_dominant_language(text)
+        if lang in (LanguageClass.NEPALI, LanguageClass.MIXED_CODE_SWITCH):
+            return settings.elevenlabs_tts_model_nepali
     return settings.elevenlabs_tts_model_expressive
 
 
