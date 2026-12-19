@@ -162,6 +162,16 @@ async def make_video_handler(params: MakeVideoParams):
             result = await hv.render_html_video_handler(render, clips=clips)
         except RenderError as exc:
             return {"status": "error", "error": str(exc)}
+    if result.get("status") == "success" and not clips and params.captions and "subtitlesUrl" not in result:
+        # Silent video: the lines are on screen; still hand over a subtitle file for players and uploads.
+        pages = hv.text_pages([(t["start"], t["end"], s.say) for s, t in zip(plan.scenes, timing) if s.say])
+        if pages:
+            try:
+                from .pdf_generate import _sanitize_slug
+
+                result.update(hv.write_subtitles(pages, _sanitize_slug(params.title) or "hina-video", params.userId))
+            except Exception as exc:  # noqa: BLE001 - the video is done; the .srt is extra
+                warnings.append(f"Subtitle file not written: {type(exc).__name__}: {str(exc)[:200]}")
     if result.get("status") == "success":
         video = next(DOCS_DIR.glob(f"{result.get('docId')}_*.mp4"), None)
         if video is not None:
@@ -204,7 +214,8 @@ registry.register(ToolDefinition(
         "Keep lines short and spoken (8-20 words). 5-9 scenes is a good 30-60 s video. Use aspect 9:16 for Reels/"
         "TikTok/Shorts. music_prompt composes an original track (paid, asks approval); music_doc reuses one. "
         "Check the returned review (score, issues), warnings and audio.speechCheck, then fix the plan and call "
-        "again if the score is under 85 or an issue names something you can fix."
+        "again if the score is under 85 or an issue names something you can fix. The result's subtitlesUrl is a "
+        ".srt of the lines (also for silent videos); share it with the video."
     ),
     parameters={
         "title": {"type": "string", "description": "Video title, used for the file name"},
