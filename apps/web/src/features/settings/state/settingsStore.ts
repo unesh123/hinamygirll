@@ -173,11 +173,7 @@ function validateModelByProvider(raw: unknown): ModelByProvider {
   for (const key of allowed) {
     const v = raw[key];
     if (typeof v === "string" || v === null) {
-      if (key === "xkiro" && typeof v === "string" && (v.includes("qwen") || v.includes("minimax"))) {
-        result[key] = "mistralai/codestral-2508";
-      } else {
-        result[key] = v;
-      }
+      result[key] = v;
     }
     // else: malformed entry — skip it (leaves key absent, treated as null at read time)
   }
