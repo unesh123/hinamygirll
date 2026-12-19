@@ -23,8 +23,10 @@ Observed:
 - After the generic feedback fix: same five tasks passed5/5, with15 free-model requests and verified artifacts. No expected answers or task prompts changed.
 - Live memory v2: 24/30 versus 8/30 offline; recall14/20, contradiction5/5, deletion5/5. Retrieval19/20. The score grades memory integration, not general intelligence.
 
-The private preview loads only the free brain credential. Paid generation is disabled;
-there is no silent mock brain. Its scratch workspace and chat database persist under
+The live evaluations used only the approved free brain. The owner later requested
+their authenticated catalog in the private preview: 138 confirmed available chat
+IDs, no paid inference tests. Paid tool generation remains disabled there;
+there is no silent mock brain. See docs/xkiro-model-catalog.md. Its scratch workspace and chat database persist under
 .runtime/local-hina, independently of eval temporary directories.
 No provider credits were spent on paid models or media.
 
@@ -50,7 +52,7 @@ Phase 2a implementation:
 - Open /capabilities: searchable per-tool audit receipts, stale-code detection, provider health, active memory provider and extraction status.
 - The 121 registered tools classify as 25 real local contracts, 0 observed stub receipts, 31 broken/unavailable and 65 risky/guarded.
 - Zero observed stubs does NOT mean zero stubs in the repository: sensitive/simulated dispatchers are deliberately not executed.
-- Nineteen guarded probes reached an audit interceptor rather than a production refusal. Their original handlers were never invoked. This exposes inconsistent approval requirements across direct and agent execution paths; review before enabling these tools.
+- Twenty-one guarded probes reached an audit interceptor rather than a production refusal. Their original handlers were never invoked. This exposes inconsistent approval requirements across direct and agent execution paths; review before enabling these tools.
 - Twelve sensitive tool names are default-off. Enabling them requires both an instance flag and a pinned authenticated owner, plus the existing policy.
 - Production rejects the mock brain. Optional HTTP401 fallback uses only configured Gemini/Groq accounts explicitly declared free by the owner, with visible provider/model/fallback reason.
 - No free declaration means a visible auth error; a key alone does not prove a free billing tier.
@@ -84,3 +86,8 @@ Final browser/configuration verification:
 - Agent model outcomes also feed the existing brain health ledger; actual agent replies no longer remain “untested” just because they did not use the ordinary chat route.
 
 Audit correction: approval-required receipts are guarded, not broken. Synthetic file probes complete a real approval handshake; published enums and minimal local media/watch/reminder inputs are honored. Final counts are25 real local contracts,0 observed stubs,31 failed/unavailable,65 guarded out of121.
+
+Owner catalog follow-up: removed the Qwen/MiniMax-to-Codestral reload substitution;
+867 web tests pass (2 todo), production build passes, and seven catalog tests pass.
+Desktop/mobile selection proof is in docs/evidence/p2a-xkiro-pro-selection.json.
+The reusable opt-in launcher refreshes metadata at startup without rewriting env files.
