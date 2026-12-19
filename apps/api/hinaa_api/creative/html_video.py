@@ -460,3 +460,84 @@ def _render_parallel(spec, out_path, tmp, total, workers, recorder, inspect, sho
                           capture_output=True, text=True, timeout=300)
     if proc.returncode != 0:
         raise RenderError("Joining the video segments failed: " + proc.stderr.strip()[-400:])
+
+
+# ---------------------------------------------------------------- instant preview
+# The same composition, played live in the browser against its own soundtrack
+# before any MP4 exists. The page keeps the real clock for the player and hands
+# the composition the same virtual clock the renderer uses, so what plays here
+# is what the render will record.
+_PREVIEW_HEAD = (
+    "<script>window.__hinaRealRaf = window.requestAnimationFrame.bind(window);"
+    "window.__hinaRealNow = performance.now.bind(performance);</script>"
+)
+_PREVIEW_PLAYER = r"""
+<div id="hina-preview-bar" style="position:fixed;left:0;right:0;bottom:0;height:96px;z-index:2147483647;
+display:flex;align-items:center;gap:24px;padding:0 32px;background:linear-gradient(transparent,rgba(0,0,0,.78));
+font:600 32px system-ui,sans-serif;color:#fff">
+<button id="hina-play" aria-label="Play" style="width:72px;height:72px;border-radius:50%;border:0;background:#fff;
+color:#111;font-size:30px;cursor:pointer">&#9654;</button>
+<input id="hina-seek" type="range" min="0" step="0.01" style="flex:1;height:12px;accent-color:#f472b6">
+<span id="hina-time" style="min-width:190px;text-align:right">0:00</span>
+<span style="font-size:22px;opacity:.75">LIVE PREVIEW</span></div>
+<script>(() => {
+  const D = __DURATION__, W = __WIDTH__, H = __HEIGHT__, SRC = __AUDIO__;
+  const bar = document.getElementById('hina-preview-bar'), btn = document.getElementById('hina-play');
+  const range = document.getElementById('hina-seek'), label = document.getElementById('hina-time');
+  range.max = D;
+  const fit = () => { document.documentElement.style.zoom = Math.min(innerWidth / W, innerHeight / H); };
+  addEventListener('resize', fit); fit();
+  const audio = SRC ? new Audio(SRC) : null;
+  const fmt = (x) => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+  let playing = false, t = 0, started = 0;
+  async function show(x) {
+    t = Math.max(0, Math.min(D, x));
+    try { await window.__hinaSeek(t); } catch (e) {}
+    range.value = t; label.textContent = fmt(t) + ' / ' + fmt(D);
+  }
+  // The real clock leads; the soundtrack follows it, so a blocked or muted audio
+  // element can never freeze the picture.
+  function now() { return (window.__hinaRealNow() - started) / 1000; }
+  function tick() {
+    if (!playing) return;
+    const x = now();
+    if (x >= D) { playing = false; btn.innerHTML = '&#8635;'; audio && audio.pause(); show(D); return; }
+    if (audio && !audio.paused && Math.abs(audio.currentTime - x) > 0.25) audio.currentTime = x;
+    show(x).then(() => window.__hinaRealRaf(tick));
+  }
+  btn.onclick = () => {
+    if (playing) { playing = false; audio && audio.pause(); btn.innerHTML = '&#9654;'; return; }
+    if (t >= D - 0.05) t = 0;
+    playing = true; btn.innerHTML = '&#10074;&#10074;';
+    started = window.__hinaRealNow() - t * 1000;
+    if (audio) { audio.currentTime = t; audio.play().catch(() => {}); }
+    tick();
+  };
+  range.oninput = () => {
+    const x = +range.value;
+    if (audio) audio.currentTime = x;
+    started = window.__hinaRealNow() - x * 1000;
+    if (!playing) show(x);
+  };
+  let idle = 0;
+  addEventListener('pointermove', () => { bar.style.opacity = 1; clearTimeout(idle); idle = setTimeout(() => { if (playing) bar.style.opacity = 0; }, 2200); });
+  window.__hinaPreview = { play: () => btn.click(), get time() { return t; }, get playing() { return playing; } };
+  if (document.readyState === 'complete') show(0); else addEventListener('load', () => show(0));
+})();</script>
+"""
+
+
+def preview_page(spec: HtmlVideoSpec, audio_data_uri: Optional[str] = None) -> str:
+    """A self-contained page that plays the composition live with its soundtrack."""
+    spec.validate()
+    width, height = spec.size
+    player = (_PREVIEW_PLAYER.replace("__DURATION__", json.dumps(round(spec.duration, 3)))
+              .replace("__WIDTH__", str(width)).replace("__HEIGHT__", str(height))
+              .replace("__AUDIO__", json.dumps(audio_data_uri)))
+    page = wrap_html(spec.html, width, height, (spec.overlay_html or "") + player)
+    head_scripts = _PREVIEW_HEAD + "<script>" + SEEK_SCRIPT + "</script>"
+    if spec.timeline is not None:
+        head_scripts += "<script>window.hinaTimeline = " + json.dumps(spec.timeline).replace("<", "\\u003c") + ";</script>"
+    head = re.search(r"""<head\b(?:[^>"']|"[^"]*"|'[^']*')*>""", page, re.IGNORECASE)
+    at = head.end() if head else 0
+    return page[:at] + head_scripts + page[at:]

@@ -11,6 +11,7 @@ audible.
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import math
 import re
@@ -24,7 +25,7 @@ from pydantic import BaseModel, Field
 
 from ..creative import soundtrack as st
 from ..creative import video_voice
-from ..creative.html_video import ASPECTS, HtmlVideoSpec, RenderError, render_html_video
+from ..creative.html_video import ASPECTS, HtmlVideoSpec, RenderError, preview_page, render_html_video
 from .pdf_generate import DOCS_DIR, _sanitize_slug
 from .registry import ToolDefinition, registry
 
@@ -98,6 +99,7 @@ class HtmlVideoParams(BaseModel):
     caption_style: Literal["bold", "clean", "karaoke"] = "bold"
     auto_duration: bool = True
     verify_audio: bool = True
+    preview: bool = Field(default=False, description="Return a live in-browser preview in seconds instead of rendering")
     userId: str = "default_user"
 
 
@@ -243,6 +245,50 @@ async def _speech_check(video: Path, clips: list[st.VoiceClip], tmp: Path) -> Op
     return {"coverage": st.transcript_coverage([c.text for c in clips], transcript), "transcript": transcript[:600]}
 
 
+def _audio_data_uri(path: Optional[str], tmp: Path) -> Optional[str]:
+    """The soundtrack as a small AAC data URI the preview page can play."""
+    if not path:
+        return None
+    out = tmp / "preview.m4a"
+    proc = subprocess.run([st._ffmpeg(), "-y", "-loglevel", "error", "-i", path, "-c:a", "aac", "-b:a", "128k",
+                           str(out)], capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0:
+        raise st.SoundtrackError("preview audio failed: " + proc.stderr.strip()[-200:])
+    return "data:audio/mp4;base64," + base64.b64encode(out.read_bytes()).decode()
+
+
+async def write_preview(spec: HtmlVideoSpec, params: HtmlVideoParams, doc_id: str, slug: str, tmp: Path,
+                        sound: Optional[dict]) -> dict:
+    audio = await asyncio.to_thread(_audio_data_uri, spec.audio_path, tmp)
+    page = await asyncio.to_thread(preview_page, spec, audio)
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    path = DOCS_DIR / f"{doc_id}_{slug}-preview.html"
+    path.write_text(page, encoding="utf-8")
+    meta = {"filename": f"{slug}-preview.html", "title": params.title, "ownerId": params.userId,
+            "aspect": params.aspect, "kind": "video-preview"}
+    (DOCS_DIR / f"{doc_id}.metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+    width, height = spec.size
+    return {
+        "status": "success",
+        "format": "html",
+        "kind": "video-preview",
+        "preview": True,
+        "docId": doc_id,
+        "title": params.title,
+        "filename": meta["filename"],
+        "previewUrl": f"/api/v1/generated-docs/{doc_id}/preview",
+        "downloadUrl": f"/api/v1/generated-docs/{doc_id}",
+        "duration": spec.duration, "fps": spec.fps, "width": width, "height": height,
+        "fileSizeKb": round(path.stat().st_size / 1024, 1),
+        "audio": {"voiceLines": len(sound["clips"]), "music": Path(sound["music"]).name if sound["music"] else None,
+                  "soundEffects": [e.name for e in sound["effects"]],
+                  "captions": len(sound["pages"]) if spec.overlay_html else 0} if sound else {"silent": True},
+        "warnings": [],
+        "render_method": "live in-browser preview (not rendered yet)",
+        "next": "Call again with preview=false to render the MP4.",
+    }
+
+
 async def render_html_video_handler(params: HtmlVideoParams, clips: Optional[list[st.VoiceClip]] = None):
     doc_id = str(uuid.uuid4())
     slug = _sanitize_slug(params.title) or "motion-video"
@@ -265,6 +311,11 @@ async def render_html_video_handler(params: HtmlVideoParams, clips: Optional[lis
                 if show and sound["pages"]:
                     width, height = spec.size
                     spec.overlay_html = st.caption_overlay(sound["pages"], width, height, params.caption_style)
+            if params.preview:
+                spec.validate()
+                preview = await write_preview(spec, params, doc_id, slug, tmp, sound)
+                preview["warnings"] = warnings
+                return preview
             result = await asyncio.to_thread(render_html_video, spec, out_path, poster_path=poster)
             result["warnings"] = warnings + result["warnings"]
             from ..creative.assets.video_validation import validate_video
@@ -369,6 +420,8 @@ registry.register(ToolDefinition(
         "grows to fit the voiceover. After rendering, the result's `audio` has loudness and a speech check that "
         "transcribes the file; fix and re-render if the warnings say lines were not heard. With a voiceover the result "
         "has subtitlesUrl, a downloadable .srt to give the user. Long videos render on several browsers at once. "
+        "preview=true returns a live in-browser preview (previewUrl) in seconds with the real soundtrack, before any "
+        "render; show it, then render with preview=false once it looks right. "
         "Use draft=true first for long pieces. Max 180 s and 3600 frames."
     ),
     parameters={
@@ -378,6 +431,7 @@ registry.register(ToolDefinition(
         "fps": {"type": "integer", "description": "24, 25, 30 or 60; default 30"},
         "aspect": {"type": "string", "description": "One of " + ", ".join(ASPECTS)},
         "draft": {"type": "boolean", "description": "Fast lower-resolution preview render"},
+        "preview": {"type": "boolean", "description": "Live in-browser preview in seconds, no MP4 yet"},
         "voiceover": {"type": "array", "description": "Spoken lines: [{text, start?, voice?, style?}]",
                       "items": {"type": "object"}},
         "voice": {"type": "string", "description": "Default voice: hina, hiro or an ElevenLabs voice id"},

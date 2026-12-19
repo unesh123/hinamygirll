@@ -76,4 +76,20 @@ describe('compose_music results', () => {
     expect(screen.getByText(/20s · instrumental/)).toBeTruthy();
     expect(screen.getByText(/Download MP3/).closest('a')?.getAttribute('href')).toContain('filename=kathmandu_dusk.mp3');
   });
+
+  it('play a live preview inline before any MP4 exists', () => {
+    const preview = {
+      status: 'success', format: 'html', kind: 'video-preview', preview: true,
+      docId: 'aa6f4f9e-1c2a-4d8e-9f00-1234567890ab', title: 'Quick look',
+      previewUrl: '/api/v1/generated-docs/aa6f4f9e-1c2a-4d8e-9f00-1234567890ab/preview',
+      duration: 8, width: 1080, height: 1920, audio: { silent: true }, warnings: [],
+    };
+    const { container } = render(<GenericResultRenderer toolName="make_video" result={preview} />);
+    const frame = container.querySelector('iframe');
+    expect(frame?.getAttribute('src')).toBe(preview.previewUrl);
+    expect(screen.getByTestId('video-preview')).toBeTruthy();
+    expect(screen.getByText(/not rendered yet/)).toBeTruthy();
+    expect(container.querySelector('video')).toBeNull();
+    expect(screen.queryByText(/Website Foundry/)).toBeNull();
+  });
 });
