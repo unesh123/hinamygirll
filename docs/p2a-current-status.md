@@ -48,7 +48,7 @@ No internal proprietary ChatGPT toolset or undocumented music API is claimed.
 
 Phase 2a implementation:
 - Open /capabilities: searchable per-tool audit receipts, stale-code detection, provider health, active memory provider and extraction status.
-- The 121 registered tools classify as 20 real local contracts, 0 observed stub receipts, 43 broken/unavailable and 58 risky/guarded.
+- The 121 registered tools classify as 25 real local contracts, 0 observed stub receipts, 31 broken/unavailable and 65 risky/guarded.
 - Zero observed stubs does NOT mean zero stubs in the repository: sensitive/simulated dispatchers are deliberately not executed.
 - Nineteen guarded probes reached an audit interceptor rather than a production refusal. Their original handlers were never invoked. This exposes inconsistent approval requirements across direct and agent execution paths; review before enabling these tools.
 - Twelve sensitive tool names are default-off. Enabling them requires both an instance flag and a pinned authenticated owner, plus the existing policy.
@@ -60,7 +60,7 @@ Phase 2a implementation:
 - Browser verification covers desktop 1440x900 and mobile 390x844, tool search, actual local semantic provider and extraction status.
 
 Remaining before claiming production completeness:
-1. Resolve the 43 unavailable/failed tool contracts, distinguishing configuration, bad published arguments and implementation defects using each receipt.
+1. Resolve the 31 unavailable/failed tool contracts, distinguishing configuration, bad published arguments and implementation defects using each receipt.
 2. Unify direct-route and agent approval policy for paid/delegating/control tools. The audit intercepts these; it does not certify their handlers.
 3. Live-test configured voice in Nepali/Hindi/English, interruption/reconnection and lip sync. No paid voice was invoked in this phase.
 4. Review/merge the other AI's PR50 independently; verify its actual final sound/caption artifacts on Hina's own machine.
@@ -82,3 +82,5 @@ Final browser/configuration verification:
 - Non-default preview origin4199 is explicitly allowed only in the private preview settings.
 - The backend now accepts the capability client's existing tunnel-reminder header and PUT preflights needed by memory edits. Untrusted origins remain rejected.
 - Agent model outcomes also feed the existing brain health ledger; actual agent replies no longer remain “untested” just because they did not use the ordinary chat route.
+
+Audit correction: approval-required receipts are guarded, not broken. Synthetic file probes complete a real approval handshake; published enums and minimal local media/watch/reminder inputs are honored. Final counts are25 real local contracts,0 observed stubs,31 failed/unavailable,65 guarded out of121.

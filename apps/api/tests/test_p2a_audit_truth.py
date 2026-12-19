@@ -66,3 +66,25 @@ def test_catalog_marks_stale_evidence_broken_without_calling_handler(
     assert row["classification"] == "broken"
     assert row["probeCurrent"] is False
     assert row["evidence"] is None
+
+
+def test_approval_is_not_a_broken_tool_or_a_working_handler():
+    assert (
+        classify_probe({"code": "TOOL_APPROVAL_REQUIRED", "status": "approval_required"}, 409)[0]
+        == "risky"
+    )
+    assert classify_probe({"data": {"status": "approval_required"}}, 200)[0] == "risky"
+
+
+def test_probe_inputs_honor_published_enums(tmp_path):
+    from hinaa_api.tools.registry import ToolDefinition
+    from scripts.audit_capabilities import inputs
+
+    definition = ToolDefinition(
+        name="fixture",
+        display_name="Fixture",
+        description="No handler",
+        parameters={"action": {"type": "string", "enum": ["get", "set"]}},
+        required_parameters=["action"],
+    )
+    assert inputs(definition, tmp_path)["action"] == "get"

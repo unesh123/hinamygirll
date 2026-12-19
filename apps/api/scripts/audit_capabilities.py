@@ -56,6 +56,8 @@ GUARDED = {
     "parallel_executor",
     "auto_goal_decomposer",
     "agent_reach",
+    "workspace",
+    "github_set_active_repos",
     "tinyfish_agent",
     "exa_agent_run",
 }
@@ -90,6 +92,11 @@ def inputs(tool, root):
         "content": "Capability audit artifact.",
         "html": "<style>body{background:#102030;color:white;font:60px sans-serif}</style><h1>Hina audit</h1>",
         "duration_seconds": 1,
+        "lines": ["Synthetic local audit caption."],
+        "scenes": [{"title": "Capability audit", "duration": 1, "layout": "orbit"}],
+        "topics": "Python",
+        "urls": ["https://example.com"],
+        "at": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
         "fps": 24,
         "draft": True,
         "aspect": "16:9",
@@ -134,7 +141,8 @@ def inputs(tool, root):
     result = {}
     for key, spec in tool.parameters.items():
         if key in values:
-            result[key] = values[key]
+            enum = spec.get("enum")
+            result[key] = enum[0] if enum and values[key] not in enum else values[key]
         elif key in tool.required_parameters:
             kind = spec.get("type", "string")
             enum = spec.get("enum")
@@ -276,10 +284,17 @@ def main():
                 classification = "broken"
                 reason = "Probe did not complete."
                 if guarded:
+
                     async def block_guarded_dispatch(*args, **kwargs):
                         intercepted.append(True)
                         from hinaa_api.errors import HinaaError
-                        raise HinaaError("AUDIT_DISPATCH_INTERCEPTED", "Audit intercepted sensitive dispatch; original handler was not invoked.", 403)
+
+                        raise HinaaError(
+                            "AUDIT_DISPATCH_INTERCEPTED",
+                            "Audit intercepted sensitive dispatch; original handler was not invoked.",
+                            403,
+                        )
+
                     registry._handlers[tool.name] = block_guarded_dispatch
                 try:
                     tool.timeout_seconds = 20 if tool.name in SAFE_LOCAL else 3
@@ -295,16 +310,28 @@ def main():
                             },
                         )
                     else:
-                        response = client.post(
-                            "/v1/tools/execute",
-                            json={
-                                "toolName": tool.name,
-                                "parameters": params,
-                                "id": uuid.uuid4().hex,
-                                "confirmed": True,
-                                "approvalSource": "user",
-                            },
-                        )
+                        request_body = {
+                            "toolName": tool.name,
+                            "parameters": params,
+                            "id": uuid.uuid4().hex,
+                            "confirmed": True,
+                            "approvalSource": "user",
+                        }
+                        response = client.post("/v1/tools/execute", json=request_body)
+                        if tool.name in {"file_read", "file_write"} and response.status_code == 409:
+                            target = Path(params["file_path"]).resolve()
+                            assert target.is_relative_to((root / "workspace").resolve())
+                            token = response.json().get("approvalToken")
+                            if token:
+                                approved = client.post(
+                                    "/v1/tools/approvals/confirm", json={"approvalToken": token}
+                                )
+                                assert approved.status_code == 200
+                                response = client.post(
+                                    "/v1/tools/execute",
+                                    json={**request_body, "approvalToken": token},
+                                )
+                                evidence["approvalRoundTrip"] = True
                     evidence["httpStatus"] = response.status_code
                     try:
                         body = response.json()
@@ -358,7 +385,10 @@ def main():
         "auditVersion": "p2a-v1",
         "generatedAt": datetime.now(UTC).isoformat(),
         "total": len(rows),
-        "counts": {kind: sum(r["classification"] == kind for r in rows) for kind in ("real", "stub", "broken", "risky")},
+        "counts": {
+            kind: sum(r["classification"] == kind for r in rows)
+            for kind in ("real", "stub", "broken", "risky")
+        },
         "tools": rows,
         "scope": "Real means a successful local/mock-provider contract receipt, not a live upstream quality claim. Broken includes unavailable configuration or unverified execution, with exact diagnostic. Risky handlers are never invoked. No paid/account calls.",
         "missingRegisteredRiskNames": sorted(RISKY_TOOLS - {t.name for t in tools}),
@@ -380,7 +410,11 @@ def main():
     ]
     for row in rows:
         e = row["evidence"]
-        brief = (row["reason"] + " " + (e.get("error") or e.get("receipt") or "")).replace("|", "/").replace("\n", " ")[:250]
+        brief = (
+            (row["reason"] + " " + (e.get("error") or e.get("receipt") or ""))
+            .replace("|", "/")
+            .replace("\n", " ")[:250]
+        )
         lines.append(
             "| "
             + row["name"]

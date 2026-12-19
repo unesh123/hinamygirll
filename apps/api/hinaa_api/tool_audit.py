@@ -62,7 +62,10 @@ def catalog(settings):
         )
     return {
         "total": len(rows),
-        "counts": {kind: sum(row["classification"] == kind for row in rows) for kind in ("real", "stub", "broken", "risky")},
+        "counts": {
+            kind: sum(row["classification"] == kind for row in rows)
+            for kind in ("real", "stub", "broken", "risky")
+        },
         "tools": rows,
         "auditVersion": saved.get("auditVersion"),
         "generatedAt": saved.get("generatedAt"),
@@ -90,6 +93,21 @@ def classify_probe(body, http_status, *, guarded=False, blocked_requests=0, tool
         return (
             "broken",
             "Guard unexpectedly returned success-shaped output; review before enabling.",
+        )
+
+    def approval(value):
+        if isinstance(value, dict):
+            return (
+                value.get("status") == "approval_required"
+                or value.get("code") == "TOOL_APPROVAL_REQUIRED"
+                or any(approval(item) for item in value.values())
+            )
+        return isinstance(value, list) and any(approval(item) for item in value)
+
+    if approval(body):
+        return (
+            "risky",
+            "Server approval is required; this receipt does not certify handler execution.",
         )
 
     def failed(value):
