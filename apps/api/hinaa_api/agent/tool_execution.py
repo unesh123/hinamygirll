@@ -66,6 +66,10 @@ def classify(tool, arguments, settings):
         arguments = dict(arguments)
         arguments["file_path"] = str(local_path(settings, arguments.get("file_path", ".")))
         return ("read" if tool in LOCAL_READ else "write_local"), arguments
+    if tool == "make_video":
+        # Rendering is local; only composing a new track spends money.
+        args = arguments or {}
+        return ("paid" if args.get("music_prompt") and not args.get("music_doc") else "write_local"), arguments
     if tool in LOCAL_CREATE:
         return "write_local", arguments
     if tool == "web_search":
