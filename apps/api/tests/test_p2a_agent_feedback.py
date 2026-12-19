@@ -13,6 +13,7 @@ from hinaa_api.providers.openai_llm import _messages
 
 def test_agent_observation_reaches_raw_user_native_message_path():
     captured = []
+    measured = []
 
     class Provider:
         async def create_plan(self, text, companion, language, history, prompt):
@@ -31,6 +32,7 @@ def test_agent_observation_reaches_raw_user_native_message_path():
         validate_model_selection=lambda *args: None,
         _turn_history=lambda *args, **kwargs: (),
         router=SimpleNamespace(llm=lambda *args: Provider()),
+        _record_brain_call=lambda brain, **verdict: measured.append((brain, verdict)),
     )
     request = TurnRequest(
         sessionId="feedback",
@@ -44,3 +46,5 @@ def test_agent_observation_reaches_raw_user_native_message_path():
     assert not any(
         "TOOL_RESULT_947" in str(item["content"]) for item in captured if item["role"] == "system"
     )
+
+    assert measured == [("mock", {"ok": True, "model": ""})]

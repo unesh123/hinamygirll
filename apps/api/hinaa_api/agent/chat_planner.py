@@ -80,7 +80,11 @@ class ChatPlanner:
             result = await provider.create_plan(
                 request.text, request.companionId, request.language, history, prompt
             )
+            service._record_brain_call(getattr(provider, "id", None) or request.providerMode,
+                                       ok=True, model=getattr(provider, "model", None) or request.brainModel or "")
         except HinaaError as error:
+            service._record_brain_call(getattr(provider, "id", None) or request.providerMode,
+                                       ok=False, error=error)
             result = None
             for mode, model in service._free_auth_fallback_modes(request, error):
                 try:
@@ -89,13 +93,14 @@ class ChatPlanner:
                                                          request.language, history, prompt)
                     provider = candidate
                     fallback_mode = mode
+                    service._record_brain_call(getattr(candidate, "id", None) or mode,
+                                               ok=True, model=getattr(candidate, "model", None) or model or "")
                     break
-                except HinaaError:
+                except HinaaError as fallback_error:
+                    service._record_brain_call(mode, ok=False, error=fallback_error)
                     continue
             if result is None:
                 raise error
-        if not fallback_mode and request.providerMode == "xkiro":
-            service._free_auth_rejection = None
         plan = result.value
         # Preserve abort/negation and the existing guards on gated capabilities.
         # Non-gated registered proposals (e.g. file tools) remain eligible for policy.
