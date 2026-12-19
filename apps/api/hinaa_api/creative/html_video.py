@@ -14,6 +14,10 @@ Seeking covers, with no work from the composition:
 A composition that draws by hand defines window.hinaSeek = (t) => {...}; it is
 awaited every frame with t in seconds. setTimeout/setInterval are NOT virtual.
 
+With a soundtrack, window.hinaTimeline (lines with start/end and word times,
+sound-effect cues) exists before the composition's scripts run, so scenes can
+be timed to the voice, and a caption layer is drawn on top from the same times.
+
 The page may load fonts, images and libraries over https, but never local files
 or private network addresses, so a prompt cannot paint the owner's files or
 internal services into a video.
@@ -21,8 +25,11 @@ internal services into a video.
 
 from __future__ import annotations
 
+import re
+
 import base64
 import ipaddress
+import json
 import os
 import subprocess
 import tempfile
@@ -62,6 +69,9 @@ SEEK_SCRIPT = r"""
     const callbacks = [...rafCallbacks.values()];
     rafCallbacks.clear();
     for (const cb of callbacks) { try { cb(T * 1000); } catch (e) { window.__hinaErrors.push('rAF: ' + e); } }
+    if (typeof window.__hinaCaptionTick === 'function') {
+      try { window.__hinaCaptionTick(t); } catch (e) { window.__hinaErrors.push('captions: ' + e); }
+    }
   };
 })();
 """
@@ -80,6 +90,8 @@ class HtmlVideoSpec:
     draft: bool = False
     audio_path: Optional[str] = None
     warnings: list[str] = field(default_factory=list)
+    timeline: Optional[dict] = None
+    overlay_html: Optional[str] = None
 
     def validate(self) -> None:
         if not self.html or not self.html.strip():
@@ -108,17 +120,25 @@ class HtmlVideoSpec:
         return (w * 2 // 3) // 2 * 2, (h * 2 // 3) // 2 * 2
 
 
-def wrap_html(html: str, width: int, height: int) -> str:
-    """Accept a full document or a fragment; pin the stage to the frame size."""
+def wrap_html(html: str, width: int, height: int, overlay: str = "") -> str:
+    """Accept a full document or a fragment; pin the stage to the frame size.
+
+    `overlay` (the caption layer) goes last in the body so it paints on top.
+    """
+    if overlay:
+        # Search the original string: lower() can change length (e.g. U+0130), which
+        # would shift the index and splice the overlay into the middle of a tag.
+        ends = list(re.finditer(r"</body\s*>", html, re.IGNORECASE))
+        at = ends[-1].start() if ends else -1
+        html = html[:at] + overlay + html[at:] if at >= 0 else html + overlay
     stage_css = (
         f"<style>html,body{{margin:0;padding:0;width:{width}px;height:{height}px;"
         "overflow:hidden;background:#000}</style>"
     )
-    lower = html.lower()
-    if "<html" in lower:
-        if "<head>" in lower:
-            index = lower.index("<head>") + len("<head>")
-            return html[:index] + stage_css + html[index:]
+    if re.search(r"<html", html, re.IGNORECASE):
+        head = re.search(r"""<head\b(?:[^>"']|"[^"]*"|'[^']*')*>""", html, re.IGNORECASE)  # on the original: lower() can change length
+        if head:
+            return html[:head.end()] + stage_css + html[head.end():]
         return stage_css + html
     return f"<!doctype html><html><head><meta charset='utf-8'>{stage_css}</head><body>{html}</body></html>"
 
@@ -201,7 +221,7 @@ def render_html_video(spec: HtmlVideoSpec, out_path: Path, *, poster_path: Optio
 
     with tempfile.TemporaryDirectory(prefix="hina_htmlvid_") as tmp:
         page_file = Path(tmp) / "index.html"
-        page_file.write_text(wrap_html(spec.html, width, height), encoding="utf-8")
+        page_file.write_text(wrap_html(spec.html, width, height, spec.overlay_html or ""), encoding="utf-8")
         page_url = page_file.as_uri()
         log_path = Path(tmp) / "ffmpeg.log"
         with open(log_path, "wb") as err_file:
@@ -213,6 +233,8 @@ def render_html_video(spec: HtmlVideoSpec, out_path: Path, *, poster_path: Optio
                         def open_page():
                             page = browser.new_page(viewport={"width": width, "height": height})
                             page.add_init_script(SEEK_SCRIPT)
+                            if spec.timeline is not None:
+                                page.add_init_script("window.hinaTimeline = " + json.dumps(spec.timeline) + ";")
                             page.on("pageerror", lambda exc: errors.append(str(exc)[:300]))
                             page.route("**/*", lambda route: route.continue_()
                                        if request_allowed(route.request.url, page_url) else route.abort())
