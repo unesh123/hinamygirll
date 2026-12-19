@@ -72,6 +72,11 @@ def classify(tool, arguments, settings):
         return ("paid" if args.get("music_prompt") and not args.get("music_doc") else "write_local"), arguments
     if tool in LOCAL_CREATE:
         return "write_local", arguments
+    if tool == "code_run":
+        # A throwaway folder with no secrets; still code, so the owner approves each run
+        # unless he set HINAA_CODE_RUN_AUTO_APPROVE=1.
+        from ..tools.code_sandbox import auto_approved
+        return ("write_local" if auto_approved() else "privileged"), arguments
     if tool == "web_search":
         from ..tools.search_policy import effective_search_provider
         return ("read" if effective_search_provider(settings) == "free" else "paid"), arguments
