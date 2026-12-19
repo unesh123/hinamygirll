@@ -43,3 +43,18 @@ def test_empty_positive_search_receipt_is_not_working_search():
         ]
         == "broken"
     )
+
+def test_preview_capabilities_header_and_memory_edit_preflights_are_allowed(settings):
+    from fastapi.testclient import TestClient
+    from hinaa_api.main import create_app
+    settings.cors_origins = ["http://127.0.0.1:4199"]
+    with TestClient(create_app(settings)) as client:
+        for method, headers in [("GET","bypass-tunnel-reminder"),("PUT","content-type,authorization")]:
+            response = client.options("/capabilities" if method=="GET" else "/v1/memories/test",
+                headers={"Origin":"http://127.0.0.1:4199","Access-Control-Request-Method":method,
+                         "Access-Control-Request-Headers":headers})
+            assert response.status_code == 200
+            assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:4199"
+        response = client.options("/capabilities", headers={"Origin":"https://untrusted.invalid",
+            "Access-Control-Request-Method":"GET","Access-Control-Request-Headers":"bypass-tunnel-reminder"})
+        assert response.status_code == 400

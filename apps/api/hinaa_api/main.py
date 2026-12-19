@@ -929,7 +929,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         **cors_settings(active_settings),  # type: ignore[arg-type]
         allow_credentials=False,
-        allow_methods=["GET", "POST", "DELETE", "PATCH", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         expose_headers=["X-Correlation-ID", "X-Request-Id", "Retry-After", "X-HINAA-Provider", "X-HINAA-Latency-Ms", "X-Trace-Id", "traceparent", "Server-Timing"],
     )
     app.add_middleware(ObservabilityMiddleware)
