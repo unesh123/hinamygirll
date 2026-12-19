@@ -1,4 +1,4 @@
-import { AlertTriangle, Download, Film } from 'lucide-react';
+import { AlertTriangle, Download, Film, Volume2, VolumeX } from 'lucide-react';
 
 export interface VideoResultData {
   status?: string;
@@ -14,6 +14,31 @@ export interface VideoResultData {
   fps?: number;
   renderSeconds?: number;
   warnings?: string[];
+  audio?: VideoAudio;
+}
+
+export interface VideoAudio {
+  silent?: boolean;
+  voiceLines?: number;
+  music?: string | null;
+  soundEffects?: string[];
+  captions?: number;
+  hasAudio?: boolean;
+  lufs?: number | null;
+  speechCheck?: { coverage: number; transcript?: string };
+}
+
+export function soundSummary(audio?: VideoAudio): string {
+  if (!audio || audio.silent || audio.hasAudio === false) return 'No sound';
+  const parts = [
+    audio.voiceLines ? `voiceover (${audio.voiceLines} line${audio.voiceLines === 1 ? '' : 's'})` : null,
+    audio.music ? 'music' : null,
+    audio.soundEffects && audio.soundEffects.length ? `${audio.soundEffects.length} sound effect${audio.soundEffects.length === 1 ? '' : 's'}` : null,
+    audio.captions ? 'captions' : null,
+    typeof audio.lufs === 'number' ? `${audio.lufs} LUFS` : null,
+    audio.speechCheck ? `${Math.round(audio.speechCheck.coverage * 100)}% of script heard back` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'Sound';
 }
 
 export function isVideoResult(toolName: string, data: any): boolean {
@@ -66,6 +91,12 @@ export function VideoResultCard({ data }: { data: VideoResultData }) {
           </a>
         )}
       </figcaption>
+      {data.audio && (
+        <div data-testid="video-sound" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px 10px', color: 'var(--text-secondary)', fontSize: '0.74rem' }}>
+          {data.audio.silent || data.audio.hasAudio === false ? <VolumeX size={13} aria-hidden /> : <Volume2 size={13} aria-hidden />}
+          <span>{soundSummary(data.audio)}</span>
+        </div>
+      )}
       {data.warnings && data.warnings.length > 0 && (
         <ul style={{ margin: 0, padding: '0 14px 12px 32px', color: '#f59e0b', fontSize: '0.74rem' }}>
           {data.warnings.map((w) => <li key={w}>{w}</li>)}

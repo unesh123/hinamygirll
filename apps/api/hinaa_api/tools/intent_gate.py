@@ -51,6 +51,9 @@ GATED_TOOLS = {
     "terminal_hands",
     "html_anime_generate",
     "create_motion_video",
+    "make_video",
+    "render_html_video",
+    "compose_music",
     "mobile_run_task",
     "customgpt_query",
 }
@@ -195,7 +198,10 @@ _HTML_ANIME = re.compile(
 )
 _MOTION_VIDEO = re.compile(
     r"""(?ix) \b (?: build | create | design | make | develop | generate | render ) \b [^.?!]* \b
-        (?: motion\s+video | motion\s+graphics | animated\s+explainer | explainer\s+video ) \b"""
+        (?: motion\s+video | motion\s+graphics | animated\s+explainer | explainer\s+video
+          | reels? | mp4s? | video\s+with\s+(?:sound|music|voice|voiceover|audio|captions)
+          | (?:promo|intro|outro|launch|product|explainer|short|animated|viral|insta(?:gram)?|tiktok|youtube|social|lyric|title)
+            \s+(?:video|clip|reel|short)s? ) \b"""
 )
 _MOBILE_TASK = re.compile(
     r"""(?ix) \b (?: mobile | android | phone | emulator ) \b [^.?!]* \b (?: open | tap | click | check | install | test | control | run | type ) \b
@@ -849,8 +855,12 @@ def _sanction_single(
         return sanction
 
     if _MOTION_VIDEO.search(lowered) and not META_FRAMING.search(lowered):
-        sanction.allowed.add("create_motion_video")
-        sanction.parameters["create_motion_video"] = {"title": raw}
+        # render_html_video is Hina's own renderer: she writes the animation as HTML
+        # and it becomes a real MP4 with voice, music, effects and captions, no key
+        # and no cloud video model. create_motion_video only filled three fixed
+        # layouts, so it is no longer offered for these asks. The model writes the
+        # composition, so nothing is pre-filled here.
+        sanction.allowed.update(["make_video", "render_html_video", "compose_music"])
         return sanction
 
     if _MOBILE_TASK.search(lowered) and not META_FRAMING.search(lowered):

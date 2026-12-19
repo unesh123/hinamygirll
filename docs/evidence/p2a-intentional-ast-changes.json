@@ -90,6 +90,24 @@
       "sha256": "bb053835aa3c8143b07e0de7e6da047e45cde8869a2f73179894467bcf7a60d7",
       "baselineSha256": "0a1f59122652d41763b159caaad901cfbc24dca9d1b37979a62a162f5569ff3d",
       "reason": "Phase 2a: Runtime memory/capability truth and default-off owner-bound tools; production mock refused."
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "create_live_plan",
+      "sourceLine": 6055,
+      "destination": "apps/api/hinaa_api/conversation/live_planning.py",
+      "sha256": "973b6187332ad7d0266599219b483f9c509c9529e94032e419a9010df055e6f1",
+      "baselineSha256": "ee83760ac42eb92f2b44879ba1d44c2614fd28fee0297289fcecabb8bb228ecd",
+      "reason": "Phase 2b: video asks route to the keyless renderer; the forced create_motion_video injection is removed."
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "stream_turn",
+      "sourceLine": 5350,
+      "destination": "apps/api/hinaa_api/routers/application_chat.py",
+      "sha256": "9938609931145c3d8b51ceb06ada73956753b8eb859c7a9f74a66e916b34b5a3",
+      "baselineSha256": "bb053835aa3c8143b07e0de7e6da047e45cde8869a2f73179894467bcf7a60d7",
+      "reason": "Phase 2g: engineering asks (fix/debug a bug, run tests or commands, open a PR) start agent work."
     }
   ]
 }
