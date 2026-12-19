@@ -1125,30 +1125,6 @@ class LivePlanning:
                     result.value.displayText = f"Crafting your cinematic anime animation in code: *{request.text}*! 🎬✨\n24fps HyperFrames timing with cel shading and GSAP controls."
                     result.value.spokenText = "Crafting your cinematic anime animation in code right now!"
 
-            # Deterministic Motion Video Generation Guarantee
-            if (
-                "create_motion_video" in live_allowed_tools
-            ) and not any(t.toolName == "create_motion_video" for t in result.value.toolRequests):
-                from hinaa_api.tools.intent_gate import sanction_tools
-                sanction = sanction_tools(request.text, known_subjects=_legacy.CHARACTER_ENTITY_MAP)
-                motion_title = sanction.parameters.get("create_motion_video", {}).get("title", request.text)
-                default_scenes = [
-                    {"title": motion_title[:80], "subtitle": "Local Code-Driven Motion", "duration": 4.0, "layout": "orbit", "accent": "#9f8cff"},
-                    {"title": "Core Architecture", "subtitle": "Deterministic Render", "duration": 4.0, "layout": "bars", "accent": "#5eead4"},
-                    {"title": "Verified Output", "subtitle": "MP4 Render Complete", "duration": 4.0, "layout": "steps", "accent": "#f472b6"},
-                ]
-                result.value.toolRequests.append(
-                    ToolRequest(
-                        toolName="create_motion_video",
-                        parameters={"title": motion_title, "scenes": default_scenes},
-                        status="ready",
-                        reason="deterministic-intent",
-                    )
-                )
-                if not result.value.displayText or any(w in result.value.displayText.lower() for w in ("cannot generate", "unable to generate", "don't support video")):
-                    result.value.displayText = f"Rendering your local code-driven motion video: *{motion_title}*! 🎥✨"
-                    result.value.spokenText = f"Rendering your motion video for {motion_title} right now!"
-
             # Autonomy & Offensive Tools Guarantees
             if "crypto_wallet" in live_allowed_tools and not any(t.toolName == "crypto_wallet" for t in result.value.toolRequests):
                 if _legacy.re.search(r"(?i)\b(?:wallet|crypto)\b", request.text):

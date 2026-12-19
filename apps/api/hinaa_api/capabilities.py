@@ -53,7 +53,8 @@ def video_provider_status(settings: Settings) -> str:
             f"model {settings.hf_video_model})"
         )
     return (
-        "not configured — video generation is unavailable "
+        "code-rendered MP4 with sound is available with no key (render_html_video, plus "
+        "compose_music for soundtracks); AI-generated footage is not configured "
         "(set HF_TOKEN for the free Hugging Face route, or FAL_KEY for paid fal.ai)"
     )
 

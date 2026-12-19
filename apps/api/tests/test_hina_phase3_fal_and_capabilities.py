@@ -201,6 +201,7 @@ def test_self_state_layer_tells_the_truth(monkeypatch) -> None:
     out = _self_state_layer(voice=True)
     assert "fully equipped with advanced capabilities" not in out
     assert "autonomous browser execution" not in out
-    assert "Video generation: not configured" in out
+    assert "Video generation: code-rendered MP4 with sound is available" in out
+    assert "AI-generated footage is not configured" in out
     assert "No tools are available on this turn" in out
     assert "Never claim browser execution" in out
