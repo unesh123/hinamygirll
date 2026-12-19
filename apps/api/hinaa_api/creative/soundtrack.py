@@ -200,9 +200,10 @@ text-shadow:0 {max(2, size // 18)}px {max(6, size // 6)}px rgba(0,0,0,.6)"></div
       const on = t >= w.s;
       const cur = t >= w.s && t < w.e + 0.04;
       const c = cur ? '{s['active']}' : (on ? '{spoken}' : '{s['color']}');
-      const sc = cur ? 'transform:scale(1.08);display:inline-block' : 'display:inline-block';
+      // Each word keeps its own margin, so a scaled-up word never eats the space beside it.
+      const sc = 'display:inline-block;margin:0 .14em;' + (cur ? 'transform:scale(1.08)' : '');
       return '<span style="color:' + c + ';' + sc + '">' + w.w.replace(/[<>&]/g, '') + '</span>';
-    }}).join(' ');
+    }}).join('');
     el.innerHTML = '{box_open}' + html + '{box_close}';
     shown = idx;
   }};
