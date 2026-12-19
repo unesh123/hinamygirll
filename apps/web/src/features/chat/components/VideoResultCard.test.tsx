@@ -36,6 +36,26 @@ describe('render_html_video results', () => {
     expect(screen.getByText(/single flat colour/)).toBeTruthy();
   });
 
+  it('say what is in the soundtrack', () => {
+    render(
+      <GenericResultRenderer
+        toolName="render_html_video"
+        result={{ ...success, audio: { voiceLines: 3, music: 'dusk.mp3', soundEffects: ['whoosh', 'impact'], captions: 5, hasAudio: true, lufs: -14.2, speechCheck: { coverage: 0.97 } } }}
+      />,
+    );
+    const sound = screen.getByTestId('video-sound').textContent || '';
+    expect(sound).toContain('voiceover (3 lines)');
+    expect(sound).toContain('music');
+    expect(sound).toContain('2 sound effects');
+    expect(sound).toContain('-14.2 LUFS');
+    expect(sound).toContain('97% of script heard back');
+  });
+
+  it('flag a silent video', () => {
+    render(<GenericResultRenderer toolName="render_html_video" result={{ ...success, audio: { silent: true } }} />);
+    expect(screen.getByTestId('video-sound').textContent).toContain('No sound');
+  });
+
   it('show a clear failure instead of a dead player', () => {
     const { container } = render(<GenericResultRenderer toolName="render_html_video" result={{ status: 'error', error: 'ffmpeg is not installed' }} />);
     expect(container.querySelector('video')).toBeNull();
