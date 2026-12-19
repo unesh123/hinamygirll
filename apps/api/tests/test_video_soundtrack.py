@@ -294,3 +294,9 @@ def test_stage_css_lands_inside_a_head_with_attributes():
     from hinaa_api.creative.html_video import wrap_html
     out = wrap_html('<html><head lang="ne"></head><body>x</body></html>', 100, 100)
     assert '<head lang="ne"><style>html,body' in out
+
+
+def test_stage_css_skips_a_quoted_angle_bracket_in_head_attributes():
+    from hinaa_api.creative.html_video import wrap_html
+    out = wrap_html("<html><head data-x='a>b'></head><body>x</body></html>", 100, 100)
+    assert "<head data-x='a>b'><style>html,body" in out
