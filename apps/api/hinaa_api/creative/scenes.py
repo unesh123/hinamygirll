@@ -19,7 +19,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 SCENE_TYPES = ("title", "kinetic", "list", "stat", "chart", "quote", "icons", "image",
-               "character", "compare", "steps", "outro")
+               "character", "compare", "steps", "outro", "cinematic", "animation")
 
 THEMES: dict[str, dict[str, str]] = {
     "neon": {"bg1": "#1d1236", "bg2": "#07060d", "fg": "#ffffff", "muted": "#c9c2ff",
@@ -36,7 +36,14 @@ THEMES: dict[str, dict[str, str]] = {
               "a": "#e4572e", "b": "#2e86ab", "c": "#f3a712", "font": "Inter", "display": "Playfair Display"},
     "royal": {"bg1": "#1a1446", "bg2": "#0a0820", "fg": "#ffffff", "muted": "#d6ccff",
               "a": "#ffd166", "b": "#ef476f", "c": "#06d6a0", "font": "Poppins", "display": "Poppins"},
+    "cinema": {"bg1": "#1a1612", "bg2": "#050403", "fg": "#f6efe4", "muted": "#cdbfa8",
+               "a": "#e9b872", "b": "#f6dfb1", "c": "#5fa8a0", "font": "Inter", "display": "Cinzel"},
 }
+LOOKS = ("clean", "cinematic")
+SETTINGS = ("mountains", "city", "forest", "beach", "desert", "space")
+TIMES = ("day", "sunset", "night", "dawn")
+CAMERAS = ("push", "pull", "pan-left", "pan-right", "rise", "still")
+ACTIONS = ("walk", "run", "wave", "jump", "talk", "sit")
 
 BACKGROUNDS = ("particles", "grid", "waves", "gradient", "bokeh")
 TRANSITIONS = ("fade", "slide", "zoom", "wipe", "blur")
@@ -47,7 +54,7 @@ class Scene(BaseModel):
 
     model_config = {"extra": "ignore"}
     type: Literal["title", "kinetic", "list", "stat", "chart", "quote", "icons", "image",
-                  "character", "compare", "steps", "outro"]
+                  "character", "compare", "steps", "outro", "cinematic", "animation"]
     say: Optional[str] = Field(default=None, max_length=600, description="Voiceover for this scene")
     seconds: float = Field(default=3.0, ge=0.8, le=30, description="Length when the scene has no voice")
     title: Optional[str] = Field(default=None, max_length=140)
@@ -65,6 +72,13 @@ class Scene(BaseModel):
     cta: Optional[str] = Field(default=None, max_length=80)
     mood: Literal["happy", "excited", "calm", "thinking", "surprised"] = "happy"
     transition: Optional[Literal["fade", "slide", "zoom", "wipe", "blur"]] = None
+    # cinematic and animation scenes paint a layered 2D world the camera moves through
+    setting: Literal["mountains", "city", "forest", "beach", "desert", "space"] = "mountains"
+    time: Literal["day", "sunset", "night", "dawn"] = "sunset"
+    camera: Optional[Literal["push", "pull", "pan-left", "pan-right", "rise", "still"]] = None
+    action: Literal["walk", "run", "wave", "jump", "talk", "sit"] = "walk"
+    actor: Literal["mascot", "none"] = "mascot"
+    align: Literal["low", "center"] = "low"
 
     @field_validator("items", mode="before")
     @classmethod
@@ -80,6 +94,7 @@ class VideoPlan(BaseModel):
     transition: Literal["fade", "slide", "zoom", "wipe", "blur"] = "slide"
     colors: Optional[dict[str, str]] = None
     brand: Optional[str] = Field(default=None, max_length=40, description="Small brand mark shown in a corner")
+    look: Literal["clean", "cinematic"] = Field(default="clean", description="cinematic: letterbox, film grade, grain, light leak")
 
 
 def theme_for(plan: VideoPlan) -> dict[str, str]:
@@ -139,7 +154,7 @@ def compile_plan(plan: VideoPlan, timing: list[dict], aspect_size: tuple[int, in
         scenes.append({"type": scene.type, "start": slot["start"], "end": slot["end"], "words": slot["words"],
                        "transition": scene.transition or plan.transition, "data": _scene_data(scene, resolve_image)})
     config = {"W": width, "H": height, "bg": plan.background, "brand": plan.brand or "",
-              "captionSpace": captions, "theme": theme}
+              "captionSpace": captions, "theme": theme, "look": plan.look}
     payload = json.dumps({"scenes": scenes, "config": config}, ensure_ascii=False).replace("</", "<\\/")
     fonts = sorted({theme["font"], theme["display"]})
     font_q = "&".join("family=" + f.replace(" ", "+") + ":wght@400;600;800;900" for f in fonts)
@@ -209,6 +224,25 @@ body{background:#000;font-family:var(--font),Inter,Arial,sans-serif;color:var(--
 .brand{position:absolute;top:4%;left:4%;font-size:calc(var(--u)*2.4);font-weight:900;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
 .cta{margin-top:calc(var(--u)*4);padding:calc(var(--u)*1.8) calc(var(--u)*4.4);border-radius:999px;font-size:calc(var(--u)*3.6);font-weight:900;color:#111;
   background:linear-gradient(110deg,var(--a),var(--b))}
+canvas.world{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.cine,.anim{padding:0}
+.cimg{position:absolute;inset:0;overflow:hidden;z-index:-1}.cimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cshade{position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgba(0,0,0,.55),transparent 45%,transparent 70%,rgba(0,0,0,.25))}
+.cbox{position:absolute;left:7%;right:7%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.cbox.mid{top:42%;transform:translateY(-50%)}.cbox.low{bottom:calc(var(--padb) + 9%)}
+.ckick{font-size:calc(var(--u)*2.2);font-weight:700;letter-spacing:.5em;text-transform:uppercase;color:var(--muted);margin-bottom:calc(var(--u)*2)}
+.crow{display:flex;align-items:center;gap:calc(var(--u)*2.4)}.crow i{display:block;height:2px;background:var(--a);opacity:.85}
+.ctitle{font-weight:800;text-transform:uppercase;line-height:1.05;background:linear-gradient(100deg,var(--fg) 42%,#fff 50%,var(--fg) 58%);
+  background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 calc(var(--u)*4) rgba(0,0,0,.35)}
+.csub{font-size:calc(var(--u)*2.8);font-weight:500;letter-spacing:.12em;color:var(--fg);margin-top:calc(var(--u)*2.2)}
+.atop{position:absolute;top:12%;left:7%;right:7%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2)}
+.look{position:absolute;inset:0;pointer-events:none;z-index:5}
+.lb{position:absolute;left:0;right:0;background:#000}
+.tone{position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,120,140,.55),rgba(255,140,60,.5));mix-blend-mode:soft-light;opacity:.55}
+.leak{position:absolute;inset:0;mix-blend-mode:screen}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.6) 100%)}
+.grain{position:absolute;inset:0;width:100%;height:100%;opacity:.09;mix-blend-mode:overlay;image-rendering:pixelated}
+.cine,.anim{isolation:isolate}
 </style></head>
 <body>
 <canvas id="bg" width="__W__" height="__H__"></canvas>
@@ -390,9 +424,192 @@ Up.outro = (el, d, t, sc) => {
   const c = el.querySelector('.cta'); if (c) { popIn(c, t, sc.start + 1.1, 3); c.style.boxShadow = `0 0 ${20 + 18 * Math.sin(t * 4)}px ${T.a}`; }
 };
 
+// ---------------------------------------------------------------- 2D worlds
+// A painted, layered world (sky, sun or moon, clouds, three parallax ridges,
+// fog, ground, birds) drawn per frame from the scene's local time, so the
+// camera can pan, push or rise through it with real depth.
+const SKY = {day: ['#3f8fe8', '#a9d8ff', '#fff4d6'], sunset: ['#191040', '#b8406a', '#ffb066'],
+  night: ['#02030c', '#0a1233', '#1f2b5c'], dawn: ['#1f2d58', '#d9809e', '#ffd6a0']};
+const LAND = {day: ['#7fa6d6', '#4f8a6e', '#2c5a37', '#1f4127'], sunset: ['#6a3f7a', '#432a5c', '#251838', '#140c20'],
+  night: ['#1c2650', '#121a3a', '#0a1026', '#05080f'], dawn: ['#7a72a6', '#544f82', '#33305a', '#1d1b38']};
+const nz = (x, s) => Math.sin(x * 1.3 + s) * .5 + Math.sin(x * 2.7 + s * 1.7) * .25 + Math.sin(x * 5.9 + s * 2.3) * .12 + Math.sin(x * 11.3 + s * 3.1) * .06;
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function paintWorld(g, w, h, t, o) {
+  const tm = SKY[o.time] ? o.time : 'sunset', sky = SKY[tm], land = LAND[tm], cx = o.camX || 0, cy = o.camY || 0;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const zoom = o.zoom || 1; g.translate(w / 2, h * .55); g.scale(zoom, zoom); g.translate(-w / 2, -h * .55);
+  const hz = h * (h > w ? .6 : .62);
+  let gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, sky[0]); gr.addColorStop(.62, sky[1]); gr.addColorStop(1, sky[2]);
+  g.fillStyle = gr; g.fillRect(-w, -h, w * 3, h * 3);
+  if (tm === 'night' || tm === 'dawn' || o.setting === 'space') {
+    for (let i = 0; i < 140; i++) { const a = (tm === 'dawn' ? .35 : .9) * (.4 + .6 * Math.abs(Math.sin(t * (1 + rnd(i) * 2) + i)));
+      g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(((rnd(i) * w * 1.6 - cx * .03) % (w * 1.6) + w * 1.6) % (w * 1.6) - w * .3, rnd(i + 9) * hz * .95 - cy * .05, 1 + rnd(i + 3) * 2.2, 1 + rnd(i + 3) * 2.2); }
+  }
+  // sun or moon
+  const sy = {day: .34, sunset: .74, night: .36, dawn: .8}[tm] * hz - cy * .08, sx = w * (h > w ? .66 : .7) - cx * .05, sr = Math.min(w, h) * (tm === 'night' ? .06 : .085);
+  gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr * 6); gr.addColorStop(0, tm === 'night' ? 'rgba(220,230,255,.35)' : 'rgba(255,236,190,.65)'); gr.addColorStop(1, 'rgba(255,220,170,0)');
+  g.fillStyle = gr; g.fillRect(sx - sr * 6, sy - sr * 6, sr * 12, sr * 12);
+  g.fillStyle = tm === 'night' ? '#eef2ff' : (tm === 'day' ? '#fffbe8' : '#ffe2a8'); g.beginPath(); g.arc(sx, sy, sr, 0, 7); g.fill();
+  if (tm === 'night') { g.fillStyle = sky[1]; g.beginPath(); g.arc(sx + sr * .45, sy - sr * .2, sr * .9, 0, 7); g.fill(); }
+  if (o.setting === 'space') {
+    const px = w * .3 - cx * .2, py = h * (h > w ? .72 : .66) - cy * .2, pr = Math.min(w, h) * .3;
+    gr = g.createRadialGradient(px - pr * .4, py - pr * .4, pr * .1, px, py, pr); gr.addColorStop(0, T.b); gr.addColorStop(.6, T.c); gr.addColorStop(1, '#05030c');
+    g.fillStyle = gr; g.beginPath(); g.arc(px, py, pr, 0, 7); g.fill();
+    g.strokeStyle = hexA(T.a, .55); g.lineWidth = pr * .05; g.beginPath(); g.ellipse(px, py, pr * 1.6, pr * .32, -.25, 0, 7); g.stroke();
+    g.restore(); return hz;
+  }
+  // clouds drift on their own and with the camera
+  if (tm !== 'night') for (let i = 0; i < 7; i++) {
+    const cw = w * (.18 + rnd(i) * .2), x = ((rnd(i + 4) * w * 1.8 + t * (8 + rnd(i) * 14) - cx * .12) % (w * 1.8) + w * 1.8) % (w * 1.8) - w * .4, y = hz * (.12 + rnd(i + 7) * .45) - cy * .1;
+    g.fillStyle = tm === 'day' ? 'rgba(255,255,255,.75)' : 'rgba(255,200,190,.28)';
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x + k * cw * .22, y - Math.sin(k * 1.7) * cw * .07, cw * .2, cw * .09, 0, 0, 7); g.fill(); }
+  }
+  const ridge = (base, amp, freq, seed, f, col, jag) => {
+    g.beginPath(); g.moveTo(-w, h * 2);
+    for (let x = -40; x <= w + 40; x += 6) { const wx = (x + cx * f) / w * freq; let y = base - amp * (.55 + .45 * nz(wx, seed)); if (jag) y -= amp * .22 * Math.abs(Math.sin(wx * 7 + seed)); g.lineTo(x, y - cy * f * .3); }
+    g.lineTo(w + 40, h * 2); g.closePath(); g.fillStyle = col; g.fill();
+  };
+  const set = o.setting || 'mountains';
+  if (set === 'city') {
+    [[.15, .5, 0], [.4, .72, 1], [.7, .9, 2]].forEach(([f, hmax, li]) => {
+      const bw = w * (.07 + li * .025), off = cx * f, first = Math.floor(off / bw) - 1;
+      for (let i = first; i < first + Math.ceil(w / bw) + 3; i++) {
+        const bh = hz * (.25 + rnd(i * 3 + li) * hmax * .7), x = i * bw - off, y = hz + h * .05 * li - bh - cy * f * .3;
+        g.fillStyle = land[li]; g.fillRect(x, y, bw * .92, bh + h);
+        if (tm !== 'day') for (let r = 0; r < bh / (bw * .22); r++) for (let c = 0; c < 3; c++) if (rnd(i * 31 + r * 7 + c + li * 99) > .62) {
+          g.fillStyle = `rgba(255,214,140,${.35 + .4 * rnd(i + r + c)})`; g.fillRect(x + bw * (.14 + c * .26), y + bw * .2 + r * bw * .22, bw * .12, bw * .1); }
+      }
+    });
+  } else if (set === 'beach') {
+    ridge(hz * .98, hz * .16, 2.2, 3, .15, land[0], false);
+    gr = g.createLinearGradient(0, hz, 0, h); gr.addColorStop(0, sky[2]); gr.addColorStop(.3, tm === 'day' ? '#2f8fc9' : land[1]); gr.addColorStop(1, land[2]);
+    g.fillStyle = gr; g.fillRect(-w, hz - cy * .1, w * 3, h);
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2;
+    for (let k = 0; k < 9; k++) { const y = hz + (h - hz) * (k / 10) ** 1.6 * .8 - cy * .1; g.beginPath();
+      for (let x = 0; x <= w; x += 12) g.lineTo(x, y + Math.sin(x / 60 + t * (1 + k * .2) + k) * (2 + k)); g.stroke(); }
+    g.fillStyle = `rgba(255,230,180,${.25 + .1 * Math.sin(t * 3)})`; for (let k = 0; k < 14; k++) g.fillRect(sx - (10 + k * 6) * (1 + Math.sin(t * 4 + k) * .3), hz + k * (h - hz) * .045, (20 + k * 12), 3);
+    ridge(h * .9, h * .06, 1.2, 8, 1, tm === 'night' ? '#2a2638' : '#e8c98e', false);
+  } else {
+    const smooth = set === 'desert';
+    ridge(hz * .93, hz * (smooth ? .14 : .42), smooth ? 1.4 : 3.1, 1, .15, land[0], !smooth);
+    ridge(hz * 1.0, hz * (smooth ? .12 : .3), smooth ? 1.8 : 2.4, 5, .35, land[1], !smooth);
+    gr = g.createLinearGradient(0, hz * .75, 0, hz * 1.1); gr.addColorStop(0, hexA(sky[2], 0)); gr.addColorStop(1, hexA(sky[2], .35));
+    g.fillStyle = gr; g.fillRect(-w, hz * .75, w * 3, hz * .4);
+    ridge(hz * 1.1, hz * (smooth ? .1 : .18), smooth ? 2.2 : 3.6, 9, .6, land[2], false);
+    if (set === 'forest') { const tw = w * .045, off = cx * .6, first = Math.floor(off / tw) - 1;
+      for (let i = first; i < first + Math.ceil(w / tw) + 3; i++) { const x = i * tw - off, th = hz * (.12 + rnd(i) * .1), y = hz * 1.08 - cy * .18;
+        g.fillStyle = land[2]; g.beginPath(); g.moveTo(x, y - th); g.lineTo(x - tw * .6, y); g.lineTo(x + tw * .6, y); g.closePath(); g.fill(); } }
+    ridge(h * (h > w ? .86 : .9), h * .04, 1.3, 13, 1, set === 'desert' ? (tm === 'day' ? '#d9a35f' : land[3]) : land[3], false);
+  }
+  if (tm !== 'night' && set !== 'space') for (let i = 0; i < 5; i++) {
+    const bx = ((rnd(i + 20) * w + t * (40 + rnd(i) * 30) - cx * .2) % (w * 1.4) + w * 1.4) % (w * 1.4) - w * .2, by = hz * (.2 + rnd(i + 30) * .3), fl = Math.sin(t * 9 + i * 2) * U * .9, s = U * (1.4 + rnd(i) * .8);
+    g.strokeStyle = 'rgba(20,16,32,.75)'; g.lineWidth = U * .32; g.beginPath(); g.moveTo(bx - s, by - fl); g.quadraticCurveTo(bx - s * .4, by - fl * .3, bx, by); g.quadraticCurveTo(bx + s * .4, by - fl * .3, bx + s, by - fl); g.stroke();
+  }
+  g.restore();
+  return h > w ? h * .86 : h * .9;
+}
+// A 2D actor drawn on the world canvas: walks, runs, waves, jumps, talks, sits.
+function paintActor(g, x, ground, t, k, act, talking, dir, size) {
+  const s = size / 200, step = act === 'run' ? 11 : 7, moving = act === 'walk' || act === 'run';
+  const ph = moving ? t * step : 0, bob = moving ? Math.abs(Math.sin(ph)) * 8 : Math.sin(t * 2.4) * 3;
+  const hop = act === 'jump' ? Math.max(0, Math.sin(((k % 1.4) / 1.4) * Math.PI)) * 120 : 0;
+  g.save(); g.translate(x, ground); g.scale(s * dir, s);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 0, 60 * (1 - hop / 300), 10, 0, 0, 7); g.fill();
+  g.translate(0, -hop - bob);
+  g.lineCap = 'round'; g.strokeStyle = T.c; g.lineWidth = 16;
+  if (act !== 'sit') { const l = Math.sin(ph) * (act === 'run' ? 34 : 24);
+    g.beginPath(); g.moveTo(-22, -40); g.lineTo(-22 + l, 0); g.stroke(); g.beginPath(); g.moveTo(22, -40); g.lineTo(22 - l, 0); g.stroke(); }
+  else { g.beginPath(); g.moveTo(-22, -30); g.lineTo(10, -20); g.stroke(); g.beginPath(); g.moveTo(22, -30); g.lineTo(44, -18); g.stroke(); }
+  const by = act === 'sit' ? -20 : -40;
+  const grd = g.createLinearGradient(-80, by - 200, 80, by); grd.addColorStop(0, T.a); grd.addColorStop(1, T.c);
+  const sw = Math.sin(ph) * 30, wave = act === 'wave' ? -120 + Math.sin(t * 9) * 25 : 0;
+  g.beginPath(); g.moveTo(-70, by - 90); g.quadraticCurveTo(-100, by - 60 - sw * .6, -98, by - 30 - sw); g.stroke();
+  g.beginPath(); g.moveTo(70, by - 90); if (wave) g.quadraticCurveTo(120, by - 120, 110 + Math.sin(t * 9) * 18, by - 170 + wave * .1); else g.quadraticCurveTo(100, by - 60 + sw * .6, 98, by - 30 + sw); g.stroke();
+  g.fillStyle = grd; g.beginPath(); g.roundRect(-80, by - 190, 160, 180, 80); g.fill();
+  const blink = (t % 3.3) > 3.15 ? .12 : 1;
+  g.fillStyle = '#fff'; [-30, 30].forEach(ex => { g.beginPath(); g.ellipse(ex, by - 125, 13, 16 * blink, 0, 0, 7); g.fill(); });
+  g.fillStyle = '#141020'; [-27, 33].forEach(ex => { g.beginPath(); g.arc(ex + 3, by - 121, 7 * blink, 0, 7); g.fill(); });
+  g.fillStyle = 'rgba(255,255,255,.28)'; [-52, 52].forEach(ex => { g.beginPath(); g.ellipse(ex, by - 95, 11, 6, 0, 0, 7); g.fill(); });
+  const open = talking ? 5 + 13 * Math.abs(Math.sin(t * 21)) : 2;
+  g.fillStyle = '#141020'; g.beginPath(); g.ellipse(0, by - 80, 20, open, 0, 0, Math.PI); g.fill();
+  g.restore();
+}
+const CAM = (cam, k) => ({push: {zoom: 1 + .16 * k}, pull: {zoom: 1.16 - .16 * k}, 'pan-left': {camX: -k * 600}, 'pan-right': {camX: k * 600},
+  rise: {camY: -k * 260, zoom: 1.04}, still: {zoom: 1.02}}[cam] || {zoom: 1 + .12 * k});
+const sceneCanvas = el => { const cv = mk('canvas', 'world'); cv.width = W; cv.height = H; el.appendChild(cv); return cv.getContext('2d'); };
+B.cinematic = (el, d) => {
+  el.classList.add('cine');
+  if (d.image) { const im = mk('div', 'cimg'); im.innerHTML = '<img src="' + esc(d.image) + '">'; el.appendChild(im); }
+  else el._g = sceneCanvas(el);
+  el.appendChild(mk('div', 'cshade'));
+  const box = mk('div', 'cbox ' + (d.align === 'center' ? 'mid' : 'low'));
+  box.innerHTML = (d.text ? '<div class="ckick">' + esc(d.text) + '</div>' : '') +
+    '<div class="crow"><i></i><div class="ctitle disp">' + esc(d.title || d.say || '') + '</div><i></i></div>' + (d.subtitle ? '<div class="csub">' + esc(d.subtitle) + '</div>' : '');
+  el.appendChild(box);
+  fit(box.querySelector('.ctitle'), d.title || d.say, PORT ? 9 : 7.5, 4);
+};
+Up.cinematic = (el, d, t, sc) => {
+  const k = clamp((t - sc.start) / Math.max(sc.end - sc.start, 1)), lt = t - sc.start;
+  if (el._g) paintWorld(el._g, W, H, t, Object.assign({setting: d.setting, time: d.time}, CAM(d.camera, k)));
+  const img = el.querySelector('.cimg img');
+  if (img) { const c = CAM(d.camera, k); img.style.transform = `scale(${(c.zoom || 1.1) + .06}) translate(${-(c.camX || 0) / 60}%, ${-(c.camY || 0) / 60}%)`; }
+  const tt = el.querySelector('.ctitle'), p = ease((lt - .5) / 1.4);
+  tt.style.opacity = p; tt.style.filter = `blur(${(1 - p) * 14}px)`; tt.style.letterSpacing = (.42 - .24 * ease((lt - .4) / 2.4)) + 'em';
+  tt.style.backgroundPosition = (120 - 140 * clamp((lt - 1.2) / 1.6)) + '% 0';
+  el.querySelectorAll('.crow i').forEach(r => { r.style.width = (ease((lt - .9) / 1) * 9 * U) + 'px'; });
+  const kk = el.querySelector('.ckick'); if (kk) kk.style.opacity = ease((lt - .2) / .8) * .9;
+  const s = el.querySelector('.csub'); if (s) { const q = ease((lt - 1.4) / .9); s.style.opacity = q * .9; s.style.transform = `translateY(${(1 - q) * 2 * U}px)`; }
+};
+B.animation = (el, d) => {
+  el.classList.add('anim'); el._g = sceneCanvas(el);
+  const top = mk('div', 'atop');
+  top.innerHTML = (d.title ? '<div class="ttl disp">' + esc(d.title) + '</div>' : '') + (d.text ? '<div class="bubble">' + words(d.text) + '</div>' : '');
+  el.appendChild(top);
+};
+Up.animation = (el, d, t, sc) => {
+  const lt = t - sc.start, dur = Math.max(sc.end - sc.start, 1), k = clamp(lt / dur), act = d.action || 'walk';
+  const moving = act === 'walk' || act === 'run', dir = d.camera === 'pan-left' ? -1 : 1;
+  const travel = moving ? (act === 'run' ? 900 : 520) * k : 0;
+  const cam = Object.assign({}, CAM(d.camera || (moving ? 'pan-right' : 'still'), k));
+  if (moving) cam.camX = dir * travel;
+  const ground = paintWorld(el._g, W, H, t, Object.assign({setting: d.setting, time: d.time}, cam));
+  if (d.actor !== 'none') {
+    const talking = sc.words.some(w => t >= w.s && t < w.e);
+    const enterK = ease(lt / .9), x = W * (moving ? .5 - dir * .18 * (1 - enterK) : .5) + (moving ? 0 : 0);
+    el._g.save(); const z = cam.zoom || 1; el._g.translate(W / 2, H * .55); el._g.scale(z, z); el._g.translate(-W / 2, -H * .55);
+    paintActor(el._g, x, ground, t, lt, act, talking, dir, Math.min(W, H) * (PORT ? .3 : .26));
+    el._g.restore();
+  }
+  const tt = el.querySelector('.ttl'); if (tt) popIn(tt, t, sc.start + .2, 2);
+  const b = el.querySelector('.bubble'); if (b) { popIn(b, t, sc.start + .5, 3);
+    b.querySelectorAll('.w').forEach((w, i) => { const at = sc.words[i] ? sc.words[i].s - .05 : sc.start + .6 + i * .14; w.style.opacity = .2 + .8 * clamp((t - at) / .2); }); }
+};
+
 const stage = document.getElementById('stage');
 const els = P.scenes.map((sc, i) => { const el = mk('div', 'sc'); el.id = 'sc' + i; try { (B[sc.type] || B.kinetic)(el, sc.data, sc); } catch (e) { (window.__hinaErrors || []).push('scene ' + i + ': ' + e); } stage.appendChild(el); return el; });
 if (C.brand) document.body.appendChild(mk('div', 'brand grad', esc(C.brand)));
+// ---------------------------------------------------------------- the look
+// "cinematic": letterbox, teal-and-orange grade, film grain, a drifting light
+// leak and a vignette over every scene.
+let drawLook = () => {};
+if (C.look === 'cinematic') {
+  const lk = mk('div', 'look'); document.body.appendChild(lk);
+  const bh = PORT ? H * .06 : Math.max(0, (H - W / 2.39) / 2), bars = [mk('div', 'lb'), mk('div', 'lb')];
+  bars.forEach((b, i) => { b.style.height = bh + 'px'; b.style[i ? 'bottom' : 'top'] = 0; lk.appendChild(b); });
+  lk.appendChild(mk('div', 'tone')); const leak = mk('div', 'leak'); lk.appendChild(leak); lk.appendChild(mk('div', 'vig'));
+  const gc = mk('canvas', 'grain'); gc.width = 240; gc.height = Math.round(240 * H / W); lk.appendChild(gc); const gx = gc.getContext('2d');
+  const img = gx.createImageData(gc.width, gc.height);
+  stage.style.filter = 'contrast(1.08) saturate(1.12)';
+  drawLook = t => {
+    const f = Math.floor(t * 24); let s = (f * 9301 + 49297) % 233280;
+    for (let i = 0; i < img.data.length; i += 4) { s = (s * 9301 + 49297) % 233280; const v = s / 233280 * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+    gx.putImageData(img, 0, 0);
+    const k = ease(t / .9); bars.forEach((b, i) => { b.style.transform = `translateY(${(i ? 1 : -1) * (1 - k) * 100}%)`; });
+    leak.style.opacity = .16 + .1 * Math.sin(t * .7);
+    leak.style.background = `radial-gradient(circle at ${20 + 60 * (.5 + .5 * Math.sin(t * .23))}% ${30 + 20 * Math.cos(t * .31)}%, rgba(255,150,70,.9), rgba(255,80,60,0) 45%)`;
+  };
+}
+
 
 // Transitions overlap 0.35 s: the next scene comes in while the last one leaves.
 const TIN = .45, TOUT = .35;
@@ -448,6 +665,7 @@ window.hinaSeek = t => {
     el.style.opacity = Math.min(p, 1 - q);
     try { (Up[sc.type] || Up.kinetic)(el, sc.data, t, sc); } catch (e) { (window.__hinaErrors || []).push('scene ' + i + ': ' + e); }
   });
+  drawLook(t);
 };
 })();
 </script></body></html>
