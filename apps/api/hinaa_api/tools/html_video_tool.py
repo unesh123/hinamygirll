@@ -229,31 +229,41 @@ async def render_html_video_handler(params: HtmlVideoParams):
                 result["warnings"].append("ffprobe missing: output was not decode-checked.")
 
             if sound:
-                levels = await asyncio.to_thread(st.measure, out_path)
+                # The video is finished and validated here. Everything below is a best-effort
+                # report: a failure becomes a warning and must never delete the render.
                 audio_report = {
                     "voiceLines": len(sound["clips"]),
                     "music": Path(sound["music"]).name if sound["music"] else None,
                     "soundEffects": [e.name for e in sound["effects"]],
                     "captions": len(sound["pages"]) if spec.overlay_html else 0,
-                    **levels,
                 }
-                if not levels["hasAudio"]:
-                    result["warnings"].append("The finished file has no audio stream.")
-                elif levels["lufs"] is not None and abs(levels["lufs"] - st.TARGET_LUFS) > 2.5:
-                    result["warnings"].append(f"Loudness is {levels['lufs']} LUFS, target {st.TARGET_LUFS}.")
+                try:
+                    levels = await asyncio.to_thread(st.measure, out_path)
+                except Exception as exc:  # noqa: BLE001 - report only
+                    levels = None
+                    result["warnings"].append(f"Loudness check skipped: {type(exc).__name__}: {str(exc)[:200]}")
+                if levels is not None:
+                    audio_report.update(levels)
+                    if not levels["hasAudio"]:
+                        result["warnings"].append("The finished file has no audio stream.")
+                    elif levels["lufs"] is not None and abs(levels["lufs"] - st.TARGET_LUFS) > 2.5:
+                        result["warnings"].append(f"Loudness is {levels['lufs']} LUFS, target {st.TARGET_LUFS}.")
                 if sound["clips"] and params.verify_audio and video_voice.configured():
                     try:
                         check = await _speech_check(out_path, sound["clips"], tmp)
-                    except video_voice.VoiceUnavailable as exc:
+                    except Exception as exc:  # noqa: BLE001 - httpx timeouts etc. must not cost the video
                         check = None
-                        result["warnings"].append(f"Speech check skipped: {exc}")
+                        result["warnings"].append(f"Speech check skipped: {type(exc).__name__}: {str(exc)[:200]}")
                     if check:
                         audio_report["speechCheck"] = check
                         if check["coverage"] < COVERAGE_WARN:
                             result["warnings"].append(
                                 f"Only {round(check['coverage'] * 100)}% of the script was heard back; listen before sharing.")
                 if sound["pages"]:
-                    (DOCS_DIR / f"{doc_id}.srt").write_text(st.to_srt(sound["pages"]), encoding="utf-8")
+                    try:
+                        (DOCS_DIR / f"{doc_id}.srt").write_text(st.to_srt(sound["pages"]), encoding="utf-8")
+                    except Exception as exc:  # noqa: BLE001 - captions are burned in; the .srt is extra
+                        result["warnings"].append(f"Subtitle file not written: {type(exc).__name__}: {str(exc)[:200]}")
     except RenderError as exc:
         return {"status": "error", "error": str(exc)}
     except st.SoundtrackError as exc:
