@@ -15,7 +15,7 @@ def register_application_chat(_context):
         # opaque configuration failure.
         if "providerMode" not in body.model_fields_set:
             default_mode = _context.active_settings.provider_mode
-            if default_mode == "cx-gateway" and not _context.active_settings.cx_gateway_configured:
+            if default_mode == "cx-gateway" and not _context.active_settings.cx_gateway_configured and _context.active_settings.environment != "production":
                 default_mode = "mock"
             body = body.model_copy(update={"providerMode": default_mode})
         user_id = _context._resolve_user_id(request)

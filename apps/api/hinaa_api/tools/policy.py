@@ -174,8 +174,12 @@ def local_effects_permitted(settings: "Settings", host_header: str | None) -> bo
     return bool(settings.allow_remote_local_tools) or is_loopback_host(host_header)
 
 
-def decide(tool_name: str, settings: "Settings", host_header: str | None) -> Verdict:
+def decide(tool_name: str, settings: "Settings", host_header: str | None, *, owner_id: str | None = None) -> Verdict:
     """Gate a tool on its real effect, before any caller-supplied approval is read."""
+    from .access import owner_verdict
+    restricted = owner_verdict(tool_name, settings, owner_id or current_run_owner())
+    if restricted is not None:
+        return restricted
     from ..integrations.remote_pc import remote_tool_allowed
     if tool_name.startswith("mcp__") and not local_effects_permitted(settings, host_header):
         from ..integrations_hub.mcp_agent_tools import is_stdio_tool

@@ -28,7 +28,21 @@ export interface DiscoveredProvider {
   healthMessage?: string;
 }
 
+export interface MemoryRuntime {
+  enabled: boolean; extractionEnabled: boolean; requestedProvider: string;
+  activeProvider: string | null; activeModel: string | null; degraded: boolean;
+  status: "disabled" | "degraded" | "ready" | "initializing"; message: string;
+}
+export interface ToolAudit {
+  total: number; counts: Partial<Record<"real" | "stub" | "broken" | "risky", number>>;
+  generatedAt?: string; scope: string;
+  tools: Array<{name: string; displayName: string; classification: string; reason: string;
+    probeCurrent: boolean; enabled: boolean; ownerOnly: boolean; approvalRequired: boolean;
+    evidence?: {receipt?: string; error?: string; mode?: string; httpStatus?: number}}>;
+}
 export interface RuntimeCapabilities {
+  memoryRuntime?: MemoryRuntime;
+  toolAudit?: ToolAudit;
   runtime: {
     version: string;
     environment: string;
@@ -108,6 +122,8 @@ function normalizeCapabilities(raw: unknown): RuntimeCapabilities {
   if (!raw || typeof raw !== "object") return DEFAULT_CAPABILITIES;
   const payload = raw as Partial<RuntimeCapabilities>;
   return {
+    memoryRuntime: payload.memoryRuntime,
+    toolAudit: payload.toolAudit,
     runtime: {
       ...DEFAULT_CAPABILITIES.runtime,
       ...(typeof payload.runtime === "object" && payload.runtime !== null ? payload.runtime : {}),
@@ -143,9 +159,7 @@ export function useCapabilities() {
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
     try {
-      const apiBase = import.meta.env.VITE_HINAA_API_BASE_URL
-        ? String(import.meta.env.VITE_HINAA_API_BASE_URL).replace(/\/+$/, "")
-        : "";
+      const apiBase = String(import.meta.env.VITE_HINAA_API_BASE_URL || import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
       const rawCandidates = [
         apiBase ? `${apiBase}/api/capabilities` : "",

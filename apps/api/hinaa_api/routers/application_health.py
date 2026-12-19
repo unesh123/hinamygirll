@@ -4,6 +4,7 @@ from hinaa_api._module_compat import ModuleNamespace
 _legacy = ModuleNamespace("hinaa_api.main")
 
 def register_application_health(_context):
+    from hinaa_api.memory.health import memory_runtime
     @_context.app.get("/v1/readiness")
     @_context.app.get("/api/v1/readiness")
     @_context.app.get("/api/readiness")
@@ -84,6 +85,7 @@ def register_application_health(_context):
             "timestamp": _legacy.time.strftime("%Y-%m-%dT%H:%M:%SZ", _legacy.time.gmtime()),
             "subsystems": {
                 "database": {"healthy": db_healthy, "details": db_details},
+                "memoryRuntime": memory_runtime(_context.active_settings, _context.memory_service),
                 "modelProviders": {"healthy": active_model_count > 0, "activeCount": active_model_count, "providers": model_providers},
                 "voiceProviders": voice_providers,
                 "desktopWorker": {"healthy": desktop_worker_live, "port": 8765},
@@ -471,6 +473,7 @@ def register_application_health(_context):
                 "missingConfiguration": missing,
                 "database": database,
                 "persistenceEnabled": _context.active_settings.persistence_enabled,
+                "memoryRuntime": memory_runtime(_context.active_settings, _context.memory_service),
                 "authMode": _context.active_settings.auth_mode,
                 "authSafety": _legacy.auth_safety_report(_context.active_settings),
                 "promptVersion": _legacy.PROMPT_VERSION,

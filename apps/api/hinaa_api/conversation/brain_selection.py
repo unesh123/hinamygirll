@@ -4,6 +4,35 @@ from hinaa_api._module_compat import ModuleNamespace
 _legacy = ModuleNamespace("hinaa_api.services")
 
 class BrainSelection:
+    def _free_auth_fallback_modes(self, request, error):
+        """Only owner-declared free accounts may answer an xKiro HTTP401."""
+        if request.providerMode != "xkiro":
+            return []
+        status = getattr(error, "upstream_status", None)
+        fingerprint = _legacy.fingerprint_for(self.settings, _legacy.row_for_brain("xkiro"))
+        now = _legacy.time.monotonic()
+        cached = getattr(self, "_free_auth_rejection", None)
+        if status == 401:
+            self._free_auth_rejection = (fingerprint, now + 180)
+        elif status is not None:
+            self._free_auth_rejection = None
+            return []
+        elif not (
+            cached and cached[0] == fingerprint and cached[1] > now
+            and error.code in {"PROVIDER_TIMEOUT", "PROVIDER_KEY_INVALID", "PROVIDER_UNAVAILABLE"}
+            and self._primary_cooloff_remaining("xkiro") > 0
+        ):
+            return []
+        # Pricing/account tier cannot be inferred from an API key. An empty
+        # declaration fails closed rather than spending on another account.
+        declared = [mode.strip() for mode in self.settings.free_auth_fallbacks.split(",")]
+        modes = []
+        for mode in declared:
+            if mode == "gemini-live" and self.settings.gemini_configured:
+                modes.append((mode, self.settings.gemini_model))
+            elif mode == "groq" and self.settings.groq_configured and not request.attachments:
+                modes.append((mode, self.settings.groq_model))
+        return list(dict.fromkeys(modes))
     def _fast_key_bad(self, provider_id: str) -> bool:
         return self._fast_key_bad_until.get(provider_id, 0.0) > _legacy.time.monotonic()
     def _mark_fast_key_bad(self, provider_id: str) -> None:

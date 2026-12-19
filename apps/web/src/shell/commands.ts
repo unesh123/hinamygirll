@@ -10,6 +10,7 @@ export interface ShellCommand {
 }
 
 export const PAGE_ROUTES = [
+  { path: "/capabilities", label: "Capabilities", keywords: "audit tools evidence health embeddings" },
   { path: "/goals", label: "Goals", keywords: "plan milestones objectives loop unattended sorrycc gates" },
   { path: "/autopilot", label: "Autopilot", keywords: "schedules jobs automation" },
   { path: "/security", label: "Security", keywords: "permissions audit approvals posture" },

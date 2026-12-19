@@ -1,4 +1,4 @@
-"""Split regression gates, with documented Phase 1h feature-contract additions."""
+"""Split regression gates, with documented Phase 2a feature-contract additions."""
 
 from __future__ import annotations
 
@@ -32,14 +32,14 @@ def test_all_moved_definitions_match_the_merged_baseline():
 
 
 def test_openapi_contract_is_unchanged(client):
-    baseline = json.loads((EVIDENCE / "p1h-contracts.json").read_text(encoding="utf8"))
+    baseline = json.loads((EVIDENCE / "p2a-contracts.json").read_text(encoding="utf8"))
     assert _digest(client.app.openapi()) == baseline["after"]["openapi"]
 
 
 def test_settings_fields_and_validator_order_are_unchanged():
     from hinaa_api.config import Settings
 
-    baseline = json.loads((EVIDENCE / "p1h-contracts.json").read_text(encoding="utf8"))
+    baseline = json.loads((EVIDENCE / "p2a-contracts.json").read_text(encoding="utf8"))
     assert _digest(Settings.model_json_schema()) == baseline["after"]["settings"]
     decorators = Settings.__pydantic_decorators__
     order = {

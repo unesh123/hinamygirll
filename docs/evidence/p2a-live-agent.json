@@ -1,0 +1,360 @@
+{
+  "provider": "xkiro",
+  "model": "qwen/qwen3.8-max:free",
+  "taskCount": 5,
+  "maxTasks": 5,
+  "successCount": 0,
+  "maxHttpRequests": 25,
+  "http": [
+    {
+      "request": 1,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10649,
+        "completion_tokens": 205,
+        "total_tokens": 10854
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 9.048
+    },
+    {
+      "request": 2,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10649,
+        "completion_tokens": 205,
+        "total_tokens": 10854
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.143
+    },
+    {
+      "request": 3,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10649,
+        "completion_tokens": 205,
+        "total_tokens": 10854
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.101
+    },
+    {
+      "request": 4,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10649,
+        "completion_tokens": 205,
+        "total_tokens": 10854
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.113
+    },
+    {
+      "request": 5,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10649,
+        "completion_tokens": 205,
+        "total_tokens": 10854
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.097
+    },
+    {
+      "request": 6,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10648,
+        "completion_tokens": 200,
+        "total_tokens": 10848,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 7.505
+    },
+    {
+      "request": 7,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10648,
+        "completion_tokens": 200,
+        "total_tokens": 10848,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.111
+    },
+    {
+      "request": 8,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10648,
+        "completion_tokens": 200,
+        "total_tokens": 10848,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.107
+    },
+    {
+      "request": 9,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10654,
+        "completion_tokens": 311,
+        "total_tokens": 10965,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 11.534
+    },
+    {
+      "request": 10,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10654,
+        "completion_tokens": 311,
+        "total_tokens": 10965,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.108
+    },
+    {
+      "request": 11,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10654,
+        "completion_tokens": 311,
+        "total_tokens": 10965,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.291
+    },
+    {
+      "request": 12,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10654,
+        "completion_tokens": 311,
+        "total_tokens": 10965,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.136
+    },
+    {
+      "request": 13,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10654,
+        "completion_tokens": 311,
+        "total_tokens": 10965,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.109
+    },
+    {
+      "request": 14,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10650,
+        "completion_tokens": 275,
+        "total_tokens": 10925,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 9.639
+    },
+    {
+      "request": 15,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10650,
+        "completion_tokens": 189,
+        "total_tokens": 10839
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 9.208
+    },
+    {
+      "request": 16,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10650,
+        "completion_tokens": 189,
+        "total_tokens": 10839
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.108
+    },
+    {
+      "request": 17,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10650,
+        "completion_tokens": 195,
+        "total_tokens": 10845,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 7.987
+    },
+    {
+      "request": 18,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10650,
+        "completion_tokens": 195,
+        "total_tokens": 10845,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.109
+    },
+    {
+      "request": 19,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10650,
+        "completion_tokens": 195,
+        "total_tokens": 10845,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 0.114
+    }
+  ],
+  "tasks": [
+    {
+      "id": "summary",
+      "passed": false,
+      "status": "budget_exhausted",
+      "steps": 4,
+      "runId": "run_chat_6a65ca87ea6d437ba4b3",
+      "artifactVerified": false,
+      "errors": [
+        {
+          "code": "BUDGET_EXHAUSTED",
+          "message": "Run step or wall-time budget exhausted."
+        }
+      ],
+      "artifactText": "",
+      "httpRequests": 5
+    },
+    {
+      "id": "todo",
+      "passed": false,
+      "status": "budget_exhausted",
+      "steps": 4,
+      "runId": "run_chat_63667b7d0f854634b9cc",
+      "artifactVerified": false,
+      "errors": [
+        {
+          "code": "BUDGET_EXHAUSTED",
+          "message": "Run step or wall-time budget exhausted."
+        }
+      ],
+      "artifactText": "1. Action item one from notes.txt\n2. Action item two from notes.txt\n",
+      "httpRequests": 3
+    },
+    {
+      "id": "arithmetic",
+      "passed": false,
+      "status": "budget_exhausted",
+      "steps": 4,
+      "runId": "run_chat_50dae8fe55584635b91f",
+      "artifactVerified": false,
+      "errors": [
+        {
+          "code": "BUDGET_EXHAUSTED",
+          "message": "Run step or wall-time budget exhausted."
+        }
+      ],
+      "artifactText": "",
+      "httpRequests": 5
+    },
+    {
+      "id": "inventory",
+      "passed": false,
+      "status": "budget_exhausted",
+      "steps": 4,
+      "runId": "run_chat_277772700e924d81b078",
+      "artifactVerified": false,
+      "errors": [
+        {
+          "code": "BUDGET_EXHAUSTED",
+          "message": "Run step or wall-time budget exhausted."
+        }
+      ],
+      "artifactText": "",
+      "httpRequests": 3
+    },
+    {
+      "id": "combine",
+      "passed": false,
+      "status": "budget_exhausted",
+      "steps": 4,
+      "runId": "run_chat_9989278a72674438b9a6",
+      "artifactVerified": false,
+      "errors": [
+        {
+          "code": "BUDGET_EXHAUSTED",
+          "message": "Run step or wall-time budget exhausted."
+        }
+      ],
+      "artifactText": "",
+      "httpRequests": 3
+    }
+  ],
+  "elapsedSeconds": 66.658,
+  "actualCostUsd": null,
+  "billing": "Only the owner-approved FREE model was permitted; provider billing was not independently verified.",
+  "scope": "Actual Hina agent loop and real workspace file operations. No scripted artifact output or answer-aware provider mocks."
+}

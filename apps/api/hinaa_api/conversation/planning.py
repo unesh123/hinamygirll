@@ -672,7 +672,8 @@ class Planning:
             if not primary_bench_cooloff:
                 self._record_brain_call(attempted_brain, ok=False, error=error)
 
-            if (request.brainModel or "").strip():
+            auth_candidates = self._free_auth_fallback_modes(request, error)
+            if (request.brainModel or "").strip() and not auth_candidates:
                 raise error
 
             if getattr(error, "code", None) == "SAFETY_REFUSAL":
@@ -728,11 +729,11 @@ class Planning:
                 if getattr(error, "code", None) == "SAFETY_REFUSAL":
                     _legacy.logger.warning("Provider returned SAFETY_REFUSAL; raising without fallback.")
                     raise error
-                if self.settings.auto_fallback_enabled and error.code in _legacy.FALLBACK_ELIGIBLE_ERROR_CODES:
+                if auth_candidates or (self.settings.auto_fallback_enabled and error.code in _legacy.FALLBACK_ELIGIBLE_ERROR_CODES):
                     fallback_result = None
-                    for fb_mode, fb_model in await self._fallback_candidate_modes(
+                    for fb_mode, fb_model in (auth_candidates or await self._fallback_candidate_modes(
                         request.providerMode, requires_vision=vision_required
-                    ):
+                    )):
                         try:
                             _legacy.logger.info(
                                 "Primary brain %s failed with %s; falling back to %s (%s)",
@@ -755,7 +756,7 @@ class Planning:
                             self._record_brain_call(fb_brain, ok=True, model=fb_model or "")
                             _legacy.logger.info("Fallback to %s succeeded", fb_mode)
                             is_fallback = True
-                            fallback_reason = f"Primary {request.providerMode} failed: {error.code}"
+                            fallback_reason = f"Primary {request.providerMode} failed: {error.code}" + (" (HTTP 401; owner-declared free fallback)" if auth_candidates else "")
                             resolved_provider = fb_mode
                             resolved_model = getattr(fb_provider, "model", "") or fb_model
                             break
@@ -765,6 +766,8 @@ class Planning:
                     if fallback_result is not None:
                         result = fallback_result
                     else:
+                        if auth_candidates:
+                            raise error
                         plan = _legacy.neutral_fallback_plan(
                             user_text=request.text,
                             companion_id=request.companionId,
