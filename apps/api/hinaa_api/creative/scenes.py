@@ -263,7 +263,13 @@ const back = x => { x = clamp(x); const c = 1.6; return 1 + (c + 1) * Math.pow(x
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const words = s => esc(s).split(/\s+/).filter(Boolean).map(w => '<span class="w">' + w + '</span>').join('');
-const fit = (el, text, base, min) => { const n = String(text || '').length; el.style.fontSize = Math.max(min, base - Math.max(0, n - 14) * base / 60) * U + 'px'; };
+// A first guess from the text length, then measured: on the frame a scene first shows, each fitted
+// block shrinks until no word runs past its box and it fits its height budget.
+const fit = (el, text, base, min, maxh = .42) => { const n = String(text || '').length; el.style.fontSize = Math.max(min, base - Math.max(0, n - 14) * base / 60) * U + 'px'; el.dataset.fit = min * U; el.dataset.maxh = maxh * H; };
+const refit = sc => sc.querySelectorAll('[data-fit]').forEach(el => {
+  const min = +el.dataset.fit, maxh = +el.dataset.maxh; let fs = parseFloat(el.style.fontSize) || min;
+  for (let i = 0; i < 40 && fs > min && (el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > maxh); i++) { fs = Math.max(min, fs * .94); el.style.fontSize = fs + 'px'; }
+});
 // When a scene's words mention an item, it appears on that word; otherwise items are spread over the scene.
 const cueTimes = (sc, labels) => {
   const span = Math.max(sc.end - sc.start - 1.2, .6);
@@ -335,7 +341,7 @@ Up.chart = (el, d, t, sc) => {
     b.querySelector('b').style.opacity = clamp(k * 1.5 - .4);
   });
 };
-B.quote = (el, d) => { el.innerHTML = '<div class="qmark grad disp">“</div><div class="quote disp">' + words(d.text || d.say || '') + '</div>' + (d.author ? '<div class="auth">— ' + esc(d.author) + '</div>' : ''); };
+B.quote = (el, d) => { el.innerHTML = '<div class="qmark grad disp">“</div><div class="quote disp">' + words(d.text || d.say || '') + '</div>' + (d.author ? '<div class="auth">— ' + esc(d.author) + '</div>' : ''); fit(el.querySelector('.quote'), d.text || d.say, 5.2, 3, .5); };
 Up.quote = (el, d, t, sc) => {
   el.querySelector('.qmark').style.transform = `scale(${back((t - sc.start) / .6)})`;
   el.querySelectorAll('.quote .w').forEach((w, i) => { const at = sc.words[i] ? sc.words[i].s - .05 : sc.start + .3 + i * .12; w.style.opacity = .15 + .85 * clamp((t - at) / .25); });
@@ -660,6 +666,7 @@ window.hinaSeek = t => {
     const a = sc.start - (i === 0 ? 0 : TIN * .5), b = next ? next.start + TOUT * .3 : sc.end + 9;
     if (t < a - .01 || t > b + TOUT) { el.style.opacity = 0; el.style.visibility = 'hidden'; return; }
     el.style.visibility = 'visible';
+    if (!el._fitted) { el._fitted = 1; try { refit(el); } catch (e) {} }
     const p = i === 0 ? clamp((t + .3) / .3) : ease((t - a) / TIN), q = ease((t - b) / TOUT);
     enter(el, sc.transition, p); leave(el, next ? next.transition : sc.transition, q);
     el.style.opacity = Math.min(p, 1 - q);

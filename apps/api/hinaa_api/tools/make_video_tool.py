@@ -19,8 +19,8 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 from ..creative import soundtrack as st
-from ..creative import video_voice
-from ..creative.html_video import ASPECTS, RenderError
+from ..creative import video_critic, video_voice
+from ..creative.html_video import ASPECTS, RenderError, _ffmpeg
 from ..creative.scenes import BACKGROUNDS, SCENE_TYPES, THEMES, TRANSITIONS, VideoPlan, compile_plan, schedule
 from . import html_video_tool as hv
 from .pdf_generate import DOCS_DIR
@@ -128,6 +128,7 @@ async def make_video_handler(params: MakeVideoParams):
         except video_voice.VoiceUnavailable as exc:
             warnings.append(f"No voiceover: {str(exc)[:300]} The lines stay as on-screen text, timed for reading.")
             plan, clips = silent_plan(plan), []
+        plan, review = video_critic.prepare(plan)
         timing, duration = schedule(plan, clips)
         if duration > 180:
             return {"status": "error", "error": f"The plan runs {duration}s, over the 180 s limit; cut scenes or lines."}
@@ -162,6 +163,13 @@ async def make_video_handler(params: MakeVideoParams):
         except RenderError as exc:
             return {"status": "error", "error": str(exc)}
     if result.get("status") == "success":
+        video = next(DOCS_DIR.glob(f"{result.get('docId')}_*.mp4"), None)
+        if video is not None:
+            try:
+                video_critic.inspect_video(video, _ffmpeg(), review)
+            except Exception as exc:  # noqa: BLE001 - the check must never cost the video
+                review.add("unchecked", 0, f"Frame check skipped: {type(exc).__name__}")
+        result["review"] = review.as_dict()
         result["warnings"] = warnings + result.get("warnings", [])
         result["scenes"] = [{"type": s.type, "start": t["start"], "end": t["end"]} for s, t in zip(plan.scenes, timing)]
         result["musicDoc"] = music_doc
@@ -195,7 +203,8 @@ registry.register(ToolDefinition(
         + ", ".join(TRANSITIONS) + ". Scene types: " + ", ".join(SCENE_TYPES) + ". "
         "Keep lines short and spoken (8-20 words). 5-9 scenes is a good 30-60 s video. Use aspect 9:16 for Reels/"
         "TikTok/Shorts. music_prompt composes an original track (paid, asks approval); music_doc reuses one. "
-        "Check the returned warnings and audio.speechCheck, then fix the plan and call again if needed."
+        "Check the returned review (score, issues), warnings and audio.speechCheck, then fix the plan and call "
+        "again if the score is under 85 or an issue names something you can fix."
     ),
     parameters={
         "title": {"type": "string", "description": "Video title, used for the file name"},
