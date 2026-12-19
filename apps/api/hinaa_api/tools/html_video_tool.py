@@ -163,13 +163,19 @@ async def _effects(params: HtmlVideoParams, tmp: Path, warnings: list[str],
     return out
 
 
-async def build_soundtrack(params: HtmlVideoParams, tmp: Path, warnings: list[str]) -> Optional[dict]:
-    """Voice, music and effects mixed to one WAV, plus captions and the page timeline."""
+async def build_soundtrack(params: HtmlVideoParams, tmp: Path, warnings: list[str],
+                           clips: Optional[list[st.VoiceClip]] = None) -> Optional[dict]:
+    """Voice, music and effects mixed to one WAV, plus captions and the page timeline.
+
+    `clips` are lines already voiced and placed (make_video lays scenes out around
+    the measured speech first); otherwise the voiceover is spoken here.
+    """
     music = resolve_audio(params.music_doc or params.audio_doc)
-    try:
-        clips = await _voice_lines(params, tmp, warnings) if params.voiceover else []
-    except video_voice.VoiceUnavailable as exc:
-        raise RenderError(f"Voiceover failed: {exc}") from exc
+    if clips is None:
+        try:
+            clips = await _voice_lines(params, tmp, warnings) if params.voiceover else []
+        except video_voice.VoiceUnavailable as exc:
+            raise RenderError(f"Voiceover failed: {exc}") from exc
     st.plan_starts(clips)
     effects = await _effects(params, tmp, warnings, clips)
     if not clips and not music and not effects:
@@ -208,7 +214,7 @@ async def _speech_check(video: Path, clips: list[st.VoiceClip], tmp: Path) -> Op
     return {"coverage": st.transcript_coverage([c.text for c in clips], transcript), "transcript": transcript[:600]}
 
 
-async def render_html_video_handler(params: HtmlVideoParams):
+async def render_html_video_handler(params: HtmlVideoParams, clips: Optional[list[st.VoiceClip]] = None):
     doc_id = str(uuid.uuid4())
     slug = _sanitize_slug(params.title) or "motion-video"
     out_path = DOCS_DIR / f"{doc_id}_{slug}.mp4"
@@ -219,7 +225,7 @@ async def render_html_video_handler(params: HtmlVideoParams):
     try:
         with tempfile.TemporaryDirectory(prefix="hina_sound_") as tmp_name:
             tmp = Path(tmp_name)
-            sound = await build_soundtrack(params, tmp, warnings)
+            sound = await build_soundtrack(params, tmp, warnings, clips)
             duration = sound["duration"] if sound else params.duration_seconds
             spec = HtmlVideoSpec(html=params.html, duration=duration, fps=params.fps, aspect=params.aspect,
                                  draft=params.draft, audio_path=sound["audio_path"] if sound else None)
