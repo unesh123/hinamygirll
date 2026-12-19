@@ -27,7 +27,7 @@ LOCAL_READ = frozenset({"file_read", "workspace_list_files"})
 LOCAL_WRITE = frozenset({"file_write"})
 # Reversible actions scoped to the owner's own data: a free local render that only
 # writes a new file into Hina's documents, and pausing/resuming the owner's schedules.
-LOCAL_CREATE = frozenset({"render_html_video", "schedule_update"})
+LOCAL_CREATE = frozenset({"render_html_video", "schedule_update", "build_game"})
 SENSITIVE = frozenset(
     {".git", ".ssh", ".aws", ".env", ".env.local", "credentials", "id_rsa", "id_ed25519"}
 )
