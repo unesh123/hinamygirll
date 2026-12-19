@@ -27,7 +27,7 @@ LOCAL_READ = frozenset({"file_read", "workspace_list_files"})
 LOCAL_WRITE = frozenset({"file_write"})
 # Reversible actions scoped to the owner's own data: a free local render that only
 # writes a new file into Hina's documents, and pausing/resuming the owner's schedules.
-LOCAL_CREATE = frozenset({"render_html_video", "schedule_update"})
+LOCAL_CREATE = frozenset({"render_html_video", "render_reel", "schedule_update"})
 SENSITIVE = frozenset(
     {".git", ".ssh", ".aws", ".env", ".env.local", "credentials", "id_rsa", "id_ed25519"}
 )
@@ -66,10 +66,6 @@ def classify(tool, arguments, settings):
         arguments = dict(arguments)
         arguments["file_path"] = str(local_path(settings, arguments.get("file_path", ".")))
         return ("read" if tool in LOCAL_READ else "write_local"), arguments
-    if tool == "make_video":
-        # Rendering is local; only composing a new track spends money.
-        args = arguments or {}
-        return ("paid" if args.get("music_prompt") and not args.get("music_doc") else "write_local"), arguments
     if tool in LOCAL_CREATE:
         return "write_local", arguments
     if tool == "web_search":
