@@ -276,6 +276,7 @@ async def render_html_video_handler(params: HtmlVideoParams):
                     try:
                         SUBTITLE_DIR.mkdir(parents=True, exist_ok=True)
                         (SUBTITLE_DIR / f"{doc_id}.srt").write_text(st.to_srt(sound["pages"]), encoding="utf-8")
+                        audio_report["subtitlesFile"] = f"subtitles/{doc_id}.srt"  # under DOCS_DIR
                     except Exception as exc:  # noqa: BLE001 - captions are burned in; the .srt is extra
                         result["warnings"].append(f"Subtitle file not written: {type(exc).__name__}: {str(exc)[:200]}")
     except RenderError as exc:

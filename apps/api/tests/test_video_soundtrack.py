@@ -226,6 +226,7 @@ window.hinaSeek = t => { document.getElementById('s').style.background = t >= L[
     assert audio["hasAudio"] and audio["voiceLines"] == 2 and audio["captions"] >= 2
     assert abs(audio["lufs"] - st.TARGET_LUFS) < 2
     assert (tmp_path / "subtitles" / f"{result['docId']}.srt").read_text().startswith("1\n")
+    assert audio["subtitlesFile"] == f"subtitles/{result['docId']}.srt"
     # Nothing but the video may match the id in DOCS_DIR, or /generated-docs/{id} could serve it.
     assert sorted(p.suffix for p in tmp_path.glob(f"*{result['docId']}*") if p.is_file()) == [".json", ".mp4"]
     meta = json.loads((tmp_path / f"{result['docId']}.metadata.json").read_text())
@@ -281,3 +282,9 @@ def test_caption_overlay_lands_before_body_even_with_dotted_capital_i():
     from hinaa_api.creative.html_video import wrap_html
     out = wrap_html("<html><body><p>İİİİ</p></body></html>", 100, 100, overlay="<div id=cap></div>")
     assert "<div id=cap></div></body>" in out
+
+
+def test_stage_css_lands_inside_head_even_with_dotted_capital_i():
+    from hinaa_api.creative.html_video import wrap_html
+    out = wrap_html("<html><title>İİİİ</title><head></head><body>x</body></html>", 100, 100)
+    assert "<head><style>html,body" in out

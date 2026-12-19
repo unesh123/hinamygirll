@@ -135,11 +135,10 @@ def wrap_html(html: str, width: int, height: int, overlay: str = "") -> str:
         f"<style>html,body{{margin:0;padding:0;width:{width}px;height:{height}px;"
         "overflow:hidden;background:#000}</style>"
     )
-    lower = html.lower()
-    if "<html" in lower:
-        if "<head>" in lower:
-            index = lower.index("<head>") + len("<head>")
-            return html[:index] + stage_css + html[index:]
+    if re.search(r"<html", html, re.IGNORECASE):
+        head = re.search(r"<head\s*>", html, re.IGNORECASE)  # on the original: lower() can change length
+        if head:
+            return html[:head.end()] + stage_css + html[head.end():]
         return stage_css + html
     return f"<!doctype html><html><head><meta charset='utf-8'>{stage_css}</head><body>{html}</body></html>"
 
