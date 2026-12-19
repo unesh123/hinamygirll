@@ -25,6 +25,8 @@ internal services into a video.
 
 from __future__ import annotations
 
+import re
+
 import base64
 import ipaddress
 import json
@@ -124,8 +126,10 @@ def wrap_html(html: str, width: int, height: int, overlay: str = "") -> str:
     `overlay` (the caption layer) goes last in the body so it paints on top.
     """
     if overlay:
-        lower_html = html.lower()
-        at = lower_html.rfind("</body>")
+        # Search the original string: lower() can change length (e.g. U+0130), which
+        # would shift the index and splice the overlay into the middle of a tag.
+        ends = list(re.finditer(r"</body\s*>", html, re.IGNORECASE))
+        at = ends[-1].start() if ends else -1
         html = html[:at] + overlay + html[at:] if at >= 0 else html + overlay
     stage_css = (
         f"<style>html,body{{margin:0;padding:0;width:{width}px;height:{height}px;"

@@ -29,10 +29,13 @@ from .pdf_generate import DOCS_DIR, _sanitize_slug
 from .registry import ToolDefinition, registry
 
 POSTER_DIR = DOCS_DIR / "posters"
+# Subtitles live in their own folder: /generated-docs/{id} globs DOCS_DIR for the id,
+# so a sibling {id}.srt could be served instead of the video.
+SUBTITLE_DIR = DOCS_DIR / "subtitles"
 MAX_LINES = 40
 MAX_SFX = 40
 COVERAGE_WARN = 0.85
-_WORD = re.compile(r"[\w']+", re.UNICODE)
+_WORD = re.compile(r"[\w'\u0900-\u097F]+", re.UNICODE)  # keep Devanagari vowel marks
 
 
 def _norm_word(text: str) -> str:
@@ -155,8 +158,8 @@ async def _effects(params: HtmlVideoParams, tmp: Path, warnings: list[str],
                 name = cue.sound.lower()
                 path = await asyncio.to_thread(st.make_builtin_sfx, name, tmp)
                 out.append(st.SfxClip(name, path, at, cue.volume, duration=st.BUILTIN_SFX[name][1]))
-        except (video_voice.VoiceUnavailable, st.SoundtrackError) as exc:
-            warnings.append(f"Sound effect at {at}s skipped: {exc}")
+        except Exception as exc:  # noqa: BLE001 - one effect must not cost the video
+            warnings.append(f"Sound effect at {at}s skipped: {type(exc).__name__}: {str(exc)[:200]}")
     return out
 
 
@@ -197,9 +200,10 @@ async def build_soundtrack(params: HtmlVideoParams, tmp: Path, warnings: list[st
 async def _speech_check(video: Path, clips: list[st.VoiceClip], tmp: Path) -> Optional[dict]:
     audio = tmp / "check.m4a"
     proc = await asyncio.to_thread(subprocess.run, [st._ffmpeg(), "-y", "-loglevel", "error", "-i", str(video),
-                                                    "-vn", "-c:a", "copy", str(audio)], capture_output=True)
+                                                    "-vn", "-c:a", "copy", str(audio)],
+                                 capture_output=True, text=True, timeout=120)
     if proc.returncode != 0:
-        return None
+        raise st.SoundtrackError(f"audio extraction failed: {proc.stderr.strip()[-200:]}")
     transcript = await video_voice.transcribe(str(audio))
     return {"coverage": st.transcript_coverage([c.text for c in clips], transcript), "transcript": transcript[:600]}
 
@@ -270,7 +274,8 @@ async def render_html_video_handler(params: HtmlVideoParams):
                                 f"Only {round(check['coverage'] * 100)}% of the script was heard back; listen before sharing.")
                 if sound["pages"]:
                     try:
-                        (DOCS_DIR / f"{doc_id}.srt").write_text(st.to_srt(sound["pages"]), encoding="utf-8")
+                        SUBTITLE_DIR.mkdir(parents=True, exist_ok=True)
+                        (SUBTITLE_DIR / f"{doc_id}.srt").write_text(st.to_srt(sound["pages"]), encoding="utf-8")
                     except Exception as exc:  # noqa: BLE001 - captions are burned in; the .srt is extra
                         result["warnings"].append(f"Subtitle file not written: {type(exc).__name__}: {str(exc)[:200]}")
     except RenderError as exc:

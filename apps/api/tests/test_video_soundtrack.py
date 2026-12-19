@@ -211,6 +211,7 @@ def test_a_real_video_has_voice_captions_and_scenes_timed_to_the_line(tmp_path, 
 
     monkeypatch.setattr(tool, "DOCS_DIR", tmp_path)
     monkeypatch.setattr(tool, "POSTER_DIR", tmp_path / "posters")
+    monkeypatch.setattr(tool, "SUBTITLE_DIR", tmp_path / "subtitles")
     monkeypatch.setattr(video_voice, "speak", _fake_speak(tmp_path, []))
     monkeypatch.setattr(video_voice, "configured", lambda: False)
     html = """<style>body{background:#000}</style><div id=s style="position:absolute;inset:0;background:#000"></div>
@@ -224,7 +225,9 @@ window.hinaSeek = t => { document.getElementById('s').style.background = t >= L[
     audio = result["audio"]
     assert audio["hasAudio"] and audio["voiceLines"] == 2 and audio["captions"] >= 2
     assert abs(audio["lufs"] - st.TARGET_LUFS) < 2
-    assert (tmp_path / f"{result['docId']}.srt").read_text().startswith("1\n")
+    assert (tmp_path / "subtitles" / f"{result['docId']}.srt").read_text().startswith("1\n")
+    # Nothing but the video may match the id in DOCS_DIR, or /generated-docs/{id} could serve it.
+    assert sorted(p.suffix for p in tmp_path.glob(f"*{result['docId']}*") if p.is_file()) == [".json", ".mp4"]
     meta = json.loads((tmp_path / f"{result['docId']}.metadata.json").read_text())
     assert meta["audio"]["voiceLines"] == 2
 
@@ -266,3 +269,15 @@ def test_hindi_lines_stay_on_the_expressive_model(monkeypatch):
     assert video_voice.model_for("तिमीलाई कस्तो छ") == s.elevenlabs_tts_model_nepali
     assert video_voice.model_for("Hello there") == s.elevenlabs_tts_model_expressive
 
+
+
+def test_devanagari_words_match_whole_with_vowel_marks():
+    from hinaa_api.tools.html_video_tool import _norm_word
+    assert _norm_word("गीत,") == "गीत"
+    assert _norm_word("गीत") != _norm_word("गत")
+
+
+def test_caption_overlay_lands_before_body_even_with_dotted_capital_i():
+    from hinaa_api.creative.html_video import wrap_html
+    out = wrap_html("<html><body><p>İİİİ</p></body></html>", 100, 100, overlay="<div id=cap></div>")
+    assert "<div id=cap></div></body>" in out
