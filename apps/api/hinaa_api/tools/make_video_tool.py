@@ -76,6 +76,17 @@ def _item_times(scene, slot) -> list[float]:
     return out
 
 
+def silent_plan(plan: VideoPlan) -> VideoPlan:
+    """No voice: keep the lines as on-screen text and give each scene time to read it."""
+    scenes = []
+    for scene in plan.scenes:
+        if scene.say:
+            words = len(scene.say.split())
+            scene = scene.model_copy(update={"seconds": min(30.0, max(scene.seconds, round(words / 2.6 + 0.9, 1)))})
+        scenes.append(scene)
+    return plan.model_copy(update={"scenes": scenes})
+
+
 def auto_effects(plan: VideoPlan, timing: list[dict]) -> list[dict]:
     """Sound design a human editor would add: whooshes on cuts, pops on reveals, hits on titles."""
     cues: list[dict] = []
@@ -94,6 +105,11 @@ def auto_effects(plan: VideoPlan, timing: list[dict]) -> list[dict]:
             cues.append({"sound": "swoosh", "at": start + 0.4, "volume": 0.45})
         elif scene.type == "character":
             cues.append({"sound": "pop", "at": start + 0.45, "volume": 0.6})
+        elif scene.type == "cinematic":
+            cues.append({"sound": "riser", "at": max(0.0, start - 0.6), "volume": 0.3})
+            cues.append({"sound": "impact", "at": start + 0.5, "volume": 0.65})
+        elif scene.type == "animation" and scene.action == "jump":
+            cues.append({"sound": "pop", "at": start + 0.15, "volume": 0.5})
     if plan.scenes and plan.scenes[-1].type == "outro":
         cues.append({"sound": "success", "at": timing[-1]["start"] + 1.1, "volume": 0.5})
     return [c for c in cues if c["at"] <= 180][: hv.MAX_SFX]
@@ -110,7 +126,8 @@ async def make_video_handler(params: MakeVideoParams):
         try:
             clips = await hv._voice_lines(hparams, tmp, warnings) if voiced else []
         except video_voice.VoiceUnavailable as exc:
-            return {"status": "error", "error": f"Voiceover failed: {exc}"}
+            warnings.append(f"No voiceover: {str(exc)[:300]} The lines stay as on-screen text, timed for reading.")
+            plan, clips = silent_plan(plan), []
         timing, duration = schedule(plan, clips)
         if duration > 180:
             return {"status": "error", "error": f"The plan runs {duration}s, over the 180 s limit; cut scenes or lines."}
@@ -166,7 +183,13 @@ registry.register(ToolDefinition(
         "chart{title?, items:[{label, value}]}; quote{text, author?}; icons{title?, items:[{icon emoji, label}]}; "
         "image{image https URL or Hina document, title?}; character{text? speech bubble, mood happy|excited|calm|"
         "thinking|surprised} (a 2D mascot that talks with lip-sync); compare{title?, left:{title, items}, right:{title, items}}; "
-        "steps{title?, items:[labels]}; outro{title, subtitle?, cta?}. A scene without `say` lasts `seconds` (default 3). "
+        "steps{title?, items:[labels]}; outro{title, subtitle?, cta?}; "
+        "cinematic{title, text?=kicker, subtitle?, image? (else a painted world), setting mountains|city|forest|beach|desert|"
+        "space, time day|sunset|night|dawn, camera push|pull|pan-left|pan-right|rise|still, align low|center} (a film title "
+        "shot); animation{setting, time, action walk|run|wave|jump|talk|sit, camera?, actor mascot|none, title?, text? "
+        "bubble} (a 2D animated scene: a character in a layered world with parallax). For film-style videos set "
+        "plan.look='cinematic' and theme='cinema' (letterbox, grade, grain, light leaks). "
+        "A scene without `say` lasts `seconds` (default 3). "
         "Name list/icon/step items with words the line says, so each item pops in exactly when it is spoken. "
         "Themes: " + ", ".join(THEMES) + ". Backgrounds: " + ", ".join(BACKGROUNDS) + ". Transitions: "
         + ", ".join(TRANSITIONS) + ". Scene types: " + ", ".join(SCENE_TYPES) + ". "
@@ -176,9 +199,9 @@ registry.register(ToolDefinition(
     ),
     parameters={
         "title": {"type": "string", "description": "Video title, used for the file name"},
-        "plan": {"type": "object", "description": "{scenes:[{type, say?, ...}], theme?, background?, transition?, brand?}"},
+        "plan": {"type": "object", "description": "{scenes:[{type, say?, ...}], theme?, background?, transition?, brand?, look?}"},
         "aspect": {"type": "string", "description": "16:9, 9:16, 1:1 or 4:5"},
-        "voice": {"type": "string", "description": "hina, hiro or an ElevenLabs voice id"},
+        "voice": {"type": "string", "description": "hina or hiro (ElevenLabs, else Fish Audio, else Deepgram), or an ElevenLabs voice id"},
         "music_prompt": {"type": "string", "description": "Describe the music to compose (paid)"},
         "music_doc": {"type": "string", "description": "Existing music file in Hina's documents"},
         "sound_effects": {"type": "boolean", "description": "Automatic sound design (default on)"},

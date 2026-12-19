@@ -267,7 +267,7 @@ async def render_html_video_handler(params: HtmlVideoParams, clips: Optional[lis
                         result["warnings"].append("The finished file has no audio stream.")
                     elif levels["lufs"] is not None and abs(levels["lufs"] - st.TARGET_LUFS) > 2.5:
                         result["warnings"].append(f"Loudness is {levels['lufs']} LUFS, target {st.TARGET_LUFS}.")
-                if sound["clips"] and params.verify_audio and video_voice.configured():
+                if sound["clips"] and params.verify_audio and video_voice.can_check_speech():
                     try:
                         check = await _speech_check(out_path, sound["clips"], tmp)
                     except Exception as exc:  # noqa: BLE001 - httpx timeouts etc. must not cost the video
