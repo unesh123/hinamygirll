@@ -136,7 +136,7 @@ def wrap_html(html: str, width: int, height: int, overlay: str = "") -> str:
         "overflow:hidden;background:#000}</style>"
     )
     if re.search(r"<html", html, re.IGNORECASE):
-        head = re.search(r"<head\s*>", html, re.IGNORECASE)  # on the original: lower() can change length
+        head = re.search(r"<head\b[^>]*>", html, re.IGNORECASE)  # on the original: lower() can change length
         if head:
             return html[:head.end()] + stage_css + html[head.end():]
         return stage_css + html

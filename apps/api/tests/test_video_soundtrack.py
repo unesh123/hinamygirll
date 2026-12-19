@@ -288,3 +288,9 @@ def test_stage_css_lands_inside_head_even_with_dotted_capital_i():
     from hinaa_api.creative.html_video import wrap_html
     out = wrap_html("<html><title>İİİİ</title><head></head><body>x</body></html>", 100, 100)
     assert "<head><style>html,body" in out
+
+
+def test_stage_css_lands_inside_a_head_with_attributes():
+    from hinaa_api.creative.html_video import wrap_html
+    out = wrap_html('<html><head lang="ne"></head><body>x</body></html>', 100, 100)
+    assert '<head lang="ne"><style>html,body' in out
