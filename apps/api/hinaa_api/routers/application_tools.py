@@ -114,7 +114,7 @@ def register_application_tools(_context):
         load_all_tools()
         from hinaa_api.tools.dynamic_tools import sync_dynamic_tools
         sync_dynamic_tools()
-        tools = _legacy.registry.get_all_tools()
+        tools = _legacy.registry.get_all_tools(settings=_context.active_settings)
         return [
             {
                 "name": t.name,
@@ -159,17 +159,18 @@ def register_application_tools(_context):
     async def execute_tool(request: _legacy.Request, body: _legacy.ToolRequest) -> dict[str, _legacy.Any]:
         from hinaa_api.tools.dynamic_tools import sync_dynamic_tools
         sync_dynamic_tools()
-        tool_def = _legacy.registry.get_tool(body.toolName)
+        tool_def = _legacy.registry.get_tool(body.toolName, settings=_context.active_settings, include_disabled=True)
         if not tool_def:
             raise _legacy.HTTPException(status_code=404, detail="Tool not found")
         _context.org_gate.authorize_tool(request, body.toolName)
-        verdict = _legacy.tool_policy.decide(body.toolName, _context.active_settings, request.headers.get("host"))
+        server_user_id = _context._resolve_user_id(request)
+        verdict = _legacy.tool_policy.decide(body.toolName, _context.active_settings,
+            request.headers.get("host"), owner_id=server_user_id)
         if not verdict.permitted:
             raise _legacy.HinaaError(verdict.code, verdict.message, 403, False, True)
         _legacy.tool_policy.check_arguments(body.toolName, body.parameters)
         # Identity comes from the server, never the body; resolved once here so
         # the approval token and the execution are bound to the same owner.
-        server_user_id = _context._resolve_user_id(request)
         approval_owner = _context._resolved_tool_owner(server_user_id)
         token_redeemed = False
         needs_server_approval = _legacy.requires_server_approval(tool_def, _context.active_settings) and not (

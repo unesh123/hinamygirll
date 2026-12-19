@@ -152,6 +152,10 @@ class PostReplyMemory:
     async def restore(self, router):
         from .embeddings import HASH_ID
         if self.memory.embeddings.provider.identity != HASH_ID:
+            # Verify/warm the actual configured encoder before advertising it.
+            # Missing assets choose a visibly degraded hash fallback.
+            if not self.memory.embeddings.provider.identity.startswith("hosted:"):
+                await asyncio.to_thread(self.memory.embeddings.encode, "Embedding startup health check")
             from .reindex import backfill
             self.index_task = asyncio.create_task(asyncio.to_thread(backfill, self.memory, stop=self.index_stop))
         with self.memory._factory() as session:

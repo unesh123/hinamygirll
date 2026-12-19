@@ -9,6 +9,7 @@ const GoalsPage = lazy(() => import("./pages/GoalsPage"));
 const AutopilotPage = lazy(() => import("./pages/AutopilotPage"));
 const SecurityPage = lazy(() => import("./pages/SecurityPage"));
 const IntegrationsPage = lazy(() => import("./pages/IntegrationsPage"));
+const CapabilitiesPage = lazy(() => import("./pages/CapabilitiesPage"));
 const MemoryPage = lazy(() => import("./pages/MemoryPage"));
 const ProductivityPage = lazy(() => import("./pages/ProductivityPage"));
 const NewsPage = lazy(() => import("./pages/NewsPage"));
@@ -33,6 +34,7 @@ export function ShellRoutes() {
         <Route path="/autopilot" element={<AutopilotPage />} />
         <Route path="/security" element={<SecurityPage />} />
         <Route path="/integrations" element={<IntegrationsPage />} />
+        <Route path="/capabilities" element={<CapabilitiesPage />} />
         <Route path="/memory" element={<MemoryPage />} />
         <Route path="/productivity" element={<ProductivityPage />} />
         <Route path="/news" element={<NewsPage />} />

@@ -1,0 +1,13 @@
+{
+  "reason": "Phase 2a adds risky opt-in, pinned owner and owner-declared free fallback settings; routes, public schemas and validator order otherwise preserved.",
+  "after": {
+    "openapi": "a133f61e43d9749077a8f5957b240e734668087703cea781d8f01a7419b18e58",
+    "settings": "6c898eb8f4a773368c0219745d4ac45217744402cf70def948de0ee4b02fc9f5",
+    "settingsValidators": "f8fed6f72e7cfbb8635b540e6bedd3717584adb72b986a72afe090f30dcad740"
+  },
+  "counts": {
+    "routes": 359,
+    "openapiPaths": 582,
+    "settingsFields": 319
+  }
+}

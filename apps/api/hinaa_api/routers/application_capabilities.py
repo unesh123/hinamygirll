@@ -341,7 +341,11 @@ def register_application_capabilities(_context):
                     }
                 )
 
+        from hinaa_api.memory.health import memory_runtime
+        from hinaa_api.tool_audit import catalog
         return {
+            "toolAudit": catalog(_context.active_settings),
+            "memoryRuntime": memory_runtime(_context.active_settings, _context.memory_service),
             "runtime": {
                 "version": "1.0.0",
                 "environment": _context.active_settings.environment or "production",

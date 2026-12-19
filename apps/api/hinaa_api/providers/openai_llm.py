@@ -917,6 +917,7 @@ class OpenAILLMProvider:
                 msg,
                 503,
                 user_action_required=True,
+                upstream_status=response.status_code,
             )
         if response.status_code == 429:
             msg = f"{self._provider_label()} is rate limited right now."

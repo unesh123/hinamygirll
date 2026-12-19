@@ -34,16 +34,21 @@ class ChatPlanner:
                 names.update(
                     tool["name"]
                     for tool in observation["result"].get("tools", [])
-                    if registry.get_tool(tool.get("name", ""))
+                    if registry.get_tool(tool.get("name", ""), settings=service.settings)
                 )
-        allowed = tuple(sorted(name for name in names if registry.get_tool(name)))
-        prompt = build_turn_prompt(
-            request=request,
-            history=history,
-            settings=service.settings,
-            interaction_mode="rest",
-            allowed_tools=allowed,
-        )
+        allowed = tuple(sorted(name for name in names if registry.get_tool(name, settings=service.settings)))
+        from ..tools.search_policy import active_tool_settings
+        token = active_tool_settings.set(service.settings)
+        try:
+            prompt = build_turn_prompt(
+                request=request,
+                history=history,
+                settings=service.settings,
+                interaction_mode="rest",
+                allowed_tools=allowed,
+            )
+        finally:
+            active_tool_settings.reset(token)
         feedback = "\n".join(
             ToolObservation(tool_name=o["tool"], content=o["result"]).sanitize_for_prompt()
             for o in observations[-8:]
@@ -60,14 +65,42 @@ class ChatPlanner:
                 "user_contents": prompt.user_contents
                 + "\nCompleted tool observations:\n"
                 + feedback,
+                # OpenAI-compatible adapters serialize raw_user_text in their
+                # native multi-turn path. Carry the same untrusted observations
+                # there, or every continuation repeats the original request.
+                "raw_user_text": (prompt.raw_user_text or request.text)
+                + ("\nCompleted tool observations:\n" + feedback if feedback else ""),
                 "layers": layers,
                 "fingerprint": fingerprint_layers([layer.model_dump() for layer in layers]),
             }
         )
         provider = service.router.llm(request.providerMode, request.brainModel)
-        result = await provider.create_plan(
-            request.text, request.companionId, request.language, history, prompt
-        )
+        fallback_mode = None
+        try:
+            result = await provider.create_plan(
+                request.text, request.companionId, request.language, history, prompt
+            )
+            service._record_brain_call(getattr(provider, "id", None) or request.providerMode,
+                                       ok=True, model=getattr(provider, "model", None) or request.brainModel or "")
+        except HinaaError as error:
+            service._record_brain_call(getattr(provider, "id", None) or request.providerMode,
+                                       ok=False, error=error)
+            result = None
+            for mode, model in service._free_auth_fallback_modes(request, error):
+                try:
+                    candidate = service.router.llm(mode, model)
+                    result = await candidate.create_plan(request.text, request.companionId,
+                                                         request.language, history, prompt)
+                    provider = candidate
+                    fallback_mode = mode
+                    service._record_brain_call(getattr(candidate, "id", None) or mode,
+                                               ok=True, model=getattr(candidate, "model", None) or model or "")
+                    break
+                except HinaaError as fallback_error:
+                    service._record_brain_call(mode, ok=False, error=fallback_error)
+                    continue
+            if result is None:
+                raise error
         plan = result.value
         # Preserve abort/negation and the existing guards on gated capabilities.
         # Non-gated registered proposals (e.g. file tools) remain eligible for policy.
@@ -109,12 +142,13 @@ class ChatPlanner:
                 "AGENT_TASK_CANCELLED", "The requested action was cancelled or negated.", 409
             )
         for call in kept:
-            if registry.get_tool(call.toolName) is None:
+            if registry.get_tool(call.toolName, settings=service.settings) is None:
                 raise HinaaError("UNKNOWN_TOOL", "Tool is not registered: " + call.toolName, 422)
         plan.requestedProvider = request.providerMode
         plan.requestedModel = request.brainModel
-        plan.resolvedProvider = request.providerMode
+        plan.resolvedProvider = fallback_mode or request.providerMode
         plan.resolvedModel = getattr(provider, "model", None) or request.brainModel
-        plan.fallback = False
+        plan.fallback = bool(fallback_mode)
+        plan.fallbackReason = "xKiro HTTP 401; owner-declared free fallback answered" if fallback_mode else None
         plan.latencyMs = result.latency_ms
         return plan

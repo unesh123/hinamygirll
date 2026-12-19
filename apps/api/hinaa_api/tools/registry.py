@@ -43,26 +43,28 @@ class ToolRegistry:
         self._tools.pop(name, None)
         self._handlers.pop(name, None)
 
-    def get_tool(self, name: str) -> ToolDefinition | None:
-        return self._tools.get(name)
+    def get_tool(self, name: str, *, settings=None, include_disabled=False) -> ToolDefinition | None:
+        from .access import enabled
+        return self._tools.get(name) if include_disabled or enabled(name, settings) else None
 
     def get(self, name: str) -> ToolDefinition | None:
-        return self._tools.get(name)
+        return self.get_tool(name)
 
     def get_handler(self, name: str) -> Callable | None:
-        return self._handlers.get(name)
+        return self._handlers.get(name) if self.get_tool(name) else None
         
-    def get_all_tools(self) -> list[ToolDefinition]:
-        return list(self._tools.values())
+    def get_all_tools(self, *, settings=None, include_disabled=False) -> list[ToolDefinition]:
+        from .access import enabled
+        return [t for t in self._tools.values() if include_disabled or enabled(t.name, settings)]
         
     def generate_system_prompt(self, allowed_names: Any | None = None) -> str:
         if not self._tools:
             return "No tools are registered."
 
         tools = (
-            [t for t in self._tools.values() if t.name in allowed_names]
+            [t for t in self.get_all_tools() if t.name in allowed_names]
             if allowed_names is not None
-            else list(self._tools.values())
+            else self.get_all_tools()
         )
         if not tools:
             return "No tools are available for this turn."

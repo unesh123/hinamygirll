@@ -197,7 +197,8 @@ def test_dangerous_tools_are_classified_high_risk() -> None:
     from hinaa_api.tools import load_all_tools
 
     load_all_tools()
-    full_pc = registry.get_tool("full_pc_control")
+    assert registry.get_tool("full_pc_control") is None
+    full_pc = registry.get_tool("full_pc_control", include_disabled=True)
     assert full_pc is not None and requires_server_approval(full_pc)
     # hacker_agent is only registered with HINAA_ENABLE_OFFENSIVE_TOOLS=1; its
     # registered definition (tools/__init__.py) is tier 3 / high, and the name
@@ -224,16 +225,36 @@ def test_full_pc_control_endpoint_demands_token(api, monkeypatch) -> None:
         return {"status": "success"}
 
     monkeypatch.setitem(registry._handlers, "full_pc_control", handler)
-    response = api.post(
-        "/v1/tools/execute",
-        json={"toolName": "full_pc_control", "parameters": {"action": "shell", "command": "whoami"},
-              "confirmed": True, "approvalSource": "user"},
-        headers=ALICE,
-    )
+    # Default-off is stronger than approval. Opt this fixture's authenticated
+    # owner in explicitly so the test still exercises the approval boundary.
+    body = {
+        "toolName": "full_pc_control",
+        "parameters": {"action": "shell", "command": "whoami"},
+        "confirmed": True,
+        "approvalSource": "user",
+    }
+    denied = api.post("/v1/tools/execute", json=body, headers=ALICE)
+    assert denied.status_code == 403 and denied.json()["code"] == "TOOL_DISABLED"
+    owner = api.get("/v1/workspace/identity", headers=ALICE).json()["userId"]
+    api.app.state.settings.risky_tools_enabled = True
+    api.app.state.settings.risky_tool_owner_id = owner
+    response = api.post("/v1/tools/execute", json=body, headers=ALICE)
     assert response.status_code == 409, response.text
     assert response.json()["status"] == "approval_required"
     time.sleep(0.2)
     assert ran == []
+    spoofed = api.post(
+        "/v1/tools/execute", json={**body, "userId": owner}, headers=BOB
+    )
+    assert spoofed.status_code == 403 and spoofed.json()["code"] == "TOOL_OWNER_REQUIRED"
+    token = response.json()["approvalToken"]
+    assert _approve(api, token).status_code == 200
+    accepted = api.post(
+        "/v1/tools/execute", json={**body, "approvalToken": token}, headers=ALICE
+    )
+    assert accepted.status_code == 200, accepted.text
+    _wait_for(ran, 1)
+    assert len(ran) == 1  # Only the controlled fixture handler; never PC access.
 
 
 def test_approval_is_bound_to_attachment_ids(api, calls) -> None:

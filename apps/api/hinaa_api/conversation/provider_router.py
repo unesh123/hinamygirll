@@ -249,6 +249,8 @@ class ProviderRouter:
             )
 
         if mode == "mock":
+            if self.settings.environment == "production":
+                raise _legacy.HinaaError("MOCK_PROVIDER_DISABLED", "A real brain must be configured in production.", 503, user_action_required=True)
             return self.mock_llm
         if mode == "local":
             return self.local_llm

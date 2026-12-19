@@ -28,6 +28,7 @@ class HinaaError(Exception):
     # Operator-only diagnosis (raw provider text/exception). Deliberately absent
     # from ErrorBody so it never reaches a client response.
     developer_message: str | None = None
+    upstream_status: int | None = None
 
 
 async def hinaa_error_handler(request: Request, error: HinaaError) -> JSONResponse:
@@ -49,7 +50,7 @@ async def hinaa_error_handler(request: Request, error: HinaaError) -> JSONRespon
 async def unhandled_error_handler(request: Request, _error: Exception) -> JSONResponse:
     body = ErrorBody(
         code="INTERNAL_ERROR",
-        message="The request failed safely. Try mock mode or retry.",
+        message="The request failed safely. Retry or check the server configuration.",
         retryable=True,
         userActionRequired=False,
         correlationId=request.state.correlation_id,
