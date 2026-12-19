@@ -1,4 +1,4 @@
-import { AlertTriangle, Download, Film, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, Download, Film, PlayCircle, Volume2, VolumeX } from 'lucide-react';
 
 export interface VideoResultData {
   status?: string;
@@ -6,6 +6,9 @@ export interface VideoResultData {
   title?: string;
   filename?: string;
   playUrl?: string;
+  previewUrl?: string;
+  preview?: boolean;
+  kind?: string;
   downloadUrl?: string;
   docId?: string;
   duration?: number;
@@ -42,7 +45,46 @@ export function soundSummary(audio?: VideoAudio): string {
 }
 
 export function isVideoResult(toolName: string, data: any): boolean {
-  return toolName === 'render_html_video' || (data && data.format === 'mp4' && Boolean(data.docId || data.downloadUrl));
+  if (data && (data.preview === true || data.kind === 'video-preview')) return true;
+  return toolName === 'render_html_video' || toolName === 'make_video' || (data && data.format === 'mp4' && Boolean(data.docId || data.downloadUrl));
+}
+
+/** A live preview: the composition plays in the browser with its soundtrack before any MP4 exists. */
+function VideoPreviewCard({ data }: { data: VideoResultData }) {
+  const previewUrl = data.previewUrl || (data.docId ? `/api/v1/generated-docs/${data.docId}/preview` : '');
+  const width = data.width || 1920;
+  const height = data.height || 1080;
+  return (
+    <figure data-testid="video-preview" style={{ margin: '14px 0 0', borderRadius: 14, overflow: 'hidden', border: '1px dashed rgba(244, 114, 182, 0.5)', background: 'rgba(20, 16, 28, 0.7)' }}>
+      {previewUrl && (
+        <iframe
+          src={previewUrl}
+          title={`${data.title || 'Video'} live preview`}
+          sandbox="allow-scripts allow-same-origin"
+          allow="autoplay"
+          style={{ display: 'block', width: '100%', maxHeight: height > width ? 560 : 420, aspectRatio: `${width} / ${height}`, border: 0, background: '#000' }}
+        />
+      )}
+      <figcaption style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', flexWrap: 'wrap' }}>
+        <PlayCircle size={16} aria-hidden />
+        <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>{data.title || 'Video'}</span>
+        <span style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
+          Live preview{data.duration ? ` · ${Math.round(data.duration * 10) / 10}s` : ''} · not rendered yet
+        </span>
+      </figcaption>
+      {data.audio && (
+        <div data-testid="video-sound" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px 10px', color: 'var(--text-secondary)', fontSize: '0.74rem' }}>
+          {data.audio.silent ? <VolumeX size={13} aria-hidden /> : <Volume2 size={13} aria-hidden />}
+          <span>{soundSummary(data.audio)}</span>
+        </div>
+      )}
+      {data.warnings && data.warnings.length > 0 && (
+        <ul style={{ margin: 0, padding: '0 14px 12px 32px', color: '#f59e0b', fontSize: '0.74rem' }}>
+          {data.warnings.map((w) => <li key={w}>{w}</li>)}
+        </ul>
+      )}
+    </figure>
+  );
 }
 
 export function VideoResultCard({ data }: { data: VideoResultData }) {
@@ -56,6 +98,7 @@ export function VideoResultCard({ data }: { data: VideoResultData }) {
       </div>
     );
   }
+  if (data.preview || data.kind === 'video-preview') return <VideoPreviewCard data={data} />;
   const base = data.downloadUrl || (data.docId ? `/api/v1/generated-docs/${data.docId}` : '');
   const playUrl = data.playUrl || (base ? `${base}${base.includes('?') ? '&' : '?'}inline=true` : '');
   const filename = data.filename || 'video.mp4';

@@ -43,6 +43,7 @@ class MakeVideoParams(BaseModel):
     captions: bool = True
     caption_style: Literal["bold", "clean", "karaoke"] = "bold"
     draft: bool = False
+    preview: bool = False
     userId: str = "default_user"
 
 
@@ -156,13 +157,14 @@ async def make_video_handler(params: MakeVideoParams):
             music_doc=music_doc, music_volume=params.music_volume,
             sfx=auto_effects(plan, timing) if params.sound_effects else [],
             captions=params.captions, caption_style=params.caption_style, auto_duration=True,
-            userId=params.userId,
+            preview=params.preview, userId=params.userId,
         )
         try:
             result = await hv.render_html_video_handler(render, clips=clips)
         except RenderError as exc:
             return {"status": "error", "error": str(exc)}
-    if result.get("status") == "success" and not clips and params.captions and "subtitlesUrl" not in result:
+    if result.get("status") == "success" and not result.get("preview") and not clips and params.captions \
+            and "subtitlesUrl" not in result:
         # Silent video: the lines are on screen; still hand over a subtitle file for players and uploads.
         pages = hv.text_pages([(t["start"], t["end"], s.say) for s, t in zip(plan.scenes, timing) if s.say])
         if pages:
@@ -214,7 +216,7 @@ registry.register(ToolDefinition(
         "Keep lines short and spoken (8-20 words). 5-9 scenes is a good 30-60 s video. Use aspect 9:16 for Reels/"
         "TikTok/Shorts. music_prompt composes an original track (paid, asks approval); music_doc reuses one. "
         "Check the returned review (score, issues), warnings and audio.speechCheck, then fix the plan and call "
-        "again if the score is under 85 or an issue names something you can fix. The result's subtitlesUrl is a "
+        "again if the score is under 85 or an issue names something you can fix. For long or important videos, call with preview=true first: the user sees it play live in seconds, then render with preview=false. The result's subtitlesUrl is a "
         ".srt of the lines (also for silent videos); share it with the video."
     ),
     parameters={
@@ -228,6 +230,7 @@ registry.register(ToolDefinition(
         "captions": {"type": "boolean", "description": "Word-synced captions (default on)"},
         "caption_style": {"type": "string", "description": "bold, clean or karaoke"},
         "draft": {"type": "boolean", "description": "Fast lower-resolution preview"},
+        "preview": {"type": "boolean", "description": "Live in-browser preview with sound in seconds; no MP4 yet"},
     },
     required_parameters=["plan"],
     requires_confirmation=False,
