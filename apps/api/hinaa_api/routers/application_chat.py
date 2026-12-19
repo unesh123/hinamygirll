@@ -39,6 +39,8 @@ def register_application_chat(_context):
             body.agentMode or body.responseMode == "automation"
             or body.text.strip().startswith(("/agent", "/workflow"))
             or bool(_legacy.re.search(r"(?i)\b(?:read|list|write|summari[sz]e)\b.{0,100}\b(?:files?|directory|folder|report\.\w+|[\w-]+\.(?:txt|md|csv|json))\b",body.text))
+            # Engineering tasks run as multi-step agent work, not a single reply.
+            or bool(_legacy.re.search(r"(?i)\b(?:fix|debug|refactor|implement)\b.{0,80}\b(?:bug|code|repo|repository|function|feature|tests?|script|error)\b|\b(?:run|execute)\b.{0,40}\b(?:command|script|tests?|python|code)\b|\b(?:open|create|raise|make)\b.{0,30}\b(?:pull\s+request|github\s+issue)\b",body.text))
         ) and body.responseMode != "concise_voice"
         from hinaa_api.tools.search_policy import effective_search_provider, PaidSearchApprovalRequired
         from hinaa_api.memory.extraction import is_casual
