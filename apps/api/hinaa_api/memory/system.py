@@ -64,6 +64,8 @@ class MemorySystem(DurableMemory):
         self.advanced = CanonicalAdvancedMemory(self)
         self.token_budget = getattr(settings, "memory_token_budget", 1024)
         self.embeddings = make_embeddings(settings)
+        from .sentences import SentenceMemory
+        self.sentences = SentenceMemory(self)
         from .post_reply import PostReplyMemory
         self.post_reply = PostReplyMemory(self, settings)
 
@@ -193,7 +195,7 @@ class MemorySystem(DurableMemory):
                     source_turn_ref=source[:80],
                     confidence=candidate.confidence,
                     fact_key=candidate.key,
-                    embedding_json=json.dumps(_deterministic_embedding(candidate.content, 128)),
+                    embedding_json=json.dumps(self.embeddings.encode(candidate.content)),
                 )
                 session.add(memory)
                 session.flush()
@@ -243,6 +245,13 @@ class MemorySystem(DurableMemory):
 
     def turn_receipts(self, user_id, request):
         source = source_ref(request)
+        try:
+            # What he said, kept by meaning; same consent gates as facts.
+            self.sentences.capture(user_id, request.text, source)
+        except Exception:  # noqa: BLE001 - recall is extra; a turn never fails on it
+            import logging
+
+            logging.getLogger("hinaa.memory").debug("sentence capture failed", exc_info=True)
         return self.layers.prefix(user_id, "receipt", source[:80] + "_", limit=8)
 
     def approved_memory_blocks(self, user_id, limit=24):
@@ -253,7 +262,7 @@ class MemorySystem(DurableMemory):
             return {"blocks": [], "tokensUsed": 0, "skipped": True, "results": []}
         budget = self.token_budget if token_budget is None else max(0, token_budget)
         rows = self._rows(user_id)
-        if not rows:
+        if not rows and not self.sentences.count(user_id):
             # Disabled/unknown owners and empty stores never send a query to an
             # embedding provider, nor load a neural model merely to return [].
             return {"blocks": [], "tokensUsed": 0, "skipped": False, "results": []}
@@ -311,6 +320,19 @@ class MemorySystem(DurableMemory):
             )
             if len(blocks) >= limit:
                 break
+        try:
+            said = self.sentences.recall(user_id, query, query_record)
+        except Exception:  # noqa: BLE001 - facts still answer
+            said = []
+        for similarity, key, value in said:
+            block = "said:" + str(value.get("at", ""))[:10] + ": the user said: " + value["text"]
+            cost = len(block.encode("utf8"))
+            if used + cost > budget:
+                continue
+            blocks.append(block)
+            used += cost
+            results.append({"id": key, "kind": "sentence", "score": similarity, "embedding": similarity,
+                            "keyword": 0.0, "recency": 0.0, "confidence": 1.0})
         return {
             "blocks": blocks,
             "tokensUsed": used,
@@ -372,9 +394,12 @@ class MemorySystem(DurableMemory):
                 )
             )
             digests = self._deletion_hashes(row.content) if row else set()
+            forgotten = row.content if row else ""
         result = super().forget(user_id, memory_id)
         for digest in digests:
             self.layers.put(user_id, "tombstone", digest, {"hash": digest})
+        if forgotten:
+            self.sentences.forget_matching(user_id, forgotten)
         for key, episode in self.layers.items(user_id, "episodic"):
             if memory_id in episode.get("metadata", {}).get("memoryIds", []):
                 self.layers.delete(user_id, "episodic", key)
@@ -517,7 +542,7 @@ class MemorySystem(DurableMemory):
         result = super().export_data(user_id)
         result["layers"] = {
             name: [value for _, value in self.layers.items(user_id, name)]
-            for name in ("working", "episodic", "procedural", "project")
+            for name in ("working", "episodic", "procedural", "project", "sentence")
         }
         return result
 
