@@ -16,6 +16,7 @@ def test_video_asks_are_routed_to_render_html_video():
     for ask in ASKS:
         allowed = set(sanction_tools(ask).allowed)
         assert "render_html_video" in allowed, ask
+        assert "make_video" in allowed, ask
         assert "compose_music" in allowed, ask
         assert "create_motion_video" not in allowed, ask
 
