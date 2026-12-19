@@ -1,0 +1,42 @@
+{
+  "listedByProvider": 148,
+  "available": 138,
+  "defaultModel": "openai/gpt-6.2-sol",
+  "allModelsAcceptedByRouter": 138,
+  "unavailableModelsRejected": 10,
+  "generationRequests": 0,
+  "checks": [
+    {
+      "viewport": "desktop",
+      "availableXkiroOptions": 138,
+      "familySelectionsPersisted": [
+        "openai/gpt-6.1-sol",
+        "anthropic/claude-fable-5",
+        "google/gemini-4-neon",
+        "minimax/minimax-m4",
+        "deepseek/deepseek-v4.1-flash-1214",
+        "x-ai/grok-4.7"
+      ],
+      "horizontalOverflow": false,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "inferenceRequests": 0
+    },
+    {
+      "viewport": "mobile",
+      "availableXkiroOptions": 138,
+      "familySelectionsPersisted": [
+        "openai/gpt-6.1-sol",
+        "anthropic/claude-fable-5",
+        "google/gemini-4-neon",
+        "minimax/minimax-m4",
+        "deepseek/deepseek-v4.1-flash-1214",
+        "x-ai/grok-4.7"
+      ],
+      "horizontalOverflow": false,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "inferenceRequests": 0
+    }
+  ]
+}

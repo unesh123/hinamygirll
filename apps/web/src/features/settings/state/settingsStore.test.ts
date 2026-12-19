@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { SETTINGS_KEY } from "../types/settings";
-import { loadSettings } from "./settingsStore";
+import { loadSettings, saveSettings } from "./settingsStore";
 import { PROVIDER_MODES } from "../../providers/types/provider";
 
 describe("persisted brain preference", () => {
@@ -17,6 +17,25 @@ describe("persisted brain preference", () => {
 
   it("defers to measured health on a fresh installation", () => {
     expect(loadSettings().provider.preferredMode).toBe("auto");
+  });
+
+  it.each([
+    "qwen/qwen3.8-max:free",
+    "qwen/qwen3.8-max",
+    "minimax/minimax-m2.5-highspeed",
+    "minimax/minimax-m4",
+    "deepseek/deepseek-v3.2",
+    "openai/gpt-6.2-sol",
+  ])("never substitutes the saved xKiro choice %s on reload", (model) => {
+    const settings = loadSettings();
+    saveSettings({
+      ...settings,
+      provider: { preferredMode: "xkiro", preferredModelByProvider: { xkiro: model } },
+    });
+    expect(loadSettings().provider).toEqual({
+      preferredMode: "xkiro",
+      preferredModelByProvider: { xkiro: model },
+    });
   });
 
   it("keeps the CX Gateway model to use once that gateway is healthy", () => {
