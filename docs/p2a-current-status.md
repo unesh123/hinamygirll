@@ -75,3 +75,10 @@ Actual Hina-authored motion check:
 - Hina revised its own HTML, rendered again, and returned a real downloadable artifact (HTTP200,900,669bytes,144frames,0 renderer warnings).
 - Six sampled frames show separate title/end card. The soundtrack is silent; this proves motion authoring/revision, not music or cinematic quality.
 - Authorship, hashes and limits: docs/evidence/p2a-motion-demo.json; actual model composition: p2a-hina-authored-motion.html.
+
+Final browser/configuration verification:
+- Capabilities desktop/mobile and workspace desktop/companion mobile show zero browser console errors, zero uncaught page errors, zero horizontal overflow and zero broken images.
+- A real VRM avatar is visible in both workspace and portrait companion views. This is not proof of live voice/lip-sync quality.
+- Non-default preview origin4199 is explicitly allowed only in the private preview settings.
+- The backend now accepts the capability client's existing tunnel-reminder header and PUT preflights needed by memory edits. Untrusted origins remain rejected.
+- Agent model outcomes also feed the existing brain health ledger; actual agent replies no longer remain “untested” just because they did not use the ordinary chat route.

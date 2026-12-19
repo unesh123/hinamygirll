@@ -1,0 +1,22 @@
+[
+  {
+    "route": "workspace",
+    "viewport": "chat-desktop",
+    "horizontalOverflow": false,
+    "brokenImageCount": 0,
+    "canvasCount": 1,
+    "interactiveCount": 81,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "route": "companion",
+    "viewport": "companion-mobile",
+    "horizontalOverflow": false,
+    "brokenImageCount": 0,
+    "canvasCount": 2,
+    "interactiveCount": 56,
+    "pageErrors": [],
+    "consoleErrors": []
+  }
+]

@@ -5,6 +5,7 @@
     "interactiveCount": 23,
     "viewport": "desktop",
     "errors": [],
+    "consoleErrors": [],
     "memoryRuntimeVisible": true,
     "extractionVisible": true
   },
@@ -14,6 +15,7 @@
     "interactiveCount": 23,
     "viewport": "mobile",
     "errors": [],
+    "consoleErrors": [],
     "memoryRuntimeVisible": true,
     "extractionVisible": true
   }

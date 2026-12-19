@@ -5,6 +5,6 @@ Base 6720bfe8. Branch codex/p2-2a. Do not merge.
 3. DONE bounded inventory:121 tools,20 real local contracts,0 observed stubs,43 failed/unavailable,58 guarded. Nineteen dispatches intercepted; sensitive handlers not invoked. API/UI/docs expose evidence.
 4. DONE12 default-off risk names, pinned-owner opt-in; actual memory/extraction health; verified E5/Chromium/FFmpeg Docker assets.
 5. DONE owner-declared free HTTP401 fallback, visible provenance; production mock refused.
-6. IN PROGRESS full API + browser checks, six exact-head CI green, one draft PR. Push/report SHA and stop.
+6. Review gate: full API + browser checks and six exact-head CI green on draft PR51. Report SHA/counts and stop; never merge.
 Phase 1 item #2: Never silently replace the selected model.
 Gaps: direct/agent approval inconsistencies, unverified voice/media quality,43 unavailable contracts. See docs/p2a-current-status.md. PR50 remains separate.
