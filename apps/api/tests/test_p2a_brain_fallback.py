@@ -108,3 +108,25 @@ def test_known_401_can_fallback_while_primary_is_benched_but_not_after_key_chang
     assert service._free_auth_fallback_modes(body(), benched) == [("groq", settings.groq_model)]
     settings.xkiro_api_key = SecretStr("replacement-fixture")
     assert service._free_auth_fallback_modes(body(), benched) == []
+
+@pytest.mark.parametrize("live", [False, True])
+async def test_401_without_free_declaration_never_enters_paid_automatic_chain(settings, monkeypatch, live):
+    settings.xkiro_api_key = SecretStr("fixture")
+    settings.auto_fallback_enabled = True
+    service = ConversationService(settings)
+    monkeypatch.setattr(service, "_primary_cooloff_remaining", lambda *args: 0)
+    monkeypatch.setattr(service, "_record_brain_call", lambda *args, **kwargs: None)
+    monkeypatch.setattr(service, "_fast_casual_provider", lambda *args: None)
+    fallback = AsyncMock(side_effect=AssertionError("must not inspect potentially paid accounts"))
+    monkeypatch.setattr(service, "_fallback_candidate_modes", fallback)
+    fail = AsyncMock(side_effect=HinaaError("PROVIDER_KEY_INVALID", "HTTP401", 503, upstream_status=401))
+    primary = SimpleNamespace(id="xkiro",model=settings.active_xkiro_model,create_plan=fail,create_live_plan=fail)
+    monkeypatch.setattr(service.router, "llm", lambda *args: primary)
+    request = body().model_copy(update={"brainModel":None})
+    with pytest.raises(HinaaError) as raised:
+        if live:
+            await service.create_live_plan(request, AsyncMock())
+        else:
+            await service.create_plan(request)
+    assert raised.value.upstream_status == 401
+    fallback.assert_not_called()

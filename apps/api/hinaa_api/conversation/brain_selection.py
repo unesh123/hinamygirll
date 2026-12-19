@@ -4,24 +4,29 @@ from hinaa_api._module_compat import ModuleNamespace
 _legacy = ModuleNamespace("hinaa_api.services")
 
 class BrainSelection:
-    def _free_auth_fallback_modes(self, request, error):
-        """Only owner-declared free accounts may answer an xKiro HTTP401."""
+    def _xkiro_auth_rejection(self, request, error):
+        """A typed 401, or the same credential's known 401 during its bench."""
         if request.providerMode != "xkiro":
-            return []
+            return False
         status = getattr(error, "upstream_status", None)
         fingerprint = _legacy.fingerprint_for(self.settings, _legacy.row_for_brain("xkiro"))
         now = _legacy.time.monotonic()
         cached = getattr(self, "_free_auth_rejection", None)
         if status == 401:
             self._free_auth_rejection = (fingerprint, now + 180)
-        elif status is not None:
+            return True
+        if status is not None:
             self._free_auth_rejection = None
-            return []
-        elif not (
+            return False
+        return bool(
             cached and cached[0] == fingerprint and cached[1] > now
             and error.code in {"PROVIDER_TIMEOUT", "PROVIDER_KEY_INVALID", "PROVIDER_UNAVAILABLE"}
             and self._primary_cooloff_remaining("xkiro") > 0
-        ):
+        )
+
+    def _free_auth_fallback_modes(self, request, error):
+        """Only owner-declared free accounts may answer an xKiro HTTP401."""
+        if not self._xkiro_auth_rejection(request, error):
             return []
         # Pricing/account tier cannot be inferred from an API key. An empty
         # declaration fails closed rather than spending on another account.
@@ -56,6 +61,8 @@ class BrainSelection:
         """
         if not brain_id:
             return
+        if ok and brain_id == "xkiro":
+            self._free_auth_rejection = None
         try:
             code = str(getattr(error, "code", "") or "")
             if not code and isinstance(error, (TimeoutError, _legacy.asyncio.TimeoutError)):

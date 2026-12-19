@@ -525,7 +525,7 @@ class LivePlanning:
                 self._record_brain_call(attempted_brain, ok=False, error=error)
 
             auth_candidates = self._free_auth_fallback_modes(request, error)
-            if (request.brainModel or "").strip() and not auth_candidates:
+            if ((request.brainModel or "").strip() or self._xkiro_auth_rejection(request, error)) and not auth_candidates:
                 raise error
 
             if getattr(error, "code", None) == "SAFETY_REFUSAL":

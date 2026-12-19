@@ -94,6 +94,8 @@ class ChatPlanner:
                     continue
             if result is None:
                 raise error
+        if not fallback_mode and request.providerMode == "xkiro":
+            service._free_auth_rejection = None
         plan = result.value
         # Preserve abort/negation and the existing guards on gated capabilities.
         # Non-gated registered proposals (e.g. file tools) remain eligible for policy.

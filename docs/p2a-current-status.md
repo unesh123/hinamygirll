@@ -68,3 +68,10 @@ Remaining before claiming production completeness:
 6. Larger held-out reasoning, creative and reliability benchmarks. 5 file tasks and 30 memory cases cannot establish parity with Gemini or ChatGPT.
 7. Private authenticated deployment/domain/account provisioning and backups; no external hosting/account changes were made.
 8. Phase 2b connectors/schedules and 2c creative evals remain separate future work.
+
+Actual Hina-authored motion check:
+- FREE brain discovered the existing renderer and authored a6-second1280x720/24fps MP4 through the chat loop.
+- First draft had overlapping type and an opening-frame warning. Frame review was fed back to Hina.
+- Hina revised its own HTML, rendered again, and returned a real downloadable artifact (HTTP200,900,669bytes,144frames,0 renderer warnings).
+- Six sampled frames show separate title/end card. The soundtrack is silent; this proves motion authoring/revision, not music or cinematic quality.
+- Authorship, hashes and limits: docs/evidence/p2a-motion-demo.json; actual model composition: p2a-hina-authored-motion.html.
