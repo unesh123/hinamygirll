@@ -144,9 +144,9 @@ def test_parallel_executor_refuses_nested_approval_tools(monkeypatch) -> None:
 
     monkeypatch.setitem(
         registry._tools,
-        "crypto_wallet",
+        "sec_test_nested_high",
         ToolDefinition(
-            name="crypto_wallet",
+            name="sec_test_nested_high",
             display_name="w",
             description="",
             parameters={},
@@ -156,8 +156,8 @@ def test_parallel_executor_refuses_nested_approval_tools(monkeypatch) -> None:
             requires_confirmation=True,
         ),
     )
-    monkeypatch.setitem(registry._handlers, "crypto_wallet", handler)
-    out = asyncio.run(ParallelExecutor().execute({"tasks": [{"tool": "crypto_wallet", "params": {"action": "withdraw"}}]}))
+    monkeypatch.setitem(registry._handlers, "sec_test_nested_high", handler)
+    out = asyncio.run(ParallelExecutor().execute({"tasks": [{"tool": "sec_test_nested_high", "params": {"action": "withdraw"}}]}))
     assert ran == []
     assert out["results"][0]["code"] == "TOOL_APPROVAL_REQUIRED"
 

@@ -56,7 +56,10 @@ def local_path(settings, value):
 
 
 def classify(tool, arguments, settings):
-    definition = registry.get_tool(tool)
+    from ..tools.access import RISKY_TOOLS, enabled
+    if tool in RISKY_TOOLS and not enabled(tool, settings):
+        raise HinaaError("TOOL_DISABLED", "This tool is disabled by the instance's feature flag.", 403)
+    definition = registry.get_tool(tool, settings=settings)
     if definition is None:
         raise HinaaError("UNKNOWN_TOOL", "Tool is not registered: " + tool, 422)
     if tool in LOCAL_READ | LOCAL_WRITE:
@@ -80,8 +83,9 @@ def classify(tool, arguments, settings):
 
 
 async def invoke_registered(name, arguments):
-    definition = registry.get_tool(name)
-    handler = registry.get_handler(name)
+    from ..tools.search_policy import active_tool_settings
+    definition = registry.get_tool(name, settings=active_tool_settings.get())
+    handler = registry._handlers.get(name) if definition else None
     if definition is None or handler is None:
         raise HinaaError("UNKNOWN_TOOL", "Tool is not registered: " + name, 422)
     missing = [key for key in definition.required_parameters if key not in arguments]

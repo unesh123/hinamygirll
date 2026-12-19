@@ -114,7 +114,8 @@ class Embeddings:
     def __init__(self, provider):
         self.provider = provider
         self.fallback = HashEmbedding()
-        self.degraded = False
+        self.degraded = provider.identity == HASH_ID
+        self.last_model = HASH_ID if self.degraded else None
         self._warned = False
         self._retry_after = 0.0
 
@@ -124,9 +125,11 @@ class Embeddings:
                 raise RuntimeError("Embedding provider cooling down")
             vector = self.provider.encode(text, query=query)
             self.degraded = self.provider.identity == HASH_ID
+            self.last_model = self.provider.identity
             return {"model": self.provider.identity, "dimensions": len(vector), "vector": vector}
         except Exception as error:
             self.degraded = True
+            self.last_model = HASH_ID
             if time.monotonic() >= self._retry_after:
                 self._retry_after = time.monotonic() + 60
             if not self._warned:

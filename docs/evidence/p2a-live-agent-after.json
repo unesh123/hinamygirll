@@ -1,0 +1,287 @@
+{
+  "provider": "xkiro",
+  "model": "qwen/qwen3.8-max:free",
+  "taskCount": 5,
+  "maxTasks": 5,
+  "successCount": 5,
+  "maxHttpRequests": 25,
+  "http": [
+    {
+      "request": 1,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10649,
+        "completion_tokens": 165,
+        "total_tokens": 10814
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 7.513
+    },
+    {
+      "request": 2,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10733,
+        "completion_tokens": 178,
+        "total_tokens": 10911,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 8.115
+    },
+    {
+      "request": 3,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10805,
+        "completion_tokens": 155,
+        "total_tokens": 10960,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 7.661
+    },
+    {
+      "request": 4,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10648,
+        "completion_tokens": 146,
+        "total_tokens": 10794,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 7.974
+    },
+    {
+      "request": 5,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10732,
+        "completion_tokens": 189,
+        "total_tokens": 10921,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 9.033
+    },
+    {
+      "request": 6,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10804,
+        "completion_tokens": 152,
+        "total_tokens": 10956,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 6.955
+    },
+    {
+      "request": 7,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10654,
+        "completion_tokens": 183,
+        "total_tokens": 10837,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 8.691
+    },
+    {
+      "request": 8,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10741,
+        "completion_tokens": 248,
+        "total_tokens": 10989,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 9.474
+    },
+    {
+      "request": 9,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10812,
+        "completion_tokens": 255,
+        "total_tokens": 11067
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 10.229
+    },
+    {
+      "request": 10,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10650,
+        "completion_tokens": 203,
+        "total_tokens": 10853,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 9.36
+    },
+    {
+      "request": 11,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10782,
+        "completion_tokens": 176,
+        "total_tokens": 10958,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 7.743
+    },
+    {
+      "request": 12,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10854,
+        "completion_tokens": 174,
+        "total_tokens": 11028,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 8.238
+    },
+    {
+      "request": 13,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10650,
+        "completion_tokens": 273,
+        "total_tokens": 10923,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 10.675
+    },
+    {
+      "request": 14,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10801,
+        "completion_tokens": 303,
+        "total_tokens": 11104,
+        "prompt_tokens_details": {
+          "cached_tokens": 10240
+        }
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 12.353
+    },
+    {
+      "request": 15,
+      "model": "qwen/qwen3.8-max:free",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 10874,
+        "completion_tokens": 194,
+        "total_tokens": 11068
+      },
+      "reportedModel": "qwen/qwen3.8-max:free",
+      "elapsedSeconds": 8.681
+    }
+  ],
+  "tasks": [
+    {
+      "id": "summary",
+      "passed": true,
+      "status": "succeeded",
+      "steps": 2,
+      "runId": "run_chat_ac8ffc4f7ec64152afec",
+      "artifactVerified": true,
+      "errors": [],
+      "artifactText": "Project Sakura uses two checkpoints, and its next release is scheduled for Friday.",
+      "httpRequests": 3
+    },
+    {
+      "id": "todo",
+      "passed": true,
+      "status": "succeeded",
+      "steps": 2,
+      "runId": "run_chat_36bfc9d227f74666b453",
+      "artifactVerified": true,
+      "errors": [],
+      "artifactText": "1. Deploy on Friday\n2. Update the handbook before deployment\n",
+      "httpRequests": 3
+    },
+    {
+      "id": "arithmetic",
+      "passed": true,
+      "status": "succeeded",
+      "steps": 2,
+      "runId": "run_chat_b019261e14134fd5bc1e",
+      "artifactVerified": true,
+      "errors": [],
+      "artifactText": "25",
+      "httpRequests": 3
+    },
+    {
+      "id": "inventory",
+      "passed": true,
+      "status": "succeeded",
+      "steps": 2,
+      "runId": "run_chat_e6dbe25a13c246319cba",
+      "artifactVerified": true,
+      "errors": [],
+      "artifactText": "alpha.txt\nbeta.txt\n",
+      "httpRequests": 3
+    },
+    {
+      "id": "combine",
+      "passed": true,
+      "status": "succeeded",
+      "steps": 3,
+      "runId": "run_chat_06fb8efbb2c644cd9eb2",
+      "artifactVerified": true,
+      "errors": [],
+      "artifactText": "Checkpoint Summary\n==================\n\nRED Checkpoint (from red.txt):\nThe RED checkpoint verifies audio.\n\nBLUE Checkpoint (from blue.txt):\nThe BLUE checkpoint verifies captions.\n\nCombined Overview:\nThe system relies on two distinct verification checkpoints. The RED checkpoint is responsible for verifying audio integrity, while the BLUE checkpoint is dedicated to verifying caption accuracy. Together, they ensure both the auditory and textual components are validated.",
+      "httpRequests": 3
+    }
+  ],
+  "elapsedSeconds": 141.601,
+  "actualCostUsd": null,
+  "billing": "Only the owner-approved FREE model was permitted; provider billing was not independently verified.",
+  "scope": "Actual Hina agent loop and real workspace file operations. No scripted artifact output or answer-aware provider mocks."
+}

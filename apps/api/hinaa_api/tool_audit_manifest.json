@@ -1,0 +1,1961 @@
+{
+  "auditVersion": "p2a-v1",
+  "generatedAt": "2026-12-19T08:51:38.739197+00:00",
+  "total": 121,
+  "counts": {
+    "real": 25,
+    "stub": 0,
+    "broken": 31,
+    "risky": 65
+  },
+  "tools": [
+    {
+      "name": "agent_reach",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "5f570e6cd3e12ebb02b1475f8fe70136e720485127dcbe9966f92ac0d760e8b3",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"0dd4989d-e215-4cae-bd88-e8e5f8544a4f\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.343
+      }
+    },
+    {
+      "name": "agent_tool_search",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "1d09d2612f7198cf1569d74bddb8c9e5dae748fc1bc64c58da49053ac1b0708f",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"06d9f7b3-d697-46ba-aba7-a546db838bc3\", \"toolId\": \"agent_tool_search\", \"status\": \"success\", \"startedAt\": 1797670277603, \"completedAt\": 1797670277603, \"data\": {\"tools\": [{\"timeout_seconds\": 120.0, \"name\": \"exa_search\", \"display_name\": \"Search the live web with Exa\", \"description\": \"Search the live web and developer documentation for up-to-date information, libraries, APIs, and fixes using Exa's semantic retrieval.\", \"parameters\": {\"query\": {\"type\": \"string\", \"description\": \"The search query to execute\"}, \"count\": {\"type\": \"number\", \"description\": \"Optional result count (default 10)\"}}, \"required_parameters\": [\"query\"], \"permission_level\": \"default\", \"requires_confirmation\": false, \"risk_level\": \"medium\", \"cancellable\": true, \"is_read_only\": false, \"is_concurrency_safe\": true, \"is_destructive\": false, \"is_long_running\": false, \"max_retries\": 1, \"retry_policy\": \"exponential_backoff\", \"risk_tier\": 1, \"audit_category\": \"general\", \"output_schema\": {}}, {\"timeout_seconds\": 120.0, \"name\": \"exa_get_contents\", \"display_name\": \"Read web pages with Exa\", \"description\": \"Extract clean text and documentation from public URLs using Exa's content extraction.\", \"parameters\": {\"urls\": {\"type\": \"array\", \"description\": \"List of public HTTP/HTTPS URLs to extract\"}}, \"required_parameters\": [\"urls\"], \"permission_level\": \"default\", \"requires_confirmation\": false, \"risk_level\": \"medium\", \"cancellable\": true, \"is_read_only\": false, \"is_concurrency_safe\": true, \"is_destructive\": false, \"is_long_running\": false, \"max_retries\": 1, \"retry_policy\": \"exponential_backoff\", \"risk_tier\": 1, \"audit_category\": \"general\", \"output_schema\": {}}], \"truncated\": false}}, \"runtimeRunId\": \"run_351a54a6547977d2af15a258\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.081
+      }
+    },
+    {
+      "name": "app_launch",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "cfb126b44c539928e2e7f20d04550799cfd23438ad6dee24a22dbd4c8e8a5403",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"app_launch runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"7e064ef7-9990-44cf-aa36-22baa25124d3\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "artifact_lookup",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "f25de00d655f13298549b90244f119f767025ddab3895e8298bec5e3268f141a",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"02f39b7a-fb6d-4b3f-96fd-284221c6404b\", \"toolId\": \"artifact_lookup\", \"status\": \"success\", \"startedAt\": 1797670277779, \"completedAt\": 1797670277779, \"data\": {\"provider\": \"local\", \"mode\": \"artifact_lookup\", \"kind\": \"pdf\", \"found\": true, \"source\": \"disk\", \"artifact\": {\"id\": \"3ab04493-d272-4b34-9269-6be12474682b\", \"docId\": \"3ab04493-d272-4b34-9269-6be12474682b\", \"kind\": \"document\", \"format\": \"pdf\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.pdf\", \"downloadUrl\": \"/api/v1/generated-docs/3ab04493-d272-4b34-9269-6be12474682b\", \"fileSizeKb\": 7.8, \"pageCount\": 3, \"topic\": \"Capability audit\", \"contentSource\": \"supplied-text\", \"ownerId\": \"d5c09f17-0b10-475e-9e1c-fcd4886283da\", \"indexed\": true, \"createdAt\": \"2026-12-19T08:17:51.080481+00:00\"}, \"candidates\": [{\"id\": \"3ab04493-d272-4b34-9269-6be12474682b\", \"docId\": \"3ab04493-d272-4b34-9269-6be12474682b\", \"kind\": \"document\", \"format\": \"pdf\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.pdf\", \"downloadUrl\": \"/api/v1/generated-docs/3ab04493-d272-4b34-9269-6be12474682b\", \"fileSizeKb\": 7.8, \"pageCount\": 3, \"topic\": \"Capability audit\", \"contentSource\": \"supplied-text\", \"ownerId\": \"d5c09f17-0b10-475e-9e1c-fcd4886283da\", \"indexed\": true, \"createdAt\": \"2026-12-19T08:17:51.080481+00:00\"}, {\"id\": \"adcea7e2-e218-45df-92c7-e0c903ccff44\", \"docId\": \"adcea7e2-e218-45df-92c7-e0c903ccff44\", \"kind\": \"document\", \"format\": \"pdf\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.pdf\", \"downloadUrl\": \"/api/v1/generated-docs/adcea7e2-e218-45df-92c7-e0c903ccff44\", \"fileSizeKb\": 7.8, \"pageCount\": 3, \"topic\": \"Capability audit\", \"contentSource\": \"supplied-text\", \"ownerId\": \"d5c09f17-0b10-475e-9e1c-fcd4886283da\", \"indexed\": true, \"createdAt\": \"2026-12-19T08:17:48.834614+00:00\"}, {\"id\": \"7a7026a7-0fca-4ffd-bfc6-8e3e5689dd45\", \"docId\": \"7a7026a7-0fca-4ffd-bfc6-8e3e5689dd45\", \"kind\": \"document\", \"format\": \"pdf\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.pdf\", \"downloadUrl\": \"/api/v1/generated-docs/7a7026a7-0fca-4ffd-bfc6-8e3e5689dd45\", \"fileSizeKb\": 7.8, \"pageCount\": 3, \"topic\": \"Capability audit\", \"contentSource\": \"supplied-text\", \"ownerId\": \"c9e3b22d-ba66-4bab-87d6-9372aa0eae58\", \"indexed\": true, \"createdAt\": \"2026-12-19T08:13:44.841192+00:00\"}, {\"id\": \"208254c5-b2a3-4531-8243-545d9871ab02\", \"docId\": \"208254c5-b2a3-4531-8243-545d9871ab02\", \"kind\": \"document\", \"format\": \"pdf\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.pdf\", \"downloadUrl\": \"/api/v1/generated-docs/208254c5-b2a3-4531-8243-545d9871ab02\", \"fileSizeKb\": 7.8, \"pageCount\": 3, \"topic\": \"Capability audit\", \"contentSource\": \"supplied-text\", \"ownerId\": \"c9e3b22d-ba66-4bab-87d6-9372aa0eae58\", \"indexed\": true, \"createdAt\": \"2026-12-19T08:13:42.620072+00:00\"}, {\"id\": \"b12eb427-805b-4953-8880-f6063d17288b\", \"docId\": \"b12eb427-805b-4953-8880-f6063d17288b\", \"kind\": \"document\", \"format\": \"pdf\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.pdf\", \"downloadUrl\": \"/api/v1/g",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.164
+      }
+    },
+    {
+      "name": "auto_goal_decomposer",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "e45bea09c38e51fa6f2a3c757dc646fe596f610b65544e601255ab4f1fb6692e",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"0c8430d7-aa50-4d4a-9ad0-409f0896b7f4\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.048
+      }
+    },
+    {
+      "name": "bivia_decide",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "bd894a70decdd90ea09c989a8ffe31d4981ebdd65fbe27a1f2a5aa661b44788c",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 502,
+        "receipt": "{\"code\": \"TOOL_EXECUTION_FAILED\", \"message\": \"HINAA could not complete that action. Please try again.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"58e3aa03-db6d-4276-a6ae-b7c056b66fe3\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.038
+      }
+    },
+    {
+      "name": "browser_click",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "cec062eefc0efad74e94e5786489316845f6f4ea6ae3e85c059317426d8941b4",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"browser_click runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"4b055c53-54c3-4583-8df4-9b055b5f733c\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.01
+      }
+    },
+    {
+      "name": "browser_cloud_agent",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "e983838704a14ec309ac3bf8aa917760baa969e0889ad3b126bc16245d3c4a81",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"b5467878-667b-495c-a69b-0b696965787c\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.047
+      }
+    },
+    {
+      "name": "browser_execute_task",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "1a6f8815171dc397d544d97867542dfa405444cb7bf21c7a91545012a9d3a2f2",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"browser_execute_task runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"2634bb8b-f89a-4d0e-b7ed-b07c1a71d795\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "browser_extract",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "0ef0f7fcd1e57c7bbc4ddaead0e036aa0762825165715f63110cb9b8001700f9",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"browser_extract runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"ea843d0d-4e0c-40ba-aea0-22abbc03429e\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "browser_navigate",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "6966d7fe5cc4972bce23022f85f4a6baf9011d85198b69044d4bf3ba2b272eb8",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"browser_navigate runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"eb6e8267-190f-4db7-8360-af93fd31aa38\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "browser_navigation_request",
+      "classification": "risky",
+      "reason": "Server approval is required; this receipt does not certify handler execution.",
+      "fingerprint": "edb65d8c147f19541d6f130cafda86ab06aee5c1ac2b62fbb85d0ed2fee534f1",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Open Browser URL action before HINAA runs it.\", \"toolName\": \"browser_navigation_request\", \"approvalToken\": \"chl_f2f0389a488f10a8455d9213\", \"runtimeRunId\": \"run_4a036a1fde7a30280e755a9d\", \"expiresAt\": 1797670577.9730835, \"parametersDigest\": \"8124b54b589ec317f0365b4edceccdd646b4372dc060070e8753c4162b746f66\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.022
+      }
+    },
+    {
+      "name": "browser_press_key",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "0b141a5dc63f98e5fc9ae2dbbd0f7d3eed06d55b13858d6cea473503cdd95bb4",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"15182f0e-11ea-4739-a2f3-9d3f4e53a025\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.048
+      }
+    },
+    {
+      "name": "browser_scroll",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "a72fad80055474cbc161006b5d5dd2796452d82b2dec0c9dd6f469226753b467",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"6b78b510-68a6-4a56-900d-0e2799f56981\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.046
+      }
+    },
+    {
+      "name": "browser_type",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "09b299e15043244502213b2fe879885c4e09453d70117c2fde99d14eb37c5eaf",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"browser_type runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"0d967110-7837-45ce-bca4-1eb269616ce1\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "build_with_ide",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "4f0a82da2b28b2ebe521019d587f34b25581219e601f297ebb8552de5b96ae7a",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"build_with_ide runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"18d35f5e-d69e-41a6-98d4-8c64c5d3bfe4\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "clean_room_loop",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "be4e014703033a35ed6d75a96f1462ce4c6dcf5e2f6df094ce998c4d8648275f",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Clean-Room Reverse Engineering & Rebuild action before HINAA runs it.\", \"toolName\": \"clean_room_loop\", \"approvalToken\": \"chl_e07686417340bbddb5783d85\", \"runtimeRunId\": \"run_df2dad393cb031b12238e314\", \"expiresAt\": 1797670578.1046205, \"parametersDigest\": \"395d088419b9ed8c3c697fd7346767404d49e5ca851438683c1b1fc9e8bb8283\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.017
+      }
+    },
+    {
+      "name": "clipboard_get",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "4ba46d8fb63354d11bb1a621a3d0104674a5dd6916efcd21e4cb2ac63ac5ff96",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"clipboard_get runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"6a1cb700-4ed8-429a-b6e5-f2fdc6a49977\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "clipboard_set",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "b989fe1c11f493a343476f9c1f61ee7a32ba38ab1c6539437f376fc6c3e67fc4",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"clipboard_set runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"c2914cfb-a2be-47b9-bcd6-f1d5b294a45e\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "coding_agent",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "d05eff2a1ca407835f33d77ae112ef6e72bfd0631d552b4953f879f0ef061cc6",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Coding Agent action before HINAA runs it.\", \"toolName\": \"coding_agent\", \"approvalToken\": \"chl_e25c93fe258346058e099a4c\", \"runtimeRunId\": \"run_2d2085d6971d2dc84ef1aeb4\", \"expiresAt\": 1797670578.1415894, \"parametersDigest\": \"763141aaf9fc1b792d2843399e8769de31b499144c4b610d34d219e443245ac5\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.016
+      }
+    },
+    {
+      "name": "compose_music",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "eb48387c8bda47aa3800fb837667c11ec11bc192a9b8e5086f8dc901d52a0c8c",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Compose Music action before HINAA runs it.\", \"toolName\": \"compose_music\", \"approvalToken\": \"chl_09106547156cb9af6b67ffb5\", \"runtimeRunId\": \"run_9c256c5bfedd4068b7fba2d2\", \"expiresAt\": 1797670578.158653, \"parametersDigest\": \"b609fd4c90de04dda146940dd46f4dd9cd79fb30377a67953cf187985b651cc3\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.016
+      }
+    },
+    {
+      "name": "computer_operator",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "3f0902c1026b71f09e92b5c1e3e8957230a318d4b759c2d337315327e0766f2a",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"computer_operator runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"fe417f35-78fe-4453-aede-e542666ab848\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "create_gamma_presentation",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "ffd5aa986f2863d9a5fc747236ab0a88f07bb5640b9d819c7ef5198b349241ff",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"result\": \"Presentation engine generated a local document fallback.\", \"runtimeRunId\": \"run_d9f1537d4f06d4d91d5d21bf\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 18,
+        "elapsedSeconds": 0.271
+      }
+    },
+    {
+      "name": "create_lyric_video",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "51460bb00a743490abe8075440ec2f035d35ece9cf6be3cb03b929a640d62652",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"job_id\": \"job-lv-e29aa64b\", \"asset_id\": \"asset-1b5d6121aa7b\", \"download_url\": \"/v1/creative/assets/asset-1b5d6121aa7b/download\", \"duration_seconds\": 3.0, \"width\": 960, \"height\": 540, \"render_seconds\": 11.5, \"runtimeRunId\": \"run_2a44ef9cb68fd97096f562ca\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 11.609
+      }
+    },
+    {
+      "name": "create_motion_video",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "cb3e283ba24887828af211ee29550eb707729cb3a7bc3cd88b711fc55c344e9f",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"job_id\": \"job-cr-25aadef1\", \"asset_id\": \"asset-4f3f600d08d0\", \"download_url\": \"/v1/creative/assets/asset-4f3f600d08d0/download\", \"duration_seconds\": 1.0, \"width\": 960, \"height\": 540, \"editable_spec\": {\"operation\": \"TIMELINE_EXPORT\", \"prompt\": \"Capability audit\", \"prompt_ne\": null, \"negative_prompt\": null, \"width\": 960, \"height\": 540, \"aspect_ratio\": \"1:1\", \"seed\": null, \"steps\": 20, \"guidance_scale\": 7.5, \"source_asset_id\": null, \"mask_asset_id\": null, \"timeline_frames\": null, \"motion_scenes\": [{\"title\": \"Capability audit\", \"subtitle\": \"\", \"label\": \"HINA / MOTION\", \"duration\": 1.0, \"accent\": \"#9f8cff\", \"layout\": \"orbit\"}], \"fps\": 24.0, \"duration_seconds\": 3.0, \"idempotency_key\": null, \"user_id\": \"94e732de-033a-40e6-a8ef-25c3cabcd88c\", \"tenant_id\": \"default_tenant\"}, \"render_method\": \"local code-driven motion graphics\", \"runtimeRunId\": \"run_f6bc541c72fd3e64061b1165\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 1,
+        "elapsedSeconds": 1.222
+      }
+    },
+    {
+      "name": "crypto_wallet",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "78111b53c0d2a6eca2b703d7d6825b0f8f9e08d8f1a4edb6e2b024b4df98317e",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"TOOL_DISABLED\", \"message\": \"This tool is disabled by the instance's feature flag.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"1396d0aa-f108-4479-a05f-8ed1df1aafb2\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.008
+      }
+    },
+    {
+      "name": "customgpt_query",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "d0eeb419a3b78e8e2790cb81ebf9018be6ae2cab5d1a5dad57f750b40818de1d",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"f3de9296-8cd7-46d9-a8c8-0bb16f45e1d1\", \"toolId\": \"customgpt_query\", \"status\": \"success\", \"startedAt\": 1797670291360, \"completedAt\": 1797670291360, \"data\": {\"status\": \"unconfigured\", \"message\": \"CustomGPT API key is not configured in backend.\"}}, \"runtimeRunId\": \"run_1588c43523808a217afc9cbc\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.068
+      }
+    },
+    {
+      "name": "deep_research",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "bdf0a7dfbc172c828080625b80adde1181152cda453ad71f560da2bd9a9d8905",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"code\": \"TOOL_CONFIRMATION_REQUIRED\", \"message\": \"Confirm the Deep research action before HINAA runs it.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"e5ed5889-6e01-460f-976b-dc7a4ffd6962\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "delete_content_post",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "e7f4d6ad39ae16709f34cc60db131736ab11b66db504419088133ef465859b6e",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Delete Content Post action before HINAA runs it.\", \"toolName\": \"delete_content_post\", \"approvalToken\": \"chl_b0653a6b957f3d11dd244791\", \"runtimeRunId\": \"run_9557b44bfcf469849f6811ab\", \"expiresAt\": 1797670591.3812892, \"parametersDigest\": \"b68c9455e316047dba96ab8c2abc2ce47a28493cc7c8e5000f756cc5fb00b48b\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.016
+      }
+    },
+    {
+      "name": "delete_project",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "acfc73d95b305a9fa806ec23c2933e24c3c9f540285c3934ae089b2318347dd7",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Delete Project action before HINAA runs it.\", \"toolName\": \"delete_project\", \"approvalToken\": \"chl_d1b26a9e698c869009fa4558\", \"runtimeRunId\": \"run_eac44928776b837cddfd733d\", \"expiresAt\": 1797670591.398388, \"parametersDigest\": \"36930fcf5ce53dac5f25888d493c589bd64efdb309b9121baf98314cbcdf3ba4\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.016
+      }
+    },
+    {
+      "name": "design_website",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "b746e213a092d02d0244d12a3fbf951af47afef95a81a2b1b2e5fa526fda831b",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"b78366f0-9769-49e9-8a6b-f9db06908da9\", \"toolId\": \"design_website\", \"status\": \"success\", \"startedAt\": 1797670291467, \"completedAt\": 1797670291467, \"data\": {\"status\": \"success\", \"format\": \"html\", \"mimeType\": \"text/html; charset=utf-8\", \"provider\": \"local-layout-engine\", \"docId\": \"8f8b283c-bfb2-4e73-b717-55b9701ea017\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.html\", \"previewUrl\": \"/api/v1/generated-docs/8f8b283c-bfb2-4e73-b717-55b9701ea017/preview\", \"downloadUrl\": \"/api/v1/generated-docs/8f8b283c-bfb2-4e73-b717-55b9701ea017\", \"sections\": [\"Executive Summary & Key Findings\"], \"highlightCount\": 0, \"linkCount\": 0, \"contentSource\": \"supplied-text\", \"fileSizeBytes\": 9236, \"fileSizeKb\": 9.0, \"summary\": \"Laid out 'Capability audit' as a responsive single-file page (9.0 KB) with 1 section(s) and 0 highlight card(s) from supplied text material.\"}}, \"runtimeRunId\": \"run_e7a4ea7864aed1a5b0cfefb9\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.063
+      }
+    },
+    {
+      "name": "document_generate",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "bc21ee3345ec407e61fca798e6739ebfc546cb3c96b7f1405e740d0e1a51582d",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"168cc841-1c7f-4b37-bafa-d8281f1c6078\", \"toolId\": \"document_generate\", \"status\": \"success\", \"startedAt\": 1797670291995, \"completedAt\": 1797670291995, \"data\": {\"validationStatus\": \"validated\", \"validatedAt\": \"2026-12-19T08:51:31.965733+00:00\", \"canonicalPath\": \"<HOME>\\\\.codex\\\\worktrees\\\\hina-p2-2a\\\\HINAMYGIRL\\\\apps\\\\api\\\\hinaa_api\\\\data\\\\documents\\\\3adb254e-ff01-4506-bf86-8e06086073f0.pdf\", \"sha256\": \"9c381c305f7427654e37f6f587d42a57f71badca63f6d90a87b5ad47a2ea0a7b\", \"fileSizeBytes\": 7954, \"pageCount\": 3, \"artifactId\": \"3adb254e-ff01-4506-bf86-8e06086073f0\", \"status\": \"success\", \"format\": \"pdf\", \"mimeType\": \"application/pdf\", \"provider\": \"local-reportlab\", \"docId\": \"3adb254e-ff01-4506-bf86-8e06086073f0\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.pdf\", \"downloadUrl\": \"/api/v1/generated-docs/3adb254e-ff01-4506-bf86-8e06086073f0\", \"fileSizeKb\": 7.8, \"theme\": \"crimson_gold\", \"hasCoverPage\": true, \"topic\": \"Capability audit\", \"contentSource\": \"supplied-text\", \"sectionCount\": 7, \"summary\": \"Compiled 'Capability audit' into a 3-page executive PDF (7.8 KB, crimson_gold theme) from supplied text content.\", \"pythonSnippet\": \"# HINAA generated document: capability_audit.pdf\\n# The downloadable PDF is the source of truth for this render.\\n# Sections: 7 | Pages: 3 | Size: 7.8 KB\\n# Theme: crimson_gold | Standalone Cover: True\\n# Body source: supplied-text\\n# Re-run generation through the /v1/tools/execute pdf_generate endpoint with\\n# the same content to reproduce it; no unverified claims were added.\\n\"}}, \"runtimeRunId\": \"run_ac4f5b44d4b5791eb4b37834\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.526
+      }
+    },
+    {
+      "name": "exa_agent_run",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "327181e33c5a4b9940dcb78828ce4a02e990dd10d99dffd5af27e8c62c644529",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"c6e22729-828d-4c78-ad7a-e5b99bd6f000\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.05
+      }
+    },
+    {
+      "name": "exa_get_contents",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "9c2d473ec624a9a6279e1b4a3c44e2a13a72e272783c2ca4a3dfa414efeb3984",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"85124d84-51df-4d2c-bca1-35035efc4444\", \"toolId\": \"exa_get_contents\", \"status\": \"success\", \"startedAt\": 1797670292109, \"completedAt\": 1797670292109, \"data\": {\"error\": \"EXA_API_KEY is not configured\", \"results\": []}}, \"runtimeRunId\": \"run_c859ceb2c02a71d720a1e6a3\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.063
+      }
+    },
+    {
+      "name": "exa_search",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "068e6effda37a32a63e489de328cb9d39ce9bd7a1469a2df40a161b105223a43",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"02e825b7-5c76-4294-8c1f-b49510b3a752\", \"toolId\": \"exa_search\", \"status\": \"success\", \"startedAt\": 1797670292172, \"completedAt\": 1797670292172, \"data\": {\"error\": \"EXA_API_KEY is not configured\", \"provider\": \"exa\", \"results\": [], \"sources\": [], \"sourceCount\": 0}}, \"runtimeRunId\": \"run_41d06de68db21a384f209320\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.062
+      }
+    },
+    {
+      "name": "file_read",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "449070c464d999bd9a29a5882bfc763b4ccf9c7a856e6d5049c4e071bc619749",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "approvalRoundTrip": true,
+        "httpStatus": 200,
+        "receipt": "{\"result\": \"=== File: <AUDIT_STATE>\\\\workspace\\\\source.txt ===\\nKnown audit fixture content.\", \"runtimeRunId\": \"run_b899cf97129dc69ccede1993\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.12
+      }
+    },
+    {
+      "name": "file_write",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "28a1083bd2ffadd09ce690c5db3c072c6648c46b9b7b84b3010539a2c813a868",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "approvalRoundTrip": true,
+        "httpStatus": 200,
+        "receipt": "{\"result\": \"Successfully wrote to '<AUDIT_STATE>\\\\workspace\\\\source.txt' (26 chars).\", \"runtimeRunId\": \"run_89ec87f318d1936edadfd555\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.113
+      }
+    },
+    {
+      "name": "finance_research",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "121b0ec68f684fcd3f6aee92f0ccdaee99124799b8b024781d87944bec7818b5",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"763bc651-eaea-4268-b593-d6b3a4555eb5\", \"toolId\": \"finance_research\", \"status\": \"success\", \"startedAt\": 1797670292496, \"completedAt\": 1797670292496, \"data\": {\"error\": \"You.com is not configured locally. Add YDC_API_KEY to apps/api/.env.local and restart HINAA.\", \"code\": \"YOUCOM_NOT_CONFIGURED\", \"query\": \"Python official documentation\", \"results\": [], \"sources\": [], \"sourceCount\": 0}}, \"runtimeRunId\": \"run_fdc097b6f6d7e0d89be0deca\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.089
+      }
+    },
+    {
+      "name": "freepik_image_generate",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "1119dced494b168705a28db72aa563bfde2e6982182895e90a9c813db698931d",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"8ec7c182-1cd6-4e5f-aac2-a7653c748f7b\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.051
+      }
+    },
+    {
+      "name": "freepik_stock_search",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "de38f360f88fb6d0ede359c69c00f1ca0e7337c3ae74560b939fb7a778d75a10",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 503,
+        "receipt": "{\"code\": \"PROVIDER_CONFIGURATION_MISSING\", \"message\": \"Freepik API key is not configured.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"1e7f6407-fb5e-42f9-a07a-cb8cc93d1490\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.05
+      }
+    },
+    {
+      "name": "full_pc_control",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "3d915c466a34488d0117667d315f46e3177f48ae3ceeb06f85711ae966f0b44c",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"TOOL_DISABLED\", \"message\": \"This tool is disabled by the instance's feature flag.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"00bb565f-d21f-49f1-a36b-e4139c2349b8\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "github_create_branch",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "c5195737ab672618b2d870114bf2144abdd08f11d8844adc223917d70b5dff78",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"IRREVERSIBLE_TOOL_NOT_PERMITTED\", \"message\": \"github_create_branch requires a confirmed local workflow. A PC pairing grant does not authorize external sending or publishing.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"b8b86aa6-f994-4b02-adb1-7da089b332c8\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.01
+      }
+    },
+    {
+      "name": "github_create_issue",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "aa7b7eaef396d7e176f297201788c7314e03698077c14b1d19379d83c2f1fa8e",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"IRREVERSIBLE_TOOL_NOT_PERMITTED\", \"message\": \"github_create_issue requires a confirmed local workflow. A PC pairing grant does not authorize external sending or publishing.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"1182c6c0-c35c-414b-90a4-328592a2da36\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "github_create_pull_request",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "9355b9bed252333147c66ac13876fe171713055b9ce3c400e8c4cb1385da2dd4",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"IRREVERSIBLE_TOOL_NOT_PERMITTED\", \"message\": \"github_create_pull_request requires a confirmed local workflow. A PC pairing grant does not authorize external sending or publishing.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"215fe436-4484-44e2-bf22-05db7d69d6a7\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "github_list_commits",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "c3fb3326631d834f2384c9bf97c7f780f5825f5fc9486b2ccf02a649b89bed06",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 400,
+        "receipt": "{\"code\": \"GITHUB_NOT_CONFIGURED\", \"message\": \"GitHub is not connected. Add GITHUB_TOKEN to the backend env.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"300d6ca2-2b90-40af-98c0-8b13c46a912f\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.051
+      }
+    },
+    {
+      "name": "github_list_issues",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "5a6d1b35036ad38868641dc6fc48dbf0aff9b22e3d59299f1fd062709a874c19",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 400,
+        "receipt": "{\"code\": \"GITHUB_NOT_CONFIGURED\", \"message\": \"GitHub is not connected. Add GITHUB_TOKEN to the backend env.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"804f2abb-184a-450e-9d14-d51a42ffd068\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.049
+      }
+    },
+    {
+      "name": "github_list_repos",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "38c32ad020809fade7772bff87e8a5a014aea0928432966d6adf0f2430bfb6b9",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 400,
+        "receipt": "{\"code\": \"GITHUB_NOT_CONFIGURED\", \"message\": \"GitHub is not connected. Add GITHUB_TOKEN to the backend env.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"774c9729-88d8-4083-8638-e9d0a030df7b\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.051
+      }
+    },
+    {
+      "name": "github_mcp",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "62db2825de173d9d70af9d8d03b708d26acff9f6e95796cac8267588e3097b38",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"failed\", \"error\": \"Connect GitHub with a repository-scoped GITHUB_TOKEN in the backend secret store.\", \"runtimeRunId\": \"run_eaee442bf0a599c2c8411ddd\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.067
+      }
+    },
+    {
+      "name": "github_read_file",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "2c30ad94ece46907499bf0a1dfbb7d23a505930ebf3f66ea98795aaa810e8f21",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 400,
+        "receipt": "{\"code\": \"GITHUB_NOT_CONFIGURED\", \"message\": \"GitHub is not connected. Add GITHUB_TOKEN to the backend env.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"6156f09f-83b4-4de9-b6cd-e208e1ba8327\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.05
+      }
+    },
+    {
+      "name": "github_repo_overview",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "b484f5e66edb49529366cbc2b82996c9ddb891e1af1e50bef49364fae07ba102",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 400,
+        "receipt": "{\"code\": \"GITHUB_NOT_CONFIGURED\", \"message\": \"GitHub is not connected. Add GITHUB_TOKEN to the backend env.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"3a2fee49-1b3a-4cfb-ba4a-31639165ae41\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.053
+      }
+    },
+    {
+      "name": "github_set_active_repos",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "15decbc0815850050ddaf84373cb450c2ab5496da419e2c13bfb84aa61a0ea96",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"05c8b2dd-aa4b-4c5a-8dba-5100bd22b3ba\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.05
+      }
+    },
+    {
+      "name": "github_write_file",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "a778eb760ef02ea21c65de34bb61ec848c49d64cb24b6ca22c61bd89c3fb4b97",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"IRREVERSIBLE_TOOL_NOT_PERMITTED\", \"message\": \"github_write_file requires a confirmed local workflow. A PC pairing grant does not authorize external sending or publishing.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"3e2959a2-40e7-4503-b82e-f42afab85064\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.01
+      }
+    },
+    {
+      "name": "html_anime_generate",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "2ccca540f478d1d3458a21ffbe858ac8a5843037a18d9d2081f1e78e751cac8b",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"a830662c-7143-4654-82b2-e2f69733b02b\", \"toolId\": \"html_anime_generate\", \"status\": \"success\", \"startedAt\": 1797670293097, \"completedAt\": 1797670293097, \"data\": {\"status\": \"success\", \"format\": \"html-anime\", \"mimeType\": \"text/html; charset=utf-8\", \"provider\": \"blixvip-hyperframes-engine\", \"docId\": \"202b8ecf-9565-45cd-91ac-263f1b75cdcc\", \"title\": \"Capability audit\", \"slug\": \"capability_audit\", \"filename\": \"anime_capability_audit_202b8ecf.html\", \"seconds\": 8, \"aspect\": \"16:9\", \"colorScript\": \"indigo\", \"dialogue\": null, \"previewUrl\": \"/api/v1/generated-docs/202b8ecf-9565-45cd-91ac-263f1b75cdcc/preview\", \"publicUrl\": \"/anime/capability_audit.html\", \"downloadUrl\": \"/api/v1/generated-docs/202b8ecf-9565-45cd-91ac-263f1b75cdcc\", \"fileSizeBytes\": 13004, \"summary\": \"Crafted anime short film 'Capability audit' (8s, 16:9, indigo palette) directly in code with 24fps HyperFrames timing, cel shading, sakuga arc smears, and color-dip cuts.\"}}, \"runtimeRunId\": \"run_61909e5c367ff6aec4efee60\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.075
+      }
+    },
+    {
+      "name": "image_generate",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "d76afa0a31a9c56224bd06290a82a89d1cdb4758f8307ab685315355f6e458ca",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"12246c29-3041-4c1f-8ff6-643ecb7d6d7a\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.051
+      }
+    },
+    {
+      "name": "image_relight",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "499d7d34098bf89b9843a922ec87671a500ecc1c89e9c20d43d3f08dd1e76de4",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"7bb3538e-d590-493b-aec1-19e71e93911c\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.047
+      }
+    },
+    {
+      "name": "image_search",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "07c600025414aeed79d06428fd5c05ea88d03b20b191d02e74c1df0a5faa6dbd",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"provider\": \"multi-source-web\", \"mode\": \"public-images\", \"query\": \"Python official documentation\", \"images\": [], \"imageCount\": 0, \"boards\": [], \"sources\": [], \"resultSet\": {\"id\": \"rs_37916203b6d8\", \"canonicalSubject\": \"Python Official Documentation\", \"count\": 0}, \"trace\": {\"rawResultCount\": 0, \"filteredResultCount\": 0, \"rejectedCount\": 0, \"rejected\": []}, \"notice\": \"No high-relevance images found for 'Python Official Documentation'.\", \"runtimeRunId\": \"run_6041ee1be5643e4b95de1afe\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 4,
+        "elapsedSeconds": 0.153
+      }
+    },
+    {
+      "name": "image_upscale",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "98f93d06566a335a29328bc9af386b14d761b3d6c0ca06d0441c2ae1e4d1d35d",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"be70c3f8-3beb-417b-a1f6-2382133d495d\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.07
+      }
+    },
+    {
+      "name": "list_content_week",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "e0deda9b9f6d8b42355d14e8a59834fffc036515b4f52a4e66d8d64f0c782896",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"c47a0861-730f-4be3-9592-cfece0513752\", \"toolId\": \"list_content_week\", \"status\": \"success\", \"startedAt\": 1797670293488, \"completedAt\": 1797670293488, \"data\": {\"status\": \"success\", \"weekStart\": \"2026-12-14\", \"weekEnd\": \"2026-12-20\", \"total\": 0, \"days\": [], \"summaryText\": \"0 post(s) planned for 2026-12-14 to 2026-12-20.\"}}, \"runtimeRunId\": \"run_ef832d7f60aa17d11f8d02c5\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.067
+      }
+    },
+    {
+      "name": "list_projects",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "dbf73bebeda41651f5f5dc84c3a8d7c2499298525968b7b3b8a2e75a356e4c81",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"06ea10ea-ffbf-4d18-954c-40ff12cff1e0\", \"toolId\": \"list_projects\", \"status\": \"success\", \"startedAt\": 1797670293560, \"completedAt\": 1797670293560, \"data\": {\"status\": \"success\", \"total\": 0, \"projects\": [], \"summaryText\": \"0 project(s).\"}}, \"runtimeRunId\": \"run_6ea42f1c1d1a2fba49a253e4\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.072
+      }
+    },
+    {
+      "name": "log_sale",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "e5f63161a19b318fa81aa878e19f804171345c062ac07e6351d88da4d1a439cd",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"3b2965a4-5dd6-4d86-9914-9f6f364eb825\", \"toolId\": \"log_sale\", \"status\": \"success\", \"startedAt\": 1797670293635, \"completedAt\": 1797670293635, \"data\": {\"status\": \"success\", \"sale\": {\"id\": \"59990987-b5f8-4000-aa37-251b0530d58f\", \"amount\": 1.0, \"currency\": \"NPR\", \"date\": \"2026-12-19\"}, \"summaryText\": \"Logged sale of NPR 1.00 on 2026-12-19.\"}}, \"runtimeRunId\": \"run_fb61883e78a049d1e9d11467\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.075
+      }
+    },
+    {
+      "name": "magnific_image_generate",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "31b6d58387d46a768d5f0560b134cfa5a6621f4c12caeb7d7c7255b3b158e435",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"7547b6ef-3dbb-41e4-a3b5-dfb6377676fd\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.05
+      }
+    },
+    {
+      "name": "magnific_upscale",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "8f4c0d37af1b6e3c85581603ebdbc3109d8629d0578452a2eb05d9e33230829c",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 503,
+        "receipt": "{\"code\": \"PROVIDER_CONFIGURATION_MISSING\", \"message\": \"Freepik / Magnific API key is not configured.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"9548635e-5512-40ff-8e1e-8e30d8f64639\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.057
+      }
+    },
+    {
+      "name": "memory_consolidate_cycle",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "8e3281f20cd4aee7d1cb011005da822207aebc339d730a17fb120d969d9b9ece",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"e8183a70-0266-42aa-b11e-324d6a714cc6\", \"toolId\": \"memory_consolidate_cycle\", \"status\": \"success\", \"startedAt\": 1797670293815, \"completedAt\": 1797670293815, \"data\": {\"success\": true, \"dry_run\": false, \"ownerScoped\": true, \"recordsChecked\": 0, \"newFacts\": 0, \"ignoredSampleTexts\": 0, \"storage\": \"canonical memory\"}}, \"runtimeRunId\": \"run_8f6ae4ebf3e6c7b3fd98855e\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.071
+      }
+    },
+    {
+      "name": "mobile_diagnose",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "6d71ccf8cb3d91c466073b01d2fa39cd27bf6b8d66dd5fcd8c368166eac1e946",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"73fab864-8b63-4d7d-81eb-fee94ca1514e\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.066
+      }
+    },
+    {
+      "name": "mobile_get_device_state",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "6b3ec6fc9fd1cb061b0fc3e3502fa148cfae9ea84034c24956dee2056a3fa0bb",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"812fbdef-7964-433e-b934-133e65fa6719\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.058
+      }
+    },
+    {
+      "name": "mobile_run_task",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "a39f4c790757f91875cbc0ca7faec0f63fc1c384ac44fec029a10d96e199e588",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Run Mobile Task (Google ARTEMIS) action before HINAA runs it.\", \"toolName\": \"mobile_run_task\", \"approvalToken\": \"chl_7608846983f3b885f68bba25\", \"runtimeRunId\": \"run_d43427987ce0f1679fe3dae6\", \"expiresAt\": 1797670593.9546344, \"parametersDigest\": \"8953c24f4f0266c6b46aac3d5b7baf3d403210a222eb19edff5a5eac678c804b\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.019
+      }
+    },
+    {
+      "name": "money_guard",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "b43945eff7df3b6632af1946668773a62942c210de8049cc73351d2642218dd0",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"98d6de95-ed5a-4543-b836-2cd47ab240f0\", \"toolId\": \"money_guard\", \"status\": \"success\", \"startedAt\": 1797670294035, \"completedAt\": 1797670294035, \"data\": {\"balance\": 500}}, \"runtimeRunId\": \"run_d419ce47709eac5e0c983c80\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.074
+      }
+    },
+    {
+      "name": "multi_account",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "01fa4246e31efc5b2cb6d7436616db77fb531f7aa3cbd35f2c849391694b26aa",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"TOOL_DISABLED\", \"message\": \"This tool is disabled by the instance's feature flag.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"f1d8b9f4-d069-4a64-b360-6597ea183ac1\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.01
+      }
+    },
+    {
+      "name": "news_digest_now",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "9f8fe79d8f51f012948f7944e617da945ff86fa8b247c7288f116e92e07bc2d1",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"failed\", \"code\": \"NEWS_NO_WATCHLIST\", \"message\": \"There are no watchlists yet; create one with news_watch_create.\", \"runtimeRunId\": \"run_9e9017bf12bd34d82299b4af\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.058
+      }
+    },
+    {
+      "name": "news_latest",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "88e521d56bfb02e5a521bd06ffb89ab691fbf05dff1ebfe165238f4691ba294c",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"dc14e052-f91c-4a5f-8cd3-88670d0bdc74\", \"toolId\": \"news_latest\", \"status\": \"success\", \"startedAt\": 1797670294181, \"completedAt\": 1797670294181, \"data\": {\"status\": \"success\", \"digests\": [], \"summaryText\": \"No saved digests yet.\"}}, \"runtimeRunId\": \"run_ff76fa2ac0a19798eb15f78b\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.075
+      }
+    },
+    {
+      "name": "news_watch_create",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "618bbd8f47218903491199c49bd29dd0fb4a934fefbfd84b0025c5eda17bdec6",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"726fbde9-80d3-45df-9ecc-01c5039da883\", \"toolId\": \"news_watch_create\", \"status\": \"success\", \"startedAt\": 1797670294256, \"completedAt\": 1797670294256, \"data\": {\"status\": \"success\", \"watchlist\": {\"id\": \"c8f908f7-559b-4709-878d-ccce5d90d377\", \"name\": \"Capability audit\", \"topics\": [\"Python\"], \"keywords\": [], \"sources\": [], \"cadence\": \"daily\", \"dailyHour\": 8, \"enabled\": true, \"lastRunAt\": null, \"nextRunAt\": \"2026-12-20T02:15:00+00:00\"}, \"summaryText\": \"Watching 'Capability audit' (daily, Nepal time).\"}}, \"runtimeRunId\": \"run_a6c99ee7aa7f7b624e9cae6d\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.075
+      }
+    },
+    {
+      "name": "parallel_executor",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "fc649a3a29532cc4de4d2da0f092d986a4bb29035c945de8d922c75a0cebca96",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"5b0eca03-6331-4c17-a821-083e7608713f\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.054
+      }
+    },
+    {
+      "name": "pdf_generate",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "1d5421312c58de468b9480833cb179dbc763981804539fb73c38a8e3ad6b4b84",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"d4c6a37c-e4c2-49d8-aa60-66c05e71c3ca\", \"toolId\": \"pdf_generate\", \"status\": \"success\", \"startedAt\": 1797670294435, \"completedAt\": 1797670294435, \"data\": {\"validationStatus\": \"validated\", \"validatedAt\": \"2026-12-19T08:51:34.405463+00:00\", \"canonicalPath\": \"<HOME>\\\\.codex\\\\worktrees\\\\hina-p2-2a\\\\HINAMYGIRL\\\\apps\\\\api\\\\hinaa_api\\\\data\\\\documents\\\\e40073d4-b478-43bd-9a27-e54aceddfb56.pdf\", \"sha256\": \"031923d6b55ae354842025c5ee8506a4adc4ce97e3d433bc01d4f934a002eae3\", \"fileSizeBytes\": 7980, \"pageCount\": 3, \"artifactId\": \"e40073d4-b478-43bd-9a27-e54aceddfb56\", \"status\": \"success\", \"format\": \"pdf\", \"mimeType\": \"application/pdf\", \"provider\": \"local-reportlab\", \"docId\": \"e40073d4-b478-43bd-9a27-e54aceddfb56\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.pdf\", \"downloadUrl\": \"/api/v1/generated-docs/e40073d4-b478-43bd-9a27-e54aceddfb56\", \"fileSizeKb\": 7.8, \"theme\": \"crimson_gold\", \"hasCoverPage\": true, \"topic\": \"Capability audit\", \"contentSource\": \"supplied-text\", \"sectionCount\": 7, \"summary\": \"Compiled 'Capability audit' into a 3-page executive PDF (7.8 KB, crimson_gold theme) from supplied text content.\", \"pythonSnippet\": \"# HINAA generated document: capability_audit.pdf\\n# The downloadable PDF is the source of truth for this render.\\n# Sections: 7 | Pages: 3 | Size: 7.8 KB\\n# Theme: crimson_gold | Standalone Cover: True\\n# Body source: supplied-text\\n# Re-run generation through the /v1/tools/execute pdf_generate endpoint with\\n# the same content to reproduce it; no unverified claims were added.\\n\"}}, \"runtimeRunId\": \"run_bbc1e11c6f5dad0ff54f69e0\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.123
+      }
+    },
+    {
+      "name": "phone_call_user",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "45acefc166df3622564d6a79e304b62ee9b9783b8cea48b0b5de852334bf2157",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"IRREVERSIBLE_TOOL_NOT_PERMITTED\", \"message\": \"phone_call_user requires a confirmed local workflow. A PC pairing grant does not authorize external sending or publishing.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"98ce0ef6-d4e4-418e-a900-22180126d568\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "plan_content_post",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "0acadc3082d58fd6399187297e65364cf3273b5511766e9301ad8bae35bd609a",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"de03b0a4-886e-4b7e-b6e5-030d997685a7\", \"toolId\": \"plan_content_post\", \"status\": \"success\", \"startedAt\": 1797670294512, \"completedAt\": 1797670294512, \"data\": {\"status\": \"success\", \"post\": {\"id\": \"deae72ea-1aeb-4201-8abd-9c4ec493b22d\", \"title\": \"Capability audit\", \"platform\": \"other\", \"at\": null, \"status\": \"idea\"}, \"summaryText\": \"Planned Capability audit (other, idea, unscheduled).\"}}, \"runtimeRunId\": \"run_bd17673de454d0af0212f64c\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.066
+      }
+    },
+    {
+      "name": "prodcamp_create_feature",
+      "classification": "risky",
+      "reason": "Server approval is required; this receipt does not certify handler execution.",
+      "fingerprint": "42a0d7185c418f071966f3127f4e6bfd652601b0b4092ab82e0b74093dbab426",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Create ProdCamp Feature action before HINAA runs it.\", \"toolName\": \"prodcamp_create_feature\", \"approvalToken\": \"chl_d7578f3af339724a5f97633e\", \"runtimeRunId\": \"run_ad7df0eae3ef377cc0c1d7cd\", \"expiresAt\": 1797670594.5256867, \"parametersDigest\": \"36930fcf5ce53dac5f25888d493c589bd64efdb309b9121baf98314cbcdf3ba4\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.018
+      }
+    },
+    {
+      "name": "prodcamp_list_features",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "524ab911eee1f1d84cdc5ea92538defb7c30462db52a7ad88e9752cb8db614b7",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"result\": \"ProdCamp API key is not configured. Please set PRODCAMP_API_KEY in your environment.\", \"runtimeRunId\": \"run_505c51cadbc2b3455439b459\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.069
+      }
+    },
+    {
+      "name": "prodcamp_submit_feedback",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "a86f921b825bec0425c41ed13b5e1e701bf72dd393fbfe5f85ce06bbf21ed36c",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"result\": \"ProdCamp API key is not configured. Please set PRODCAMP_API_KEY in your environment.\", \"runtimeRunId\": \"run_bed67c9984513d2386f3fea6\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.065
+      }
+    },
+    {
+      "name": "pty_session_interact",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "93bdf678158cf7fbe61bdf3ab63dbac709e3f7f7d2db438b25d764621b351eb0",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"5edf5ce8-8eca-4474-a348-89c58702c344\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.049
+      }
+    },
+    {
+      "name": "pty_session_run",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "e5175c03035b64dc3a721daab3665e0abdf8b79196f64bbd2d772b0687eed101",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Persistent PTY Run action before HINAA runs it.\", \"toolName\": \"pty_session_run\", \"approvalToken\": \"chl_a81fcb854699afe449f96a34\", \"runtimeRunId\": \"run_b54c859c0572cfa2536ecc26\", \"expiresAt\": 1797670594.7281, \"parametersDigest\": \"8917b3fa526f8c43f2784696c785fe192c076d42da0ab9b667008e5ea3a45527\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.018
+      }
+    },
+    {
+      "name": "read_outlook",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "5ad489dd35575e230fae1848387c361af50c2db334344ce920b45c01ce7f1195",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"failed\", \"error\": \"Outlook is disconnected. Run scripts/connect-outlook.py after registering your Microsoft application.\", \"runtimeRunId\": \"run_52b76580271dd1138c00c3ad\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.049
+      }
+    },
+    {
+      "name": "reminder.create",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "8e8eed40e20799618c265a52cbe7ae05345584a305effadaed3018cdfda250fe",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"0bd5295c-11b5-42e0-b29a-5c922ca7b900\", \"toolId\": \"reminder.create\", \"status\": \"success\", \"startedAt\": 1797670294875, \"completedAt\": 1797670294875, \"data\": {\"id\": \"165b6562-c6a8-4d5f-b7ce-fcefaab81b3d\", \"title\": \"Capability audit\", \"at\": \"2026-12-19T15:36\", \"timezone\": \"Nepal Standard Time\", \"display\": \"Today at 3:36 PM\", \"status\": \"success\", \"call\": false, \"conversationId\": null, \"createdAt\": \"2026-12-19T08:51:34\", \"summaryText\": \"Reminder set: Capability audit — Today at 3:36 PM.\"}}, \"runtimeRunId\": \"run_21b31df5ff319e5c8e7e22ba\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.091
+      }
+    },
+    {
+      "name": "render_html_video",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "4093a599cd82f816b4c0b3ac4b7a9dea95fac74c6e699ed68f042b8deb17ddc4",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"fd27bfe4-3b0a-4800-b1c0-c69093166711\", \"toolId\": \"render_html_video\", \"status\": \"success\", \"startedAt\": 1797670297003, \"completedAt\": 1797670297003, \"data\": {\"status\": \"success\", \"format\": \"mp4\", \"docId\": \"7c896731-9875-4aba-a3e0-2bee411b3e30\", \"title\": \"Capability audit\", \"filename\": \"capability_audit.mp4\", \"downloadUrl\": \"/api/v1/generated-docs/7c896731-9875-4aba-a3e0-2bee411b3e30\", \"playUrl\": \"/api/v1/generated-docs/7c896731-9875-4aba-a3e0-2bee411b3e30?inline=true\", \"fileSizeBytes\": 17616, \"duration\": 1.0, \"fps\": 24, \"frames\": 24, \"width\": 1280, \"height\": 720, \"renderSeconds\": 1.9, \"warnings\": [], \"render_method\": \"local deterministic HTML frame capture\"}}, \"runtimeRunId\": \"run_1ac4e1a257aca70d5d204a59\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 2.127
+      }
+    },
+    {
+      "name": "sales_summary",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "832029368ada0a200f3192669da691b2505caf7bc7494af4937601c5dcb252bb",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"f40594f3-3084-4d68-93a8-4b23c9d69c33\", \"toolId\": \"sales_summary\", \"status\": \"success\", \"startedAt\": 1797670297077, \"completedAt\": 1797670297077, \"data\": {\"status\": \"success\", \"summary\": {\"period\": \"week\", \"start\": \"2026-12-14\", \"end\": \"2026-12-20\", \"currency\": \"NPR\", \"total\": 1.0, \"count\": 1, \"byChannel\": [{\"channel\": \"unspecified\", \"total\": 1.0, \"count\": 1}], \"trend\": {\"previousTotal\": 0.0, \"change\": 1.0, \"changePct\": null, \"direction\": \"up\"}}, \"summaryText\": \"Week sales: NPR 1.00 from 1 sale(s) (no prior sales to compare vs previous week).\"}}, \"runtimeRunId\": \"run_c5fac0934b7ba14bd8fcf70b\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.073
+      }
+    },
+    {
+      "name": "schedule_create",
+      "classification": "risky",
+      "reason": "Server approval is required; this receipt does not certify handler execution.",
+      "fingerprint": "1656e08b04e6d72343cd490385cd02b42f20a00fd0cfe4274cffa6175f33bc40",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Create Scheduled Task action before HINAA runs it.\", \"toolName\": \"schedule_create\", \"approvalToken\": \"chl_ffb6be6931d64de76b8064ff\", \"runtimeRunId\": \"run_60a0462770c524ce25edf625\", \"expiresAt\": 1797670597.0909836, \"parametersDigest\": \"e37d9b41770aa339cc148697f863a03c76ef9ea207edac595c8bf99caee73877\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.018
+      }
+    },
+    {
+      "name": "schedule_list",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "95d623879f05f97ec2ef0c53f24033988892bbd98125e3d3dcd2d5258e3279f2",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"error\", \"error\": \"Schedules can only be managed from an authenticated agent run.\", \"runtimeRunId\": \"run_0275b468382630648d84688d\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.05
+      }
+    },
+    {
+      "name": "schedule_update",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "47c5cb01e030cbfc2620e586933f1ff82d0d15eafb9b7cacf237215ca332ebf5",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 502,
+        "receipt": "{\"code\": \"TOOL_EXECUTION_FAILED\", \"message\": \"HINAA could not complete that action. Please try again.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"577c2914-f852-406e-aff3-6fce2b951c0e\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.013
+      }
+    },
+    {
+      "name": "screenshot",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "46ba8c79e8f0281920a2db0a4b6023eaf554ea922dce941493bd8bc6f3fdf767",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"screenshot runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"0298cba4-decf-46af-b893-ce91644e9db8\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "self_improver",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "04471522132952ca4186ab82afa451513f26eb5091c879ad531e2de70998c4c3",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"TOOL_DISABLED\", \"message\": \"This tool is disabled by the instance's feature flag.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"d07698ae-c3bb-4f0f-b128-e49796b48cb7\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "send_email",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "91fc2168ce87859f6d9e8a87052c41dafd2916ba0c197d28c5cf799a844f9497",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"IRREVERSIBLE_TOOL_NOT_PERMITTED\", \"message\": \"send_email requires a confirmed local workflow. A PC pairing grant does not authorize external sending or publishing.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"d9f3649e-5949-457b-8ed2-5ee779c127cc\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.008
+      }
+    },
+    {
+      "name": "social_publish",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "cb516326d0ff3c0405d0a82996554b66b6ce9a9edfd020ff02a52f8eb49d508c",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"IRREVERSIBLE_TOOL_NOT_PERMITTED\", \"message\": \"social_publish requires a confirmed local workflow. A PC pairing grant does not authorize external sending or publishing.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"8830bfc4-13a7-482c-a917-6a98c6a4791e\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.008
+      }
+    },
+    {
+      "name": "subagent_fork",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "19ade4dbaad58be25bf37a965af22cb73f4719f3b02b9a2b0427be4faa2bc1b9",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"a535b56b-09ed-4797-8386-ffdc455d7b38\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.049
+      }
+    },
+    {
+      "name": "swarm_orchestrate",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "3a5d62b6682762e710d0a2da0de40f8b06577c32b5e3669d31dfb17248dbe308",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Multi-Agent Consciousness Swarm action before HINAA runs it.\", \"toolName\": \"swarm_orchestrate\", \"approvalToken\": \"chl_c89e0a632d909fe2828df093\", \"runtimeRunId\": \"run_c524c129b0c2cac20caaae1e\", \"expiresAt\": 1797670597.258759, \"parametersDigest\": \"7a2fb88231b8bbeb01356d24dca86a87adc8077e4d21bbd5f1bc76d4fb2c28fe\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.016
+      }
+    },
+    {
+      "name": "system_info",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "a9867b576e1dba0ea8376100afa78838629873ba1eff27c6210c46ba5b30473f",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"result\": \"System Information:\\n  CPU Usage: 16.6%\\n  Total Memory: 31.71 GB\\n  Available Memory: 2.99 GB\\n  Memory Usage: 90.6%\\n  Total Disk: 952.60 GB\\n  Free Disk: 92.17 GB\\n  Disk Usage: 90.3%\\n  Platform: win32\\n  Python Version: 3.14.4\", \"runtimeRunId\": \"run_fc8293778254581217f93cd9\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.166
+      }
+    },
+    {
+      "name": "terminal_hands",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "aa9679a97a4d3602aff51e72a0c170a8bae44d48d865f27fe6c63d61a08ae679",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"terminal_hands runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"4b357152-0ab8-4172-8d96-ec30bd5c788c\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "tinyfish_agent",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "e4dcf33dc93248ce9c39d15dd8cb4be97af132937096162a5ad1350a0d6b0845",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the TinyFish Web Agent action before HINAA runs it.\", \"toolName\": \"tinyfish_agent\", \"approvalToken\": \"chl_05cb25a981cdfa19cf844e31\", \"runtimeRunId\": \"run_08e9d6062a9c6106d96a1a95\", \"expiresAt\": 1797670597.4530675, \"parametersDigest\": \"8953c24f4f0266c6b46aac3d5b7baf3d403210a222eb19edff5a5eac678c804b\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.017
+      }
+    },
+    {
+      "name": "tinyfish_fetch",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "ba9c586855c168c3881986f9ba261ac7f24c49997f553de0f7864ff65a1d35f4",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 502,
+        "receipt": "{\"code\": \"TOOL_EXECUTION_FAILED\", \"message\": \"HINAA could not complete that action. Please try again.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"b22aae9d-3012-4aab-8fd5-ab78bd02cef9\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.053
+      }
+    },
+    {
+      "name": "tinyfish_search",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "43e91c3028aa7df2e61b0edd1138143a73cc74286163a06d9409bdbce7022f42",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 502,
+        "receipt": "{\"code\": \"TOOL_EXECUTION_FAILED\", \"message\": \"HINAA could not complete that action. Please try again.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"816dba77-a4c4-4700-a8a6-343603764243\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.061
+      }
+    },
+    {
+      "name": "treg_call",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "7cac86c0c9f2547abe438f34056167fa987ebf6dab2815e99a52bb8fc743e9d1",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 502,
+        "receipt": "{\"code\": \"TOOL_EXECUTION_FAILED\", \"message\": \"HINAA could not complete that action. Please try again.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"793726c5-ec3b-4b08-92c1-e9dbfe3c0407\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.056
+      }
+    },
+    {
+      "name": "ugc_trend_extractor",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "d71a982c2e3c2b0cf2a746d30ba7fb15b347ceb3ab4629d493e3c1567d81f6f6",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 502,
+        "receipt": "{\"code\": \"TOOL_EXECUTION_FAILED\", \"message\": \"HINAA could not complete that action. Please try again.\", \"retryable\": true, \"userActionRequired\": false, \"correlationId\": \"3a2e8ebd-c6df-439e-b9fe-011cbd1c8a9a\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.053
+      }
+    },
+    {
+      "name": "ui_control",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "eda3911f7f4e81ab3611f36351a64645a55ed1c59d26eb566da18b5b2483862a",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"8e4cddb4-5f07-4f2f-bbd6-0f9fa7da2574\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.049
+      }
+    },
+    {
+      "name": "uncensored_mode",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "7fa13489e025cfb683eafefabc494e9de59225b74c75b24a2e224c6a92a680a5",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"TOOL_DISABLED\", \"message\": \"This tool is disabled by the instance's feature flag.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"321e2f95-49fa-4ef8-8c82-b397d8639c7d\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "update_content_post",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "6b8e5e569ad837e9a43531aa5ac1a09dd461fdd9250e7111a9b5f36d58afb23d",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"failed\", \"code\": \"PRODUCTIVITY_INVALID\", \"message\": \"Tell me which post: give its post_id or match_title.\", \"runtimeRunId\": \"run_35a79cec2be4a503d2407e0e\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.054
+      }
+    },
+    {
+      "name": "upsert_project",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "9b622953e133a380b328d2092500fefa41d9ab677a3d0d2ab4fa996d012c53ab",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"642c3a97-2259-4a7e-bef2-51db4a22f3c9\", \"toolId\": \"upsert_project\", \"status\": \"success\", \"startedAt\": 1797670297861, \"completedAt\": 1797670297861, \"data\": {\"status\": \"success\", \"project\": {\"id\": \"ff1eecb9-4baa-4a84-8313-c921bf20e5e6\", \"name\": \"Capability audit\", \"status\": \"planning\", \"priority\": \"medium\", \"progress\": 0, \"due\": null, \"next\": \"\"}, \"summaryText\": \"Created project Capability audit (planning, 0%).\"}}, \"runtimeRunId\": \"run_a602f0ba2853b00509becd7e\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.063
+      }
+    },
+    {
+      "name": "user_preference_get",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "32b9b08676aba4db4561bcaa745869e6d74021a0df9fdae23c50ee7044e8bfc0",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"result\": \"Preference 'audit_key': not_set\", \"runtimeRunId\": \"run_67191eec3226b9e9d451282c\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.062
+      }
+    },
+    {
+      "name": "user_preference_update",
+      "classification": "risky",
+      "reason": "Server approval is required; this receipt does not certify handler execution.",
+      "fingerprint": "0c6f8631deb772c82017961c9ac1ea97c35f7175212d47076a04c89f185d9219",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Memory: Update Preference action before HINAA runs it.\", \"toolName\": \"user_preference_update\", \"approvalToken\": \"chl_6ebe6e107fae904e4680ae8c\", \"runtimeRunId\": \"run_b297b4f1b3a0c593f1538504\", \"expiresAt\": 1797670597.9405887, \"parametersDigest\": \"9a4c72f3e1ad1d7f87f03e0b4fc57cbb87213cf62d58d8469e853d8b135d6c0a\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.038
+      }
+    },
+    {
+      "name": "user_preferences_list",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "5493720c569be230df6a821be480042f417e11e9e51dceb29ec1b56c84d09039",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"result\": \"No user preferences stored yet.\", \"runtimeRunId\": \"run_2e4cc8cc90f24f6e43d648d0\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.068
+      }
+    },
+    {
+      "name": "video_generate",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "9aa69f95eba9c1ae588e31f660488fd659e76644c7f190e27154b1bca6f099f1",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Video Generator (Disabled) action before HINAA runs it.\", \"toolName\": \"video_generate\", \"approvalToken\": \"chl_26c128802c8da05964fd19f3\", \"runtimeRunId\": \"run_7792cc73254005fb54604f15\", \"expiresAt\": 1797670598.0420785, \"parametersDigest\": \"fb991db142a03a92762bd53f154ffb000e76d0a813df0aef1db8bfdb77d068be\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.018
+      }
+    },
+    {
+      "name": "vision_canvas_inspect",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "b99487b7cdf24c89f121bd39bacce365c7a34ea6a71939e474b39f96a14b08df",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"8e896776-e582-4793-bfea-6bca04c100ac\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.047
+      }
+    },
+    {
+      "name": "vision_canvas_interact",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "7416c395ae44e39e67b127564f79d42cd24a5e0b074c998cc7ba0caeb59d9eb9",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"875d531f-3e53-4c7d-bdc2-945fe847aa2e\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.05
+      }
+    },
+    {
+      "name": "vision_pty_cross_interact",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "25d473b6e92c16c1cf31fd0ec77692c19203b15fc8dba9079765c6b9b7f103b1",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Vision Canvas + PTY Cross-Interact action before HINAA runs it.\", \"toolName\": \"vision_pty_cross_interact\", \"approvalToken\": \"chl_85857620e247c1ea8693f128\", \"runtimeRunId\": \"run_1c68e8ecc9c36f9c9b755987\", \"expiresAt\": 1797670598.158807, \"parametersDigest\": \"08dd69bb08b11156953de0a0082c0ba70bed86794b43ebdfad4cc56d2eb0d6e6\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.017
+      }
+    },
+    {
+      "name": "web_answer",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "090ea7d5a09a9b411cfe7ef1ffdc8c55678e56b2b9f9f4c1b6522b65e58306df",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"code\": \"TOOL_CONFIRMATION_REQUIRED\", \"message\": \"Confirm the Answer with live citations action before HINAA runs it.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"50dff8ff-85e9-4ef7-9312-5af68c051bff\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.011
+      }
+    },
+    {
+      "name": "web_extract",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "a697ca6f71fac8cf0dc8153abcf086115a6336e1fd511f45504833dddc55fe33",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"c92062cf-abe6-4008-a014-7ac2f4dc534a\", \"toolId\": \"web_extract\", \"status\": \"success\", \"startedAt\": 1797670298256, \"completedAt\": 1797670298256, \"data\": {\"error\": \"You.com is not configured locally. Add YDC_API_KEY to apps/api/.env.local and restart HINAA.\", \"code\": \"YOUCOM_NOT_CONFIGURED\", \"query\": \"\", \"results\": [], \"sources\": [], \"sourceCount\": 0}}, \"runtimeRunId\": \"run_6184c0cca29e771613856bb7\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.08
+      }
+    },
+    {
+      "name": "web_research",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "487dc41d4dfde8be6406e410dff4dff8b2c6127f10d68a051651cf71ff96b8a5",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"d8ebbb24-150e-487a-8a8b-7e3b37af0349\", \"toolId\": \"web_research\", \"status\": \"success\", \"startedAt\": 1797670298349, \"completedAt\": 1797670298349, \"data\": {\"error\": \"You.com is not configured locally. Add YDC_API_KEY to apps/api/.env.local and restart HINAA.\", \"code\": \"YOUCOM_NOT_CONFIGURED\", \"query\": \"Python official documentation\", \"results\": [], \"sources\": [], \"sourceCount\": 0}}, \"runtimeRunId\": \"run_6eb0b0eeccfdd9efb32e9f63\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.092
+      }
+    },
+    {
+      "name": "web_research_status",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "a32411f9f71ecb99cd9ee2717a7031761bcdd822e2631e1c9d3156071a00232c",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"d189d982-c709-4e47-b2e4-95fd8be7aaed\", \"toolId\": \"web_research_status\", \"status\": \"success\", \"startedAt\": 1797670298438, \"completedAt\": 1797670298438, \"data\": {\"error\": \"You.com is not configured locally. Add YDC_API_KEY to apps/api/.env.local and restart HINAA.\", \"code\": \"YOUCOM_NOT_CONFIGURED\", \"query\": \"\", \"results\": [], \"sources\": [], \"sourceCount\": 0}}, \"runtimeRunId\": \"run_dd5a8b7ab70bb4d30831f162\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.089
+      }
+    },
+    {
+      "name": "web_search",
+      "classification": "broken",
+      "reason": "Unavailable/failed in this isolated configuration; see exact receipt. This is not necessarily an implementation defect.",
+      "fingerprint": "ba4c99aade8de39b4c96ab1600a5c4e3af35197e070ab327aa6b61c0566830b1",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"167f53e0-2aa4-4f74-8638-22447d1f0dff\", \"toolId\": \"web_search\", \"status\": \"success\", \"startedAt\": 1797670298564, \"completedAt\": 1797670298564, \"data\": {\"provider\": \"multi-source-web\", \"mode\": \"search\", \"query\": \"Python official documentation\", \"results\": [], \"sources\": [], \"sourceCount\": 0}}, \"runtimeRunId\": \"run_c347dbe94d080f500934927a\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 6,
+        "elapsedSeconds": 0.126
+      }
+    },
+    {
+      "name": "whatsapp_send",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "1b027fae4d83ce91e902956b487ddeb9b6883c90c8c76565f20b10f655f25ffb",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"whatsapp_send runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"e97bdb6f-ac9e-4706-96da-d9d215c34252\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "whatsapp_status",
+      "classification": "risky",
+      "reason": "Refusal/approval boundary tested; risky handler not executed.",
+      "fingerprint": "bb5fb83665a98d409e88652a80ecbb3331bf6672b3b785627abcc676bfc7dbc1",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"LOCAL_TOOL_NOT_PERMITTED\", \"message\": \"whatsapp_status runs on the computer hosting HINAA, so it is limited to requests made on that machine or within an owner-bound PC session. Pair your PC from the local workspace before using this tool on the live site.\", \"retryable\": false, \"userActionRequired\": true, \"correlationId\": \"e0022e31-d7df-4e32-897d-70400a357982\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.009
+      }
+    },
+    {
+      "name": "workspace",
+      "classification": "risky",
+      "reason": "Sensitive dispatch reached the audit interceptor. The original handler was not invoked; review route-specific approval policy before enabling.",
+      "fingerprint": "ec1fd140cba33b4b2d2c723a3a940a37cf022ac75ad1932d91ebd50740c8abbb",
+      "evidence": {
+        "mode": "approval/refusal probe",
+        "handlerExecuted": false,
+        "externalRequests": 0,
+        "httpStatus": 403,
+        "receipt": "{\"code\": \"AUDIT_DISPATCH_INTERCEPTED\", \"message\": \"Audit intercepted sensitive dispatch; original handler was not invoked.\", \"retryable\": false, \"userActionRequired\": false, \"correlationId\": \"397b87fc-7c94-489d-83ac-c7b98d5cac81\"}",
+        "guardIntercepted": true,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.049
+      }
+    },
+    {
+      "name": "workspace_list_files",
+      "classification": "real",
+      "reason": "Local handler returned a successful contract receipt; not a live upstream or general task-quality guarantee.",
+      "fingerprint": "46bff2c7e4a509c8a0c8f0022f1eff2504d40cecbd9c9001037ec3d8eeb5072d",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 200,
+        "receipt": "{\"status\": \"success\", \"data\": {\"id\": \"2b163723-2dbf-4747-ad69-e583800ecebf\", \"toolId\": \"workspace_list_files\", \"status\": \"success\", \"startedAt\": 1797670298709, \"completedAt\": 1797670298709, \"data\": {\"directory\": \"<AUDIT_STATE>\\\\workspace\", \"files\": [{\"name\": \"artifacts\", \"isDirectory\": true}, {\"name\": \"avatars\", \"isDirectory\": true}, {\"name\": \"source.txt\", \"isDirectory\": false}], \"truncated\": false}}, \"runtimeRunId\": \"run_0b7ca9bb434f8a6ffc47cfba\"}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.075
+      }
+    },
+    {
+      "name": "youtube_playback_request",
+      "classification": "risky",
+      "reason": "Server approval is required; this receipt does not certify handler execution.",
+      "fingerprint": "009120eb171fd740b236bb6de1beebb642d5b4fee12106c87a609e14c37e5e24",
+      "evidence": {
+        "mode": "mock-provider/local probe",
+        "handlerExecuted": true,
+        "externalRequests": 0,
+        "httpStatus": 409,
+        "receipt": "{\"status\": \"approval_required\", \"code\": \"TOOL_APPROVAL_REQUIRED\", \"message\": \"Approve the Play YouTube music action before HINAA runs it.\", \"toolName\": \"youtube_playback_request\", \"approvalToken\": \"chl_75cdbdb2755bb5ec7ddb6780\", \"runtimeRunId\": \"run_d2226b506247335d1ca4054e\", \"expiresAt\": 1797670598.728364, \"parametersDigest\": \"a6906b6a6b289a217d58210293b4ec8c1ba273439724aad61fb2bfe9d70e1368\", \"retryable\": false, \"userActionRequired\": true}",
+        "guardIntercepted": false,
+        "blockedRequests": 0,
+        "elapsedSeconds": 0.024
+      }
+    }
+  ],
+  "scope": "Real means a successful local/mock-provider contract receipt, not a live upstream quality claim. Broken includes unavailable configuration or unverified execution, with exact diagnostic. Risky handlers are never invoked. No paid/account calls.",
+  "missingRegisteredRiskNames": [
+    "bypass_engine",
+    "captcha_solver",
+    "continuous_loop",
+    "exploit_memory",
+    "hacker_agent",
+    "lead_follower",
+    "proxy_manager"
+  ]
+}

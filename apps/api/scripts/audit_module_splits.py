@@ -78,13 +78,18 @@ def audit_module_splits(repository: Path = REPOSITORY) -> dict:
     manifest = json.loads((repository / "docs/evidence/p1g-moves.json").read_text(encoding="utf-8"))
     # Feature PRs retain the immutable move manifest and record exact, reviewed
     # replacement digests. Unrelated definitions still use their original digest.
-    changes_path = repository / "docs/evidence/p1h-intentional-ast-changes.json"
-    changes = json.loads(changes_path.read_text(encoding="utf-8"))["changes"] if changes_path.exists() else []
-    variants = {(row["source"], row["symbol"], row["destination"]): row for row in changes}
-    originals = {(row["source"], row["symbol"], row["destination"]): row for row in manifest["moves"]}
-    for key, row in variants.items():
-        assert key in originals and row["baselineSha256"] == originals[key]["sha256"]
-        assert row["reason"]
+    key_for = lambda row: (row["source"], row["symbol"], row["destination"], row["sourceLine"])
+    variants = {}
+    originals = {key_for(row): row for row in manifest["moves"]}
+    for name in ("p1h-intentional-ast-changes.json", "p2a-intentional-ast-changes.json"):
+        changes_path = repository / "docs/evidence" / name
+        changes = json.loads(changes_path.read_text(encoding="utf-8"))["changes"] if changes_path.exists() else []
+        for row in changes:
+            key = key_for(row)
+            assert key in originals and row["reason"]
+            prior = variants.get(key, originals[key])
+            assert row["baselineSha256"] == prior["sha256"]
+            variants[key] = row
     trees = {}
     mismatches = []
     for move in manifest["moves"]:
@@ -97,7 +102,7 @@ def audit_module_splits(repository: Path = REPOSITORY) -> dict:
             for item in ast.walk(trees[destination])
             if getattr(item, "name", None) == move["symbol"]
         )
-        variant = variants.get((move["source"], move["symbol"], destination))
+        variant = variants.get(key_for(move))
         expected = variant["sha256"] if variant else move["sha256"]
         if not any(definition_digest(item, module) == expected for item in candidates):
             mismatches.append({"symbol": move["symbol"], "destination": destination})

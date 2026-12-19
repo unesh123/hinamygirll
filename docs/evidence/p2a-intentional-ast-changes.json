@@ -1,0 +1,95 @@
+{
+  "feature": "Phase 2a truth and capability gates",
+  "changes": [
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "_record_brain_call",
+      "sourceLine": 1994,
+      "destination": "apps/api/hinaa_api/conversation/brain_selection.py",
+      "sha256": "5fafcc34827f92488ffe4c6f96af7e0b055f326f1a63778fe11e435000ba523c",
+      "baselineSha256": "4fa9fac349cd69a4265b40e8993e6e4400965d5d94d1fe6843357fd6af2d97f9",
+      "reason": "Phase 2a: Known HTTP401 free-only fallback and visible provenance; success clears stale auth rejection."
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "create_plan",
+      "sourceLine": 5040,
+      "destination": "apps/api/hinaa_api/conversation/planning.py",
+      "sha256": "386a591c4a4793dc2ec867045eb27f5c6258102c9082f324fb8f233354123209",
+      "baselineSha256": "c68d3336cbb67c093ba49fa5035000120c6346a00e39823c3cf9907775ea9909",
+      "reason": "Phase 2a: Known HTTP401 free-only fallback and visible provenance; success clears stale auth rejection."
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "create_live_plan",
+      "sourceLine": 6055,
+      "destination": "apps/api/hinaa_api/conversation/live_planning.py",
+      "sha256": "ee83760ac42eb92f2b44879ba1d44c2614fd28fee0297289fcecabb8bb228ecd",
+      "baselineSha256": "d9f35e9c0bdc6f7b4a4ceea0cc19be21c00cbd18242af82db834fb5069a22c9a",
+      "reason": "Phase 2a: Known HTTP401 free-only fallback and visible provenance; success clears stale auth rejection."
+    },
+    {
+      "source": "apps/api/hinaa_api/services.py",
+      "symbol": "ProviderRouter",
+      "sourceLine": 1123,
+      "destination": "apps/api/hinaa_api/conversation/provider_router.py",
+      "sha256": "0607950dc6aff25bfd56152ea086d72ff3c5046f9e4eda6b2da3ad97d711346f",
+      "baselineSha256": "2d40e481eaa0690985fa93f580724be71b8164b46cc3ed159596f96e25a0dbcc",
+      "reason": "Phase 2a: Known HTTP401 free-only fallback and visible provenance; success clears stale auth rejection."
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "readiness",
+      "sourceLine": 1438,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "c63aa73c65a4cc6828e620b55745aa3ec8429684e6324b5a25292394a874e37c",
+      "baselineSha256": "7dce4ad7e000610fe876ae6ebe1ef8d8923bdb56acc602f551124e3737b198bc",
+      "reason": "Phase 2a: Runtime memory/capability truth and default-off owner-bound tools; production mock refused."
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "readiness",
+      "sourceLine": 1869,
+      "destination": "apps/api/hinaa_api/routers/application_health.py",
+      "sha256": "6cc2983bbb0629f8bc6107854745f80795ed36bd26f4c8e908571aa7e3b4e12e",
+      "baselineSha256": "388ed393a23c583f6a149780b1d2f389a2958ac643048ff554d361b35d871107",
+      "reason": "Phase 2a: Runtime memory/capability truth and default-off owner-bound tools; production mock refused."
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "get_capabilities",
+      "sourceLine": 1951,
+      "destination": "apps/api/hinaa_api/routers/application_capabilities.py",
+      "sha256": "966b33fd05c4fc69fc91330243803db81dc848bade462abc10aab15efdea02cf",
+      "baselineSha256": "5dfa4bed5773284b7c962a2dd824e95fa3a01c5b2b95a79f25e64238b2d21ac9",
+      "reason": "Phase 2a: Runtime memory/capability truth and default-off owner-bound tools; production mock refused."
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "list_tools",
+      "sourceLine": 3811,
+      "destination": "apps/api/hinaa_api/routers/application_tools.py",
+      "sha256": "064956d83c4fd0747198eccec17633028d2eb7c5c6a87e80a6325d31d6ba104f",
+      "baselineSha256": "fe47dc2de3c37125f5b5ca4ec1125f9854acb7dbc831d0812d5516466783d084",
+      "reason": "Phase 2a: Runtime memory/capability truth and default-off owner-bound tools; production mock refused."
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "execute_tool",
+      "sourceLine": 3858,
+      "destination": "apps/api/hinaa_api/routers/application_tools.py",
+      "sha256": "f8a523033c1bb76518148e2254b70d5ae8accf58a815d3d323c734ac91c09be1",
+      "baselineSha256": "b015a19b012d43e451db0f72be2f62e7ac2fb901dfe0d76398f2d98ee82b97d8",
+      "reason": "Phase 2a: Runtime memory/capability truth and default-off owner-bound tools; production mock refused."
+    },
+    {
+      "source": "apps/api/hinaa_api/main.py",
+      "symbol": "stream_turn",
+      "sourceLine": 5350,
+      "destination": "apps/api/hinaa_api/routers/application_chat.py",
+      "sha256": "bb053835aa3c8143b07e0de7e6da047e45cde8869a2f73179894467bcf7a60d7",
+      "baselineSha256": "0a1f59122652d41763b159caaad901cfbc24dca9d1b37979a62a162f5569ff3d",
+      "reason": "Phase 2a: Runtime memory/capability truth and default-off owner-bound tools; production mock refused."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "model": "qwen/qwen3.8-max:free",
+  "runId": "run_chat_1a2848547c90465a9fb4",
+  "authorship": "Model wrote and revised the HTML; engineering agent supplied the brief and frame review, not animation code.",
+  "initial": {
+    "durationSeconds": 6,
+    "frames": 144,
+    "width": 1280,
+    "height": 720,
+    "elapsedSeconds": 67.22,
+    "warningCount": 1,
+    "visualReview": "Opening frame blank, title and subtitle overlap near ending."
+  },
+  "revision": {
+    "runStatus": "succeeded",
+    "steps": 2,
+    "durationSeconds": 6,
+    "frames": 144,
+    "width": 1280,
+    "height": 720,
+    "warningCount": 0,
+    "downloadHttpStatus": 200,
+    "fileBytes": 900669,
+    "renderSeconds": 9.5,
+    "fileSha256": "22cf6cc83fae53fabd0773401cee6264caf5c8821dab54a10f43a12d0ccd53bf",
+    "compositionSha256": "96808a27d5dab0d8b4a7472f1d66acc829a21f1d0dfaa39c2587ca0cc140da13",
+    "sampledFramesReviewed": 6,
+    "visualReview": "Opening title visible; final line separate in sampled ending frames."
+  },
+  "limits": "Motion-only demo. Silent audio track; no voice/song/music quality proof. Human frame review supplied revision feedback. No general cinematic-quality claim."
+}

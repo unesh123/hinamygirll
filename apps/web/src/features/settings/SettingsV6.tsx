@@ -31,6 +31,7 @@ import { ProviderSettings } from "./sections/ProviderSettings";
 import { MediaSettings } from "./sections/MediaSettings";
 import { AutomationSettings } from "./sections/AutomationSettings";
 import { DiagnosticsSettings } from "./sections/DiagnosticsSettings";
+import { MemoryRuntimeCard } from "../providers/MemoryRuntimeCard";
 import { useCapabilities } from "../providers/hooks/useCapabilities";
 import styles from "./SettingsV6.module.css";
 
@@ -520,7 +521,8 @@ export function SettingsV6({
             {activeTab === "memory" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 <div>
-                  <h3 style={{ margin: "0 0 6px 0", fontSize: 16, fontWeight: 600 }}>Memory & Auto-Learning</h3>
+                  <MemoryRuntimeCard runtime={capabilities.memoryRuntime} />
+                  <h3 style={{ margin: "16px 0 6px 0", fontSize: 16, fontWeight: 600 }}>Memory & Auto-Learning</h3>
                   <p style={{ margin: 0, fontSize: 12, color: "rgba(255, 255, 255, 0.5)" }}>
                     Manage learned facts, conversation memory candidates, and privacy isolation.
                   </p>
@@ -544,7 +546,7 @@ export function SettingsV6({
                     </div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#4ade80", fontSize: 12, fontWeight: 600 }}>
-                    <ShieldCheck size={16} /> Active & Bounded
+                    <ShieldCheck size={16} /> {capabilities.memoryRuntime?.extractionEnabled ? "Extraction on" : "Extraction off"}
                   </div>
                 </div>
 

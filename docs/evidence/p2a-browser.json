@@ -1,0 +1,22 @@
+[
+  {
+    "horizontalOverflow": false,
+    "brokenImageCount": 0,
+    "interactiveCount": 23,
+    "viewport": "desktop",
+    "errors": [],
+    "consoleErrors": [],
+    "memoryRuntimeVisible": true,
+    "extractionVisible": true
+  },
+  {
+    "horizontalOverflow": false,
+    "brokenImageCount": 0,
+    "interactiveCount": 23,
+    "viewport": "mobile",
+    "errors": [],
+    "consoleErrors": [],
+    "memoryRuntimeVisible": true,
+    "extractionVisible": true
+  }
+]
