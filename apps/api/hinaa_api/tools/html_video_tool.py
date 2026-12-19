@@ -101,6 +101,35 @@ class HtmlVideoParams(BaseModel):
     userId: str = "default_user"
 
 
+def write_subtitles(pages: list[dict], slug: str, owner: str) -> dict:
+    """A downloadable .srt with its own id.
+
+    /generated-docs/{id} globs DOCS_DIR for the id, so the file must never share the
+    video's id; a new id keeps the download route (and the API contract) unchanged.
+    """
+    sub_id = str(uuid.uuid4())
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    (DOCS_DIR / f"{sub_id}_{slug}.srt").write_text(st.to_srt(pages), encoding="utf-8")
+    (DOCS_DIR / f"{sub_id}.metadata.json").write_text(
+        json.dumps({"filename": f"{slug}.srt", "ownerId": owner, "kind": "subtitles"}), encoding="utf-8")
+    return {"subtitlesDocId": sub_id, "subtitlesUrl": f"/api/v1/generated-docs/{sub_id}", "subtitleCues": len(pages)}
+
+
+def text_pages(lines: list[tuple[float, float, str]], max_words: int = 8) -> list[dict]:
+    """Subtitle cues for on-screen text with no voice: each line split into short cues spread over its time."""
+    pages = []
+    for start, end, text in lines:
+        words = text.split()
+        if not words or end <= start:
+            continue
+        chunks = [words[i:i + max_words] for i in range(0, len(words), max_words)]
+        span = (end - start) / len(chunks)
+        for i, chunk in enumerate(chunks):
+            pages.append({"start": round(start + i * span, 3), "end": round(start + (i + 1) * span, 3),
+                          "words": [{"w": w} for w in chunk]})
+    return pages
+
+
 def resolve_audio(name: Optional[str]) -> Optional[str]:
     """Audio may only come from Hina's own documents folder."""
     if not name:
@@ -222,6 +251,7 @@ async def render_html_video_handler(params: HtmlVideoParams, clips: Optional[lis
     poster = POSTER_DIR / f"{doc_id}.jpg"
     warnings: list[str] = []
     audio_report: dict = {}
+    subtitles: dict = {}
     try:
         with tempfile.TemporaryDirectory(prefix="hina_sound_") as tmp_name:
             tmp = Path(tmp_name)
@@ -283,6 +313,8 @@ async def render_html_video_handler(params: HtmlVideoParams, clips: Optional[lis
                         SUBTITLE_DIR.mkdir(parents=True, exist_ok=True)
                         (SUBTITLE_DIR / f"{doc_id}.srt").write_text(st.to_srt(sound["pages"]), encoding="utf-8")
                         audio_report["subtitlesFile"] = f"subtitles/{doc_id}.srt"  # under DOCS_DIR
+                        subtitles = write_subtitles(sound["pages"], slug, params.userId)
+                        audio_report["subtitlesUrl"] = subtitles["subtitlesUrl"]
                     except Exception as exc:  # noqa: BLE001 - captions are burned in; the .srt is extra
                         result["warnings"].append(f"Subtitle file not written: {type(exc).__name__}: {str(exc)[:200]}")
     except RenderError as exc:
@@ -308,6 +340,8 @@ async def render_html_video_handler(params: HtmlVideoParams, clips: Optional[lis
         "playUrl": f"/api/v1/generated-docs/{doc_id}?inline=true",
         "fileSizeBytes": out_path.stat().st_size,
         **{k: result[k] for k in ("duration", "fps", "frames", "width", "height", "renderSeconds", "warnings")},
+        "renderWorkers": result.get("workers", 1),
+        **subtitles,
         "audio": audio_report or {"silent": True},
         "render_method": "local deterministic HTML frame capture",
     }
@@ -333,8 +367,9 @@ registry.register(ToolDefinition(
         "built-in sounds " + ", ".join(st.BUILTIN_SFX) + ", or {prompt:'glass shatter', at} to generate one. "
         "Put a whoosh on every scene change and an impact on big reveals. Audio is mixed to -14 LUFS. Duration "
         "grows to fit the voiceover. After rendering, the result's `audio` has loudness and a speech check that "
-        "transcribes the file; fix and re-render if the warnings say lines were not heard. Use draft=true first "
-        "for long pieces. Max 180 s and 3600 frames."
+        "transcribes the file; fix and re-render if the warnings say lines were not heard. With a voiceover the result "
+        "has subtitlesUrl, a downloadable .srt to give the user. Long videos render on several browsers at once. "
+        "Use draft=true first for long pieces. Max 180 s and 3600 frames."
     ),
     parameters={
         "title": {"type": "string", "description": "Video title, used for the file name"},
