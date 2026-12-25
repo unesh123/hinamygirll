@@ -15,6 +15,7 @@ coding agents:
 
 from __future__ import annotations
 
+import asyncio
 import difflib
 import fnmatch
 import hashlib
@@ -22,6 +23,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import socket
 import subprocess
 import sys
@@ -36,8 +38,36 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from ..agent.coding_agent import CodePatch, apply_code_patch, compute_file_hash
+from ..dependency_status import api_dependency_status
 from ..runtime_paths import project_root
 from .registry import RiskTier, ToolDefinition, ToolEffect, registry
+
+
+async def workspace_check_tools(params: dict[str, Any]) -> dict[str, Any]:
+    """Check only known local dependencies without executing binaries or exposing paths."""
+    commands = {
+        "node": "JavaScript runtime", "pnpm": "Web dependencies", "git": "Repository operations",
+        "ffmpeg": "Media rendering", "ffprobe": "Media inspection", "blender": "3D authoring",
+    }
+    available = {name: bool(shutil.which(name)) for name in commands}
+    return {
+        "status": "ok",
+        "onPath": available,
+        "missingFromPath": {name: commands[name] for name, found in available.items() if not found},
+        "apiDependencies": await asyncio.to_thread(api_dependency_status),
+        "note": "PATH discovery and exact API pins only. Verify actual command outputs before claiming readiness.",
+    }
+
+
+registry.register(
+    ToolDefinition(
+        name="workspace_check_tools", display_name="Check local dependencies",
+        description="Check API package drift and PATH for Node, pnpm, Git, FFmpeg, FFprobe and Blender. Does not install software.",
+        parameters={}, required_parameters=[], is_read_only=True, is_concurrency_safe=True,
+        risk_level="low", tool_effect=ToolEffect.READ, audit_category="terminal",
+    ),
+    workspace_check_tools,
+)
 
 _SKIP_DIRS = frozenset({
     ".git",

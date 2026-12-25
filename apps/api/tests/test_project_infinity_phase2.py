@@ -140,6 +140,7 @@ def test_resilient_router_and_provider_capabilities_endpoint(tmp_path: Path) -> 
         auth_mode="dev",
         database_url=f"sqlite:///{tmp_path}/cap.db",
         persistence_enabled=False,
+        xkiro_enabled=True,
         xkiro_api_key="sk-secret-xkiro-do-not-leak",
         coarena_api_key="sk-secret-coarena-do-not-leak",
         gemini_api_key="AIzaSySecretDoNotLeak1234567890",

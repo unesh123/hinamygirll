@@ -59,6 +59,7 @@ class MoodSnapshot(StrictModel):
 
 
 class PromptInput(StrictModel):
+    compact_social: bool = False
     companion_id: CompanionId
     interaction_mode: InteractionMode
     user_text: Annotated[str, Field(min_length=1, max_length=200000)]

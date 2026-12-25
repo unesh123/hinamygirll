@@ -1,0 +1,16 @@
+{
+  "name": "@hina/motion-core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./math": "./src/math.ts",
+    "./model": "./src/model.ts",
+    "./text": "./src/text.ts",
+    "./kinetic": "./src/kinetic.ts",
+    "./render": "./src/render.ts",
+    "./bridge": "./src/remotionBridge.ts",
+    "./remotion": "./src/remotion/index.tsx"
+  }
+}

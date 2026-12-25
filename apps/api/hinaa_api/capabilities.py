@@ -418,11 +418,28 @@ def build_capability_registry(settings: Settings) -> CapabilitiesRegistry:
     # environment configuration. The curated records above describe common
     # models; these additions make every configured/allowed model discoverable
     # without inventing a successful live probe.
+    from .routing_policy import PRIMARY_SOL_MODEL, is_denylisted_model, is_denylisted_provider
+
+    models = [
+        m
+        for m in models
+        if m.kind != "brain"
+        or (
+            not is_denylisted_provider(m.provider)
+            and not is_denylisted_model(m.id)
+            and (settings.is_provider_enabled(m.provider) if hasattr(settings, "is_provider_enabled") else True)
+        )
+    ]
     known_ids = {model.id for model in models}
 
     def add_brain(model_id: str, provider: str, configured: bool, *, vision: bool = False) -> None:
         model_id = model_id.strip()
         if not model_id or model_id in known_ids:
+            return
+        if is_denylisted_provider(provider) or is_denylisted_model(model_id):
+            return
+        enabled = settings.is_provider_enabled(provider) if hasattr(settings, "is_provider_enabled") else True
+        if not enabled:
             return
         models.append(
             ModelCapabilityRecord(
@@ -457,98 +474,112 @@ def build_capability_registry(settings: Settings) -> CapabilitiesRegistry:
         add_brain(model_id, "cx-gateway", has_cx, vision=True)
     add_brain(settings.groq_model, "groq", settings.groq_configured)
     has_xkiro = bool(settings.xkiro_configured)
-    _xkiro_maintenance_or_quota = frozenset({
-        "deepseek/deepseek-v4.1-flash",
-        "deepseek/deepseek-v4-flash-0731",
-        "moonshotai/kimi-k3-agent",
-        "moonshotai/kimi-k2.8-preview-agent",
-        "stealth/big-pickle",
-    })
-    for model_id in getattr(settings, "xkiro_allowed_models", []):
-        if model_id != "*":
-            if model_id in _xkiro_maintenance_or_quota and model_id not in known_ids:
-                models.append(
-                    ModelCapabilityRecord(
-                        id=model_id,
-                        display_name=f"Xkiro · {model_id}",
-                        provider="xkiro",
-                        kind="brain",
-                        input_modalities=["text", "document"],
-                        output_modalities=["text"],
-                        document=True,
-                        availability="degraded",
-                        description="Upstream XKiro maintenance/free-quota exhausted (HTTP 503); pick GPT-6.2 Sol, Grok 4.7, GLM 5.4, or CanTrustAI DeepSeek.",
+    if settings.is_provider_enabled("xkiro"):
+        _xkiro_maintenance_or_quota = frozenset({
+            "deepseek/deepseek-v4.1-flash",
+            "deepseek/deepseek-v4-flash-0731",
+            "moonshotai/kimi-k3-agent",
+            "moonshotai/kimi-k2.8-preview-agent",
+            "stealth/big-pickle",
+        })
+        for model_id in getattr(settings, "xkiro_allowed_models", []):
+            if model_id != "*":
+                if is_denylisted_model(model_id):
+                    continue
+                if model_id in _xkiro_maintenance_or_quota and model_id not in known_ids:
+                    models.append(
+                        ModelCapabilityRecord(
+                            id=model_id,
+                            display_name=f"Xkiro · {model_id}",
+                            provider="xkiro",
+                            kind="brain",
+                            input_modalities=["text", "document"],
+                            output_modalities=["text"],
+                            document=True,
+                            availability="degraded",
+                            description="Upstream XKiro maintenance/free-quota exhausted (HTTP 503).",
+                        )
                     )
-                )
-                known_ids.add(model_id)
-            else:
-                add_brain(model_id, "xkiro", has_xkiro)
+                    known_ids.add(model_id)
+                else:
+                    add_brain(model_id, "xkiro", has_xkiro)
     has_cantrust = bool(getattr(settings, "cantrust_configured", False))
     for model_id in getattr(settings, "cantrust_allowed_models", []):
         if model_id != "*":
             add_brain(model_id, "cantrustai", has_cantrust, vision=False)
     has_coarena = bool(settings.coarena_configured)
-    _coarena_free = frozenset({"deepseek-v4-1-flash-1017", "gemini-3-8-flash"})
-    for model_id in getattr(settings, "coarena_allowed_models", []):
-        if model_id != "*":
-            if has_coarena and model_id not in _coarena_free and model_id not in known_ids:
-                models.append(
-                    ModelCapabilityRecord(
-                        id=model_id,
-                        display_name=f"Coarena · {model_id}",
-                        provider="coarena",
-                        kind="brain",
-                        input_modalities=["text", "image", "document"],
-                        output_modalities=["text"],
-                        vision=True,
-                        document=True,
-                        availability="degraded",
-                        description="Paid Coarena tier required; use XKiro openai/gpt-6.2-sol or configured primary brain.",
+    if settings.is_provider_enabled("coarena"):
+        _coarena_free = frozenset({"deepseek-v4-1-flash-1017", "gemini-3-8-flash"})
+        for model_id in getattr(settings, "coarena_allowed_models", []):
+            if model_id != "*":
+                if is_denylisted_model(model_id):
+                    continue
+                if has_coarena and model_id not in _coarena_free and model_id not in known_ids:
+                    models.append(
+                        ModelCapabilityRecord(
+                            id=model_id,
+                            display_name=f"Coarena · {model_id}",
+                            provider="coarena",
+                            kind="brain",
+                            input_modalities=["text", "image", "document"],
+                            output_modalities=["text"],
+                            vision=True,
+                            document=True,
+                            availability="degraded",
+                            description="Paid Coarena tier required; locked primary is openai-responses gpt-6.2-sol.",
+                        )
                     )
-                )
-                known_ids.add(model_id)
-            else:
-                add_brain(model_id, "coarena", has_coarena, vision=("gemini" in model_id or "gpt-6" in model_id or "claude" in model_id))
+                    known_ids.add(model_id)
+                else:
+                    add_brain(model_id, "coarena", has_coarena, vision=("gemini" in model_id or "gpt-6" in model_id or "claude" in model_id))
     has_apmix = bool(settings.active_apmix_key and settings.active_apmix_key.get_secret_value())
-    for model_id in getattr(settings, "apmix_allowed_models", []):
-        if model_id != "*":
-            if model_id not in known_ids:
-                models.append(
-                    ModelCapabilityRecord(
-                        id=model_id,
-                        display_name=f"Apmix · {model_id}",
-                        provider="apmix",
-                        kind="brain",
-                        input_modalities=["text", "image", "document"],
-                        output_modalities=["text"],
-                        vision=True,
-                        document=True,
-                        availability="degraded" if has_apmix else "unavailable",
-                        description="Upstream APMIX catalog is currently empty (/v1/models returned 0 models).",
+    if settings.is_provider_enabled("apmix"):
+        for model_id in getattr(settings, "apmix_allowed_models", []):
+            if model_id != "*":
+                if is_denylisted_model(model_id):
+                    continue
+                if has_apmix:
+                    add_brain(model_id, "apmix", has_apmix, vision=False)
+                elif model_id not in known_ids:
+                    models.append(
+                        ModelCapabilityRecord(
+                            id=model_id,
+                            display_name=f"Apmix · {model_id}",
+                            provider="apmix",
+                            kind="brain",
+                            input_modalities=["text", "image", "document"],
+                            output_modalities=["text"],
+                            vision=True,
+                            document=True,
+                            availability="degraded" if has_apmix else "unavailable",
+                            description="Upstream APMIX catalog is currently empty (/v1/models returned 0 models).",
+                        )
                     )
-                )
-                known_ids.add(model_id)
+                    known_ids.add(model_id)
     has_oxion = bool(settings.active_oxion_key and settings.active_oxion_key.get_secret_value())
     for model_id in getattr(settings, "oxion_allowed_models", []):
         if model_id != "*":
             add_brain(model_id, "oxion", has_oxion, vision=True)
+    if has_openai and settings.is_provider_enabled("openai-responses"):
+        add_brain(settings.active_openai_model, "openai-responses", True, vision=True)
+
     default_brain = "mock"
     primary_brain_reason = ""
-    # An explicit HINAA_PRIMARY_BRAIN overrides provider_mode — but only to a
-    # provider whose key is actually configured. A requested frontier brain
-    # without a key falls back to the pinned Qwen gateway, and the reason is
-    # recorded on the registry so the chat path can say so instead of
-    # silently running a weaker brain.
     primary_mode, primary_brain_reason = settings.resolve_primary_brain()
-    effective_mode = primary_mode or settings.provider_mode
+    raw_mode = (primary_mode or settings.provider_mode or "").strip().lower()
+    effective_mode = (
+        raw_mode
+        if (raw_mode in {"local", "mock"} or settings.is_provider_enabled(raw_mode))
+        else "openai-responses"
+    )
     if effective_mode == "cx-gateway":
-            default_brain = settings.cx_gateway_model
+        default_brain = settings.cx_gateway_model
     elif effective_mode == "agent-router":
         default_brain = settings.active_agent_router_model
     elif effective_mode == "qwen":
         default_brain = settings.qwen_model
     elif effective_mode in {"openai", "openai-responses"}:
-        default_brain = settings.active_openai_model
+        default_brain = settings.primary_model or settings.active_openai_model
     elif effective_mode == "claude":
         default_brain = settings.active_claude_model
     elif effective_mode == "xkiro":
@@ -565,25 +596,34 @@ def build_capability_registry(settings: Settings) -> CapabilitiesRegistry:
         default_brain = settings.active_apmix_model
     elif effective_mode == "oxion":
         default_brain = settings.active_oxion_model
-    elif effective_mode in {"real", "gemini-live"}:
-        # Historical ``real`` mode is Gemini brain + a voice provider.
+    elif effective_mode in {"real", "gemini-live"} and settings.is_provider_enabled("gemini"):
         default_brain = settings.gemini_model
     elif effective_mode in {"local", "mock"}:
         default_brain = "mock"
-    elif settings.gemini_api_key and settings.gemini_api_key.get_secret_value():
-        default_brain = settings.gemini_model
+    elif has_openai and settings.is_provider_enabled("openai-responses"):
+        default_brain = settings.primary_model or settings.active_openai_model
 
-    models.append(ModelCapabilityRecord(
-        id=settings.gmi_model, display_name='GMI Cloud · ' + settings.gmi_model,
-        provider='gmi', kind='brain', input_modalities=['text'], output_modalities=['text'],
-        availability='degraded' if settings.gmi_api_key else 'unavailable',
-        description='OpenAI-compatible GMI inference. Configuration alone does not verify generation.',
-    ))
+    if is_denylisted_model(default_brain) and effective_mode not in {"local", "mock"}:
+        default_brain = PRIMARY_SOL_MODEL
+
+    if settings.is_provider_enabled("gmi") and not is_denylisted_model(settings.gmi_model):
+        models.append(
+            ModelCapabilityRecord(
+                id=settings.gmi_model,
+                display_name="GMI Cloud · " + settings.gmi_model,
+                provider="gmi",
+                kind="brain",
+                input_modalities=["text"],
+                output_modalities=["text"],
+                availability="degraded" if settings.gmi_api_key else "unavailable",
+                description="OpenAI-compatible GMI inference. Configuration alone does not verify generation.",
+            )
+        )
     return CapabilitiesRegistry(
         models=models,
         default_brain=default_brain,
-        default_image="gemini-3.1-flash-image" if has_gemini else "comfyui",
-        default_voice="gemini-live" if has_gemini else "browser-native",
+        default_image="gpt-image-2.5" if has_openai else "comfyui",
+        default_voice="gemini-live" if (has_gemini and settings.is_provider_enabled("gemini")) else "browser-native",
         primary_brain_reason=primary_brain_reason,
     )
 

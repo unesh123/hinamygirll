@@ -279,6 +279,9 @@ def create_live_router(service: Any | None = None) -> APIRouter:
                         text_in = str(data.get("text") or "").strip()
                         if not text_in:
                             continue
+                        from ..voice.multilingual import MultilingualNormalizer
+
+                        text_in = MultilingualNormalizer.normalize_transcript(text_in) or text_in
                         if kind == "audio.transcript" and not bool(data.get("isFinal", True)):
                             await _send_json({"type": "asr.partial", "text": text_in})
                             continue

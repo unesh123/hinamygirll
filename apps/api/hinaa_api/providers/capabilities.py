@@ -69,6 +69,7 @@ _PROTOCOL_SPECS: tuple[_ProtocolSpec, ...] = (
         audio=False,
         reasoning=True,
         context_limit_tokens=128_000,
+        opt_in_only=True,
     ),
     _ProtocolSpec(
         id="toptools",

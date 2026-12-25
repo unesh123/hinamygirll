@@ -1,0 +1,166 @@
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Download, Loader2, Pause, Play, Wand2, X } from 'lucide-react';
+import CodeStage, { type StageEvent, type StageHandle, type StageImage } from '@/components/motion/code/CodeStage';
+import type { VideoData } from '@/lib/videoTool';
+import { brandFonts, imagesFromData, stageBrand } from '@/motion/code/assets';
+import { canEncodeMp4, downloadBlob, encodeMp4, fileSlug } from '@/motion/encode';
+import { compSize } from '@/motion/model';
+
+const NO_CLIPS: File[] = [];
+
+export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: () => void }) {
+  const stage = useRef<StageHandle>(null);
+  const [images, setImages] = useState<StageImage[] | null>(null);
+  const [time, setTime] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [error, setError] = useState('');
+  const [exporting, setExporting] = useState<{ progress: number; label: string; cancel: () => void } | null>(null);
+  const [saved, setSaved] = useState('');
+  const { W, H } = compSize(data.aspect);
+  const comp = useMemo(
+    () => ({ W, H, fps: data.fps, duration: data.duration, title: data.title, subtitle: data.subtitle, palette: data.palette }),
+    [W, H, data.fps, data.duration, data.title, data.subtitle, data.palette],
+  );
+  const brand = useMemo(() => stageBrand(data.kit), [data.kit]);
+  const fonts = useMemo(() => brandFonts(data.kit), [data.kit]);
+
+  useEffect(() => {
+    let live = true;
+    imagesFromData(data.images).then(
+      (list) => live && setImages(list),
+      () => live && setImages([]),
+    );
+    return () => {
+      live = false;
+    };
+  }, [data.images]);
+
+  useEffect(() => {
+    if (!playing || exporting) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      setTime((t) => (t + (now - last) / 1000) % data.duration);
+      last = now;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, exporting, data.duration]);
+
+  const onEvent = (e: StageEvent) => {
+    if (e.type === 'error') setError(e.message);
+    else if (e.type === 'frozen') setError('The script froze.');
+    else if (e.type === 'ok') setError('');
+  };
+
+  const exportMp4 = async () => {
+    const s = stage.current;
+    if (!s) return;
+    const ac = new AbortController();
+    setPlaying(false);
+    setSaved('');
+    setExporting({ progress: 0, label: 'Preparing the full-resolution render', cancel: () => ac.abort() });
+    s.exportMode(true);
+    try {
+      const blob = await encodeMp4({
+        width: W,
+        height: H,
+        fps: data.fps,
+        duration: data.duration,
+        frame: (t) => s.renderAt(t),
+        audio: null,
+        signal: ac.signal,
+        onProgress: (progress, label) => setExporting((x) => x && { ...x, progress, label }),
+      });
+      downloadBlob(blob, `hina-${fileSlug(data.title, 'video')}.mp4`);
+      setSaved(`Saved ${W}×${H} MP4 · ${(blob.size / 1e6).toFixed(1)} MB`);
+    } catch (e) {
+      if (!ac.signal.aborted) setError((e as Error).message);
+    } finally {
+      s.exportMode(false);
+      setExporting(null);
+    }
+  };
+
+  return (
+    <>
+      <div className={`relative overflow-hidden rounded-lg bg-black ${data.aspect === '9:16' ? 'mx-auto aspect-[9/16] max-h-[420px]' : data.aspect === '1:1' ? 'mx-auto aspect-square max-h-[420px]' : 'aspect-video'}`}>
+        {images ? (
+          <CodeStage ref={stage} code={data.code} comp={comp} grid={null} clips={NO_CLIPS} images={images} brand={brand} fonts={fonts} time={time} playing={playing} onEvent={onEvent} />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <Loader2 size={16} className="animate-spin text-faint" />
+          </div>
+        )}
+        {exporting && (
+          <div className="absolute inset-x-3 bottom-3 flex animate-rise items-center gap-3 rounded-lg bg-raised/95 px-3 py-2.5 shadow-xl backdrop-blur">
+            <Loader2 size={13} className="animate-spin text-accent" />
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 flex gap-2 text-[11.5px] text-ink">
+                <span className="min-w-0 flex-1 truncate">{exporting.label}</span>
+                <span className="font-mono text-faint">{Math.round(exporting.progress * 100)}%</span>
+              </div>
+              <div className="h-1 overflow-hidden rounded-full bg-line/10">
+                <div className="h-full bg-accent transition-[width] duration-100" style={{ width: `${exporting.progress * 100}%` }} />
+              </div>
+            </div>
+            <button className="text-faint transition-colors hover:text-err" onClick={exporting.cancel} aria-label="Cancel export">
+              <X size={13} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2 flex items-center gap-2">
+        <button
+          onClick={() => setPlaying((p) => !p)}
+          disabled={!!exporting}
+          className="hairline flex h-7 w-7 items-center justify-center rounded-md border text-ink transition-colors duration-[120ms] hover:border-accent/60"
+          aria-label={playing ? 'Pause' : 'Play'}
+        >
+          {playing ? <Pause size={12} /> : <Play size={12} />}
+        </button>
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-line/10">
+          <div className="h-full bg-accent/70" style={{ width: `${(time / data.duration) * 100}%` }} />
+        </div>
+        <span className="font-mono text-micro text-faint">
+          {data.duration}s · {data.aspect}
+        </span>
+        <span className="flex gap-1">
+          {[data.palette.bg, data.palette.ink, data.palette.accent].map((c) => (
+            <span key={c} className="h-3 w-3 rounded-full border border-line/20" style={{ background: c }} />
+          ))}
+        </span>
+      </div>
+
+      {data.summary && <p className="mt-2 text-[12.5px] leading-[1.5] text-dim">{data.summary}</p>}
+      {error && !exporting && (
+        <p className="mt-2 flex gap-1.5 text-[12px] leading-[1.5] text-err">
+          <AlertTriangle size={12} className="mt-0.5 shrink-0" /> {error}
+        </p>
+      )}
+      {saved && <p className="mt-2 text-[12px] text-ok">{saved}</p>}
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {canEncodeMp4() ? (
+          <button
+            onClick={() => void exportMp4()}
+            disabled={!!exporting || !images || !!error}
+            className="btn-primary justify-center !py-2 text-[13px]"
+          >
+            <Download size={13} /> Download MP4
+          </button>
+        ) : (
+          <span className="flex items-center justify-center rounded-lg bg-line/[0.06] px-3 py-2 text-center text-[11.5px] text-faint">MP4 needs Chrome, Edge or Safari</span>
+        )}
+        <button
+          onClick={onOpen}
+          className="hairline inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-[13px] text-ink transition-colors duration-[120ms] hover:border-accent/60 hover:bg-accent/[0.06]"
+        >
+          <Wand2 size={13} className="text-accent" /> Edit in Motion
+        </button>
+      </div>
+    </>
+  );
+}

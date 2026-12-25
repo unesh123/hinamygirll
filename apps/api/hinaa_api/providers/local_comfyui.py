@@ -57,7 +57,7 @@ class LocalComfyUIProvider:
 
     async def health_check(self) -> bool:
         try:
-            response = await self._http.get("/system_stats", timeout=1.0)
+            response = await self._http.get("/system_stats", timeout=0.35)
             response.raise_for_status()
             return True
         except Exception as error:

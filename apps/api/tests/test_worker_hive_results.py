@@ -83,3 +83,25 @@ async def test_unknown_or_empty_tasks_do_not_run_paid_workers(research):
         result = await WorkerHive().execute_mission("Study plan", tasks=tasks)
         assert result["status"] == "error"
     research.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_creative_overlaps_research_and_pending_prevents_success(monkeypatch):
+    import asyncio
+    started = asyncio.Event()
+
+    async def research_task(_):
+        await asyncio.wait_for(started.wait(), timeout=2)
+        return [("Heading", "Body")]
+
+    async def creative_task(_):
+        started.set()
+        return {"status": "processing", "job_id": "pending"}
+
+    monkeypatch.setattr(pdf_generate, "_research_body", research_task)
+    monkeypatch.setattr(image_generate, "image_generate_handler", creative_task)
+    result = await WorkerHive().execute_mission("A report", tasks=["research", "creative"])
+    assert result["status"] == "processing"
+    assert result["workers"]["research"]["status"] == "completed"
+    assert result["workers"]["creative"]["status"] == "processing"
+    assert "completed mission" not in result["summary"]

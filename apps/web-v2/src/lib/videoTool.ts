@@ -1,0 +1,204 @@
+﻿import type { StageImage } from '@/components/motion/code/CodeStage';
+import { webBrand, writeMotionCode, type BrandKit, type MotionCode, type MotionCodeInput, type ModelUse, type TaskProgress } from '@/lib/agent';
+import { assetFile, getAsset } from '@/lib/assetStore';
+import type { EditProject } from '@/lib/editTool';
+import type { Artifact, Attachment } from '@/lib/types';
+import { brandFonts, brandImages, guessKind, imageSize, imagesToData, sized, stageBrand, type ImageData } from '@/motion/code/assets';
+import { testRender } from '@/motion/code/headless';
+import { analyzeReference, referenceBrief, type Reference } from '@/motion/code/reference';
+import { ASPECTS, compSize, type Aspect } from '@/motion/model';
+
+export interface VideoData {
+  code: string;
+  title: string;
+  subtitle: string;
+  summary: string;
+  duration: number;
+  aspect: Aspect;
+  fps: number;
+  palette: { bg: string; ink: string; accent: string };
+  images: ImageData[];
+  kit: BrandKit | null;
+  issues: string[];
+  frames: { t: number; url: string; label?: string }[];
+  edit?: EditProject;
+  model?: ModelUse | null;
+}
+
+export interface VideoMedia {
+  images: StageImage[];
+  reference: Reference | null;
+  notes: string[];
+}
+
+type Raw = Record<string, unknown>;
+const MAX_REPAIRS = 2;
+const MAX_REVIEWS = 3;
+const FRAMES = 8;
+const FALLBACK = { bg: '#0b0b0d', ink: '#f4f3ef', accent: '#ff5a36' };
+
+export const isVideoData = (v: unknown): v is VideoData => typeof (v as VideoData)?.code === 'string' && typeof (v as VideoData)?.duration === 'number';
+
+async function attachmentBlob(a: Attachment): Promise<Blob | null> {
+  if (a.assetId) {
+    const s = await getAsset(a.assetId);
+    if (s) return assetFile(s);
+  }
+  return a.dataUrl ? (await fetch(a.dataUrl)).blob() : null;
+}
+
+/** Turns the images and the timing-reference video the user attached in chat into scene images and a measured reference. */
+export async function prepareMedia(attachments: Attachment[], signal: AbortSignal): Promise<VideoMedia> {
+  const notes: string[] = [];
+  const images: StageImage[] = [];
+  for (const a of attachments.filter((x) => x.error)) notes.push(`${a.name} was not used: ${a.error}`);
+  const ok = attachments.filter((x) => !x.error);
+  for (const a of ok.filter((x) => x.type.startsWith('image/')).slice(0, 8)) {
+    const raw = await attachmentBlob(a);
+    if (!raw) {
+      notes.push(`${a.name} is no longer stored in this browser; attach it again.`);
+      continue;
+    }
+    const kind = a.role === 'logo' ? 'logo' : guessKind(a, images.some((im) => im.kind === 'logo'));
+    images.push({ name: a.name.replace(/\.[^.]+$/, ''), kind, blob: await sized(raw), source: 'upload' });
+  }
+  let reference: Reference | null = null;
+  const videos = ok.filter((x) => x.type.startsWith('video/'));
+  const video = videos.find((x) => x.role === 'reference') ?? videos.find((x) => x.role !== 'soundtrack');
+  if (video) {
+    const blob = await attachmentBlob(video);
+    if (!blob) notes.push(`${video.name} is no longer stored in this browser; attach it again.`);
+    else
+      try {
+        reference = await analyzeReference(new File([blob], video.name, { type: video.type }), () => undefined, signal);
+      } catch (e) {
+        notes.push(`${video.name}: ${(e as Error).message}`);
+      }
+  }
+  return { images, reference, notes };
+}
+
+export async function loadBrand(url: string, signal: AbortSignal) {
+  const kit = await webBrand(url, signal);
+  return { kit, images: await brandImages(kit) };
+}
+
+interface Options {
+  args: Raw;
+  goal: string;
+  prev?: Artifact;
+  model: string;
+  visionModel: string | null;
+  media: VideoMedia;
+  brand: { kit: BrandKit; images: StageImage[] } | null;
+  signal: AbortSignal;
+  status: (label: string) => void;
+  onChars: (n: number) => void;
+  onModel: (use: ModelUse) => void;
+}
+
+const str = (v: unknown, n = 4000) => (typeof v === 'string' ? v.slice(0, n) : '');
+
+/** Writes a Code-mode animation, test-renders it, repairs errors, then watches its own frames and polishes it. */
+export async function makeVideo(o: Options): Promise<{ summary: string; data: VideoData; score?: number }> {
+  const prevData = isVideoData(o.prev?.data) ? o.prev.data : null;
+  const kit = o.brand?.kit ?? prevData?.kit ?? null;
+  const images = [...(o.brand?.images ?? []), ...o.media.images].slice(0, 12);
+  const sizes = await Promise.all(images.map((im) => imageSize(im.blob)));
+  const ref = o.media.reference;
+  const wanted = str(o.args.aspect, 8) as Aspect;
+  const aspect: Aspect = ASPECTS.includes(wanted) ? wanted : (prevData?.aspect ?? '16:9');
+  const { W, H } = compSize(aspect);
+  const dur = Number(o.args.duration) || prevData?.duration || (ref ? Math.round(ref.duration) : 15);
+  let comp = {
+    W,
+    H,
+    fps: 30,
+    duration: Math.max(5, Math.min(60, dur)),
+    title: str(o.args.title, 60) || kit?.name || prevData?.title || 'HINA',
+    subtitle: kit?.tagline.slice(0, 120) || prevData?.subtitle || '',
+    palette: kit?.palette ?? prevData?.palette ?? FALLBACK,
+  };
+  const brand = stageBrand(kit);
+  const fonts = brandFonts(kit);
+  const canSee = o.visionModel === o.model;
+  const writer = o.model;
+  let use: ModelUse | null = null;
+  const fixes = o.prev?.fixes?.length ? `\n\nApply these critic fixes:\n- ${o.prev.fixes.join('\n- ')}` : '';
+  const base: MotionCodeInput = {
+    prompt: (str(o.args.prompt) || o.goal) + fixes,
+    code: prevData?.code ?? '',
+    comp,
+    audio: null,
+    clips: 0,
+    images: images.map((im, i) => ({ name: im.name, kind: im.kind, width: sizes[i][0], height: sizes[i][1] })),
+    brand,
+    reference: ref ? { brief: referenceBrief(ref, null), frames: ref.frames } : undefined,
+    model: writer,
+  };
+  const progress = (p: TaskProgress) => p.chars && o.onChars(p.chars);
+  const write = async (extra: Partial<MotionCodeInput>) => {
+    const out = await writeMotionCode({ ...base, comp, ...extra }, progress, o.signal);
+    use ??= out.use;
+    if (out.use.fallback) use = out.use;
+    o.onModel(use);
+    return out;
+  };
+  const times = () => Array.from({ length: FRAMES }, (_, i) => Math.round(((i + 0.5) / FRAMES) * comp.duration * 100) / 100);
+  const adopt = (out: MotionCode) => {
+    comp = { ...comp, title: out.title || comp.title, duration: out.duration ?? comp.duration, palette: out.palette ?? comp.palette };
+  };
+  const test = (code: string) => testRender({ code, comp, images, brand, fonts, times: times() }, o.signal);
+
+  o.status(prevData ? 'Rewriting the animation script' : 'Writing the animation script');
+  let out = await write({});
+  adopt(out);
+  o.status('Test-rendering the script');
+  let run = await test(out.code);
+  for (let i = 1; run.error && i <= MAX_REPAIRS; i++) {
+    o.status(`Fixing a render error (attempt ${i} of ${MAX_REPAIRS})`);
+    out = await write({ code: out.code, error: run.error.message, line: run.error.line });
+    adopt(out);
+    run = await test(out.code);
+  }
+  if (run.error) throw new Error(`The animation kept failing to render: ${run.error.message}`);
+
+  let score: number | undefined;
+  let issues: string[] = [];
+  let frames = run.frames;
+  for (let round = 1; canSee && round <= MAX_REVIEWS; round++) {
+    o.status(`Watching her render and scoring it · round ${round}`);
+    const rev = await write({ code: out.code, review: { round, frames } });
+    score = rev.score;
+    issues = rev.issues;
+    if (rev.done || (rev.score ?? 0) >= 9 || rev.code === out.code || round === MAX_REVIEWS) break;
+    o.status(`Polishing from her own notes · round ${round}`);
+    const prevComp = comp;
+    adopt(rev);
+    const next = await test(rev.code);
+    if (next.error) {
+      comp = prevComp;
+      break;
+    }
+    out = rev;
+    frames = next.frames;
+  }
+
+  const data: VideoData = {
+    code: out.code,
+    title: comp.title,
+    subtitle: comp.subtitle,
+    summary: out.summary,
+    duration: comp.duration,
+    aspect,
+    fps: comp.fps,
+    palette: comp.palette,
+    images: await imagesToData(images),
+    kit,
+    issues,
+    frames: frames.filter((_, i) => i % 2 === 1),
+    model: use,
+  };
+  const bits = [`${comp.duration}s ${aspect}`, images.length ? `${images.length} image${images.length > 1 ? 's' : ''}` : '', ref ? 'matched to your reference' : '', kit ? `${kit.name || 'brand'} palette and fonts` : ''].filter(Boolean);
+  return { summary: `${comp.title} · ${bits.join(' · ')}`, data, score };
+}

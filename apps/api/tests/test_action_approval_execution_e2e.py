@@ -64,7 +64,10 @@ def test_real_dispatcher_execution_e2e_approval_lifecycle(e2e_test_env):
     }
     resp1 = client.post("/v1/tools/execute", json=unapproved_payload)
     assert resp1.status_code == 409
-    assert "TOOL_CONFIRMATION_REQUIRED" in resp1.text
+    # High-risk tools now answer with a server-issued challenge instead of a
+    # bare confirmation error; either way nothing may run.
+    assert resp1.json()["code"] in {"TOOL_CONFIRMATION_REQUIRED", "TOOL_APPROVAL_REQUIRED"}
+    assert resp1.json()["status"] in {"confirmation_required", "approval_required"}
 
     # 2. Authorized challenge verification and real execution
     valid_params = {"command": "echo E2E_REAL_PROCESS_RUN_OK", "runtime": "auto"}
@@ -101,7 +104,7 @@ def test_real_dispatcher_execution_e2e_approval_lifecycle(e2e_test_env):
         "approvalSource": "user",
     }
     resp2 = client.post("/v1/tools/execute", json=exec_payload)
-    assert resp2.status_code == 200
+    assert resp2.status_code == 200, resp2.text
     res_data = resp2.json()
     assert res_data.get("status") == "success"
     assert "E2E_REAL_PROCESS_RUN_OK" in str(res_data)

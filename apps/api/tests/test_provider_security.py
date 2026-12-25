@@ -11,6 +11,7 @@ from hinaa_api.providers.openai_llm import OpenAILLMProvider
 def test_cx_gateway_uses_configured_base_url():
     """CX gateway uses its own configured URL/key/model, never another provider's."""
     settings = Settings(
+        HINAA_ENABLED_PROVIDERS="*",
         CX_GATEWAY_API_KEY="test_cx_key",
         CX_GATEWAY_BASE_URL="https://cx.example.com",
         CX_GATEWAY_MODEL="cx/gpt-5.6-sol",
@@ -115,6 +116,7 @@ def test_cx_gateway_prose_fallback_handles_json_strings():
 def test_agent_router_uses_configured_base_url():
     """Test that agent-router explicitly uses the configured environment URL and never receives custom URL."""
     settings = Settings(
+        HINAA_ENABLED_PROVIDERS="*",
         AGENT_ROUTER_API_KEY="test_agent_key",
         AGENT_ROUTER_BASE_URL="https://api.agentrouter.com/v1",
         AGENT_ROUTER_ALLOWED_MODELS="gpt-5.6-sol"
@@ -130,6 +132,7 @@ def test_agent_router_uses_configured_base_url():
 def test_custom_gateway_uses_configured_base_url():
     """Test that custom gateway uses its own configured URL and key, not agent router's."""
     settings = Settings(
+        HINAA_ENABLED_PROVIDERS="*",
         OPENAI_CODEX_API_KEY="test_custom_key",
         OPENAI_CODEX_BASE_URL="https://my.tunnel.com",
         AGENT_ROUTER_API_KEY="test_agent_key",
@@ -145,6 +148,7 @@ def test_custom_gateway_uses_configured_base_url():
 def test_agent_router_rejects_unapproved_model():
     """Test that agent-router rejects models not in the allowlist."""
     settings = Settings(
+        HINAA_ENABLED_PROVIDERS="*",
         AGENT_ROUTER_API_KEY="test_agent_key",
         AGENT_ROUTER_BASE_URL="https://api.agentrouter.com/v1",
         AGENT_ROUTER_ALLOWED_MODELS="gpt-5.6-sol"

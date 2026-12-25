@@ -57,7 +57,7 @@ class OpenAIResponsesLLMProvider:
         self._base_url = (base_url or OPENAI_RESPONSES_DEFAULT_BASE_URL).strip().rstrip("/")
         self._timeout_seconds = max(5.0, float(timeout_seconds))
         normalized_effort = (reasoning_effort or "medium").strip().lower()
-        self._reasoning_effort = normalized_effort if normalized_effort in {"medium", "high"} else "medium"
+        self._reasoning_effort = normalized_effort if normalized_effort in {"low", "medium", "high"} else "medium"
         self._client_factory = client_factory
         self.id = "openai-responses"
 
@@ -121,7 +121,7 @@ class OpenAIResponsesLLMProvider:
         if instructions:
             payload["instructions"] = instructions
         if OpenAIResponsesLLMProvider._supports_reasoning(model):
-            effort = reasoning_effort if reasoning_effort in {"medium", "high"} else "medium"
+            effort = reasoning_effort if reasoning_effort in {"low", "medium", "high"} else "medium"
             payload["reasoning"] = {"effort": effort}
         return payload
 

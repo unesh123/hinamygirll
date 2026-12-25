@@ -9,6 +9,7 @@ from hinaa_api.services import ProviderRouter
 def _settings(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "HINAA_PROVIDER_MODE": "mock",
+        "HINAA_ENABLED_PROVIDERS": "*",
         "HINAA_CLAUDE_API_KEY": "test-claude-key",
         "HINAA_CLAUDE_MODEL": "claude-sonnet-4-20250514",
         "HINAA_CLAUDE_ALLOWED_MODELS": "claude-sonnet-4-20250514,claude-opus-4-20250514",

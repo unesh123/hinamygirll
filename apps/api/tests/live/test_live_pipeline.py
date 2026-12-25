@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import math
 import struct
@@ -65,6 +66,9 @@ def test_ws_live_echo_and_latency() -> None:
                 continue
             if frame.get("text") is not None:
                 parsed = json.loads(frame["text"])
+                if parsed.get("type") == "assistant.audio" and parsed.get("audioBase64"):
+                    pcm_total += len(base64.b64decode(parsed["audioBase64"]))
+                    continue
                 if parsed.get("type") == "latency":
                     lat = parsed
                     break

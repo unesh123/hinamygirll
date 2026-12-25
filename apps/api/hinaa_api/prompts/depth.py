@@ -36,7 +36,10 @@ _EXPLAIN = re.compile(
 # measured live, that mismatch drove forced continuations while a fallback
 # model padded "Tokyo, babe." into repeated paragraphs to reach the floor.
 _BREVITY_ASK = re.compile(
-    r"\b(one[- ]?lin(?:e|er)|in (?:a|one) (?:single )?(?:sentence|word|line)|"
+    r"\b(one[- ]?lin(?:e|er)|"
+    r"in (?:a|one) (?:single )?(?:short |brief )?(?:sentence|word|line)|"
+    r"(?:a|one) (?:single )?(?:short |brief )?sentence|"
+    r"one (?:single )?(?:short |brief )?(?:word|line)|"
     r"in short|in brief|briefly|short answer|quick answer|tl;?dr|"
     r"keep (?:it|this) (?:short|brief|simple)|short and (?:sweet|simple)|"
     r"summari[sz]e\b[^.?!]{0,20}\b(?:sentence|line|words)|"
@@ -51,6 +54,12 @@ def extract_word_limit(text: str) -> int | None:
     """Extract an explicit word count ceiling requested by the user, if present."""
     if not text:
         return None
+    if re.search(
+        r"\b(?:(?:reply|respond|answer|return|output)\s+(?:with\s+)?only\s+(?:that|the|one|a single)\s+word"
+        r"|(?:reply|respond|answer)\s+(?:with|in)\s+(?:one|a single)\s+word|one word only)[.!?\s]*$",
+        text, re.IGNORECASE,
+    ):
+        return 1
     m = re.search(
         r"\b(?:in|under|max|maximum|within|only|at\s+most|less\s+than)\s+(\d+)\s+words?\b|"
         r"\b(\d+)\s+words?\s*(?:only|max|maximum|or\s+less)?\b",

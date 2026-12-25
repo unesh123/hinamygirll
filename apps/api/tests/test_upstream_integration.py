@@ -169,7 +169,7 @@ async def test_stream_turn_openai_responses_blocks_silent_memory_and_fallback(
         auth_mode="dev",
         database_url=f"sqlite:///{tmp_path}/hina_resp.db",
         openai_api_key="sk-test-secret",
-        openai_model="gpt-5-mini",
+        openai_model="gpt-6.2-sol",
         auto_fallback_enabled=True,
         persistence_enabled=False,
         _env_file=None,
@@ -197,7 +197,7 @@ async def test_stream_turn_openai_responses_blocks_silent_memory_and_fallback(
         sessionId="sess_optin",
         text="Hello external",
         providerMode="openai-responses",
-        brainModel="gpt-5-mini",
+        brainModel="gpt-6.2-sol",
         allowExternalMemory=False,
     )
     with pytest.raises(HinaaError) as exc_info:

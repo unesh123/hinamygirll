@@ -4,7 +4,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hinaa_api.main import app
+from hinaa_api.college import vault as college_vault_mod
 from hinaa_api.college.vault import StudentRegistrationRequest, college_vault_service
+
+
+@pytest.fixture(autouse=True)
+def _isolated_college_students_file(tmp_path, monkeypatch):
+    tmp_file = tmp_path / "registered_students.json"
+    monkeypatch.setattr(college_vault_mod, "STUDENTS_FILE", tmp_file)
+    monkeypatch.setattr(college_vault_service, "_students", {})
+    yield
 from hinaa_api.tools.terminal_hands import execute_terminal_hands, TerminalExecuteParams
 from hinaa_api.tools.email import execute_email_handler, EmailDraftParams
 from hinaa_api.tools.registry import registry

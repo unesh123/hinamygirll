@@ -156,6 +156,9 @@ infra/observability/prometheus/metrics_token
 # User prompt downloads
 Complete HINAA Test Prompt*
 
-# Generated local motion projects and vision review frames
+# Generated local motion projects, build previews, and private student PII files
 /motion-projects/
 /.hina/previews/
+apps/web/.verify-build/
+**/registered_students.json
+.pytest_tmp/

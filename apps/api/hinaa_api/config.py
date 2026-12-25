@@ -3,10 +3,17 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urlparse
 from typing import Annotated, Literal
+from urllib.parse import urlparse
 
-from pydantic import AliasChoices, Field, SecretStr, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    Field,
+    SecretStr,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env.local"
@@ -16,6 +23,8 @@ def is_placeholder_origin(value: str | None) -> bool:
     """True for an unset-looking or template origin, e.g. REPLACE_WITH_STABLE_API_DOMAIN."""
     text = str(value or "").strip()
     return "REPLACE_WITH" in text.upper()
+
+
 # Anchored to this file, not the working directory: the API is launched from
 # apps/api, so CWD-relative "apps/api/data" paths resolve to a stray
 # apps/api/apps/api/data tree and split writes away from reads.
@@ -39,7 +48,8 @@ OFFICIAL_CLAUDE_DEFAULT_MODELS = (
     "claude-sonnet-4-20250514,claude-opus-4-20250514,claude-3-5-haiku-20241022"
 )
 MWAPI_CLAUDE_DEFAULT_MODELS = (
-    "claude-sonnet-4-6,claude-opus-4-6,claude-haiku-4-5-20251001,claude-opus-5,claude-sonnet-5,claude-opus-4-8,claude-opus-4-7"
+    "claude-sonnet-4-6,claude-opus-4-6,claude-haiku-4-5-20251001,"
+    "claude-opus-5,claude-sonnet-5,claude-opus-4-8,claude-opus-4-7"
 )
 MWAPI_CLAUDE_MODEL_ALIASES = {
     "claude-sonnet-4-20250514": "claude-sonnet-4-6",
@@ -56,9 +66,17 @@ MWAPI_CLAUDE_MODEL_ALIASES = {
 
 
 class Settings(BaseSettings):
-    gmi_api_key: SecretStr | None = Field(None, validation_alias=AliasChoices('GMI_API_KEY', 'GMICLOUD_API_KEY', 'console_gmicloud_ai_api_key'))
-    gmi_base_url: str = Field('https://api.gmi-serving.com/v1', validation_alias=AliasChoices('GMI_BASE_URL', 'console_gmicloud_ai_api_key_base_url'))
-    gmi_model: str = Field('deepseek-ai/deepseek-v4.1-flash-1017', alias='GMI_MODEL')
+    gmi_api_key: SecretStr | None = Field(
+        None,
+        validation_alias=AliasChoices(
+            "GMI_API_KEY", "GMICLOUD_API_KEY", "console_gmicloud_ai_api_key"
+        ),
+    )
+    gmi_base_url: str = Field(
+        "https://api.gmi-serving.com/v1",
+        validation_alias=AliasChoices("GMI_BASE_URL", "console_gmicloud_ai_api_key_base_url"),
+    )
+    gmi_model: str = Field("deepseek-ai/deepseek-v4.1-flash-1017", alias="GMI_MODEL")
 
     @property
     def gmi_configured(self) -> bool:
@@ -71,9 +89,10 @@ class Settings(BaseSettings):
     @property
     def active_gmi_base_url(self) -> str:
         from urllib.parse import urlparse
-        value = self.gmi_base_url.strip().rstrip('/')
-        if urlparse(value).hostname == 'console.gmicloud.ai':
-            return 'https://api.gmi-serving.com/v1'
+
+        value = self.gmi_base_url.strip().rstrip("/")
+        if urlparse(value).hostname == "console.gmicloud.ai":
+            return "https://api.gmi-serving.com/v1"
         return value
 
     model_config = SettingsConfigDict(
@@ -84,8 +103,80 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
-    provider_mode: Literal["auto", "gmi", "mock", "local", "groq", "openai", "openai-responses", "custom", "real", "claude", "cantrustai", "cantrust", "qwen", "agent-router", "cx-gateway", "gemini-live", "codecraft", "experiential", "ollama", "pgsgrove", "seekai", "tokentable", "xkiro", "cavoti", "apmix", "oxion", "articul8", "respan", "coarena", "toptools", "tokenrouter"] = Field(
-        "gemini-live", alias="HINAA_PROVIDER_MODE"
+    provider_mode: Literal[
+        "auto",
+        "gmi",
+        "mock",
+        "local",
+        "groq",
+        "openai",
+        "openai-responses",
+        "refuseless",
+        "custom",
+        "real",
+        "claude",
+        "anthropic",
+        "cantrustai",
+        "cantrust",
+        "qwen",
+        "agent-router",
+        "cx-gateway",
+        "gemini-live",
+        "codecraft",
+        "experiential",
+        "ollama",
+        "pgsgrove",
+        "seekai",
+        "tokentable",
+        "xkiro",
+        "cavoti",
+        "apmix",
+        "oxion",
+        "articul8",
+        "respan",
+        "coarena",
+        "toptools",
+        "tokenrouter",
+    ] = Field("openai-responses", alias="HINAA_PROVIDER_MODE")
+    # Single canonical model routing source (Phase 0.1 / Week 1 M0 + Stage 1A Lockdown).
+    primary_model: str | None = Field(
+        None,
+        validation_alias=AliasChoices("PRIMARY_MODEL", "HINAA_PRIMARY_MODEL"),
+    )
+    primary_provider: str | None = Field(
+        None,
+        validation_alias=AliasChoices("PRIMARY_PROVIDER", "HINAA_PRIMARY_PROVIDER"),
+    )
+    approved_fallback_models_raw: str = Field(
+        "",
+        validation_alias=AliasChoices("HINAA_APPROVED_FALLBACK_MODELS", "APPROVED_FALLBACK_MODELS"),
+    )
+    enabled_providers_raw: str = Field(
+        "openai-responses",
+        validation_alias=AliasChoices("HINAA_ENABLED_PROVIDERS", "ENABLED_PROVIDERS"),
+    )
+    startup_primary_self_check: bool = Field(
+        False,
+        validation_alias=AliasChoices("HINAA_STARTUP_SELF_CHECK", "STARTUP_SELF_CHECK"),
+    )
+    # Deprecated Refuseless fields kept only so boot validation can fail loudly if set in env.
+    refuseless_api_key: SecretStr | None = Field(
+        None,
+        validation_alias=AliasChoices("REFUSELESS_API_KEY", "HINAA_REFUSELESS_API_KEY"),
+    )
+    refuseless_base_url: str = Field(
+        "",
+        validation_alias=AliasChoices("REFUSELESS_BASE_URL", "HINAA_REFUSELESS_BASE_URL"),
+    )
+    refuseless_model: str = Field(
+        "",
+        validation_alias=AliasChoices("REFUSELESS_MODEL", "HINAA_REFUSELESS_MODEL"),
+    )
+    refuseless_allowed_models_raw: str = Field(
+        "",
+        validation_alias=AliasChoices(
+            "REFUSELESS_ALLOWED_MODELS", "HINAA_REFUSELESS_ALLOWED_MODELS"
+        ),
     )
     azure_speech_key: SecretStr | None = Field(None, alias="AZURE_SPEECH_KEY")
     azure_speech_region: str | None = Field(None, alias="AZURE_SPEECH_REGION")
@@ -94,13 +185,22 @@ class Settings(BaseSettings):
     gemini_planner_model: str = Field("gemini-3.5-flash", alias="GEMINI_PLANNER_MODEL")
     gemini_allowed_models_raw: str = Field(
         (
-            "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-3.8-flash,gemini-3-flash-preview,gemini-flash-latest,gemini-pro-latest"
+            "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-3.8-flash,"
+                "gemini-3-flash-preview,gemini-flash-latest,gemini-pro-latest"
         ),
         alias="GEMINI_ALLOWED_MODELS",
     )
     # Claude is an explicit HINAA provider. It accepts a standard Anthropic key
     # via ANTHROPIC_API_KEY for convenience, but never reuses ANTHROPIC_AUTH_TOKEN
     # because that token may belong to a separate Claude Code gateway/account.
+    # Optional first-party Anthropic API provider
+    # (disabled until ANTHROPIC_API_KEY + HINAA_ANTHROPIC_ENABLED=true)
+    anthropic_direct_api_key: SecretStr | None = Field(None, alias="ANTHROPIC_API_KEY")
+    anthropic_direct_base_url: str = Field(
+        "https://api.anthropic.com", alias="HINAA_ANTHROPIC_BASE_URL"
+    )
+    anthropic_direct_enabled: bool = Field(False, alias="HINAA_ANTHROPIC_ENABLED")
+    anthropic_direct_model: str = Field(CLAUDE_DEFAULT_MODEL, alias="HINAA_ANTHROPIC_MODEL")
     claude_api_key: SecretStr | None = Field(
         None,
         validation_alias=AliasChoices("HINAA_CLAUDE_API_KEY", "ANTHROPIC_API_KEY"),
@@ -108,7 +208,9 @@ class Settings(BaseSettings):
     claude_base_url: str = Field("https://api.anthropic.com", alias="HINAA_CLAUDE_BASE_URL")
     # auto uses the evidenced Claude-compatible Bearer route for mwapi.dev;
     # choose anthropic or openai-compatible explicitly to override.
-    claude_protocol: Literal["auto", "anthropic", "openai-compatible"] = Field("auto", alias="HINAA_CLAUDE_PROTOCOL")
+    claude_protocol: Literal["auto", "anthropic", "openai-compatible"] = Field(
+        "auto", alias="HINAA_CLAUDE_PROTOCOL"
+    )
     # HINAA_CLAUDE_MODEL stays the backward-compatible override of the default tier.
     claude_model: str | None = Field(None, alias="HINAA_CLAUDE_MODEL")
     claude_model_default: str = Field(CLAUDE_DEFAULT_MODEL, alias="HINAA_CLAUDE_MODEL_DEFAULT")
@@ -118,14 +220,21 @@ class Settings(BaseSettings):
         "high", alias="HINAA_CLAUDE_THINKING_EFFORT"
     )
     # Only used for pre-adaptive models that still take manual extended thinking.
-    claude_thinking_budget_tokens: int = Field(8000, ge=1024, alias="HINAA_CLAUDE_THINKING_BUDGET_TOKENS")
+    claude_thinking_budget_tokens: int = Field(
+        8000, ge=1024, alias="HINAA_CLAUDE_THINKING_BUDGET_TOKENS"
+    )
     thinking_budget: int = Field(2048, ge=0, le=128000, alias="HINAA_THINKING_BUDGET")
     max_thinking_budget: int = Field(64000, ge=1024, le=128000, alias="HINAA_MAX_THINKING_BUDGET")
-    reasoning_effort_default: Literal["low", "medium", "high"] = Field("medium", alias="HINAA_REASONING_EFFORT")
+    reasoning_effort_default: Literal["low", "medium", "high"] = Field(
+        "medium",
+        validation_alias=AliasChoices("REASONING_EFFORT", "HINAA_REASONING_EFFORT"),
+    )
     workspace_root: str = Field(".", alias="HINAA_WORKSPACE_ROOT")
     claude_tool_max_steps: int = Field(8, ge=1, le=32, alias="HINAA_CLAUDE_TOOL_MAX_STEPS")
     claude_api_version: str = Field("2026-10-21", alias="HINAA_CLAUDE_API_VERSION")
-    claude_prompt_cache_ttl: Literal["5m", "1h"] = Field("5m", alias="HINAA_CLAUDE_PROMPT_CACHE_TTL")
+    claude_prompt_cache_ttl: Literal["5m", "1h"] = Field(
+        "5m", alias="HINAA_CLAUDE_PROMPT_CACHE_TTL"
+    )
     # With a Claude key and no explicit HINAA_PROVIDER_MODE, Claude is the brain.
     claude_prefer_when_keyed: bool = Field(True, alias="HINAA_CLAUDE_PREFER_WHEN_KEYED")
     claude_allowed_models_raw: str = Field(
@@ -155,7 +264,9 @@ class Settings(BaseSettings):
     comfyui_base_url: str = Field("http://127.0.0.1:8188", alias="HINAA_COMFYUI_BASE_URL")
     comfyui_workflow_path: str | None = Field(None, alias="HINAA_COMFYUI_WORKFLOW_PATH")
     comfyui_ultra_workflow_path: str | None = Field(None, alias="HINAA_COMFYUI_ULTRA_WORKFLOW_PATH")
-    comfyui_max_concurrent_jobs: int = Field(1, ge=1, le=4, alias="HINAA_COMFYUI_MAX_CONCURRENT_JOBS")
+    comfyui_max_concurrent_jobs: int = Field(
+        1, ge=1, le=4, alias="HINAA_COMFYUI_MAX_CONCURRENT_JOBS"
+    )
     groq_api_key: SecretStr | None = Field(None, alias="GROQ_API_KEY")
     groq_model: str = Field("llama-3.1-8b-instant", alias="GROQ_MODEL")
     openai_api_key: SecretStr | None = Field(None, alias="OPENAI_API_KEY")
@@ -173,9 +284,9 @@ class Settings(BaseSettings):
     # router) burn hidden tokens before the first visible one, which makes
     # small talk feel slow. Short social turns route to this non-reasoning
     # model when an OpenAI key is present; deep work keeps the reasoning brain.
-    openai_fast_model: str = Field("gpt-5-mini", alias="HINAA_OPENAI_FAST_MODEL")
+    openai_fast_model: str = Field("gpt-6.2-sol", alias="HINAA_OPENAI_FAST_MODEL")
     openai_codex_api_key: SecretStr | None = Field(None, alias="OPENAI_CODEX_API_KEY")
-    openai_codex_model: str = Field("gpt-5-mini", alias="OPENAI_CODEX_MODEL")
+    openai_codex_model: str = Field("gpt-6.2-sol", alias="OPENAI_CODEX_MODEL")
     openai_codex_base_url: str | None = Field(
         "https://growing-large-edges-airfare.trycloudflare.com/v1",
         alias="OPENAI_CODEX_BASE_URL",
@@ -195,7 +306,7 @@ class Settings(BaseSettings):
         "auto", alias="HINAA_OPENAI_KEY_SOURCE"
     )
     openai_allowed_models_raw: str = Field(
-        "gpt-6.2-sol,gpt-5.6-sol,gpt-5-mini,gpt-5.6-terra,gpt-5.4-mini,gpt-5.4-nano",
+        "gpt-6.2-sol",
         alias="HINAA_OPENAI_ALLOWED_MODELS",
     )
     openai_responses_base_url: str = Field(
@@ -249,12 +360,17 @@ class Settings(BaseSettings):
     )
     agent_router_allowed_models_raw: str = Field(
         (
-            "agnes-2.5-flash,nemotron-3.5-lightning-free,laguna-s-2.1,ling-3.0-flash-fin-free,stepfun-3.7-flash,"
-            "deepseek-v4-flash,deepseek-v4-pro,deepseek-v4.1-flash,deepseek-v4-flash-alibaba,deepseek-v4-pro-alibaba,deepseek-v4-flash-vision-exp,"
-            "claude-sonnet-5,claude-opus-4.7,claude-opus-4.7-promo,claude-opus-4.8,claude-opus-5,claude-opus-5-promo,claude-fable-5,claude-fable-5.1,"
-            "gpt-5.5,gpt-5.6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-6-astra,grok-4.6,kimi-k2.7-code,kimi-k3,minimax-m3,"
+            "agnes-2.5-flash,nemotron-3.5-lightning-free,laguna-s-2.1,ling-3.0-flash-fin-free,"
+                "stepfun-3.7-flash,"
+            "deepseek-v4-flash,deepseek-v4-pro,deepseek-v4.1-flash,deepseek-v4-flash-alibaba,"
+                "deepseek-v4-pro-alibaba,deepseek-v4-flash-vision-exp,"
+            "claude-sonnet-5,claude-opus-4.7,claude-opus-4.7-promo,claude-opus-4.8,claude-opus-5,"
+                "claude-opus-5-promo,claude-fable-5,claude-fable-5.1,"
+            "gpt-5.5,gpt-5.6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-6-astra,grok-4.6,kimi-k2.7-code,"
+                "kimi-k3,minimax-m3,"
             "qwen3.7-flash,qwen3.8-flash,qwen3.8-max,qwen3.8-27b,qwen3.8-2.4t,qwen3.8-max-alibaba,"
-            "glm-5.2,glm-5.3,glm-5.3-flash,gemini-3.8-flash-high,mimo-v2.5,mimo-v2.5-pro,muse-spark-1.2,muse-spark-1.3,tencent-hy4-preview"
+            "glm-5.2,glm-5.3,glm-5.3-flash,gemini-3.8-flash-high,mimo-v2.5,mimo-v2.5-pro,"
+                "muse-spark-1.2,muse-spark-1.3,tencent-hy4-preview"
         ),
         validation_alias=AliasChoices(
             "AGENT_ROUTER_ALLOWED_MODELS",
@@ -317,7 +433,9 @@ class Settings(BaseSettings):
     # anti-bot residential scraping, Seedance 2.5, social media reels, and cloud integrations.
     treg_token: SecretStr | None = Field(
         None,
-        validation_alias=AliasChoices("TREG_TOKEN", "HINAA_TREG_TOKEN", "TRIG_TOKEN", "TREG_TO_API_KEY"),
+        validation_alias=AliasChoices(
+            "TREG_TOKEN", "HINAA_TREG_TOKEN", "TRIG_TOKEN", "TREG_TO_API_KEY"
+        ),
     )
     treg_base_url: str = Field(
         "https://treg.to",
@@ -348,9 +466,12 @@ class Settings(BaseSettings):
     )
     omniroute_timeout_seconds: float = Field(
         120.0,
-        validation_alias=AliasChoices("HINAA_OMNIROUTE_TIMEOUT_SECONDS", "OMNIROUTE_TIMEOUT_SECONDS"),
+        validation_alias=AliasChoices(
+            "HINAA_OMNIROUTE_TIMEOUT_SECONDS", "OMNIROUTE_TIMEOUT_SECONDS"
+        ),
     )
-    # PGSGrove AI Gateway — high-speed frontier & open-weight models (glm-5.3-flash, deepseek-v4.1-flash)
+    # PGSGrove AI Gateway — high-speed frontier & open-weight models
+    # (glm-5.3-flash, deepseek-v4.1-flash)
     pgsgrove_api_key: SecretStr | None = Field(
         None,
         validation_alias=AliasChoices("PGSGROVE_API_KEY", "PGS_GROVE_API_KEY"),
@@ -364,7 +485,8 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("PGSGROVE_MODEL", "PGS_GROVE_MODEL"),
     )
     pgsgrove_allowed_models_raw: str = Field(
-        "glm-5.3-flash,deepseek-v4.1-flash,deepseek-v4.1-flash-turbo,deepseek-v4-flash-0731,deepseek-v4-flash-0731-turbo",
+        "glm-5.3-flash,deepseek-v4.1-flash,deepseek-v4.1-flash-turbo,deepseek-v4-flash-0731,"
+        "deepseek-v4-flash-0731-turbo",
         validation_alias=AliasChoices("PGSGROVE_ALLOWED_MODELS", "PGS_GROVE_ALLOWED_MODELS"),
     )
     # SeekAI OneAPI Gateway
@@ -381,7 +503,9 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("SEEKAI_MODEL", "SEEK_AI_MODEL"),
     )
     seekai_allowed_models_raw: str = Field(
-        "claude-sonnet,claude-sonnet-4-6,doubao-seed-2.0-code,claude-sonnet-4-20250514,deepseek-v4.1-flash,glm-5.3-flash,deepseek-ai/DeepSeek-V4-Flash-0731,hy4-preview-f,MiniMax-M2.7-highspeed,Qwen3.8-27B,hy3",
+        "claude-sonnet,claude-sonnet-4-6,doubao-seed-2.0-code,claude-sonnet-4-20250514,"
+        "deepseek-v4.1-flash,glm-5.3-flash,deepseek-ai/DeepSeek-V4-Flash-0731,hy4-preview-f,"
+        "MiniMax-M2.7-highspeed,Qwen3.8-27B,hy3",
         validation_alias=AliasChoices("SEEKAI_ALLOWED_MODELS", "SEEK_AI_ALLOWED_MODELS"),
     )
     # TokenTable Multi-Model Gateway
@@ -512,11 +636,15 @@ class Settings(BaseSettings):
     # Respan AI Gateway (formerly Keywords AI) at https://api.respan.ai/api
     respan_api_key: SecretStr | None = Field(
         None,
-        validation_alias=AliasChoices("PLATFORM_RESPAN_AI_API_KEY", "RESPAN_AI_API_KEY", "RESPAN_API_KEY"),
+        validation_alias=AliasChoices(
+            "PLATFORM_RESPAN_AI_API_KEY", "RESPAN_AI_API_KEY", "RESPAN_API_KEY"
+        ),
     )
     respan_base_url: str = Field(
         "https://api.respan.ai/api",
-        validation_alias=AliasChoices("PLATFORM_RESPAN_AI_BASE_URL", "RESPAN_AI_BASE_URL", "RESPAN_BASE_URL"),
+        validation_alias=AliasChoices(
+            "PLATFORM_RESPAN_AI_BASE_URL", "RESPAN_AI_BASE_URL", "RESPAN_BASE_URL"
+        ),
     )
     respan_model: str = Field(
         "gpt-4o-mini",
@@ -543,7 +671,8 @@ class Settings(BaseSettings):
         "deepseek-v4-1-flash-1017,gemini-3-8-flash,claude-sonnet-5-5,claude-opus-5-5,claude-fable-5,claude-fable-5-1,claude-fable-5-2,claude-haiku-5-5,gemini-4-argon,gemini-4-carbon,grok-4-7,glm-5-3-flash,hy4,kimi-k3,kimi-k3-1-pro,mimo-v2-6-pro,minimax-m3-1-flash,qwen3-8-2-4t-a95b,*",
         validation_alias=AliasChoices("COARENA_ALLOWED_MODELS"),
     )
-    # Top-Tools AI Gateway — OpenAI-compatible Pro gateway (Top-Tools-Ai-Pro 1M context, vision, tool calls)
+    # Top-Tools AI Gateway — OpenAI-compatible Pro gateway
+    # (Top-Tools-Ai-Pro 1M context, vision, tool calls)
     toptools_api_key: SecretStr | None = Field(
         None,
         validation_alias=AliasChoices("TOPTOOLS_API_KEY", "TOPTOOLS_AI_API_KEY", "TOPTOOLS_KEY"),
@@ -563,7 +692,9 @@ class Settings(BaseSettings):
     # TokenRouter Gateway — OpenAI-compatible multi-provider router (DeepSeek & frontier models)
     tokenrouter_api_key: SecretStr | None = Field(
         None,
-        validation_alias=AliasChoices("TOKENROUTER_API_KEY", "TOKEN_ROUTER_API_KEY", "TOKENROUTER_KEY"),
+        validation_alias=AliasChoices(
+            "TOKENROUTER_API_KEY", "TOKEN_ROUTER_API_KEY", "TOKENROUTER_KEY"
+        ),
     )
     tokenrouter_base_url: str = Field(
         "https://api.tokenrouter.com/v1",
@@ -580,11 +711,15 @@ class Settings(BaseSettings):
     # CanTrustAI Gateway — high-speed DeepSeek and Claude models
     cantrust_api_key: SecretStr | None = Field(
         None,
-        validation_alias=AliasChoices("CANTRUST_API_KEY", "CANTRUSTAI_API_KEY", "CANTRUST_AI_API_KEY"),
+        validation_alias=AliasChoices(
+            "CANTRUST_API_KEY", "CANTRUSTAI_API_KEY", "CANTRUST_AI_API_KEY"
+        ),
     )
     cantrust_base_url: str = Field(
         "https://api.cantrustai.xyz/v1",
-        validation_alias=AliasChoices("CANTRUST_BASE_URL", "CANTRUSTAI_BASE_URL", "CANTRUST_AI_BASE_URL"),
+        validation_alias=AliasChoices(
+            "CANTRUST_BASE_URL", "CANTRUSTAI_BASE_URL", "CANTRUST_AI_BASE_URL"
+        ),
     )
     cantrust_model: str = Field(
         "deepseek/deepseek-v4.1-flash",
@@ -688,7 +823,9 @@ class Settings(BaseSettings):
     # Bright Data Scraping Browser & SERP API
     bright_data_browser_ws: SecretStr | None = Field(
         None,
-        validation_alias=AliasChoices("BRIGHT_DATA_BROWSER_WS", "BRD_BROWSER_WS", "BRIGHT_DATA_BROWSER_URL"),
+        validation_alias=AliasChoices(
+            "BRIGHT_DATA_BROWSER_WS", "BRD_BROWSER_WS", "BRIGHT_DATA_BROWSER_URL"
+        ),
     )
     bright_data_selenium_url: SecretStr | None = Field(
         None,
@@ -732,7 +869,12 @@ class Settings(BaseSettings):
     # You.com — private, server-side real-time web intelligence. Keep the key
     # in apps/api/.env.local as YDC_API_KEY; never expose it to Vite/browser code.
     youcom_api_key: SecretStr | None = Field(None, alias="YDC_API_KEY")
-    youcom_base_url: str = Field("https://api.you.com", validation_alias=AliasChoices("YOUCOM_BASE_URL", "YOUCOM_API_BASE_URL", "YOUCOM_SEARCH_BASE_URL"))
+    youcom_base_url: str = Field(
+        "https://api.you.com",
+        validation_alias=AliasChoices(
+            "YOUCOM_BASE_URL", "YOUCOM_API_BASE_URL", "YOUCOM_SEARCH_BASE_URL"
+        ),
+    )
     youcom_contents_base_url: str = Field("https://ydc-index.io", alias="YOUCOM_CONTENTS_BASE_URL")
     youcom_timeout_seconds: float = Field(30.0, alias="YOUCOM_TIMEOUT_SECONDS")
     # Exa API — semantic web search, token-efficient highlights, contents extraction, Agent API
@@ -755,7 +897,9 @@ class Settings(BaseSettings):
     magnific_timeout_seconds: float = Field(240.0, alias="MAGNIFIC_TIMEOUT_SECONDS")
     magnific_poll_seconds: float = Field(2.0, alias="MAGNIFIC_POLL_SECONDS")
     magnific_t2i_path: str = Field("/v1/ai/text-to-image/{model}", alias="MAGNIFIC_T2I_PATH")
-    magnific_reference_path: str = Field("/v1/ai/text-to-image/flux-kontext-pro", alias="MAGNIFIC_REFERENCE_PATH")
+    magnific_reference_path: str = Field(
+        "/v1/ai/text-to-image/flux-kontext-pro", alias="MAGNIFIC_REFERENCE_PATH"
+    )
     magnific_upscale_path: str = Field("/v1/ai/image-upscaler", alias="MAGNIFIC_UPSCALE_PATH")
     magnific_model_fast: str = Field("flux-dev", alias="MAGNIFIC_MODEL_FAST")
     magnific_model_quality: str = Field("flux-dev", alias="MAGNIFIC_MODEL_QUALITY")
@@ -784,7 +928,9 @@ class Settings(BaseSettings):
     hinaa_owner_phone_number: str = Field("", alias="HINAA_OWNER_PHONE_NUMBER")
     hinaa_public_base_url: str = Field("", alias="HINAA_PUBLIC_BASE_URL")
     telephony_allowed_numbers: str = Field("", alias="HINAA_TELEPHONY_ALLOWED_NUMBERS")
-    telephony_max_calls_per_hour: int = Field(5, ge=0, le=1000, alias="HINAA_TELEPHONY_MAX_CALLS_PER_HOUR")
+    telephony_max_calls_per_hour: int = Field(
+        5, ge=0, le=1000, alias="HINAA_TELEPHONY_MAX_CALLS_PER_HOUR"
+    )
     telephony_max_call_turns: int = Field(40, ge=1, le=500, alias="HINAA_TELEPHONY_MAX_CALL_TURNS")
     telephony_proactive: bool = Field(False, alias="HINAA_TELEPHONY_PROACTIVE")
     telephony_user_id: str = Field("", alias="HINAA_TELEPHONY_USER_ID")
@@ -793,12 +939,16 @@ class Settings(BaseSettings):
     elevenlabs_api_key: SecretStr | None = Field(None, alias="ELEVENLABS_API_KEY")
     elevenlabs_base_url: str = Field("https://api.elevenlabs.io", alias="ELEVENLABS_BASE_URL")
     elevenlabs_voice_id: str = Field("WUgmmuDCpFXQ4z0NUUYX", alias="ELEVENLABS_VOICE_ID")
-    elevenlabs_hinaa_voice_id: str = Field("WUgmmuDCpFXQ4z0NUUYX", alias="ELEVENLABS_HINAA_VOICE_ID")
+    elevenlabs_hinaa_voice_id: str = Field(
+        "WUgmmuDCpFXQ4z0NUUYX", alias="ELEVENLABS_HINAA_VOICE_ID"
+    )
     elevenlabs_hiro_voice_id: str = Field("ErXwobaYiN019PkySvjV", alias="ELEVENLABS_HIRO_VOICE_ID")
     elevenlabs_model_id: str = Field("eleven_turbo_v2_5", alias="ELEVENLABS_MODEL_ID")
     elevenlabs_stt_model_id: str = Field("scribe_v2", alias="ELEVENLABS_STT_MODEL_ID")
     elevenlabs_tts_model_fast: str = Field("eleven_turbo_v2_5", alias="ELEVENLABS_TTS_MODEL_FAST")
-    elevenlabs_tts_model_expressive: str = Field("eleven_multilingual_v2", alias="ELEVENLABS_TTS_MODEL_EXPRESSIVE")
+    elevenlabs_tts_model_expressive: str = Field(
+        "eleven_multilingual_v2", alias="ELEVENLABS_TTS_MODEL_EXPRESSIVE"
+    )
     elevenlabs_output_format: str = Field("mp3_44100_128", alias="ELEVENLABS_OUTPUT_FORMAT")
     elevenlabs_language_policy: str = Field("auto", alias="ELEVENLABS_LANGUAGE_POLICY")
     # Nepali turns must reach a model that carries Nepali (v3 family only).
@@ -867,13 +1017,19 @@ class Settings(BaseSettings):
         default_factory=lambda: [
             "http://127.0.0.1:5173",
             "http://localhost:5173",
+            "http://127.0.0.1:5174",
+            "http://localhost:5174",
+            "http://127.0.0.1:5175",
+            "http://localhost:5175",
             "https://hinaa-workspace.vercel.app",
         ],
         alias="HINAA_ALLOWED_ORIGINS",
     )
     # Extra explicit origins (merged with HINAA_ALLOWED_ORIGINS) and the preview
     # deployment pattern. Unset regex -> project-scoped Vercel previews; "" disables.
-    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list, alias="HINAA_CORS_ORIGINS")
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=list, alias="HINAA_CORS_ORIGINS"
+    )
     cors_origin_regex: str | None = Field(None, alias="HINAA_CORS_ORIGIN_REGEX")
     log_format: Literal["text", "json"] = Field("text", alias="HINAA_LOG_FORMAT")
     metrics_token: SecretStr | None = Field(None, alias="HINAA_METRICS_TOKEN")
@@ -882,7 +1038,9 @@ class Settings(BaseSettings):
     # None = auto: on in production, off elsewhere (dev/tests) unless set explicitly.
     rate_limit_enabled: bool | None = Field(None, alias="HINAA_RATE_LIMIT_ENABLED")
     rate_limit_per_minute: int = Field(600, ge=0, alias="HINAA_RATE_LIMIT_PER_MINUTE")
-    rate_limit_expensive_per_minute: int = Field(30, ge=0, alias="HINAA_RATE_LIMIT_EXPENSIVE_PER_MINUTE")
+    rate_limit_expensive_per_minute: int = Field(
+        30, ge=0, alias="HINAA_RATE_LIMIT_EXPENSIVE_PER_MINUTE"
+    )
     trust_proxy: bool = Field(False, alias="HINAA_TRUST_PROXY")
     otel_enabled: bool = Field(False, alias="HINAA_OTEL_ENABLED")
     otel_sampler_ratio: float = Field(1.0, ge=0.0, le=1.0, alias="HINAA_OTEL_SAMPLER_RATIO")
@@ -914,7 +1072,9 @@ class Settings(BaseSettings):
     # resets it on every delta, so 30s of quiet already means the gateway hung.
     # The old 120s let a dead brain hold a live voice turn hostage for two
     # full minutes before the fallback chain even started.
-    llm_stream_idle_timeout_seconds: float = Field(30.0, alias="HINAA_LLM_STREAM_IDLE_TIMEOUT_SECONDS")
+    llm_stream_idle_timeout_seconds: float = Field(
+        30.0, alias="HINAA_LLM_STREAM_IDLE_TIMEOUT_SECONDS"
+    )
     # The first token gets a far shorter leash than the tokens after it. A
     # brain that has said NOTHING for ~8s has not started thinking slowly — it
     # has hung, and every extra second of silence is a second he stares at a
@@ -922,7 +1082,9 @@ class Settings(BaseSettings):
     # full 30s idle budget before the fallback chain even started. Once the
     # stream is flowing, the normal idle budget above takes over, so slow-but-
     # alive reasoning models are never killed mid-thought.
-    llm_stream_first_token_timeout_seconds: float = Field(8.0, alias="HINAA_LLM_STREAM_FIRST_TOKEN_TIMEOUT_SECONDS")
+    llm_stream_first_token_timeout_seconds: float = Field(
+        8.0, alias="HINAA_LLM_STREAM_FIRST_TOKEN_TIMEOUT_SECONDS"
+    )
     # A live (streamed) turn is judged by liveness, not by wall clock: the idle
     # deadline above moves forward on every token, so a long document is never
     # killed merely for being long. This ceiling is only the backstop for a
@@ -998,7 +1160,9 @@ class Settings(BaseSettings):
     tinyfish_api_key: str | None = Field(None, alias="TINYFISH_API_KEY")
     github_token: SecretStr | None = Field(None, alias="GITHUB_TOKEN")
     github_default_repo: str | None = Field(None, alias="HINAA_GITHUB_DEFAULT_REPO")
-    tinyfish_search_timeout_seconds: float = Field(10.0, alias="HINAA_TINYFISH_SEARCH_TIMEOUT_SECONDS")
+    tinyfish_search_timeout_seconds: float = Field(
+        10.0, alias="HINAA_TINYFISH_SEARCH_TIMEOUT_SECONDS"
+    )
     gamma_ai_api_key: SecretStr | None = Field(None, alias="GAMMA_AI_API_KEY")
     gamma_ai_base_url: str = Field("https://public-api.gamma.app/v1.0", alias="GAMMA_AI_BASE_URL")
     browser_use_api_key: SecretStr | None = Field(
@@ -1010,7 +1174,9 @@ class Settings(BaseSettings):
             "BROWSER_USE_API_KEY3",
         ),
     )
-    browser_use_base_url: str = Field("https://api.browser-use.com/api/v2", alias="BROWSER_USE_BASE_URL")
+    browser_use_base_url: str = Field(
+        "https://api.browser-use.com/api/v2", alias="BROWSER_USE_BASE_URL"
+    )
     customgpt_api_key: SecretStr | None = Field(
         None,
         validation_alias=AliasChoices(
@@ -1040,10 +1206,14 @@ class Settings(BaseSettings):
     # the user's language / corrections. Set HINAA_AUTO_FALLBACK_ENABLED=true
     # explicitly only if that degradation is wanted.
     auto_fallback_enabled: bool = Field(False, alias="HINAA_AUTO_FALLBACK_ENABLED")
-    magnific_daily_soft_target_override: int | None = Field(None, alias="MAGNIFIC_DAILY_SOFT_TARGET_OVERRIDE")
+    magnific_daily_soft_target_override: int | None = Field(
+        None, alias="MAGNIFIC_DAILY_SOFT_TARGET_OVERRIDE"
+    )
     magnific_monthly_plan_credits: int = Field(45000, alias="MAGNIFIC_MONTHLY_PLAN_CREDITS")
     magnific_billing_cycle_anchor_day: int = Field(3, alias="MAGNIFIC_BILLING_CYCLE_ANCHOR_DAY")
-    magnific_video_generation_enabled: bool = Field(False, alias="MAGNIFIC_VIDEO_GENERATION_ENABLED")
+    magnific_video_generation_enabled: bool = Field(
+        False, alias="MAGNIFIC_VIDEO_GENERATION_ENABLED"
+    )
     video_mode: str = Field("auto_economy", alias="VIDEO_MODE")
     hinaa_allowed_user_ids: str | None = Field(None, alias="HINAA_ALLOWED_USER_IDS")
     api_key_pepper: SecretStr | None = Field(None, alias="HINAA_API_KEY_PEPPER")
@@ -1058,11 +1228,15 @@ class Settings(BaseSettings):
     google_oauth_redirect_uri: str | None = Field(None, alias="GOOGLE_OAUTH_REDIRECT_URI")
     social_token_key: SecretStr | None = Field(None, alias="HINAA_SOCIAL_TOKEN_KEY")
     social_media_root: str | None = Field(None, alias="HINAA_SOCIAL_MEDIA_ROOT")
-    productivity_currency: str = Field("NPR", min_length=3, max_length=3, alias="HINAA_PRODUCTIVITY_CURRENCY")
+    productivity_currency: str = Field(
+        "NPR", min_length=3, max_length=3, alias="HINAA_PRODUCTIVITY_CURRENCY"
+    )
     reminder_tick_seconds: float = Field(20.0, gt=0, le=600, alias="HINAA_REMINDER_TICK_SECONDS")
     # Catch-up after downtime is a feature; announcing yesterday's appointment
     # this morning as if it were news is not.
-    reminder_fire_grace_seconds: int = Field(7200, ge=60, le=86400, alias="HINAA_REMINDER_FIRE_GRACE_SECONDS")
+    reminder_fire_grace_seconds: int = Field(
+        7200, ge=60, le=86400, alias="HINAA_REMINDER_FIRE_GRACE_SECONDS"
+    )
     environment: str = Field("development", alias="ENVIRONMENT")
     local_workspace_dir: Path = Field(
         Path.home() / ".hinaa" / "workspace", alias="HINAA_LOCAL_WORKSPACE_DIR"
@@ -1070,13 +1244,19 @@ class Settings(BaseSettings):
     agent_runtime_enabled: bool = Field(True, alias="HINAA_AGENT_RUNTIME_ENABLED")
     agent_max_steps: int = Field(12, ge=1, le=100, alias="HINAA_AGENT_MAX_STEPS")
     agent_max_replans: int = Field(2, ge=0, le=10, alias="HINAA_AGENT_MAX_REPLANS")
-    agent_default_step_attempts: int = Field(2, ge=1, le=5, alias="HINAA_AGENT_DEFAULT_STEP_ATTEMPTS")
-    agent_run_timeout_seconds: float = Field(300.0, gt=0, le=3600, alias="HINAA_AGENT_RUN_TIMEOUT_SECONDS")
-    agent_default_tool_timeout_seconds: float = Field(60.0, gt=0, le=600, alias="HINAA_AGENT_DEFAULT_TOOL_TIMEOUT_SECONDS")
+    agent_default_step_attempts: int = Field(
+        2, ge=1, le=5, alias="HINAA_AGENT_DEFAULT_STEP_ATTEMPTS"
+    )
+    agent_run_timeout_seconds: float = Field(
+        300.0, gt=0, le=3600, alias="HINAA_AGENT_RUN_TIMEOUT_SECONDS"
+    )
+    agent_default_tool_timeout_seconds: float = Field(
+        60.0, gt=0, le=600, alias="HINAA_AGENT_DEFAULT_TOOL_TIMEOUT_SECONDS"
+    )
     agent_recovery_enabled: bool = Field(True, alias="HINAA_AGENT_RECOVERY_ENABLED")
 
     @model_validator(mode="after")
-    def validate_generation_budgets(self) -> "Settings":
+    def validate_generation_budgets(self) -> Settings:
         """Clamp contradictory generation budgets at startup (directive §43).
 
         Dangerous combinations are *corrected* (never silently honored) and
@@ -1085,12 +1265,14 @@ class Settings(BaseSettings):
         corrections: list[str] = []
         if self.llm_max_output_tokens < 256:
             corrections.append(
-                f"HINAA_LLM_MAX_OUTPUT_TOKENS={self.llm_max_output_tokens} below sane minimum; clamped to 256"
+                f"HINAA_LLM_MAX_OUTPUT_TOKENS={self.llm_max_output_tokens} below sane minimum; "
+                    f"clamped to 256"
             )
             object.__setattr__(self, "llm_max_output_tokens", 256)
         if self.llm_stream_char_budget < 1_000:
             corrections.append(
-                f"HINAA_LLM_STREAM_CHAR_BUDGET={self.llm_stream_char_budget} below sane minimum; clamped to 1,000"
+                f"HINAA_LLM_STREAM_CHAR_BUDGET={self.llm_stream_char_budget} below sane minimum; "
+                    f"clamped to 1,000"
             )
             object.__setattr__(self, "llm_stream_char_budget", 1_000)
         if self.llm_max_continuations < 0:
@@ -1098,7 +1280,8 @@ class Settings(BaseSettings):
             object.__setattr__(self, "llm_max_continuations", 0)
         if self.llm_max_continuations > 8:
             corrections.append(
-                f"HINAA_LLM_MAX_CONTINUATIONS={self.llm_max_continuations} exceeds safe ceiling 8; clamped"
+                f"HINAA_LLM_MAX_CONTINUATIONS={self.llm_max_continuations} exceeds safe ceiling 8; "
+                    f"clamped"
             )
             object.__setattr__(self, "llm_max_continuations", 8)
         if self.session_turn_limit < 2:
@@ -1109,7 +1292,8 @@ class Settings(BaseSettings):
             object.__setattr__(self, "session_history_char_limit", 1_000)
         if self.llm_timeout_seconds < 30:
             corrections.append(
-                f"HINAA_LLM_TIMEOUT_SECONDS={self.llm_timeout_seconds}s too low for long-form generation; clamped to 30s"
+                f"HINAA_LLM_TIMEOUT_SECONDS={self.llm_timeout_seconds}s too low for long-form "
+                    f"generation; clamped to 30s"
             )
             object.__setattr__(self, "llm_timeout_seconds", 30.0)
         if self.llm_stream_idle_timeout_seconds < 15:
@@ -1130,8 +1314,10 @@ class Settings(BaseSettings):
         if self.llm_stream_ceiling_seconds < self.llm_stream_idle_timeout_seconds:
             corrections.append(
                 f"HINAA_LLM_STREAM_CEILING_SECONDS={self.llm_stream_ceiling_seconds}s is below the "
-                f"{self.llm_stream_idle_timeout_seconds}s idle timeout, so the wall clock would kill "
-                "healthy long answers before silence ever got to decide; raised to 4x the idle timeout"
+                f"{self.llm_stream_idle_timeout_seconds}s idle timeout, so the wall clock would "
+                    f"kill "
+                "healthy long answers before silence ever got to decide; raised to 4x the idle "
+                    "timeout"
             )
             object.__setattr__(
                 self, "llm_stream_ceiling_seconds", self.llm_stream_idle_timeout_seconds * 4
@@ -1146,17 +1332,20 @@ class Settings(BaseSettings):
         env = (self.environment or "").strip().lower()
         if env == "production" and self.auth_mode == "dev":
             raise ValueError(
-                "FATAL CONFIGURATION ERROR: Development authentication bypass cannot be enabled in production. "
+                "FATAL CONFIGURATION ERROR: Development authentication bypass cannot be enabled in "
+                    "production. "
                 "Set HINAA_AUTH_MODE=clerk and configure HINAA_ALLOWED_USER_IDS."
             )
         if env == "production" and self.allow_tunnel_dev_auth:
             raise ValueError(
-                "FATAL CONFIGURATION ERROR: HINAA_ALLOW_TUNNEL_DEV_AUTH lets public requests act as the owner. "
+                "FATAL CONFIGURATION ERROR: HINAA_ALLOW_TUNNEL_DEV_AUTH lets public requests act "
+                    "as the owner. "
                 "Set it to false in production."
             )
         if env == "production" and is_placeholder_origin(self.realtime_public_origin):
             raise ValueError(
-                "FATAL CONFIGURATION ERROR: HINAA_REALTIME_PUBLIC_ORIGIN is still a REPLACE_WITH placeholder. "
+                "FATAL CONFIGURATION ERROR: HINAA_REALTIME_PUBLIC_ORIGIN is still a REPLACE_WITH "
+                    "placeholder. "
                 "Set it to the https:// address of the backend, or leave it unset."
             )
         return self
@@ -1234,7 +1423,11 @@ class Settings(BaseSettings):
 
     @property
     def claude_configured(self) -> bool:
-        return bool(self.claude_api_key and self.claude_api_key.get_secret_value() and self.active_claude_base_url)
+        return bool(
+            self.claude_api_key
+            and self.claude_api_key.get_secret_value()
+            and self.active_claude_base_url
+        )
 
     @property
     def active_claude_key(self) -> SecretStr | None:
@@ -1276,7 +1469,7 @@ class Settings(BaseSettings):
         return self.active_claude_model
 
     @model_validator(mode="after")
-    def _prefer_claude_when_keyed(self) -> "Settings":
+    def _prefer_claude_when_keyed(self) -> Settings:
         if (
             "provider_mode" not in self.model_fields_set
             and self.claude_prefer_when_keyed
@@ -1287,7 +1480,9 @@ class Settings(BaseSettings):
 
     @property
     def claude_allowed_models(self) -> list[str]:
-        configured = [model.strip() for model in self.claude_allowed_models_raw.split(",") if model.strip()]
+        configured = [
+            model.strip() for model in self.claude_allowed_models_raw.split(",") if model.strip()
+        ]
         if self.is_mwapi_claude_gateway and (
             not configured
             or self.claude_allowed_models_raw == OFFICIAL_CLAUDE_DEFAULT_MODELS
@@ -1312,7 +1507,9 @@ class Settings(BaseSettings):
 
     @property
     def qwen_configured(self) -> bool:
-        return bool(self.qwen_api_key and self.qwen_api_key.get_secret_value() and self.active_qwen_base_url)
+        return bool(
+            self.qwen_api_key and self.qwen_api_key.get_secret_value() and self.active_qwen_base_url
+        )
 
     @property
     def active_qwen_key(self) -> SecretStr | None:
@@ -1327,7 +1524,9 @@ class Settings(BaseSettings):
 
     @property
     def qwen_allowed_models(self) -> list[str]:
-        configured = [model.strip() for model in self.qwen_allowed_models_raw.split(",") if model.strip()]
+        configured = [
+            model.strip() for model in self.qwen_allowed_models_raw.split(",") if model.strip()
+        ]
         models = configured or [self.qwen_model]
         if self.qwen_model and self.qwen_model not in models:
             models.insert(0, self.qwen_model)
@@ -1351,8 +1550,16 @@ class Settings(BaseSettings):
     @property
     def custom_configured(self) -> bool:
         return bool(
-            (self.openai_codex_api_key and self.openai_codex_api_key.get_secret_value() and self.openai_codex_base_url)
-            or (self.codecraft_api_key and self.codecraft_api_key.get_secret_value() and self.active_codecraft_base_url)
+            (
+                self.openai_codex_api_key
+                and self.openai_codex_api_key.get_secret_value()
+                and self.openai_codex_base_url
+            )
+            or (
+                self.codecraft_api_key
+                and self.codecraft_api_key.get_secret_value()
+                and self.active_codecraft_base_url
+            )
         )
 
     @property
@@ -1385,7 +1592,6 @@ class Settings(BaseSettings):
         if "dashboard.exa.ai" in url:
             return "https://api.exa.ai"
         return url
-
 
     @property
     def magnific_configured(self) -> bool:
@@ -1444,7 +1650,6 @@ class Settings(BaseSettings):
     @property
     def magnific_daily_credit_budget(self) -> int:
         return self.magnific_daily_soft_target_override or 1600
-
 
     @property
     def fish_audio_configured(self) -> bool:
@@ -1578,11 +1783,12 @@ class Settings(BaseSettings):
 
     def resolve_agent_router_model(self, requested: str | None = None) -> str:
         model = (requested or "").strip() or self.active_agent_router_model
-        if "*" not in self.agent_router_allowed_models and model not in self.agent_router_allowed_models:
+        if (
+            "*" not in self.agent_router_allowed_models
+            and model not in self.agent_router_allowed_models
+        ):
             allowed = ", ".join(self.agent_router_allowed_models)
-            raise ValueError(
-                f"Agent router model is not in AGENT_ROUTER_ALLOWED_MODELS: {allowed}"
-            )
+            raise ValueError(f"Agent router model is not in AGENT_ROUTER_ALLOWED_MODELS: {allowed}")
         return model
 
     @property
@@ -1607,9 +1813,7 @@ class Settings(BaseSettings):
     @property
     def codecraft_allowed_models(self) -> list[str]:
         configured = [
-            model.strip()
-            for model in self.codecraft_allowed_models_raw.split(",")
-            if model.strip()
+            model.strip() for model in self.codecraft_allowed_models_raw.split(",") if model.strip()
         ]
         models = configured or [self.codecraft_model]
         if self.codecraft_model and self.codecraft_model not in models:
@@ -1620,9 +1824,7 @@ class Settings(BaseSettings):
         model = (requested or "").strip() or self.active_codecraft_model
         if "*" not in self.codecraft_allowed_models and model not in self.codecraft_allowed_models:
             allowed = ", ".join(self.codecraft_allowed_models)
-            raise ValueError(
-                f"CodeCraft model is not in CODE_CRAFT_ALLOWED_MODELS: {allowed}"
-            )
+            raise ValueError(f"CodeCraft model is not in CODE_CRAFT_ALLOWED_MODELS: {allowed}")
         return model
 
     @property
@@ -1642,11 +1844,7 @@ class Settings(BaseSettings):
 
     @property
     def ollama_allowed_models(self) -> list[str]:
-        configured = [
-            m.strip()
-            for m in self.ollama_allowed_models_raw.split(",")
-            if m.strip()
-        ]
+        configured = [m.strip() for m in self.ollama_allowed_models_raw.split(",") if m.strip()]
         return configured or ["*"]
 
     def resolve_ollama_model(self, requested: str | None = None) -> str:
@@ -1793,7 +1991,10 @@ class Settings(BaseSettings):
 
     def resolve_tokentable_model(self, requested: str | None = None) -> str:
         model = (requested or "").strip() or self.active_tokentable_model
-        if "*" not in self.tokentable_allowed_models and model not in self.tokentable_allowed_models:
+        if (
+            "*" not in self.tokentable_allowed_models
+            and model not in self.tokentable_allowed_models
+        ):
             allowed = ", ".join(self.tokentable_allowed_models)
             raise ValueError(f"TokenTable model is not in TOKENTABLE_ALLOWED_MODELS: {allowed}")
         return model
@@ -1906,13 +2107,29 @@ class Settings(BaseSettings):
         return raw
 
     def resolve_xkiro_model(self, requested: str | None = None) -> str:
+        from .routing_policy import is_denylisted_model, is_xkiro_blocked_model
+
         req = (requested or "").strip()
         if not req:
-            return self.active_xkiro_model
+            req = self.active_xkiro_model
+        if is_xkiro_blocked_model(req):
+            raise ValueError(
+                f"XKiro model '{req}' is blocked: anthropic/* models are prohibited on xKiro."
+            )
+        if is_denylisted_model(req):
+            raise ValueError(f"XKiro model '{req}' matches backend denylist.")
         if "*" not in self.xkiro_allowed_models and req not in self.xkiro_allowed_models:
             allowed = ", ".join(self.xkiro_allowed_models)
             raise ValueError(f"XKiro model '{req}' is not in XKIRO_ALLOWED_MODELS: {allowed}")
         return req
+
+    @property
+    def anthropic_direct_configured(self) -> bool:
+        return bool(
+            self.anthropic_direct_enabled
+            and self.anthropic_direct_api_key
+            and self.anthropic_direct_api_key.get_secret_value()
+        )
 
     @property
     def fal_configured(self) -> bool:
@@ -1924,46 +2141,107 @@ class Settings(BaseSettings):
         """True only when a free HF token is present — the $0 video gate."""
         return bool(self.hf_api_key and self.hf_api_key.get_secret_value())
 
+    @property
+    def enabled_providers(self) -> list[str]:
+        raw = (self.enabled_providers_raw or "openai-responses").strip()
+        items = [p.strip().lower() for p in raw.split(",") if p.strip()]
+        return items or ["openai-responses"]
+
+    def is_provider_enabled(self, provider_id: str | None) -> bool:
+        pid = (provider_id or "").strip().lower()
+        if not pid:
+            return False
+        if pid in {"local", "mock"}:
+            return True
+        if pid == "refuseless" or "refuseless" in pid:
+            return False
+        # "real" is the router's mode name for the Gemini brain (see
+        # HINAA_PROVIDER_MODE), while the provider/badge row is "gemini".
+        # Enabling one must enable the other or the same brain is reported as
+        # both active and disabled depending on which name the caller used.
+        if pid == "real":
+            pid = "gemini"
+        enabled = set(self.enabled_providers)
+        return "*" in enabled or pid in enabled
+
+    @property
+    def approved_fallback_models(self) -> list[str]:
+        return [
+            m.strip() for m in (self.approved_fallback_models_raw or "").split(",") if m.strip()
+        ]
+
+    @model_validator(mode="after")
+    def validate_model_and_provider_lockdown(self) -> Settings:
+        from .routing_policy import validate_boot_routing_policy
+
+        validate_boot_routing_policy(self)
+        return self
+
+    @property
+    def refuseless_configured(self) -> bool:
+        # Stage 1A Lockdown: refuseless is permanently disabled and excluded from routing.
+        return False
+
+    @property
+    def active_refuseless_key(self) -> SecretStr | None:
+        return None
+
+    @property
+    def active_refuseless_base_url(self) -> str | None:
+        return None
+
+    @property
+    def active_refuseless_model(self) -> str:
+        return ""
+
+    @property
+    def refuseless_allowed_models(self) -> list[str]:
+        return []
+
+    def resolve_refuseless_model(self, requested: str | None = None) -> str:
+        raise ValueError(
+            "Refuseless provider and abliterated/free models are blocked by routing policy."
+        )
+
     def resolve_primary_brain(self) -> tuple[str | None, str]:
         """Which brain Hina should actually run on, and why.
 
-        Returns (provider_mode, reason). ``None`` means "no explicit primary
-        requested — keep provider_mode as configured today". A requested
-        frontier brain is used only when its key is configured; otherwise the
-        answer is the pinned Qwen gateway with the reason spelled out, so the
-        choice is visible instead of a silent downgrade.
+        Returns (provider_mode, reason). Under Stage 1A lockdown, primary is
+        locked to direct ``openai-responses`` (``gpt-6.2-sol``) with no
+        unapproved fallback.
         """
-        requested = (self.primary_brain or "").strip().lower()
+        from .routing_policy import PRIMARY_SOL_MODEL, PRIMARY_SOL_PROVIDER
+
+        requested = (self.primary_provider or self.primary_brain or "").strip().lower()
         if not requested:
             return None, ""
         keyed = {
-            "claude": self.claude_configured,
-            "gemini": self.gemini_configured,
+            "claude": self.claude_configured and self.is_provider_enabled("claude"),
+            "gemini": self.gemini_configured and self.is_provider_enabled("gemini"),
             "openai": self.openai_configured,
             "openai-responses": self.openai_configured,
-            "qwen": self.qwen_configured,
-            "coarena": self.coarena_configured,
-            "toptools": self.toptools_configured,
-            "tokenrouter": self.tokenrouter_configured,
-            "cavoti": self.cavoti_configured,
-            "explabs": self.explabs_configured,
-            "xkiro": bool(self.xkiro_configured),
+            "qwen": self.qwen_configured and self.is_provider_enabled("qwen"),
+            "coarena": self.coarena_configured and self.is_provider_enabled("coarena"),
+            "toptools": self.toptools_configured and self.is_provider_enabled("toptools"),
+            "tokenrouter": self.tokenrouter_configured and self.is_provider_enabled("tokenrouter"),
+            "cavoti": self.cavoti_configured and self.is_provider_enabled("cavoti"),
+            "explabs": self.explabs_configured and self.is_provider_enabled("experiential"),
+            "xkiro": bool(self.xkiro_configured) and self.is_provider_enabled("xkiro"),
         }
-        fallback_mode = (
-            "openai-responses"
-            if self.openai_configured
-            else ("gemini" if self.gemini_configured else ("xkiro" if self.xkiro_configured else None))
-        )
+        if requested == "refuseless" or "refuseless" in requested:
+            return PRIMARY_SOL_PROVIDER, (
+                f"Refuseless is blocked; locked to {PRIMARY_SOL_PROVIDER} ({PRIMARY_SOL_MODEL})."
+            )
         if requested not in keyed:
-            return fallback_mode, (
-                f"HINAA_PRIMARY_BRAIN={requested!r} is not a known brain; "
-                "using configured fallback."
+            return None, (
+                f"HINAA_PRIMARY_BRAIN={requested!r} is disabled/unapproved; "
+                f"locked to {PRIMARY_SOL_PROVIDER} ({PRIMARY_SOL_MODEL})."
             )
         if keyed[requested]:
-            return requested, f"Primary brain {requested} selected; key configured."
-        return fallback_mode, (
-            f"Primary brain {requested} was requested but its API key is not "
-            "configured; falling back cleanly."
+            return requested, f"Primary brain {requested} selected; key configured and enabled."
+        return None, (
+            f"Primary brain {requested} was requested but is disabled or lacks a key; "
+            "no unapproved fallback is permitted."
         )
 
     @property
@@ -2064,7 +2342,7 @@ class Settings(BaseSettings):
     def active_oxion_base_url(self) -> str | None:
         value = (self.oxion_base_url or "").strip().rstrip("/")
         if value.endswith("/dashboard"):
-            value = value[:-len("/dashboard")].rstrip("/")
+            value = value[: -len("/dashboard")].rstrip("/")
         if value and not value.endswith("/v1"):
             value = f"{value}/v1"
         return value or None
@@ -2106,7 +2384,7 @@ class Settings(BaseSettings):
     def active_respan_base_url(self) -> str | None:
         value = (self.respan_base_url or "").strip().rstrip("/")
         if value.endswith("/dashboard"):
-            value = value[:-len("/dashboard")].rstrip("/")
+            value = value[: -len("/dashboard")].rstrip("/")
         if value and not value.endswith("/api") and not value.endswith("/v1"):
             value = f"{value}/api"
         return value or None
@@ -2233,7 +2511,9 @@ class Settings(BaseSettings):
 
     @property
     def tokenrouter_allowed_models(self) -> list[str]:
-        configured = [m.strip() for m in self.tokenrouter_allowed_models_raw.split(",") if m.strip()]
+        configured = [
+            m.strip() for m in self.tokenrouter_allowed_models_raw.split(",") if m.strip()
+        ]
         models = configured or [self.active_tokenrouter_model]
         if self.active_tokenrouter_model and self.active_tokenrouter_model not in models:
             models.insert(0, self.active_tokenrouter_model)
@@ -2241,7 +2521,10 @@ class Settings(BaseSettings):
 
     def resolve_tokenrouter_model(self, requested: str | None = None) -> str:
         model = (requested or "").strip() or self.active_tokenrouter_model
-        if "*" not in self.tokenrouter_allowed_models and model not in self.tokenrouter_allowed_models:
+        if (
+            "*" not in self.tokenrouter_allowed_models
+            and model not in self.tokenrouter_allowed_models
+        ):
             allowed = ", ".join(self.tokenrouter_allowed_models)
             raise ValueError(f"TokenRouter model is not in TOKENROUTER_ALLOWED_MODELS: {allowed}")
         return model
@@ -2294,7 +2577,9 @@ class Settings(BaseSettings):
 
     @property
     def active_mlai_code_base_url(self) -> str:
-        return (self.mlai_code_base_url or "https://code.ml.ai").strip().rstrip("/") or "https://code.ml.ai"
+        return (self.mlai_code_base_url or "https://code.ml.ai").strip().rstrip(
+            "/"
+        ) or "https://code.ml.ai"
 
     @property
     def mlai_code_configured(self) -> bool:
@@ -2318,7 +2603,12 @@ class Settings(BaseSettings):
     def active_articul8_base_url(self) -> str | None:
         value = (self.articul8_base_url or "").strip().rstrip("/")
         # The account dashboard is not an OpenAI-compatible inference API.
-        if not value or urlparse(value).hostname in {"app.articul8.ai", "api.articul8.ai", "articul8.ai", "www.articul8.ai"}:
+        if not value or urlparse(value).hostname in {
+            "app.articul8.ai",
+            "api.articul8.ai",
+            "articul8.ai",
+            "www.articul8.ai",
+        }:
             return "https://api.articul8.ai/bivia"
         return value
 
@@ -2383,7 +2673,9 @@ class Settings(BaseSettings):
 
     @property
     def browserbase_configured(self) -> bool:
-        return bool(self.browserbase_api_key and self.browserbase_api_key.get_secret_value().strip())
+        return bool(
+            self.browserbase_api_key and self.browserbase_api_key.get_secret_value().strip()
+        )
 
     @property
     def bright_data_configured(self) -> bool:
@@ -2401,11 +2693,15 @@ class Settings(BaseSettings):
 
     @property
     def stabilityai_configured(self) -> bool:
-        return bool(self.stabilityai_api_key and self.stabilityai_api_key.get_secret_value().strip())
+        return bool(
+            self.stabilityai_api_key and self.stabilityai_api_key.get_secret_value().strip()
+        )
 
     @property
     def browser_use_configured(self) -> bool:
-        return bool(self.browser_use_api_key and self.browser_use_api_key.get_secret_value().strip())
+        return bool(
+            self.browser_use_api_key and self.browser_use_api_key.get_secret_value().strip()
+        )
 
     @property
     def customgpt_configured(self) -> bool:
@@ -2413,7 +2709,9 @@ class Settings(BaseSettings):
 
     @property
     def beautiful_ai_configured(self) -> bool:
-        return bool(self.beautiful_ai_api_key and self.beautiful_ai_api_key.get_secret_value().strip())
+        return bool(
+            self.beautiful_ai_api_key and self.beautiful_ai_api_key.get_secret_value().strip()
+        )
 
     @property
     def active_omniroute_key(self) -> str:
@@ -2491,6 +2789,7 @@ def get_settings() -> Settings:
 # Explicit env vars always override profile values.
 # ---------------------------------------------------------------------------
 
+
 def apply_config_profile(profile: str | None) -> dict[str, object]:
     """Apply a named profile by setting env defaults for any unset vars.
 
@@ -2562,7 +2861,8 @@ def validate_generation_settings() -> list[str]:
     warnings.extend(settings.generation_config_corrections)
     if settings.llm_max_output_tokens > 32_768:
         warnings.append(
-            "HINAA_LLM_MAX_OUTPUT_TOKENS above 32,768 — most models cap lower; the provider will reject the value"
+            "HINAA_LLM_MAX_OUTPUT_TOKENS above 32,768 — most models cap lower; the provider will "
+                "reject the value"
         )
     if (
         settings.llm_max_continuations >= 6
@@ -2570,7 +2870,8 @@ def validate_generation_settings() -> list[str]:
         and settings.llm_timeout_seconds < 300
     ):
         warnings.append(
-            "continuations>=6 with 32k tokens and <300s timeout will truncate long documents on timeout"
+            "continuations>=6 with 32k tokens and <300s timeout will truncate long documents on "
+                "timeout"
         )
     if settings.llm_stream_char_budget > 400_000:
         warnings.append(

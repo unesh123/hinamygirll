@@ -164,14 +164,24 @@ def test_fal_provider_rejects_a_veo31_endpoint() -> None:
 def test_primary_brain_stays_on_qwen_without_a_key() -> None:
     settings = _settings(HINAA_PRIMARY_BRAIN="claude")
     mode, reason = settings.resolve_primary_brain()
-    assert mode == "xkiro"
-    assert "not configured" in reason
-    assert "Qwen" in reason
+    assert mode is None
+    assert "disabled or lacks a key" in reason
+
+    opt_in = _settings(
+        HINAA_PRIMARY_BRAIN="xkiro",
+        HINAA_ENABLED_PROVIDERS="openai-responses,xkiro",
+        HINAA_XKIRO_ENABLED="true",
+        XKIRO_API_KEY="test-xkiro",
+    )
+    mode2, reason2 = opt_in.resolve_primary_brain()
+    assert mode2 == "xkiro"
+    assert "key configured and enabled" in reason2
 
 
 def test_primary_brain_uses_a_configured_frontier_key() -> None:
     settings = _settings(
         HINAA_PRIMARY_BRAIN="claude",
+        HINAA_ENABLED_PROVIDERS="*",
         HINAA_CLAUDE_API_KEY="sk-ant-test-key",
     )
     mode, reason = settings.resolve_primary_brain()
@@ -191,8 +201,17 @@ def test_registry_reports_the_brain_choice_and_video_status() -> None:
 
     asked = _settings(HINAA_PRIMARY_BRAIN="claude")
     registry2 = build_capability_registry(asked)
-    assert "staying on the pinned Qwen" in registry2.primary_brain_reason
-    assert registry2.default_brain == "openai/gpt-6.2-sol"
+    assert "disabled or lacks a key" in registry2.primary_brain_reason
+    assert registry2.default_brain == "mock"
+
+    asked_xkiro = _settings(
+        HINAA_PRIMARY_BRAIN="xkiro",
+        HINAA_ENABLED_PROVIDERS="*",
+        HINAA_XKIRO_ENABLED="true",
+        XKIRO_API_KEY="test-xkiro",
+    )
+    registry3 = build_capability_registry(asked_xkiro)
+    assert registry3.default_brain == "openai/gpt-6.2-sol"
 
 
 def test_self_state_layer_tells_the_truth(monkeypatch) -> None:

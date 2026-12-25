@@ -10,6 +10,8 @@ import os
 import re
 import subprocess
 import tempfile
+import threading
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +25,30 @@ from .extractors import _get_ffmpeg_bin
 logger = logging.getLogger("hinaa.media.video_inspector")
 
 MAX_VIDEO_INSPECT_BYTES = 100 * 1024 * 1024  # 100 MB
+
+# Keep only small references to stored frames, never raw media or data URLs.
+_inspections: OrderedDict[tuple, dict[str, Any]] = OrderedDict()
+_inspection_lock = threading.Lock()
+
+
+def _file_key(path: Path) -> tuple:
+    info = path.stat()
+    return (str(path.resolve()), info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def stored_video_inspection(path: Path, store: Any) -> dict[str, Any] | None:
+    try:
+        key = _file_key(path)
+        with _inspection_lock:
+            inspection = _inspections.get(key)
+        if not inspection:
+            return None
+        ids = [inspection["contact_sheet_asset_id"], *(frame["asset_id"] for frame in inspection["frames"])]
+        if all(aid and (file := store.get_file_path(aid)) and file.is_file() for aid in ids):
+            return inspection
+    except OSError:
+        pass
+    return None
 VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v", ".mpeg", ".mpg"})
 
 
@@ -147,7 +173,9 @@ def inspect_video_frames(
         timestamps = [round(s_sec, 3)]
     else:
         step = span / max(count - 1, 1)
-        timestamps = [round(min(max(0.0, e_sec - 0.04), s_sec + i * step), 3) for i in range(count)]
+        # Seeking after the last encoded frame can yield an empty JPEG at 24 fps.
+        last = max(s_sec, e_sec - max(0.04, 1.1 / max(1.0, fps)))
+        timestamps = [round(min(last, s_sec + i * step), 3) for i in range(count)]
 
     store = get_asset_store() if store_frames else None
     extracted_frames: list[dict[str, Any]] = []
@@ -237,6 +265,15 @@ def inspect_video_frames(
         ]
     )
 
+    if store_frames and start_sec == 0 and end_sec is None and count == 6 and len(extracted_frames) == 6 and contact_asset_id:
+        key = _file_key(Path(path_str))
+        with _inspection_lock:
+            _inspections[key] = {
+                "summary_text": summary_text, "contact_sheet_asset_id": contact_asset_id,
+                "frames": [{"asset_id": frame.get("asset_id")} for frame in extracted_frames],
+            }
+            while len(_inspections) > 32:
+                _inspections.popitem(last=False)
     return {
         "status": "success" if extracted_frames else "error",
         "metadata": meta,
@@ -267,6 +304,15 @@ async def video_inspect_frames_handler(params: VideoInspectFramesParams) -> dict
     if params.asset_id:
         aid = str(params.asset_id).strip()
         target_path = get_asset_store().get_file_path(aid)
+        if target_path is None or not target_path.is_file():
+            try:
+                from ..music.pipeline import resolve_media_asset_path
+
+                cand_path, _ = resolve_media_asset_path(aid, "default_tenant")
+                if cand_path and cand_path.is_file():
+                    target_path = cand_path
+            except Exception:
+                pass
         if target_path is None or not target_path.is_file():
             return {"status": "error", "code": "ASSET_NOT_FOUND", "error": f"Video asset not found: {aid}"}
     elif params.file_path:

@@ -144,7 +144,7 @@ def test_ast_code_patch_safety():
 
 @pytest.mark.asyncio
 async def test_deterministic_browser_agent_plan():
-    """Verify that asking Hina to use the autonomous browser agent deterministically injects browser tools."""
+    """Verify questions asking about browser search do not trigger keyword hijacking or false refusals."""
     settings = get_settings()
     service = ConversationService(settings=settings)
 
@@ -156,7 +156,5 @@ async def test_deterministic_browser_agent_plan():
     plan_result = await service.create_plan(request)
     plan = plan_result.value
 
-    browser_reqs = [t for t in plan.toolRequests if t.toolName in ("browser_execute_task", "browser_navigate")]
-    assert len(browser_reqs) >= 1, "Expected browser tool request to be injected into plan"
     assert "cannot" not in plan.displayText.lower(), "Refusal text must not be present"
-    assert "browser" in plan.displayText.lower() or "search" in plan.displayText.lower()
+    assert bool((plan.displayText or "").strip())

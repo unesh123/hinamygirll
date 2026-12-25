@@ -50,7 +50,7 @@ BLANKS = {
 
 
 def omniroute_settings(**overrides) -> Settings:
-    return Settings(**{**BLANKS, **overrides, "_env_file": None})
+    return Settings(**{**BLANKS, "HINAA_ENABLED_PROVIDERS": "*", "HINAA_APPROVED_FALLBACK_MODELS": "claude-opus-5.5,openai/gpt-6.2-sol,glm-5.3-pro,gemini-2.5-pro,cx/gpt-5.6-sol,auto", **overrides, "_env_file": None})
 
 
 BASE_SETTINGS = omniroute_settings()
@@ -328,7 +328,7 @@ class TestFallbackLadder:
 
     def test_a_serving_gateway_joins_the_ladder_last(self, monkeypatch) -> None:
         _fake_probe(monkeypatch, serving=True)
-        host = _LadderHost(omniroute_settings(**ENABLED, GEMINI_API_KEY="test-gemini-key"))
+        host = _LadderHost(omniroute_settings(**ENABLED, GEMINI_API_KEY="test-gemini-key", GEMINI_MODEL="gemini-2.5-pro"))
 
         modes = host.modes("claude")
 
@@ -338,7 +338,7 @@ class TestFallbackLadder:
 
     def test_the_gateway_is_not_offered_to_itself(self, monkeypatch) -> None:
         _fake_probe(monkeypatch, serving=True)
-        host = _LadderHost(omniroute_settings(**ENABLED, GEMINI_API_KEY="test-gemini-key"))
+        host = _LadderHost(omniroute_settings(**ENABLED, GEMINI_API_KEY="test-gemini-key", GEMINI_MODEL="gemini-2.5-pro"))
 
         assert "omniroute" not in host.modes("omniroute")
 
@@ -519,9 +519,12 @@ class TestHealthFirstFallbackOrdering:
         return _LadderHost(
             omniroute_settings(
                 PGSGROVE_API_KEY="test-pgs-key",
+                PGSGROVE_MODEL="glm-5.3-pro",
+                HINAA_XKIRO_ENABLED="true",
                 XKIRO_API_KEY="test-xkiro-key",
                 EXPLABS_API_KEY="test-explabs-key",
                 GEMINI_API_KEY="test-gemini-key",
+                GEMINI_MODEL="gemini-2.5-pro",
             )
         )
 

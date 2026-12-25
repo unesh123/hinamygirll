@@ -138,15 +138,15 @@ async def test_router_integration_with_effort_tier():
         auth_mode="dev",
         workspace_root=".",
     )
-    # Deep effort tier
+    # Deep effort tier stays strictly on the primary Claude model (no silent Flash fallback)
     router_deep = AutoRouterLLMProvider(settings=settings, effort_tier="deep")
+    assert len(router_deep.tiers) == 1
     assert router_deep.tiers[0].model == "claude-opus-4-6"
-    assert router_deep.tiers[1].model == "gemini-2.5-pro"
 
-    # Fast effort tier
+    # Fast effort tier also stays strictly single-tier without silently adding Flash/Lite
     router_fast = AutoRouterLLMProvider(settings=settings, effort_tier="fast")
-    assert router_fast.tiers[0].model == "claude-haiku-4-5-20251001"
-    assert router_fast.tiers[1].model == "gemini-2.5-flash"
+    assert len(router_fast.tiers) == 1
+    assert "flash" not in router_fast.tiers[0].model.lower()
 
 
 def test_tier_and_cost_endpoints():

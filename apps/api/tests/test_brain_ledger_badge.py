@@ -50,6 +50,8 @@ BLANKS = {
     "HINAA_PERSISTENCE_ENABLED": False,
     "HINAA_AGENT_RUNTIME_ENABLED": False,
     "HINAA_VMC_PORT": 0,
+    "HINAA_ENABLED_PROVIDERS": "*",
+    "HINAA_APPROVED_FALLBACK_MODELS": "claude-fable-5,gpt-6.2-sol,qwen3.7-plus,gemini-2.5-pro,cx/gpt-5.6-sol",
 }
 
 

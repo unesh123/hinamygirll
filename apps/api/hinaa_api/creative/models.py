@@ -29,6 +29,7 @@ class MediaType(str, Enum):
     IMAGE = "IMAGE"
     VIDEO = "VIDEO"
     ANIMATION = "ANIMATION"
+    AUDIO = "AUDIO"
 
 
 class CreativeOperation(str, Enum):
@@ -40,6 +41,9 @@ class CreativeOperation(str, Enum):
     TEXT_TO_VIDEO = "TEXT_TO_VIDEO"
     IMAGE_TO_VIDEO = "IMAGE_TO_VIDEO"
     TIMELINE_EXPORT = "TIMELINE_EXPORT"
+    MUSIC_GENERATE = "MUSIC_GENERATE"
+    AUDIO_EXTRACT = "AUDIO_EXTRACT"
+    AUDIO_MASTER = "AUDIO_MASTER"
 
 
 class CapabilityStatus(str, Enum):

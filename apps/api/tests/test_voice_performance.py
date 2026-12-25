@@ -242,6 +242,7 @@ def test_segment_phrases_preserves_technical_tokens() -> None:
 def test_real_mode_router_never_returns_mock_llm() -> None:
     settings = Settings(
         HINAA_PROVIDER_MODE="mock",
+        HINAA_ENABLED_PROVIDERS="*",
         AZURE_SPEECH_KEY="test-key-not-used",
         AZURE_SPEECH_REGION="eastus",
         GEMINI_API_KEY="test-key-not-used",

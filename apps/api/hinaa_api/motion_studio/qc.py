@@ -24,6 +24,8 @@ def evaluate_rendered_frames(frames_dir: Path, total_frames: int) -> dict[str, A
     peak_stddev = 0.0
     luma_means: list[float] = []
     black_ratios: list[float] = []
+    max_lumas: list[int] = []
+    visible_ratios: list[float] = []
 
     for idx in sample_indices:
         fp = frames_dir / f"frame_{idx:05d}.jpg"
@@ -40,11 +42,29 @@ def evaluate_rendered_frames(frames_dir: Path, total_frames: int) -> dict[str, A
             hist = gray.histogram()
             total_px = max(1, rgb.width * rgb.height)
             black_ratios.append(sum(hist[:8]) / total_px)
+            # Track non-black visibility: max grayscale bucket with >0 pixels + % pixels >= 28 luma
+            nonzero = [v for v, count in enumerate(hist) if count > 0]
+            max_lumas.append(nonzero[-1] if nonzero else 0)
+            visible_ratios.append(sum(hist[28:]) / total_px)
 
     if samples and peak_stddev < 2.0:
         raise HinaaError(
             "RENDER_QC_FAILED",
             "Rendered HTML animation produced blank/solid frames with no visible graphics.",
+            422,
+            True,
+        )
+
+    peak_max_luma = max(max_lumas, default=0)
+    max_visible_pct = max(visible_ratios, default=0.0) * 100.0
+    avg_luma_mean = (sum(luma_means) / len(luma_means)) if luma_means else 0.0
+    if samples and (
+        peak_max_luma < 28
+        or (max_visible_pct < 0.08 and peak_stddev < 8.0 and avg_luma_mean < 16.0)
+    ):
+        raise HinaaError(
+            "RENDER_QC_FAILED",
+            f"Rendered frames are near-black/unvisible (peak_luma={peak_max_luma}, visible_px={max_visible_pct:.2f}%, stddev={peak_stddev:.2f}).",
             422,
             True,
         )
@@ -72,6 +92,8 @@ def evaluate_rendered_frames(frames_dir: Path, total_frames: int) -> dict[str, A
         "motion_delta": round(motion_delta, 2),
         "consecutive_deltas": consecutive_deltas,
         "luma_mean": round(sum(luma_means) / len(luma_means), 2) if luma_means else 0.0,
+        "peak_max_luma": int(peak_max_luma),
+        "visible_pixel_pct": round(max_visible_pct, 2),
         "clipped_black_pct": round(avg_black * 100.0, 2),
         "warnings": qc_warnings,
     }

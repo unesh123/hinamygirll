@@ -96,6 +96,7 @@ def test_provider_router_falls_back_gracefully_on_invalid_model():
     from hinaa_api.errors import HinaaError
 
     settings = Settings(
+        enabled_providers_raw="*",
         openai_api_key="test_key",
         openai_model="gpt-4o",
         custom_api_key="test_key",
@@ -123,6 +124,7 @@ def test_provider_router_falls_back_gracefully_on_invalid_model():
 
 def test_codecraft_provider_resolution():
     settings = Settings(
+        enabled_providers_raw="*",
         codecraft_api_key="test_key",
         codecraft_base_url="https://codecraftapi.com/v1",
         codecraft_model="claude-3-5-sonnet-20241022",

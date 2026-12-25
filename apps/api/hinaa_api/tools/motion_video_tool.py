@@ -18,6 +18,7 @@ from .registry import RiskTier, ToolDefinition, ToolEffect, registry
 
 class MotionVideoParams(BaseModel):
     title: str = Field(default="Motion video", max_length=120)
+    aspect_ratio: str = Field(default="16:9", pattern=r"^(16:9|9:16|1:1)$")
     scenes: list[MotionScene] = Field(min_length=1, max_length=8)
     palette: str | None = Field(default=None, max_length=40)
     userId: str = "default_user"
@@ -89,8 +90,13 @@ class MotionVideoParams(BaseModel):
 async def create_motion_video_handler(params: MotionVideoParams):
     if sum(scene.duration for scene in params.scenes)>30:
         return {"status":"error","error":"Motion video must be at most 30 seconds."}
-    spec=CreativeJobSpec(operation=CreativeOperation.TIMELINE_EXPORT,prompt=params.title,
-                         width=960,height=540,fps=24,motion_scenes=params.scenes,user_id=params.userId)
+    width, height = {"16:9": (960, 540), "9:16": (540, 960), "1:1": (720, 720)}[params.aspect_ratio]
+    spec = CreativeJobSpec(
+        operation=CreativeOperation.TIMELINE_EXPORT, prompt=params.title,
+        width=width, height=height, fps=24, aspect_ratio=params.aspect_ratio,
+        duration_seconds=sum(s.duration for s in params.scenes),
+        motion_scenes=params.scenes, user_id=params.userId,
+    )
     job=await creative_service.submit_job(spec)
     try:
         async for _ in creative_service.stream_events(job.job_id,job.tenant_id):
@@ -107,8 +113,8 @@ async def create_motion_video_handler(params: MotionVideoParams):
     receipt = build_render_receipt(
         renderer="create_motion_video_local",
         probe={
-            "width": asset.width or 960,
-            "height": asset.height or 540,
+            "width": asset.width or width,
+            "height": asset.height or height,
             "fps": asset.fps or 24,
             "duration_sec": asset.duration_seconds or sum(s.duration for s in params.scenes),
             "video_codec": asset.codec or "h264",
@@ -137,8 +143,8 @@ async def create_motion_video_handler(params: MotionVideoParams):
 
 registry.register(ToolDefinition(
     name="create_motion_video",display_name="Create Motion Graphics",
-    description="Render an explicitly requested animated explainer or title video locally as MP4. Plan 1–8 editable scenes, total at most 30 seconds. No realistic footage or cloud video model. Use concise titles and subtitles; choose orbit, bars or steps layouts.",
-    parameters={"title":{"type":"string"},"scenes":{"type":"array","items":MotionScene.model_json_schema()}},
+    description="Render an explicitly requested animated explainer or title video locally as MP4. Plan 1–8 editable scenes, total at most 30 seconds. No realistic footage or cloud video model. Use concise titles and subtitles; choose helix, orbit, bars or steps layouts. Use 9:16 for phone reels, 1:1 for square, 16:9 for landscape.",
+    parameters={"aspect_ratio":{"type":"string","enum":["16:9","9:16","1:1"]},"title":{"type":"string"},"scenes":{"type":"array","items":MotionScene.model_json_schema()}},
     required_parameters=["scenes"],requires_confirmation=False,risk_level="medium",
     timeout_seconds=180,is_long_running=True,is_concurrency_safe=False,max_retries=0,
 ),create_motion_video_handler)

@@ -21,14 +21,14 @@ def verify_video(
             "-v",
             "error",
             "-show_entries",
-            "format=duration,size:stream=codec_type,codec_name",
+            "format=duration,size:stream=codec_type,codec_name,width,height,avg_frame_rate",
             "-of",
             "json",
             path,
         ],
         capture_output=True,
         text=True,
-        check=True,
+        check=True, timeout=15,
     ).stdout
     parsed = json.loads(out)
     meta = parsed["format"]
@@ -44,7 +44,22 @@ def verify_video(
         assert abs(dur - expected_duration) <= tolerance, (
             f"duration mismatch: got {dur:.2f}s, expected {expected_duration:.2f}s"
         )
-    return {"duration": dur, "size": size, "ok": True}
+    from fractions import Fraction
+    stream = next(s for s in streams if s.get("codec_type") == "video")
+    fps = float(Fraction(stream.get("avg_frame_rate") or "0"))
+    if fps <= 0:
+        raise ValueError("Missing video frame rate")
+    # A valid container header alone cannot establish playable output.
+    sample = subprocess.run(
+        [shutil.which("ffmpeg") or "ffmpeg", "-nostdin", "-v", "error", "-xerror",
+         "-ss", str(dur / 2), "-i", path, "-map", "0:v:0", "-frames:v", "1",
+         "-vf", "scale=64:36", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1"],
+        capture_output=True, timeout=20, check=True,
+    ).stdout
+    if len(sample) != 64 * 36 * 3:
+        raise ValueError("No decodable midpoint frame")
+    return {"duration": dur, "size": size, "ok": True, "fps": fps,
+            "width": stream["width"], "height": stream["height"], "decodedMidpoint": True}
 
 
 def verify_image(path: str) -> dict[str, Any]:

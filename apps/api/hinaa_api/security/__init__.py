@@ -67,6 +67,13 @@ from hinaa_api.security.secret_broker import (
     SecretBroker,
     get_secret_broker,
 )
+from hinaa_api.security.pii_guard import (
+    SENSITIVE_PII_KEYS,
+    load_protected_student_values,
+    sanitize_outbound_messages,
+    scrub_protected_pii,
+    strip_pii_fields,
+)
 
 __all__ = [
     # Contracts
@@ -120,4 +127,10 @@ __all__ = [
     "SecretBroker",
     "EphemeralCapabilityHandle",
     "get_secret_broker",
+    # PII Guard
+    "SENSITIVE_PII_KEYS",
+    "load_protected_student_values",
+    "sanitize_outbound_messages",
+    "scrub_protected_pii",
+    "strip_pii_fields",
 ]

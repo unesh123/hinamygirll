@@ -8,7 +8,25 @@ from __future__ import annotations
 
 from enum import Enum
 import re
-from typing import NamedTuple
+from typing import NamedTuple, Sequence
+
+STT_CUSTOM_VOCABULARY: tuple[str, ...] = (
+    "Claude",
+    "Hina",
+    "HINAA",
+    "LBEF",
+    "Higgsfield",
+    "Remotion",
+    "Antigravity",
+    "Blender",
+    "Kling",
+    "Veo",
+)
+
+STT_INITIAL_PROMPT: str = (
+    "Claude, Hina, HINAA, LBEF, Higgsfield, Remotion, Antigravity, Blender, Kling, Veo. "
+    "Make a Claude-level typography edit."
+)
 
 
 class LanguageClass(str, Enum):
@@ -39,8 +57,26 @@ _PHONETIC_CANONICAL_MAP: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(tsundere|टुन्डरे)\b", re.IGNORECASE), "Tsundere"),
 
     # ── 2. Assistant & Character Identities ──
-    (re.compile(r"\b(hinaa?|heena|hinna|हिना|हीना)\b", re.IGNORECASE), "Hinaa"),
+    (re.compile(r"\b(?:hinaa?|heena|hinna|हिना|हीना)\b", re.IGNORECASE), "Hinaa"),
     (re.compile(r"\b(hiro|heero|हिरो|हीरो)\b", re.IGNORECASE), "Hiro"),
+
+    # ── 2b. HINAA & Motion/AI Domain Vocabulary (custom STT phrase hints) ──
+    (
+        re.compile(
+            r"\bcloud(?=[-\s]+(?:level|code|typography|motion|style|edits?|sonnet|opus|haiku|prompts?|workflow)\b)",
+            re.IGNORECASE,
+        ),
+        "Claude",
+    ),
+    (re.compile(r"\b(?:make|create|build|want|need|do)\s+(?:a|an)\s+cloud(?=\s+(?:typography|motion|style|video)\b)", re.IGNORECASE), "Claude"),
+    (re.compile(r"\b(?:claud|clode|clawed|klod)\b", re.IGNORECASE), "Claude"),
+    (re.compile(r"\b(?:l\.?\s*b\.?\s*e\.?\s*f\.?|el\s*bef|elbef)\b", re.IGNORECASE), "LBEF"),
+    (re.compile(r"\b(?:higgs\s*field|higs\s*field|higgs\s+filled|hick'?s\s*field|higsfield)\b", re.IGNORECASE), "Higgsfield"),
+    (re.compile(r"\b(?:re[-\s]*motion|ri\s*motion|remoshun)\b", re.IGNORECASE), "Remotion"),
+    (re.compile(r"\b(?:anti[-\s]*gravity)\b", re.IGNORECASE), "Antigravity"),
+    (re.compile(r"\b(?:blender)\b", re.IGNORECASE), "Blender"),
+    (re.compile(r"\b(?:kling|cling(?=\s+(?:ai|video|motion|model|v?\d)))\b", re.IGNORECASE), "Kling"),
+    (re.compile(r"\b(?:veeo|veo)\b", re.IGNORECASE), "Veo"),
 
     # ── 3. Developer & AI Frameworks ──
     (re.compile(r"\b(blue\s*stacks?|bluestax|ब्लुस्ट्याक्स)\b", re.IGNORECASE), "BlueStacks"),

@@ -19,6 +19,7 @@ from hinaa_api.services import ProviderRouter
 def _settings(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "HINAA_PROVIDER_MODE": "mock",
+        "HINAA_ENABLED_PROVIDERS": "*",
         "HINAA_OLLAMA_BASE_URL": "http://localhost:11434/v1",
         "HINAA_OLLAMA_MODEL": "dolphin-mistral:7b",
         "HINAA_DATABASE_URL": "sqlite+pysqlite:///:memory:",

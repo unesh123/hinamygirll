@@ -76,6 +76,8 @@ async def test_live_plan_brain_timeout_surfaces_typed_provider_error() -> None:
     """
     settings = Settings(
         HINAA_PROVIDER_MODE="cx-gateway",
+        HINAA_ENABLED_PROVIDERS="*",
+        HINAA_APPROVED_FALLBACK_MODELS="cx/gpt-5.6-sol",
         CX_GATEWAY_API_KEY="test_cx_key",
         CX_GATEWAY_BASE_URL="https://cx.example.com",
         CX_GATEWAY_MODEL="cx/gpt-5.6-sol",

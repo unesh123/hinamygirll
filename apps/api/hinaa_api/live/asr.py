@@ -56,7 +56,13 @@ class StreamingASR:
             res = self._transcribe_fn(audio, is_final)
             if asyncio.iscoroutine(res):
                 res = await res
-            text = str(res or "").strip()
+            raw_text = str(res or "").strip()
+            if raw_text and not raw_text.startswith("["):
+                from ..voice.multilingual import MultilingualNormalizer
+
+                text = MultilingualNormalizer.normalize_transcript(raw_text) or raw_text
+            else:
+                text = raw_text
         elif not audio:
             text = ""
         else:

@@ -755,14 +755,25 @@ def detect_collapse(text: str) -> CollapseRun | None:
 class CollapseGuard:
     """Keeps a repetition collapse out of the text that reaches the browser.
 
-    A run is only unmistakable once it is ~30 characters long, so the tail of
-    the stream is held back by ``HOLD_CHARS``: the loop is confirmed inside
-    that window and never displayed. Once confirmed, everything after the run
-    is suppressed and the answer simply ends where the real content did — the
-    garbage is never shown, and nothing before it is lost.
+    Keep one candidate unit, plus the overlapping suffix of a possible loop.
+    Ordinary text can stream after one unit. Repeated text stays buffered
+    until confirmed or contradicted by the following delta.
     """
 
-    HOLD_CHARS = 64
+    HOLD_CHARS = _MAX_UNIT_CHARS * _MIN_PERIODIC_REPEATS
+
+    @staticmethod
+    def _pending_length(text: str) -> int:
+        # A partial repetition is periodic even across an arbitrary chunk split.
+        # Count backwards by period, including the first (unmatched) unit.
+        end = len(text)
+        keep = min(end, _MAX_UNIT_CHARS)
+        for period in range(1, min(end, _MAX_UNIT_CHARS) + 1):
+            size = period
+            while size < end and size < CollapseGuard.HOLD_CHARS and text[end-size-1] == text[end-size-1+period]:
+                size += 1
+            keep = max(keep, size)
+        return keep
 
     def __init__(self) -> None:
         self.hold = ""
@@ -789,7 +800,7 @@ class CollapseGuard:
             self.hold = ""
             self._commit(head)
             return head
-        keep = min(self.HOLD_CHARS, len(self.hold))
+        keep = self._pending_length(self.hold)
         out = self.hold[: len(self.hold) - keep]
         if out:
             self.hold = self.hold[len(out) :]

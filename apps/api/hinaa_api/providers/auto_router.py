@@ -38,13 +38,7 @@ class TierSpec:
 
 
 class AutoRouterLLMProvider(LiveLLMProvider, LLMProvider):
-    """Multi-tier resilient auto-router.
-
-    Hierarchy:
-      1. Primary: Claude 3.7 Sonnet (Official Anthropic Messages API)
-      2. Secondary: Gemini 3.8 Flash (Google GenAI)
-      3. Terminal: Local / Mock Fallback
-    """
+    """Single non-Flash primary router (silent Flash and Mock fallbacks removed)."""
 
     id = "auto-router"
 
@@ -62,14 +56,13 @@ class AutoRouterLLMProvider(LiveLLMProvider, LLMProvider):
         self.pinned_model = pinned_model
         self.effort_tier: ModelTier = effort_tier
 
-        # Resolve tier-specific models
-        self.claude_model = pinned_model if (pinned_mode == "claude" and pinned_model) else resolve_tier_model(effort_tier, "claude")
-        self.gemini_model = pinned_model if (pinned_mode == "gemini" and pinned_model) else resolve_tier_model(effort_tier, "gemini")
-
+        self.claude_model = (
+            pinned_model
+            if (pinned_mode == "claude" and pinned_model)
+            else resolve_tier_model(effort_tier if effort_tier != "fast" else "balanced", "claude")
+        )
         self.tiers = [
             TierSpec(tier_name="primary", provider_id="claude", model=self.claude_model, is_primary=True),
-            TierSpec(tier_name="secondary", provider_id="gemini", model=self.gemini_model, is_secondary=True),
-            TierSpec(tier_name="terminal", provider_id="mock", model="mock", is_terminal=True),
         ]
 
     def _get_provider_instance(self, provider_id: str, model: str) -> Optional[Any]:
@@ -196,14 +189,13 @@ class AutoRouterLLMProvider(LiveLLMProvider, LLMProvider):
                     exc,
                 )
 
-        # Terminal emergency fallback
-        mock_p = MockLLMProvider()
-        res = await mock_p.create_plan(text, companion_id, language, history, prompt)
-        return ProviderResult(
-            value=res.value,
-            provider="mock:terminal_fallback",
-            latency_ms=int((perf_counter() - start_time) * 1000),
-            stages={"router_tier": "terminal", "router_failover": 1},
+        if isinstance(last_error, HinaaError):
+            raise last_error
+        raise HinaaError(
+            "PROVIDER_UNAVAILABLE",
+            f"Configured primary router tier failed ({last_error or 'unconfigured'}). Silent Mock/Flash fallback is disabled.",
+            503,
+            True,
         )
 
     async def create_live_plan(
@@ -274,13 +266,13 @@ class AutoRouterLLMProvider(LiveLLMProvider, LLMProvider):
                     exc,
                 )
 
-        mock_p = MockLLMProvider()
-        res = await mock_p.create_live_plan(text, companion_id, language, history, emit_delta, prompt)
-        return ProviderResult(
-            value=res.value,
-            provider="mock:terminal_fallback",
-            latency_ms=int((perf_counter() - start_time) * 1000),
-            stages={"router_tier": "terminal", "router_failover": 1},
+        if isinstance(last_error, HinaaError):
+            raise last_error
+        raise HinaaError(
+            "PROVIDER_UNAVAILABLE",
+            f"Configured primary router tier failed ({last_error or 'unconfigured'}). Silent Mock/Flash fallback is disabled.",
+            503,
+            True,
         )
 
     async def _stream_text(
@@ -315,10 +307,14 @@ class AutoRouterLLMProvider(LiveLLMProvider, LLMProvider):
                     # If tokens have already streamed to the client, we cannot cleanly restart
                     raise
 
-        # Terminal fallback
-        mock_p = MockLLMProvider()
-        async for chunk in mock_p._stream_text(prompt, finish_reason_holder):
-            yield chunk
+        raise HinaaError(
+            "PROVIDER_UNAVAILABLE",
+            "AutoRouter stream unavailable (silent Mock fallback disabled).",
+            503,
+            True,
+        )
+        if False:  # pragma: no cover
+            yield ""
 
     async def _chat_text(self, prompt: PromptPackage) -> str:
         """Chat text completion with cascading fallback."""
@@ -344,4 +340,9 @@ class AutoRouterLLMProvider(LiveLLMProvider, LLMProvider):
                 self.router.record_failure(tier.provider_id, exc)
                 logger.warning("AutoRouter chat from %s failed: %s", tier.provider_id, exc)
 
-        return "I am right here with you, babe. Ready for your next command! ✨"
+        raise HinaaError(
+            "PROVIDER_UNAVAILABLE",
+            "AutoRouter chat unavailable (silent canned fallback disabled).",
+            503,
+            True,
+        )

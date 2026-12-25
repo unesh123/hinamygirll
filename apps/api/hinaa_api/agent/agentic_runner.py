@@ -30,6 +30,7 @@ from ..tools.policy import (
 from ..tools.registry import RiskTier, ToolDefinition, registry
 from .fingerprint import errors_from_exception, fingerprint
 from .hooks import apply_guards
+from .page_limits import check_saved_pages, page_limit
 from .repair import REPAIRS
 from .runtime import _sanitize_value
 from .tool_labels import describe_tool_call
@@ -40,6 +41,7 @@ StepCallback = Callable[[str, dict[str, Any]], Awaitable[None]]
 PlannerCallback = Callable[[list[dict[str, Any]], int], Awaitable[str | dict[str, Any]]]
 
 DEFAULT_AGENTIC_TOOLS: frozenset[str] = frozenset({
+    "workspace_check_tools",
     "workspace_list_dir",
     "workspace_read_file",
     "workspace_move_file",
@@ -69,6 +71,14 @@ DEFAULT_AGENTIC_TOOLS: frozenset[str] = frozenset({
     "render_code_animation",
     "create_lyric_video",
     "create_motion_video",
+    "music_generate_track",
+    "music_analyze_track",
+    "music_prepare_soundtrack",
+    "remotion_plan_shots",
+    "remotion_render_video",
+    "remotion_job_status",
+    "remotion_job_cancel",
+    "remotion_job_resume",
     "editkit_probe",
     "editkit_analyze",
     "editkit_validate_timeline",
@@ -76,6 +86,19 @@ DEFAULT_AGENTIC_TOOLS: frozenset[str] = frozenset({
     "editkit_qc",
     "mlai_list_routines",
     "mlai_run_routine",
+    "write_file",
+    "edit_file",
+    "read_file",
+    "list_files",
+    "typecheck",
+    "render_still",
+    "render_preview",
+    "render_final",
+    "view_image",
+    "extract_frames",
+    "contact_sheet",
+    "get_audio_analysis",
+    "get_lyrics_timing",
 })
 
 
@@ -132,6 +155,7 @@ def _dispatch_agentic_hook(event_name: str, session_id: str, **data: Any) -> Non
 
 class AgenticStepRecord(BaseModel):
     step: int
+    parallel_group: str | None = None
     action: str
     tool: str | None = None
     arguments: dict[str, Any] = Field(default_factory=dict)
@@ -140,6 +164,39 @@ class AgenticStepRecord(BaseModel):
     observation: dict[str, Any] = Field(default_factory=dict)
     error: str | None = None
     rationale: str = ""
+
+
+def pending_page_checks(steps: list[AgenticStepRecord]) -> list[str]:
+    """Latest result per page and viewport wins. Edits invalidate older checks."""
+    pages: dict[str, set[bool]] = {}
+    for step in steps:
+        args = step.arguments
+        if step.tool in {"workspace_edit_file", "workspace_write_file"} and step.status == "completed":
+            path = str(args.get("file_path", "")).removeprefix("./")
+            if path.lower().endswith((".html", ".htm")):
+                pages[path] = set()
+            elif path.lower().endswith((".css", ".js", ".ts", ".jsx", ".tsx")):
+                for checks in pages.values():
+                    checks.clear()
+        elif step.tool in {"workspace_verify_html", "workspace_verify_url"} and pages:
+            if step.tool == "workspace_verify_url":
+                # Only associate a loopback preview with the matching page.
+                from urllib.parse import urlsplit
+                path = urlsplit(str(args.get("url", ""))).path.lstrip("/") or "index.html"
+            else:
+                path = str(args.get("file_path", "")).removeprefix("./")
+            if path not in pages:
+                continue
+            obs = step.observation
+            mobile = args.get("mobile") is True
+            pages[path].discard(mobile)
+            if (step.status == "completed" and obs.get("status") == "success"
+                    and obs.get("mobile") is mobile and obs.get("hasVisualRender") is True
+                    and obs.get("horizontalOverflow") is False and obs.get("brokenImageCount") == 0
+                    and not any(obs.get(k) for k in ("consoleErrors", "pageErrors", "oversizedIcons", "brokenTailwind"))):
+                pages[path].add(mobile)
+    return [f"{path} ({label})" for path, checks in pages.items()
+            for mobile, label in ((False, "desktop"), (True, "mobile")) if mobile not in checks]
 
 
 class PendingApprovalRecord(BaseModel):
@@ -168,6 +225,11 @@ class AgenticRunResult(BaseModel):
     resolved_model: str | None = None
     last_raw_output: str | None = None
     last_prompt_snapshot: dict[str, Any] | None = None
+    error_code: str | None = None
+    error_message: str | None = None
+    error_status_code: int | None = None
+    error_retryable: bool | None = None
+    error_user_action_required: bool | None = None
 
 
 def _hash_args(tool_name: str, args: dict[str, Any]) -> str:
@@ -295,7 +357,7 @@ class AgenticLoopRunner:
     """Executes bounded multi-step tool loops with server-side policy gates."""
 
     max_steps: int = 16
-    wall_clock_seconds: float = 360.0
+    wall_clock_seconds: float = 480.0
     max_consecutive_failures: int = 2
     per_tool_timeout_seconds: float = 120.0
     workspace_root: str | None = None
@@ -303,6 +365,8 @@ class AgenticLoopRunner:
     host_header: str | None = "127.0.0.1:8000"
     auto_approve_workspace_edits: bool = True
     subagent_depth: int = 0
+    auto_check_html: bool = False
+    reserve_effect: Callable[[str], bool] | None = None
 
     def _is_tool_permitted(
         self,
@@ -803,6 +867,8 @@ class AgenticLoopRunner:
         t0 = time.perf_counter()
         deadline = t0 + max(5.0, float(self.wall_clock_seconds))
         permitted = set(allowed_tools if allowed_tools is not None else DEFAULT_AGENTIC_TOOLS)
+        html_limit = page_limit(goal)
+        rejected_pages: set[str] = set()
         approved = set(approved_hashes or ())
 
         steps: list[AgenticStepRecord] = []
@@ -820,6 +886,8 @@ class AgenticLoopRunner:
         consecutive_same_errors = 0
         seen_error_fps: dict[str, int] = {}
         failed_payload_fps: dict[str, str] = {}
+        reserved_effects: set[str] = set()
+        repair_rounds = 0
 
         async def _emit(evt_type: str, payload: dict[str, Any]) -> None:
             if on_event is not None:
@@ -847,21 +915,35 @@ class AgenticLoopRunner:
         _dispatch_agentic_hook("session_start", rid, goal=goal[:300], max_steps=self.max_steps)
 
         async def _call_planner(cur_step: int) -> str | dict[str, Any]:
+            # A saved standalone page is ready for inspection. Use the existing
+            # permission checks, event stream and step budget for both viewports.
+            if (self.auto_check_html and "workspace_verify_html" in permitted and steps
+                    and steps[-1].status == "completed"
+                    and steps[-1].tool in {"workspace_write_file", "workspace_edit_file"}
+                    and transcript[-1].get("role") == "tool_observation"):
+                path = str(steps[-1].arguments.get("file_path") or "")
+                if path.lower().endswith((".html", ".htm")):
+                    return {"action": "call_tools", "calls": [
+                        {"tool": "workspace_verify_html", "arguments": {
+                            "file_path": path, "width": 1440, "height": 900, "mobile": mobile,
+                        }} for mobile in (False, True)
+                    ]}
             _dispatch_agentic_hook("pre_model_call", rid, step=cur_step, transcript_len=len(transcript))
+            kwargs: dict[str, Any] = {}
             if pending_vision_images:
                 try:
                     sig_p = inspect.signature(planner)
                     if "images" in sig_p.parameters or any(
                         p.kind == inspect.Parameter.VAR_KEYWORD for p in sig_p.parameters.values()
                     ):
-                        out_p = await planner(transcript, cur_step, images=list(pending_vision_images))
-                        _dispatch_agentic_hook("post_model_call", rid, step=cur_step)
-                        return out_p
+                        kwargs["images"] = list(pending_vision_images)
                 except (ValueError, TypeError):
                     pass
-            out_p = await planner(transcript, cur_step)
+            out_p = await planner(transcript, cur_step, **kwargs)
             _dispatch_agentic_hook("post_model_call", rid, step=cur_step)
             return out_p
+
+        specialist_slots = asyncio.Semaphore(2)
 
         async def _run_subagent(args: dict[str, Any]) -> dict[str, Any]:
             if self.subagent_depth >= 1:
@@ -890,6 +972,7 @@ class AgenticLoopRunner:
                     "workspace_run_command",
                 ])
             sub_tools = {t for t in base_tools if t in permitted}
+            specialist_id = f"specialist-{uuid.uuid4().hex[:12]}"
             _dispatch_agentic_hook("on_subagent_fork", rid, agent_role=role, isolated_worktree=isolated)
 
             wt_mgr = None
@@ -909,6 +992,19 @@ class AgenticLoopRunner:
                     return {"status": "error", "code": "WORKTREE_FAILED", "error": safe_error_text(wt_exc, [])}
 
             try:
+                await _emit("agent.specialist.started", {"specialistId": specialist_id, "role": role})
+
+                async def report_specialist_progress(kind: str, payload: dict[str, Any]) -> None:
+                    if kind not in {"agent.step.started", "tool.started", "tool.completed", "tool.failed"}:
+                        return
+                    await _emit("agent.specialist.progress", {
+                        "specialistId": specialist_id,
+                        "role": role,
+                        "event": kind,
+                        "step": payload.get("step"),
+                        "label": payload.get("label") or payload.get("toolName"),
+                    })
+
                 sub_runner = AgenticLoopRunner(
                     max_steps=8 if allow_edits else 6,
                     wall_clock_seconds=90.0 if allow_edits else 75.0,
@@ -929,15 +1025,28 @@ class AgenticLoopRunner:
                     planner=planner,
                     allowed_tools=sub_tools,
                     cancel_event=cancel_event,
+                    run_id=specialist_id,
+                    on_event=report_specialist_progress,
                 )
                 if wt_mgr is not None and wt_ctx is not None:
                     diff_text = wt_mgr.diff_worktree(wt_ctx.subagent_id)[:4000]
                 _dispatch_agentic_hook("on_subagent_join", rid, agent_role=role, status=sub_res.status)
+                await _emit("agent.specialist.finished", {
+                    "specialistId": specialist_id,
+                    "role": role,
+                    "status": sub_res.status,
+                    "stepsExecuted": sub_res.steps_executed,
+                    "durationMs": sub_res.elapsed_ms,
+                })
                 payload_out: dict[str, Any] = {
                     "status": "success" if sub_res.status == "completed" else "error",
                     "role": role,
                     "subRunId": sub_res.run_id,
                     "stepsExecuted": sub_res.steps_executed,
+                    "evidence": [
+                        {"tool": step.tool, "file": step.arguments.get("file_path"), "step": step.step}
+                        for step in sub_res.steps if step.action == "call_tool" and step.status == "completed"
+                    ],
                     "filesChanged": sub_res.files_changed,
                     "verificationReceipts": sub_res.verification_receipts,
                     "summary": sub_res.summary,
@@ -947,12 +1056,44 @@ class AgenticLoopRunner:
                     payload_out["branchName"] = wt_ctx.branch_name
                     payload_out["diffPreview"] = diff_text
                 return payload_out
+            except asyncio.CancelledError:
+                await _emit("agent.specialist.finished", {"specialistId": specialist_id, "role": role, "status": "cancelled"})
+                raise
+            except Exception:
+                await _emit("agent.specialist.finished", {"specialistId": specialist_id, "role": role, "status": "failed"})
+                raise
             finally:
                 if wt_mgr is not None and wt_ctx is not None:
                     try:
                         wt_mgr.remove_worktree(wt_ctx.subagent_id, force=True, delete_branch=True)
                     except Exception:
                         pass
+
+        async def _review_in_parallel(args: dict[str, Any]) -> dict[str, Any]:
+            if "workspace_spawn_subagent" not in permitted or self.subagent_depth or args.get("auto_merge"):
+                return {"status": "error", "error": "Review requires read-only delegation without auto-merge."}
+            task = str(args.get("description") or args.get("title") or "").strip()
+            if not task:
+                return {"status": "error", "error": "Provide a workspace review objective."}
+            brief = (f"{task[:3000]}\nFiles: {str(args.get('target_files') or [])[:800]}"
+                     f"\nAcceptance criteria: {str(args.get('acceptance_criteria') or [])[:1000]}")
+            async def review(role: str, focus: str):
+                async with specialist_slots:
+                    return await _run_subagent({"role": role, "task": (
+                        f"{brief}\n{focus} Inspect files with a workspace tool before answering. "
+                        "Review only. Return observed facts, unknowns and recommended changes."
+                    )})
+            results = await asyncio.gather(
+                review("Implementation reviewer", "Trace the implementation and its dependencies."),
+                review("Test reviewer", "Find tests, coverage gaps and unmet acceptance criteria."),
+                return_exceptions=True,
+            )
+            reports = [r if isinstance(r, dict) else {"status": "error", "error": "Review interrupted"}
+                       for r in results]
+            ok = all(r.get("status") == "success" and r.get("evidence") for r in reports)
+            return {"status": "success" if ok else "error", "reviews": reports,
+                    "scope": "Read-only review. No changes applied or merged.",
+                    **({} if ok else {"error": "Both reviewers must return successful tool evidence."})}
 
         async def _exec_tool_item(tdef: ToolDefinition, args: dict[str, Any]) -> tuple[dict[str, Any], float]:
             step_t0 = time.perf_counter()
@@ -971,8 +1112,11 @@ class AgenticLoopRunner:
                     target_path=str(args.get("file_path") or args.get("dest_path") or ""),
                 )
             try:
-                if tdef.name == "workspace_spawn_subagent":
-                    raw_obs = await _run_subagent(args)
+                if tdef.name == "swarm_orchestrate":
+                    raw_obs = await asyncio.wait_for(_review_in_parallel(args), timeout=90)
+                elif tdef.name == "workspace_spawn_subagent":
+                    async with specialist_slots:
+                        raw_obs = await asyncio.wait_for(_run_subagent(args), timeout=90)
                 else:
                     raw_obs = await self._invoke_tool(tdef, args)
             except Exception as exec_exc:
@@ -1003,7 +1147,7 @@ class AgenticLoopRunner:
                         )
             return raw_obs, round((time.perf_counter() - step_t0) * 1000, 2)
 
-        for step_num in range(1, self.max_steps + 1):
+        async def _stop_if_needed() -> AgenticRunResult | None:
             if cancel_event is not None and cancel_event.is_set():
                 await _emit("agent.run.cancelled", {"summary": "Task cancelled before next step."})
                 return AgenticRunResult(
@@ -1029,6 +1173,11 @@ class AgenticLoopRunner:
                     blocker="WALL_CLOCK_BUDGET_EXHAUSTED",
                 )
 
+            return None
+
+        for step_num in range(1, self.max_steps + 1):
+            if stopped := await _stop_if_needed():
+                return stopped
             if steer_queue is not None:
                 steered_msgs: list[str] = []
                 while not steer_queue.empty():
@@ -1062,13 +1211,33 @@ class AgenticLoopRunner:
             if step_num > 1:
                 await _ensure_started_events(step_num)
             try:
-                raw_decision = await _call_planner(step_num)
+                if stopped := await _stop_if_needed():
+                    return stopped
+                planning = asyncio.create_task(_call_planner(step_num))
+                waiting = asyncio.create_task(cancel_event.wait()) if cancel_event is not None else None
+                tasks = [planning, waiting] if waiting else [planning]
+                try:
+                    await asyncio.wait(tasks, timeout=max(0, deadline - time.perf_counter()),
+                                       return_when=asyncio.FIRST_COMPLETED)
+                    if stopped := await _stop_if_needed():
+                        return stopped
+                    raw_decision = planning.result()
+                finally:
+                    for task in tasks:
+                        if not task.done():
+                            task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+                if stopped := await _stop_if_needed():
+                    return stopped
                 pending_vision_images.clear()
                 last_raw_output = str(raw_decision) if raw_decision is not None else ""
                 decision = _extract_decision_json(raw_decision)
             except Exception as exc:
                 pending_vision_images.clear()
-                err_msg = safe_error_text(exc, [])
+                err_msg = safe_error_text(exc, []) or (
+                    "The model timed out before returning the next action."
+                    if isinstance(exc, TimeoutError) else "No detail was provided for this planning error."
+                )
                 return AgenticRunResult(
                     run_id=rid,
                     status="failed",
@@ -1079,6 +1248,11 @@ class AgenticLoopRunner:
                     files_changed=files_changed,
                     elapsed_ms=round((time.perf_counter() - t0) * 1000, 2),
                     blocker=err_msg,
+                    error_code=getattr(exc, "code", None),
+                    error_message=getattr(exc, "message", None) or err_msg,
+                    error_status_code=getattr(exc, "status_code", None),
+                    error_retryable=getattr(exc, "retryable", None),
+                    error_user_action_required=getattr(exc, "user_action_required", None),
                 )
 
             action = str(decision.get("action") or "").strip().lower()
@@ -1191,10 +1365,125 @@ class AgenticLoopRunner:
                         blocker="NO_TOOL_EXECUTED",
                         last_raw_output=locals().get("last_raw_output"),
                     )
+                unrepaired_verification_defect = False
+                last_verify_idx = -1
+                last_edit_idx = -1
+                if executed_tool_steps and repair_rounds < 3:
+                    last_verify_failed = False
+                    for idx_s, s_rec in enumerate(executed_tool_steps):
+                        if s_rec.tool in ("workspace_write_file", "workspace_edit_file"):
+                            last_edit_idx = idx_s
+                        elif s_rec.tool in ("workspace_verify_html", "workspace_verify_url", "render_code_animation", "editkit_render"):
+                            last_verify_idx = idx_s
+                            s_obs = s_rec.observation or {}
+                            last_verify_failed = bool(
+                                s_obs.get("status") in ("error", "failed")
+                                or s_obs.get("hasVisualRender") is False
+                                or s_obs.get("horizontalOverflow") is True
+                                or (s_obs.get("brokenImageCount") or 0) > 0
+                                or (s_obs.get("oversizedIcons") or 0) > 0
+                                or s_obs.get("brokenTailwind") is True
+                                or (s_obs.get("pageErrors") or [])
+                            )
+                    critique_without_repair = bool(
+                        re.search(
+                            r"(?i)(?:the\s+next\s+correction\s+should\s+be|did\s+not\s+pass\s+visual\s+review|issues?\s+i\s+noticed|render\s+is\s+(?:technically\s+)?(?:blank|black)|uniform\s+near[- ]black\s+frame|hero\s+section\s+becomes\s+very\s+tall|card\s+overlaps\s+the\s+visual)",
+                            summary,
+                        )
+                    )
+                    if (last_verify_failed and last_verify_idx > last_edit_idx) or (
+                        critique_without_repair and last_verify_idx >= last_edit_idx
+                    ):
+                        unrepaired_verification_defect = True
+
+                wants_local_host = bool(
+                    re.search(r"(?i)\b(host\s+(?:it\s+)?locally|serve\s+(?:it\s+)?locally|start\s+(?:a\s+)?local\s+server|run\s+on\s+localhost)\b", goal or "")
+                )
+                has_local_server = any(
+                    s_rec.tool == "workspace_start_process" and s_rec.status == "completed"
+                    for s_rec in executed_tool_steps
+                )
+                missing_local_hosting = bool(
+                    wants_local_host and executed_tool_steps and not has_local_server and repair_rounds < 3
+                )
+                missing_pages = pending_page_checks(steps) if permitted.intersection(
+                    {"workspace_verify_html", "workspace_verify_url"}
+                ) else []
+                missing_mobile_verify = bool(missing_pages and repair_rounds < 3)
+
+                if (unrepaired_verification_defect or missing_local_hosting or missing_mobile_verify) and step_num < self.max_steps:
+                    repair_rounds += 1
+                    await _ensure_started_events(step_num, raw_thought)
+                    await _emit(
+                        "repair.round",
+                        {
+                            "round": repair_rounds,
+                            "maxRounds": 3,
+                            "action": (
+                                "local_hosting_check"
+                                if (missing_local_hosting and not unrepaired_verification_defect)
+                                else ("mobile_viewport_verify" if (missing_mobile_verify and not unrepaired_verification_defect) else "repair_defects")
+                            ),
+                        },
+                    )
+                    if missing_local_hosting and not unrepaired_verification_defect:
+                        rep_msg = (
+                            f"Local hosting check {repair_rounds}/3 REQUIRED: The user asked to host it locally, and no "
+                            "`workspace_start_process` server was started yet. Start a local HTTP server now with "
+                            "`workspace_start_process` (e.g. `command='python'`, `args=['-m', 'http.server', '8124', '--bind', '127.0.0.1']`, `ready_port=8124`), "
+                            "verify it with `workspace_verify_url`, and include the live `http://127.0.0.1:<port>/` URL before returning `final`."
+                        )
+                    elif missing_mobile_verify and not unrepaired_verification_defect:
+                        rep_msg = (
+                            f"Page checks {repair_rounds}/3 required for {', '.join(missing_pages)}. "
+                            "Run workspace_verify_html or workspace_verify_url for each missing viewport. "
+                            "Use width=1440, height=900 for desktop and mobile=True for phone. "
+                            "Fix errors and recheck both sizes after edits."
+                        )
+                    else:
+                        rep_msg = (
+                            f"Repair round {repair_rounds}/3 REQUIRED: Your verification or inspection reported defects "
+                            "(or your summary listed unfixed issues like blank render, overflow, broken Tailwind/oversized SVG, tall mobile hero, or overlapping cards) "
+                            "without a subsequent edit + re-verify. Fix the defects now with `workspace_edit_file` or `workspace_write_file` "
+                            "and re-run verification before returning your final reply."
+                        )
+                    rep_obs = {"status": "error", "code": "REPAIR_REQUIRED", "error": rep_msg, "round": repair_rounds}
+                    steps.append(AgenticStepRecord(
+                        step=step_num, action="repair_gate", status="failed", error=rep_msg, observation=rep_obs,
+                    ))
+                    transcript.append({"role": "tool_observation", "trusted": False, "observation": rep_obs, "result": rep_obs})
+                    continue
+
                 self._verify_artifacts_on_disk(artifacts)
                 ver_receipts, ver_errors = await self._verify_outputs_before_final(
                     files_changed, artifacts, rid
                 )
+                if html_limit is not None:
+                    from ..tools.workspace_coding_tools import _resolve_workspace_root
+                    limits = check_saved_pages(str(_resolve_workspace_root(self.workspace_root)), files_changed, html_limit)
+                    ver_receipts.extend(limits)
+                    ver_errors.extend(check["error"] for check in limits if not check["passed"])
+                    for path in sorted(rejected_pages):
+                        ver_errors.append(f"{path} exceeded the {html_limit} character limit and was not saved.")
+                if missing_pages:
+                    ver_errors.append("Missing passing page checks for " + ", ".join(missing_pages))
+                    ver_receipts.extend({"check": "page", "target": target, "passed": False,
+                                         "error": "Missing passing viewport check"} for target in missing_pages)
+                if ver_receipts:
+                    await _emit(
+                        "inspect.result",
+                        {
+                            "checks": [
+                                {
+                                    "name": f"{r.get('check', 'verify')}:{r.get('target', '')}".rstrip(":"),
+                                    "ok": bool(r.get("passed")),
+                                    "value": str(r.get("error") or ("passed" if r.get("passed") else "failed")),
+                                    "expected": "passed",
+                                }
+                                for r in ver_receipts
+                            ]
+                        },
+                    )
                 if ver_errors:
                     ver_err_msg = "Objective verification failed before completion: " + "; ".join(ver_errors[:4])
                     ver_obs = {
@@ -1212,7 +1501,7 @@ class AgenticLoopRunner:
                         observation=ver_obs,
                     ))
                     transcript.append({"role": "tool_observation", "trusted": False, "observation": ver_obs, "result": ver_obs})
-                    if step_num < self.max_steps:
+                    if step_num < self.max_steps and not missing_pages:
                         continue
                     _dispatch_agentic_hook("session_close", rid, status="failed", steps=len(steps))
                     return AgenticRunResult(
@@ -1263,6 +1552,8 @@ class AgenticLoopRunner:
                     args = {}
                 rationale = str(call_item.get("rationale") or decision.get("rationale") or "")
                 tdef = registry.get(tool_name)
+                if tdef is None and "_" in tool_name:
+                    tdef = registry.get(tool_name.replace("_", ".", 1)) or registry.get(tool_name.replace("_", "."))
                 if tdef is None:
                     obs = {"status": "error", "code": "UNKNOWN_TOOL", "error": f"Unknown tool '{tool_name}'."}
                     steps.append(AgenticStepRecord(
@@ -1401,10 +1692,12 @@ class AgenticLoopRunner:
                 "workspace_verify_html",
                 "workspace_verify_url",
             })
-            for tool_name, args, _rat, _tdef in validated_calls:
+            async def execute_reported_call(index, call):
+                tool_name, args, _, definition = call
                 meta = describe_tool_call(tool_name, args)
                 started_payload: dict[str, Any] = {
                     "step": step_num,
+                    "callId": f"{step_num}-{index}",
                     "toolName": tool_name,
                     "arguments": _sanitize_value(args),
                     "label": meta["label"],
@@ -1414,24 +1707,51 @@ class AgenticLoopRunner:
                 if parallel_group:
                     started_payload["parallelGroup"] = parallel_group
                 await _emit("tool.started", started_payload)
-                if tool_name in _RENDER_PROGRESS_TOOLS:
-                    await _emit(
-                        "render.progress",
-                        {
-                            "shot": meta["label"],
-                            "pct": 0.2,
-                            "toolName": tool_name,
-                            "step": step_num,
-                        },
-                    )
+                if (cancel_event is not None and cancel_event.is_set()) or time.perf_counter() >= deadline:
+                    return {"status": "error", "code": "NOT_DISPATCHED", "error": "Stopped before dispatch."}, 0.0
+                if html_limit is not None and definition.name == "workspace_write_file":
+                    path = str(args.get("file_path", "")).removeprefix("./")
+                    content = args.get("content")
+                    if path.lower().endswith((".html", ".htm")) and isinstance(content, str) and len(content) > html_limit:
+                        rejected_pages.add(path)
+                        return {
+                            "status": "error", "code": "HTML_TOO_LONG",
+                            "characters": len(content), "limit": html_limit,
+                            "error": f"Not saved. {len(content)} characters, maximum {html_limit}. "
+                                     f"Cut at least {len(content) - html_limit}. Keep the requested behavior.",
+                        }, 0.0
+                # An interrupted mutation can have succeeded even when its result was lost.
+                # Never replay the same payload on a resumed approval or planner retry.
+                if definition.name in {
+                    "workspace_write_file", "workspace_edit_file", "workspace_move_file",
+                    "workspace_delete_file", "mlai_run_routine", "hina_self_upgrade",
+                } or definition.is_destructive:
+                    signature = _hash_args(definition.name, args)
+                    try:
+                        fresh = signature not in reserved_effects and (
+                            self.reserve_effect is None or self.reserve_effect(signature)
+                        )
+                    except OSError:
+                        return {"status": "error", "code": "CHECKPOINT_FAILED",
+                                "error": "Cannot save the action checkpoint. Nothing was dispatched."}, 0.0
+                    if not fresh:
+                        return {"status": "error", "code": "REPLAY_BLOCKED",
+                                "error": "Already attempted in this run. Inspect the outcome before continuing."}, 0.0
+                    reserved_effects.add(signature)
+                return await _exec_tool_item(definition, args)
+
             if can_parallel:
                 batch_results = await asyncio.gather(
-                    *(_exec_tool_item(td, a) for _, a, _, td in validated_calls)
+                    *(execute_reported_call(index, call) for index, call in enumerate(validated_calls))
                 )
             else:
                 batch_results = []
-                for _, a, _, td in validated_calls:
-                    batch_results.append(await _exec_tool_item(td, a))
+                for index, call in enumerate(validated_calls):
+                    if (cancel_event is not None and cancel_event.is_set()) or time.perf_counter() >= deadline:
+                        break
+                    batch_results.append(await execute_reported_call(index, call))
+                    if batch_results[-1][0].get("status") == "error":
+                        break
 
             for idx_c, ((tool_name, args, rationale, _tdef), (raw_obs, step_ms)) in enumerate(zip(validated_calls, batch_results)):
                 vis = _extract_vision_bytes(raw_obs) if isinstance(raw_obs, dict) else None
@@ -1446,15 +1766,28 @@ class AgenticLoopRunner:
                     arguments=_sanitize_value(args),
                     status="failed" if is_err else "completed",
                     duration_ms=step_ms,
+                    parallel_group=parallel_group,
                     observation=safe_obs,
                     error=str(safe_obs.get("error")) if is_err else None,
                     rationale=rationale,
                 ))
                 if not is_err:
+                    if tool_name in ("workspace_write_file", "workspace_edit_file"):
+                        rejected_pages.discard(str(args.get("file_path", "")).removeprefix("./"))
                     prev_art_len = len(artifacts)
                     self._collect_artifacts(tool_name, args, safe_obs, artifacts, files_changed)
                     last_error_sig = None
                     consecutive_same_errors = 0
+                    if tool_name in {
+                        "workspace_write_file",
+                        "workspace_edit_file",
+                        "workspace_delete_file",
+                        "workspace_move_file",
+                        "workspace_run_command",
+                    }:
+                        # Mutating files invalidates prior verify/inspect failure caches so the repair loop can re-verify.
+                        failed_payload_fps.clear()
+                        seen_error_fps.clear()
                     meta = describe_tool_call(tool_name, args)
                     latest_art = artifacts[-1] if len(artifacts) > prev_art_len else None
                     await _emit(
@@ -1462,6 +1795,8 @@ class AgenticLoopRunner:
                         {
                             "step": step_num,
                             "toolName": tool_name,
+                            "callId": f"{step_num}-{idx_c}",
+                            **({"parallelGroup": parallel_group} if parallel_group else {}),
                             "durationMs": step_ms,
                             "status": "success",
                             "label": meta["label"],
@@ -1495,6 +1830,8 @@ class AgenticLoopRunner:
                         {
                             "step": step_num,
                             "toolName": tool_name,
+                            "callId": f"{step_num}-{idx_c}",
+                            **({"parallelGroup": parallel_group} if parallel_group else {}),
                             "error": safe_obs.get("error"),
                             "label": meta["label"],
                             "target": meta["target"],
@@ -1507,13 +1844,15 @@ class AgenticLoopRunner:
                     elif safe_obs.get("errorFingerprint"):
                         err_sig = str(safe_obs["errorFingerprint"])
                     else:
-                        err_sig = fingerprint([{"type": str(safe_obs.get("code") or "error"), "msg": str(safe_obs.get("error") or ""), "loc": [tool_name]}])
+                        err_sig = fingerprint([{"type": str(safe_obs.get("code") or "error"), "msg": str(safe_obs.get("error") or ""), "loc": [tool_name, str(bool(args.get("mobile")))] if tool_name in {"workspace_verify_html", "workspace_verify_url"} else [tool_name]}])
                     payload_sig = f"{tool_name}:{_hash_args(tool_name, args)}"
-                    failed_payload_fps[payload_sig] = err_sig
+                    if tool_name not in {"workspace_verify_html", "workspace_verify_url"}:
+                        failed_payload_fps[payload_sig] = err_sig
                     seen_error_fps[err_sig] = seen_error_fps.get(err_sig, 0) + 1
                     consecutive_same_errors = consecutive_same_errors + 1 if err_sig == last_error_sig else 1
                     last_error_sig = err_sig
-                    if seen_error_fps[err_sig] >= 3 or consecutive_same_errors >= self.max_consecutive_failures:
+                    fail_limit = max(3, self.max_consecutive_failures + 1) if tool_name in {"workspace_verify_html", "workspace_verify_url"} else self.max_consecutive_failures
+                    if seen_error_fps[err_sig] >= fail_limit or consecutive_same_errors >= fail_limit:
                         await _emit("agent.step.completed", {"step": step_num, "maxSteps": self.max_steps})
                         return AgenticRunResult(
                             run_id=rid,
@@ -1538,6 +1877,8 @@ class AgenticLoopRunner:
                     "observation": safe_obs,
                 })
             await _emit("agent.step.completed", {"step": step_num, "maxSteps": self.max_steps})
+            if stopped := await _stop_if_needed():
+                return stopped
 
         return AgenticRunResult(
             run_id=rid,

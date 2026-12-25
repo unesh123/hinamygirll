@@ -295,9 +295,26 @@ def normalize_and_mux_audio(
     opath = Path(out_path)
     opath.parent.mkdir(parents=True, exist_ok=True)
 
+    loop_input = False
+    if duration_seconds is not None and audio_start_seconds <= 0.0:
+        ffprobe_bin = shutil.which("ffprobe")
+        if ffprobe_bin:
+            pr = subprocess.run(
+                [ffprobe_bin, "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(apath)],
+                capture_output=True, text=True, timeout=15, check=False,
+            )
+            try:
+                src_dur = float((pr.stdout or "").strip() or "0")
+                if 0.1 < src_dur < (float(duration_seconds) - 0.15):
+                    loop_input = True
+            except Exception:
+                pass
+
     pass1_cmd = [ffmpeg, "-y", "-hide_banner"]
     if audio_start_seconds > 0:
         pass1_cmd.extend(["-ss", f"{audio_start_seconds:.3f}"])
+    elif loop_input:
+        pass1_cmd.extend(["-stream_loop", "-1"])
     pass1_cmd.extend(["-i", str(apath)])
     if duration_seconds is not None:
         pass1_cmd.extend(["-t", f"{duration_seconds:.3f}"])
@@ -331,6 +348,8 @@ def normalize_and_mux_audio(
         p2_cmd = [ffmpeg, "-y", "-hide_banner"]
         if audio_start_seconds > 0:
             p2_cmd.extend(["-ss", f"{audio_start_seconds:.3f}"])
+        elif loop_input:
+            p2_cmd.extend(["-stream_loop", "-1"])
         p2_cmd.extend(["-i", str(apath)])
         if duration_seconds is not None:
             p2_cmd.extend(["-t", f"{duration_seconds:.3f}"])
@@ -350,6 +369,8 @@ def normalize_and_mux_audio(
             p3_cmd = [ffmpeg, "-y", "-hide_banner"]
             if audio_start_seconds > 0:
                 p3_cmd.extend(["-ss", f"{audio_start_seconds:.3f}"])
+            elif loop_input:
+                p3_cmd.extend(["-stream_loop", "-1"])
             p3_cmd.extend(["-i", str(apath)])
             if duration_seconds is not None:
                 p3_cmd.extend(["-t", f"{duration_seconds:.3f}"])

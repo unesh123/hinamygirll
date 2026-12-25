@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import asyncio
@@ -7,44 +6,44 @@ import json
 import logging
 import os
 import re
-from contextlib import asynccontextmanager
 import time
-import httpx
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
 from typing import Annotated, Any
 from uuid import UUID, uuid4
-from datetime import datetime, timezone
 
-from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
-from fastapi.encoders import jsonable_encoder
+import httpx
+from fastapi import (
+    Body,
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Request,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+    StreamingResponse,
+)
 from pydantic import BaseModel, Field
 
 from . import __version__, realtime_tickets
-from .audio import validate_wav, ensure_wav_or_mp3
-from .avatar_assets import AvatarAssetError, AvatarAssetService
-from .runtime_paths import live_runner_state_path, project_root
-from .auth_safety import auth_safety_report
-from .realtime_origin import choose_realtime_origin
-from .config import Settings, get_settings
-from .errors import HinaaError, hinaa_error_handler, unhandled_error_handler
-from .models import ProviderStatus, SpeechRequest, ToolRequest, TranscriptResponse, TurnRequest, VoiceProfile, TextHumanizerRequest, TextHumanizerResponse, ImageStudioConfigPayload
+from .artifacts import ArtifactService
 from .astra import AstraRequest, AstraRuntime
-from .creative import CreativeJobStore, CreativeModelRegistry, MagnificBudgetManager
-from .media import AssetSource, get_asset_store
-from .persistence import MemoryService, TaskService, init_db
-from .persistence.auth import (
-    AuthContext,
-    auth_dependency_factory,
-    reached_through_edge,
-    resolve_auth,
-)
-from .persistence.db import get_session_factory, reset_session_factory
-from .persistence.project_service import LocalProjectService
-from .dialogue_state import AssetReferenceResolver, AssetSelectionSource, ConversationTurnState
-from .prompts import PROMPT_VERSION
+from .audio import ensure_wav_or_mp3, validate_wav
+from .auth_safety import auth_safety_report
+from .avatar_assets import AvatarAssetError, AvatarAssetService
 from .brain_ledger import (
     aliases_for,
     configured,
@@ -54,30 +53,71 @@ from .brain_ledger import (
     newest_verdict,
     row_for_brain,
 )
-from .reachability import GatewayModelsOutcome, is_ephemeral_tunnel, probe_gateway, probe_gateway_models
-from .reminder_scheduler import run_scheduler as run_reminder_scheduler
+from .college.vault import StudentRegistrationRequest, college_vault_service
+from .config import Settings, get_settings
+from .creative import CreativeJobStore, CreativeModelRegistry, MagnificBudgetManager
+from .dialogue_state import AssetReferenceResolver, AssetSelectionSource
+from .errors import HinaaError, hinaa_error_handler, unhandled_error_handler
+from .media import AssetSource, get_asset_store
+from .models import (
+    ImageStudioConfigPayload,
+    ProviderStatus,
+    SpeechRequest,
+    TextHumanizerRequest,
+    TextHumanizerResponse,
+    ToolRequest,
+    TranscriptResponse,
+    TurnRequest,
+    VoiceProfile,
+)
 from .news.scheduler import run_scheduler as run_news_scheduler
-from .telephony.router import is_webhook_path as is_telephony_webhook
 from .ops import genai, metrics
-from .ops.health import check_database
 from .ops.context import configure_logging, user_id_var
+from .ops.health import check_database
 from .ops.middleware import BodyLimitMiddleware, ObservabilityMiddleware
 from .ops.ratelimit import EXEMPT_PATHS as RATE_EXEMPT_PATHS
 from .ops.ratelimit import TokenBucketLimiter, client_ip
 from .ops.ratelimit import is_expensive as rate_is_expensive
 from .ops.setup import cors_settings, init_otel, init_sentry
+from .persistence import MemoryService, TaskService, init_db
+from .persistence.auth import (
+    AuthContext,
+    auth_dependency_factory,
+    reached_through_edge,
+    resolve_auth,
+)
+from .persistence.db import get_session_factory, reset_session_factory
+from .persistence.project_service import LocalProjectService
+from .prompts import PROMPT_VERSION
+from .reachability import (
+    GatewayModelsOutcome,
+    is_ephemeral_tunnel,
+    probe_gateway,
+    probe_gateway_models,
+)
 from .realtime import RealtimeGateway
+from .realtime_origin import choose_realtime_origin
+from .reminder_scheduler import run_scheduler as run_reminder_scheduler
 from .run_ledger import get_run_ledger
+from .runtime_paths import live_runner_state_path, project_root
+from .security.tool_approvals import (
+    ALWAYS_REQUIRE_APPROVAL,
+    get_tool_approval_service,
+    requires_server_approval,
+)
 from .services import ConversationService
-from .tools import policy as tool_policy, registry
+from .telephony.router import is_webhook_path as is_telephony_webhook
+from .tools import policy as tool_policy
+from .tools import registry
 from .tools.reminder import cancel_reminder, list_reminders, schedule_reminder
 from .vmc_bridge import vmc_bridge
 from .voice_profiles import public_profiles
-from .artifacts import ArtifactFormat, ArtifactService
-from .college.vault import StudentRegistrationRequest, college_vault_service
-
 
 logger = logging.getLogger(__name__)
+
+# Path prefixes the clerk auth gate skips. Only operational telemetry stays
+# public; agency, neural-lab, identity and personality must not be on this list.
+AUTH_EXEMPT_PREFIXES: tuple[str, ...] = ("/api/telemetry", "/v1/telemetry")
 
 
 class RememberBody(BaseModel):
@@ -122,7 +162,9 @@ class ProjectTaskBody(BaseModel):
 
 
 class ProjectTaskStatusBody(BaseModel):
-    status: Annotated[str, Field(pattern="^(pending|active|success|error|cancelled|waiting_approval)$")]
+    status: Annotated[
+        str, Field(pattern="^(pending|active|success|error|cancelled|waiting_approval)$")
+    ]
 
 
 class ProjectAgentRunBody(BaseModel):
@@ -159,7 +201,9 @@ class SwarmExecutionBody(BaseModel):
 
 
 class ProjectAgentRunStatusBody(BaseModel):
-    status: Annotated[str, Field(pattern="^(queued|running|waiting_approval|completed|failed|cancelled)$")]
+    status: Annotated[
+        str, Field(pattern="^(queued|running|waiting_approval|completed|failed|cancelled)$")
+    ]
     summary: Annotated[str, Field(max_length=20_000)] | None = None
 
 
@@ -325,6 +369,7 @@ _BRAIN_PROVIDER_IDS = frozenset(
         "cantrustai",
         "gmi",
         "agent-router",
+        "anthropic",
         "cavoti",
         "claude",
         "codecraft",
@@ -342,7 +387,6 @@ _BRAIN_PROVIDER_IDS = frozenset(
         "seekai",
         "tokentable",
         "xkiro",
-        "cavoti",
         "apmix",
         "oxion",
         "respan",
@@ -381,18 +425,14 @@ def _routing_truth(settings: Settings, requested_mode: str) -> dict[str, Any]:
         reason = answered.message if served_requested else ""
     if not reason:
         if not configured(settings, requested_mode):
-            reason = (
-                f"{requested_mode} is not configured, so it cannot answer; "
-                + (f"answers came from {answered.brain_id}." if answered else "nothing has.")
+            reason = f"{requested_mode} is not configured, so it cannot answer; " + (
+                f"answers came from {answered.brain_id}." if answered else "nothing has."
             )
         elif answered is None:
-            reason = (
-                "No brain has answered a live call recently enough to claim. "
-                + (
-                    requested.message
-                    if requested
-                    else f"{requested_mode} has no live-call evidence either."
-                )
+            reason = "No brain has answered a live call recently enough to claim. " + (
+                requested.message
+                if requested
+                else f"{requested_mode} has no live-call evidence either."
             )
         elif requested is None:
             reason = (
@@ -460,19 +500,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # server-side trace to diagnose from.
     configure_logging("text")
     active_settings = settings or get_settings()
+    from .routing_policy import validate_boot_routing_policy
+
+    validate_boot_routing_policy(active_settings)
     configure_logging(active_settings.log_format)
     init_sentry(active_settings)
     rate_limiter = TokenBucketLimiter()
     metrics.PROCESS_START.set_to_current_time()
     reset_session_factory()
     session_factory = init_db(active_settings) if active_settings.persistence_enabled else None
-    memory_service = (
-        MemoryService(session_factory) if session_factory is not None else None
+    memory_service = MemoryService(session_factory) if session_factory is not None else None
+    task_service = TaskService(session_factory) if session_factory is not None else None
+    service = ConversationService(
+        active_settings,
+        memory_service=memory_service,
+        task_service=task_service,
+        session_factory=session_factory,
     )
-    task_service = (
-        TaskService(session_factory) if session_factory is not None else None
-    )
-    service = ConversationService(active_settings, memory_service=memory_service, task_service=task_service, session_factory=session_factory)
     astra_runtime = AstraRuntime(
         memory_service=memory_service,
         conversation_service=service,
@@ -497,7 +541,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else None
     )
     from .agent import AgentRuntime
-    from .agent.contracts import AgentEvent, OperationType, PlanStep, RunStatus, AgentPlan, AgentRun
+    from .agent.contracts import AgentEvent, AgentPlan, AgentRun, OperationType, PlanStep, RunStatus
     from .agent.persistence import AgentPersistenceService
 
     async def _agent_executor(step: PlanStep) -> Any:
@@ -505,17 +549,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if not step.tool_name:
                 raise HinaaError("TOOL_UNAVAILABLE", "Tool name required for tool step", 400)
             from .tools.dynamic_tools import sync_dynamic_tools
+
             sync_dynamic_tools()
             tool_def = registry.get_tool(step.tool_name)
             if not tool_def:
                 raise HinaaError("TOOL_UNAVAILABLE", f"Tool {step.tool_name} not found", 404)
             handler = registry._handlers.get(step.tool_name)
             if not handler:
-                raise HinaaError("TOOL_UNAVAILABLE", f"Tool handler for {step.tool_name} not found", 404)
+                raise HinaaError(
+                    "TOOL_UNAVAILABLE", f"Tool handler for {step.tool_name} not found", 404
+                )
             tool_policy.enforce(step.tool_name, active_settings)
             tool_policy.check_arguments(step.tool_name, step.tool_parameters)
             import inspect
             from typing import get_type_hints
+
             from pydantic import BaseModel
 
             sig = inspect.signature(handler)
@@ -554,6 +602,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     from .agent.bridge import DurableTaskBridge
+
     durable_task_bridge = (
         DurableTaskBridge(task_service, agent_runtime)
         if task_service is not None and agent_runtime is not None
@@ -562,10 +611,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     from .cognitive import (
         CognitiveKernel,
-        WorldModel,
         SessionBridge,
-        get_policy_engine,
+        WorldModel,
         get_data_lake,
+        get_policy_engine,
         get_resilient_router,
     )
     from .memory_v2.manager import MemoryManagerV2
@@ -587,23 +636,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     project_tasks: dict[str, asyncio.Task] = {}
     tool_tasks: set[asyncio.Task] = set()
 
-
     async def _wait_image_job(job_id: str, owner: str) -> dict[str, Any]:
         from .persistence.orm import GenerationSet, ImageJob
+
         while True:
             with get_session_factory(active_settings)() as session:
-                generation = session.query(GenerationSet).filter_by(id=job_id, user_id=owner).first()
+                generation = (
+                    session.query(GenerationSet).filter_by(id=job_id, user_id=owner).first()
+                )
                 if generation is None:
-                    raise HinaaError("IMAGE_JOB_NOT_FOUND", "Image job not found for this user.", 404)
+                    raise HinaaError(
+                        "IMAGE_JOB_NOT_FOUND", "Image job not found for this user.", 404
+                    )
                 jobs = session.query(ImageJob).filter_by(generation_set_id=job_id).all()
-                if jobs and all(job.status not in {"pending", "queued", "processing"} for job in jobs):
+                if jobs and all(
+                    job.status not in {"pending", "queued", "processing"} for job in jobs
+                ):
                     if any(job.status != "completed" or not job.file_path for job in jobs):
-                        raise HinaaError("IMAGE_JOB_FAILED", "One or more image outputs failed; inspect the image job.", 502)
+                        raise HinaaError(
+                            "IMAGE_JOB_FAILED",
+                            "One or more image outputs failed; inspect the image job.",
+                            502,
+                        )
                     img_urls = [f"/api/v1/generated-images/{job.id}" for job in jobs]
                     cid = generation.conversation_id
                     try:
-                        from hinaa_api.media.resolver import MediaResolver
                         from hinaa_api.dialogue_state import EntityReferenceResolver
+                        from hinaa_api.media.resolver import MediaResolver
+
                         resolver = MediaResolver()
                         new_asset_ids = []
                         for img_url in img_urls:
@@ -616,12 +676,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                 if aid not in d_state.last_generated_asset_ids:
                                     d_state.last_generated_asset_ids.append(aid)
                                 if not any(a.get("asset_id") == aid for a in d_state.active_assets):
-                                    d_state.active_assets.append({
-                                        "asset_id": aid,
-                                        "url": f"/api/v1/assets/{aid}",
-                                        "type": "image",
-                                        "created_at": datetime.now(timezone.utc).isoformat(),
-                                    })
+                                    d_state.active_assets.append(
+                                        {
+                                            "asset_id": aid,
+                                            "url": f"/api/v1/assets/{aid}",
+                                            "type": "image",
+                                            "created_at": datetime.now(UTC).isoformat(),
+                                        }
+                                    )
                             active_char = EntityReferenceResolver.get_active_character(d_state)
                             d_state.last_assistant_action = {
                                 "action": "image_generate",
@@ -630,14 +692,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                 "asset_ids": new_asset_ids,
                                 "completed": True,
                             }
-                            d_state.tool_result_sets.append({
-                                "result_set_id": job_id,
-                                "tool": "image_generate",
-                                "ordered_asset_ids": new_asset_ids,
-                            })
+                            d_state.tool_result_sets.append(
+                                {
+                                    "result_set_id": job_id,
+                                    "tool": "image_generate",
+                                    "ordered_asset_ids": new_asset_ids,
+                                }
+                            )
                             service.dialogue_state_service.save(d_state)
                     except Exception:
-                        logger.warning("Failed to record generated assets in dialogue state during _wait_image_job", exc_info=True)
+                        logger.warning(
+                            "Failed to record generated assets in dialogue state during "
+                                "_wait_image_job",
+                            exc_info=True,
+                        )
 
                     return {
                         "status": "success",
@@ -648,9 +716,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     async def _execute_registered_tool(tool_def, handler, parameters, body, owner):
         import hashlib
+
         agent_runtime.validator.allowed_tools = {tool.name for tool in registry.get_all_tools()}
         key = body.idempotencyKey or body.id
-        run_id = ("run_" + hashlib.sha256(f"{owner}:{key}".encode()).hexdigest()[:24]) if key else f"run_{uuid4().hex[:24]}"
+        run_id = (
+            ("run_" + hashlib.sha256(f"{owner}:{key}".encode()).hexdigest()[:24])
+            if key
+            else f"run_{uuid4().hex[:24]}"
+        )
         existing = agent_runtime.get_run(run_id, owner) if (key and run_id) else None
         if not existing and durable_task_bridge and key and run_id:
             try:
@@ -662,16 +735,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if existing:
             previous = agent_runtime.get_plan(existing.run_id)
             prior = previous.steps[0] if previous and previous.steps else None
-            normalized = parameters.model_dump(mode="json") if isinstance(parameters, BaseModel) else parameters
+            normalized = (
+                parameters.model_dump(mode="json")
+                if isinstance(parameters, BaseModel)
+                else parameters
+            )
             normalized = {k: v for k, v in normalized.items() if k not in {"userId", "user_id"}}
-            if prior is None or prior.tool_name != tool_def.name or prior.tool_parameters != normalized:
-                raise HinaaError("IDEMPOTENCY_CONFLICT", "This request key was used for a different action.", 409)
+            if (
+                prior is None
+                or prior.tool_name != tool_def.name
+                or prior.tool_parameters != normalized
+            ):
+                raise HinaaError(
+                    "IDEMPOTENCY_CONFLICT", "This request key was used for a different action.", 409
+                )
             if prior.result is not None:
                 value = prior.result
-                return {**value, "runtimeRunId": existing.run_id} if isinstance(value, dict) else value
-            raise HinaaError("RUN_ALREADY_STARTED", "This action already started. Inspect the existing run before retrying.", 409)
+                return (
+                    {**value, "runtimeRunId": existing.run_id} if isinstance(value, dict) else value
+                )
+            raise HinaaError(
+                "RUN_ALREADY_STARTED",
+                "This action already started. Inspect the existing run before retrying.",
+                409,
+            )
 
-        normalized = parameters.model_dump(mode="json") if isinstance(parameters, BaseModel) else parameters
+        normalized = (
+            parameters.model_dump(mode="json") if isinstance(parameters, BaseModel) else parameters
+        )
         stored_params = {k: v for k, v in normalized.items() if k not in {"userId", "user_id"}}
 
         durable_task_id = None
@@ -690,7 +781,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         "toolCallIds": [tool_def.name],
                     }
                 ],
-                metadata={"toolName": tool_def.name, "parameters": stored_params, "idempotencyKey": key},
+                metadata={
+                    "toolName": tool_def.name,
+                    "parameters": stored_params,
+                    "idempotencyKey": key,
+                },
             )
             durable_task_id = task_dict["id"]
             durable_step_id = task_dict["steps"][0]["id"] if task_dict.get("steps") else None
@@ -735,15 +830,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         except TypeError:
                             raw_res = handler(parameters)
                     if inspect.isawaitable(raw_res):
-                        value = await asyncio.wait_for(raw_res, timeout=tool_def.timeout_seconds or 60.0)
+                        value = await asyncio.wait_for(
+                            raw_res, timeout=tool_def.timeout_seconds or 60.0
+                        )
                     else:
                         value = raw_res
                 except TimeoutError as error:
-                    raise HinaaError("TOOL_TIMEOUT", "The tool exceeded its execution deadline.", 504) from error
+                    raise HinaaError(
+                        "TOOL_TIMEOUT", "The tool exceeded its execution deadline.", 504
+                    ) from error
                 if isinstance(value, dict) and value.get("status") in {"error", "failed"}:
                     if not first_result.done():
                         first_result.set_result(value)
-                    raise HinaaError(str(value.get("code") or "TOOL_FAILED"), str(value.get("error") or "Tool failed."), 502)
+                    raise HinaaError(
+                        str(value.get("code") or "TOOL_FAILED"),
+                        str(value.get("error") or "Tool failed."),
+                        502,
+                    )
                 step.result = value
                 if agent_runtime.persistence:
                     agent_runtime.persistence.save_step(step)
@@ -761,25 +864,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     run.run_id,
                     "agent.step.progress",
                     step_id=step.step_id,
-                    payload={"toolName": tool_def.name, "jobId": value.get("job_id") if isinstance(value, dict) else None},
+                    payload={
+                        "toolName": tool_def.name,
+                        "jobId": value.get("job_id") if isinstance(value, dict) else None,
+                    },
                 )
                 if tool_def.name != "image_search" and not first_result.done():
                     first_result.set_result(value)
                 if isinstance(value, dict) and value.get("job_id"):
                     return await _wait_image_job(value["job_id"], owner)
 
-                effective_convo_id = body.conversationId or (parameters.get("conversationId") if isinstance(parameters, dict) else getattr(parameters, "conversationId", None))
-                if tool_def.name == "image_search" and isinstance(value, dict) and value.get("images") and effective_convo_id:
+                effective_convo_id = body.conversationId or (
+                    parameters.get("conversationId")
+                    if isinstance(parameters, dict)
+                    else getattr(parameters, "conversationId", None)
+                )
+                if (
+                    tool_def.name == "image_search"
+                    and isinstance(value, dict)
+                    and value.get("images")
+                    and effective_convo_id
+                ):
                     try:
                         from hinaa_api.media.resolver import MediaResolver
+
                         resolver = MediaResolver()
                         search_asset_ids = []
-                        result_set = value.get("resultSet") if isinstance(value.get("resultSet"), dict) else {}
+                        result_set = (
+                            value.get("resultSet")
+                            if isinstance(value.get("resultSet"), dict)
+                            else {}
+                        )
                         result_set_id = result_set.get("resultSetId") or f"rs_{uuid4().hex[:12]}"
                         canonical_subject = (
                             value.get("canonicalSubject")
                             or result_set.get("canonicalSubject")
-                            or (parameters.get("canonicalSubject") if isinstance(parameters, dict) else None)
+                            or (
+                                parameters.get("canonicalSubject")
+                                if isinstance(parameters, dict)
+                                else None
+                            )
                         )
                         source_uris: list[str | None] = []
                         thumbnail_uris: list[str | None] = []
@@ -791,7 +915,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                 if r and r.asset_id:
                                     asset_id = r.asset_id
                             if isinstance(itm, dict):
-                                asset_id = asset_id or str(itm.get("assetId") or itm.get("asset_id") or itm.get("id") or f"{result_set_id}:{idx}")
+                                asset_id = asset_id or str(
+                                    itm.get("assetId")
+                                    or itm.get("asset_id")
+                                    or itm.get("id")
+                                    or f"{result_set_id}:{idx}"
+                                )
                                 itm["assetId"] = asset_id
                                 itm["asset_id"] = asset_id
                                 itm["resultSetId"] = result_set_id
@@ -799,9 +928,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                 itm["ordinalIndex"] = idx
                                 itm["ordinal_index"] = idx
                                 itm["canonicalSubject"] = canonical_subject
-                                itm["entityIds"] = (parameters.get("entityIds") if isinstance(parameters, dict) else []) or []
-                                source_uris.append(itm.get("pageUrl") or itm.get("sourceUrl") or itm.get("url"))
-                                thumbnail_uris.append(itm.get("thumbnailUrl") or itm.get("imageUrl") or itm.get("url"))
+                                itm["entityIds"] = (
+                                    parameters.get("entityIds")
+                                    if isinstance(parameters, dict)
+                                    else []
+                                ) or []
+                                source_uris.append(
+                                    itm.get("pageUrl") or itm.get("sourceUrl") or itm.get("url")
+                                )
+                                thumbnail_uris.append(
+                                    itm.get("thumbnailUrl") or itm.get("imageUrl") or itm.get("url")
+                                )
                             if asset_id:
                                 search_asset_ids.append(asset_id)
                         value["galleryItems"] = [
@@ -809,7 +946,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                 "assetId": img.get("assetId"),
                                 "resultSetId": img.get("resultSetId"),
                                 "index": img.get("ordinalIndex"),
-                                "thumbnailUrl": img.get("thumbnailUrl") or img.get("imageUrl") or img.get("url"),
+                                "thumbnailUrl": img.get("thumbnailUrl")
+                                or img.get("imageUrl")
+                                or img.get("url"),
                                 "sourceUrl": img.get("pageUrl") or img.get("url"),
                                 "title": img.get("title") or "Image result",
                                 "sourceDomain": img.get("source") or img.get("domain") or "Web",
@@ -825,55 +964,112 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         }
                         if service.dialogue_state_service:
                             d_state = service.dialogue_state_service.load(effective_convo_id, owner)
-                            d_state.tool_result_sets.append({
-                                "result_set_id": result_set_id,
-                                "tool": "image_search",
-                                "query": (parameters.get("query") if isinstance(parameters, dict) else getattr(parameters, "query", "")),
-                                "canonical_subject": canonical_subject,
-                                "entity_ids": (parameters.get("entityIds") if isinstance(parameters, dict) else []) or [],
-                                "provider": value.get("provider"),
-                                "relevance_scores": result_set.get("relevanceScores") or [],
-                                "ordered_asset_ids": search_asset_ids,
-                                "source_uris": source_uris,
-                                "thumbnail_uris": thumbnail_uris,
-                            })
+                            d_state.tool_result_sets.append(
+                                {
+                                    "result_set_id": result_set_id,
+                                    "tool": "image_search",
+                                    "query": (
+                                        parameters.get("query")
+                                        if isinstance(parameters, dict)
+                                        else getattr(parameters, "query", "")
+                                    ),
+                                    "canonical_subject": canonical_subject,
+                                    "entity_ids": (
+                                        parameters.get("entityIds")
+                                        if isinstance(parameters, dict)
+                                        else []
+                                    )
+                                    or [],
+                                    "provider": value.get("provider"),
+                                    "relevance_scores": result_set.get("relevanceScores") or [],
+                                    "ordered_asset_ids": search_asset_ids,
+                                    "source_uris": source_uris,
+                                    "thumbnail_uris": thumbnail_uris,
+                                }
+                            )
                             if canonical_subject:
                                 d_state.last_assistant_action = {
                                     "action": "image_search",
                                     "subject": canonical_subject,
-                                    "prompt": (parameters.get("query") if isinstance(parameters, dict) else getattr(parameters, "query", "")),
+                                    "prompt": (
+                                        parameters.get("query")
+                                        if isinstance(parameters, dict)
+                                        else getattr(parameters, "query", "")
+                                    ),
                                     "result_set_id": result_set_id,
                                 }
                             service.dialogue_state_service.save(d_state)
                     except Exception:
-                        logger.warning("Failed to record image_search result set into dialogue state", exc_info=True)
-                elif tool_def.name in ("web_search", "web_research", "web_answer", "web_extract") and isinstance(value, dict) and effective_convo_id:
+                        logger.warning(
+                            "Failed to record image_search result set into dialogue state",
+                            exc_info=True,
+                        )
+                elif (
+                    tool_def.name in ("web_search", "web_research", "web_answer", "web_extract")
+                    and isinstance(value, dict)
+                    and effective_convo_id
+                ):
                     try:
                         if service.dialogue_state_service:
                             d_state = service.dialogue_state_service.load(effective_convo_id, owner)
-                            results_list = value.get("results") or value.get("sources") or value.get("pages") or []
+                            results_list = (
+                                value.get("results")
+                                or value.get("sources")
+                                or value.get("pages")
+                                or []
+                            )
                             extracted_snippets = []
                             for itm in results_list[:8]:
                                 if isinstance(itm, dict):
                                     t = itm.get("title") or ""
-                                    s = itm.get("snippet") or itm.get("description") or itm.get("content") or itm.get("text") or ""
+                                    s = (
+                                        itm.get("snippet")
+                                        or itm.get("description")
+                                        or itm.get("content")
+                                        or itm.get("text")
+                                        or ""
+                                    )
                                     u = itm.get("url") or ""
                                     if t or s:
-                                        extracted_snippets.append({"title": t[:120], "snippet": s[:300], "url": u})
-                            d_query = (parameters.get("query") if isinstance(parameters, dict) else getattr(parameters, "query", "")) or (parameters.get("topic") if isinstance(parameters, dict) else getattr(parameters, "topic", "")) or d_state.active_topic or ""
-                            answer_text = value.get("answer") if isinstance(value.get("answer"), str) else None
-                            d_state.tool_result_sets.append({
-                                "result_set_id": str(uuid4()),
-                                "tool": tool_def.name,
-                                "query": d_query,
-                                "items": extracted_snippets,
-                                "answer": answer_text[:500] if answer_text else None,
-                            })
+                                        extracted_snippets.append(
+                                            {"title": t[:120], "snippet": s[:300], "url": u}
+                                        )
+                            d_query = (
+                                (
+                                    parameters.get("query")
+                                    if isinstance(parameters, dict)
+                                    else getattr(parameters, "query", "")
+                                )
+                                or (
+                                    parameters.get("topic")
+                                    if isinstance(parameters, dict)
+                                    else getattr(parameters, "topic", "")
+                                )
+                                or d_state.active_topic
+                                or ""
+                            )
+                            answer_text = (
+                                value.get("answer")
+                                if isinstance(value.get("answer"), str)
+                                else None
+                            )
+                            d_state.tool_result_sets.append(
+                                {
+                                    "result_set_id": str(uuid4()),
+                                    "tool": tool_def.name,
+                                    "query": d_query,
+                                    "items": extracted_snippets,
+                                    "answer": answer_text[:500] if answer_text else None,
+                                }
+                            )
                             if not d_state.active_topic and d_query:
                                 d_state.active_topic = d_query
                             service.dialogue_state_service.save(d_state)
                     except Exception:
-                        logger.warning("Failed to record web_search result set into dialogue state", exc_info=True)
+                        logger.warning(
+                            "Failed to record web_search result set into dialogue state",
+                            exc_info=True,
+                        )
                 if not first_result.done():
                     first_result.set_result(value)
                 return value
@@ -891,7 +1087,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if not first_result.done():
                     first_result.set_exception(exc)
                 raise
-
 
         async def work():
             try:
@@ -914,7 +1109,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "runtimeRunId": run.run_id,
                 }
         if isinstance(result, dict):
-            if "status" in result and ("data" in result or "images" in result or "job_id" in result or "error" in result or "code" in result):
+            if "status" in result and (
+                "data" in result
+                or "images" in result
+                or "job_id" in result
+                or "error" in result
+                or "code" in result
+            ):
                 return {**result, "runtimeRunId": run.run_id}
             envelope = {
                 "id": str(uuid4()),
@@ -946,8 +1147,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         project_tasks[run.run_id] = asyncio.create_task(work(), name=f"hinaa-project-{run.run_id}")
 
-
-
     def _runtime_event_payload(event: AgentEvent) -> bytes:
         return service._event(
             event.event_type,
@@ -957,7 +1156,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "event": event.model_dump(mode="json"),
             },
         )
-
 
     def _resolve_user_id(request: Request) -> str | None:
         """Best-effort user identity for durable memory.
@@ -974,7 +1172,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 memory_service,
                 authorization=request.headers.get("Authorization"),
                 x_hinaa_dev_user=request.headers.get("X-HINAA-Dev-User"),
-                allow_default_subject=active_settings.allow_tunnel_dev_auth or not reached_through_edge(request),
+                allow_default_subject=active_settings.allow_tunnel_dev_auth
+                or not reached_through_edge(request),
             )
         except HinaaError:
             return None
@@ -997,24 +1196,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
         # Load all registered tools and advanced agent/Kali capabilities
         from .tools import load_all_tools
+
         load_all_tools()
 
         # Directive v3.0 Containment Assertion: Quarantined tools must not be registered
-        from .tools import QUARANTINED_DANGEROUS_TOOLS, registry as startup_tool_reg
+        from .tools import QUARANTINED_DANGEROUS_TOOLS
+        from .tools import registry as startup_tool_reg
+
         active_tool_names = set(startup_tool_reg.list_tools().keys())
         quarantined_present = active_tool_names.intersection(QUARANTINED_DANGEROUS_TOOLS)
         if quarantined_present:
             raise RuntimeError(
-                f"CONTAINMENT BREACH: Quarantined dangerous tools are registered: {sorted(quarantined_present)}"
+                f"CONTAINMENT BREACH: Quarantined dangerous tools are registered: "
+                f"{sorted(quarantined_present)}"
             )
 
-        # Directive v3.0 Policy Coverage Assertion: All Tier 3 & Tier 4 tools must have policy coverage
+        # Directive v3.0 Policy Coverage Assertion:
+        # All Tier 3 & Tier 4 tools must have policy coverage
         for t_name, t_def in startup_tool_reg.list_tools().items():
             t_tier = getattr(t_def, "risk_tier", 0)
             if t_tier >= 3:
-                if t_name not in tool_policy.LOCAL_EFFECT_TOOLS and t_name not in tool_policy.IRREVERSIBLE_EXTERNAL_TOOLS:
+                if (
+                    t_name not in tool_policy.LOCAL_EFFECT_TOOLS
+                    and t_name not in tool_policy.IRREVERSIBLE_EXTERNAL_TOOLS
+                ):
                     logger.warning(
-                        "Risk tier %s tool %s lacks explicit entry in LOCAL_EFFECT_TOOLS or IRREVERSIBLE_EXTERNAL_TOOLS",
+                        "Risk tier %s tool %s lacks explicit entry in LOCAL_EFFECT_TOOLS or "
+                            "IRREVERSIBLE_EXTERNAL_TOOLS",
                         t_tier,
                         t_name,
                     )
@@ -1052,6 +1260,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         # Autonomous Heartbeat Daemon initialization & background loop
         from .intelligence.heartbeat import heartbeat_daemon
+
         heartbeat_daemon.initialize(
             memory_service=memory_service,
             agent_runtime=agent_runtime,
@@ -1061,6 +1270,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         # Autonomous Agency Runtime initialization & background loop
         from .agency import get_agency_runtime
+
         agency_runtime = get_agency_runtime()
         agency_runtime.set_heartbeat_daemon(heartbeat_daemon)
         agency_runtime.start()
@@ -1069,11 +1279,66 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Live only, armed by the runner's environment -- a test app on a
         # throwaway sqlite file must never read the live benches nor write
         # its stub-gateway 403s into them.
+        from .brain_ledger import fingerprint_for, record_call, row_for_brain
+        from .remotion.jobs import remotion_job_service
+        from .routing_policy import (
+            PRIMARY_SOL_MODEL,
+            resolve_primary_config,
+            validate_boot_routing_policy,
+            verify_primary_model_on_startup,
+        )
+
+        validate_boot_routing_policy(active_settings)
+        recovered_jobs = remotion_job_service.recover_interrupted_jobs()
+        if recovered_jobs:
+            logger.info("REMOTION_JOBS_RECOVERED count=%d", len(recovered_jobs))
+
         if os.environ.get("HINAA_BREAKER_PERSISTENCE") == "1":
             from .circuit_breaker import enable_persistence
-            enable_persistence(
-                Path(__file__).resolve().parent / "data" / "circuit_breakers.json"
-        )
+
+            enable_persistence(Path(__file__).resolve().parent / "data" / "circuit_breakers.json")
+        if active_settings.startup_primary_self_check and not os.environ.get("PYTEST_CURRENT_TEST"):
+            try:
+                # Bounded: a slow or unreachable primary must delay the boot, never
+                # hang it. The badge stays untested until a real turn succeeds.
+                verdict = await asyncio.wait_for(
+                    verify_primary_model_on_startup(active_settings),
+                    timeout=float(os.environ.get("HINAA_STARTUP_SELF_CHECK_TIMEOUT", "25")),
+                )
+                row_id = row_for_brain(verdict["provider"])
+                record_call(
+                    verdict["provider"],
+                    ok=True,
+                    code="OK",
+                    detail=f"Startup primary check verified {verdict['returned_model']}",
+                    model=verdict["returned_model"],
+                    fingerprint=fingerprint_for(active_settings, row_id),
+                )
+            except Exception as exc:
+                prov_id, expected_mod = resolve_primary_config(active_settings)
+                row_id = row_for_brain(prov_id)
+                code = getattr(exc, "code", None) or (
+                    "PROVIDER_TIMEOUT"
+                    if isinstance(exc, asyncio.TimeoutError)
+                    else "STARTUP_SELF_CHECK_FAILED"
+                )
+                message = getattr(exc, "message", None) or str(exc) or exc.__class__.__name__
+                record_call(
+                    prov_id,
+                    ok=False,
+                    code=code,
+                    detail=message,
+                    model=expected_mod,
+                    fingerprint=fingerprint_for(active_settings, row_id),
+                )
+                logger.error(
+                    "STARTUP_PRIMARY_SELF_CHECK_UNAVAILABLE provider=%s model=%s code=%s detail=%s "
+                        "(no fallback)",
+                    prov_id,
+                    expected_mod or PRIMARY_SOL_MODEL,
+                    code,
+                    message,
+                )
         yield
         agency_runtime.stop()
         heartbeat_daemon.stop()
@@ -1090,6 +1355,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         vmc_bridge.stop()
 
     from .voice import VoiceLifecycleManager
+
     _global_voice_lifecycle = VoiceLifecycleManager("master")
     app = FastAPI(
         title="HINAA API",
@@ -1099,55 +1365,83 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     from .omega_router import omega_router
+
     app.include_router(omega_router)
     from .routers.bivia_router import create_bivia_router
+
     app.include_router(create_bivia_router(active_settings))
     from .live.transport import create_live_router
+
     app.include_router(create_live_router(service=service))
     from .society.metrics import create_society_router
+
     app.include_router(create_society_router())
     from .skills.endpoints import router as skills_router
+
     app.include_router(skills_router)
     from .integrations_hub.endpoints import router as hub_router
+
     app.include_router(hub_router, prefix="/v1")
     app.include_router(hub_router, prefix="/api/v1")
-    from .explanation.endpoints import router as explanation_router, get_explanation_service
+    from .explanation.endpoints import get_explanation_service
+    from .explanation.endpoints import router as explanation_router
+
     app.include_router(explanation_router)
     app.state.explanation_service = get_explanation_service()
-    from .goals.endpoints import router as goals_router, get_goal_service
+    from .goals.endpoints import get_goal_service
+    from .goals.endpoints import router as goals_router
+
     app.include_router(goals_router)
     app.state.goal_service = get_goal_service()
     from .security.endpoints import security_router
     from .security.pdp import get_pdp
+
     app.include_router(security_router)
     app.state.pdp = get_pdp()
     from .productivity.router import build_productivity_router
+
     for _prod_prefix in ("/v1/productivity", "/api/v1/productivity"):
-        app.include_router(build_productivity_router(active_settings, conversation_auth), prefix=_prod_prefix)
+        app.include_router(
+            build_productivity_router(active_settings, conversation_auth), prefix=_prod_prefix
+        )
     from .orgs.gate import OrgGate
     from .orgs.router import build_org_router
+
     org_gate = OrgGate(active_settings, memory_service, conversation_auth)
     for _org_prefix in ("/v1/org", "/api/v1/org"):
         app.include_router(build_org_router(org_gate), prefix=_org_prefix)
     from .news.router import build_news_router
     from .social.router import build_social_router
+
     for _news_prefix in ("/v1/news", "/api/v1/news"):
-        app.include_router(build_news_router(active_settings, conversation_auth), prefix=_news_prefix)
+        app.include_router(
+            build_news_router(active_settings, conversation_auth), prefix=_news_prefix
+        )
     for _social_prefix in ("/v1/social", "/api/v1/social"):
-        app.include_router(build_social_router(active_settings, conversation_auth), prefix=_social_prefix)
+        app.include_router(
+            build_social_router(active_settings, conversation_auth), prefix=_social_prefix
+        )
     from .telephony.router import build_telephony_router
-    app.include_router(build_telephony_router(active_settings, service, memory_service, conversation_auth))
-    from .routers.loop_router import exports_router, router as loop_router
+
+    app.include_router(
+        build_telephony_router(active_settings, service, memory_service, conversation_auth)
+    )
     from .routers.evals_router import router as evals_router
+    from .routers.loop_router import exports_router
+    from .routers.loop_router import router as loop_router
+
     app.include_router(loop_router)
     app.include_router(exports_router)
     app.include_router(evals_router)
     from .routers.creative_router import build_creative_router
+
     app.include_router(build_creative_router(creative_jobs))
     from .memory import MemoryService as Phase10MemoryService
+
     p10_memory_service = Phase10MemoryService()
     app.state.p10_memory_service = p10_memory_service
     from .routers.memory_p10_router import build_memory_p10_router
+
     app.include_router(build_memory_p10_router(p10_memory_service))
     app.state.settings = active_settings
     app.state.service = service
@@ -1155,6 +1449,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.workspace_service = workspace_service
     app.state.avatar_assets = avatar_assets
     from .speech_stream import register_speech_stream
+
     register_speech_stream(app, service)
     app.state.creative_budget = creative_budget
     app.state.creative_jobs = creative_jobs
@@ -1168,6 +1463,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.active_voice_lifecycle = _global_voice_lifecycle
     from .research import GroundedResearchCoordinator
     from .research.adapters import LiveSearchAdapter
+
     live_search = None
     if active_settings.exa_configured:
         live_search = LiveSearchAdapter(
@@ -1177,10 +1473,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
     app.state.research_coordinator = GroundedResearchCoordinator(search_adapter=live_search)
     from .browser import BrowserAutomationService
+
     app.state.browser_service = BrowserAutomationService()
     from .coding import CodingService
+
     app.state.coding_service = CodingService()
     from .creative import creative_service
+
     app.state.creative_service = creative_service
     app.add_exception_handler(HinaaError, hinaa_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, unhandled_error_handler)
@@ -1210,13 +1509,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         metrics.RATE_LIMITED.labels(bucket).inc()
         return JSONResponse(
             status_code=429,
-            content={"error": {"code": "RATE_LIMITED", "message": "Too many requests. Retry later."}},
+            content={
+                "error": {"code": "RATE_LIMITED", "message": "Too many requests. Retry later."}
+            },
             headers={"Retry-After": str(decision.retry_after)},
         )
 
     @app.get("/metrics", include_in_schema=False)
     async def prometheus_metrics(request: Request) -> Response:
-        token = active_settings.metrics_token.get_secret_value() if active_settings.metrics_token else None
+        token = (
+            active_settings.metrics_token.get_secret_value()
+            if active_settings.metrics_token
+            else None
+        )
         verdict = metrics.metrics_access(
             client_host=request.client.host if request.client else None,
             authorization=request.headers.get("authorization"),
@@ -1235,15 +1540,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         req_start_time = time.perf_counter()
         correlation_id = _correlation_id(request.headers.get("X-Correlation-ID"))
         request.state.correlation_id = correlation_id
-        
+
         # W3C TraceContext propagation
         from .telemetry.tracer import (
-            get_tracer,
-            parse_traceparent,
             format_traceparent,
             generate_trace_id,
-            generate_span_id,
+            get_tracer,
+            parse_traceparent,
         )
+
         incoming_tp = request.headers.get("traceparent")
         incoming_tid = request.headers.get("X-Trace-Id")
         parsed_tp = parse_traceparent(incoming_tp)
@@ -1262,12 +1567,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             f"http.{request.method.lower()} {request.url.path}",
             trace_id=trace_id,
             parent_span_id=parent_span_id,
-            attributes={"http.method": request.method, "http.url": str(request.url), "correlation_id": correlation_id},
+            attributes={
+                "http.method": request.method,
+                "http.url": str(request.url),
+                "correlation_id": correlation_id,
+            },
         )
         active_span = span_mgr.__enter__()
 
         host_token = tool_policy.set_request_host(request.headers.get("host"))
         from .integrations.remote_pc import request_pc
+
         pc_context_token = request_pc.set(None)
         try:
             # The live instance is private as a whole, including routes that
@@ -1290,44 +1600,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/v1/telemetry/metrics",
                 "/api/telemetry/traces",
                 "/v1/telemetry/traces",
-                "/api/agency/status",
-                "/v1/agency/status",
-                "/api/agency/trigger",
-                "/v1/agency/trigger",
-                "/api/agency/pause",
-                "/v1/agency/pause",
-                "/api/agency/resume",
-                "/v1/agency/resume",
-                "/api/neural-lab/audit",
-                "/v1/neural-lab/audit",
-                "/api/neural-lab/models",
-                "/v1/neural-lab/models",
-                "/api/neural-lab/datasets",
-                "/v1/neural-lab/datasets",
-                "/api/neural-lab/benchmark",
-                "/v1/neural-lab/benchmark",
-                "/api/neural-lab/adapters",
-                "/v1/neural-lab/adapters",
             }
             if (
                 active_settings.auth_mode == "clerk"
                 and request.method != "OPTIONS"
                 and request.url.path not in _exempt_paths
                 and not is_telephony_webhook(request.url.path)
-                and not request.url.path.startswith(("/api/telemetry", "/v1/telemetry", "/api/agency", "/v1/agency", "/api/neural-lab", "/v1/neural-lab", "/api/identity", "/v1/identity", "/api/personality", "/v1/personality"))
+                # Agency, neural-lab, identity and personality used to be public
+                # here. They are private: a caller must present a verified
+                # session like every other private route.
+                and not request.url.path.startswith(AUTH_EXEMPT_PREFIXES)
             ):
                 try:
                     if memory_service is None:
-                        raise HinaaError("AUTH_NOT_CONFIGURED", "Private runtime requires persistence.", 503)
+                        raise HinaaError(
+                            "AUTH_NOT_CONFIGURED", "Private runtime requires persistence.", 503
+                        )
                     auth = await asyncio.to_thread(
-                        resolve_auth, request, active_settings, memory_service,
+                        resolve_auth,
+                        request,
+                        active_settings,
+                        memory_service,
                         authorization=request.headers.get("Authorization"),
                         x_hinaa_dev_user=request.headers.get("X-HINAA-Dev-User"),
                     )
                     request.state.hinaa_auth = auth
                     user_id_var.set(auth.user_id)
                     if auth.mode == "clerk":
-                        request_pc.set((request.headers.get("X-HINAA-PC-Session", ""), auth.auth_subject))
+                        request_pc.set(
+                            (request.headers.get("X-HINAA-PC-Session", ""), auth.auth_subject)
+                        )
                 except HinaaError as error:
                     active_span.record_error(error)
                     span_mgr.__exit__(type(error), error, None)
@@ -1350,7 +1652,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             request_pc.reset(pc_context_token)
             tool_policy.reset_request_host(host_token)
-        
+
         dur_ms = round((time.perf_counter() - req_start_time) * 1000, 2)
         response.headers["X-Correlation-ID"] = correlation_id
         response.headers["X-Trace-Id"] = trace_id
@@ -1372,33 +1674,52 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         **cors_settings(active_settings),  # type: ignore[arg-type]
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE", "PATCH", "OPTIONS"],
-        expose_headers=["X-Correlation-ID", "X-Request-Id", "Retry-After", "X-HINAA-Provider", "X-HINAA-Latency-Ms", "X-Trace-Id", "traceparent", "Server-Timing"],
+        expose_headers=[
+            "X-Correlation-ID",
+            "X-Request-Id",
+            "Retry-After",
+            "X-HINAA-Provider",
+            "X-HINAA-Latency-Ms",
+            "X-Trace-Id",
+            "traceparent",
+            "Server-Timing",
+        ],
     )
     app.add_middleware(ObservabilityMiddleware)
     init_otel(app, active_settings, session_factory=session_factory)
 
     @app.get("/health/live")
     @app.get("/api/health")
+    @app.get("/api/v1/health")
     async def liveness() -> dict[str, str]:
         return {"status": "ok", "service": "hinaa-api", "version": __version__}
 
-    from .routers.telemetry_router import router as telemetry_router
     from .routers.agency_router import router as agency_router
     from .routers.neural_lab_router import router as neural_lab_router
+    from .routers.telemetry_router import router as telemetry_router
+
     app.include_router(telemetry_router)
     app.include_router(agency_router)
     app.include_router(neural_lab_router)
 
-    from .routers.identity_router import router as identity_router
-    from .routers.voice_router import router as voice_router
-    from .routers.research_router import router as research_router
     from .routers.browser_tasks_router import router as browser_tasks_router
+    from .routers.chat_v2_router import create_chat_v2_router
     from .routers.coding_sandbox_router import router as coding_sandbox_router
-    from .routers.runtime_os_router import router as runtime_os_router
     from .routers.foundry_router import router as foundry_router
+    from .routers.identity_router import router as identity_router
+    from .routers.motion_code_router import create_motion_code_router
     from .routers.motion_studio_router import router as motion_studio_router
+    from .routers.motion_workspace_router import create_motion_workspace_router
+    from .routers.music_router import router as music_router
+    from .routers.remotion_router import router as remotion_router
+    from .routers.research_router import router as research_router
+    from .routers.runtime_os_router import router as runtime_os_router
     from .routers.training_router import router as training_router
     from .routers.upstream_router import create_upstream_router
+    from .routers.voice_router import router as voice_router
+    from .routers.web_tools_router import create_web_tools_router
+    from .routers.web_v2_storage_router import create_web_v2_storage_router
+
     app.include_router(identity_router)
     app.include_router(voice_router)
     app.include_router(research_router)
@@ -1407,19 +1728,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(runtime_os_router)
     app.include_router(foundry_router)
     app.include_router(motion_studio_router)
+    app.include_router(music_router)
+    app.include_router(remotion_router)
     app.include_router(training_router)
     app.include_router(create_upstream_router(active_settings))
+    app.include_router(create_web_tools_router(active_settings))
+    app.include_router(create_web_v2_storage_router(active_settings))
+    app.include_router(create_motion_code_router(active_settings))
+    app.include_router(create_motion_workspace_router(active_settings))
+    app.include_router(
+        create_chat_v2_router(
+            service=service,
+            settings=active_settings,
+            resolve_user_fn=_resolve_user_id,
+            reached_through_edge_fn=reached_through_edge,
+        )
+    )
 
-    from .evals.endpoints import router as phase16_evals_router
-    from .platform.endpoints import health_router as platform_health_router, platform_router
-    from .convergence.endpoints import convergence_router
     from .coding.endpoints import coding_router
+    from .convergence.endpoints import convergence_router
+    from .evals.endpoints import router as phase16_evals_router
     from .jobs import jobs_router
+    from .platform.endpoints import health_router as platform_health_router
+    from .platform.endpoints import platform_router
     from .routers.cognitive_os_router import router as cognitive_os_router
     from .routers.scraper_router import router as scraper_router
     from .routers.trendclip_router import router as trendclip_router
+
     app.include_router(phase16_evals_router)
-    app.include_router(platform_health_router)
     app.include_router(platform_router)
     app.include_router(convergence_router)
     app.include_router(coding_router)
@@ -1440,18 +1776,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/readiness")
     @app.get("/api/readiness")
     @app.get("/readiness")
-    async def readiness() -> dict[str, Any]:
+    async def subsystem_readiness() -> dict[str, Any]:
         """Authoritative time-bounded readiness probe for all infrastructure subsystems."""
         import shutil
         import socket
-        
+
         # 1. Database
         db_healthy = False
         db_details = "local_storage_ready"
         try:
             if memory_service and getattr(memory_service, "db", None):
                 db_healthy = True
-                db_details = "sqlite_active" if "sqlite" in getattr(active_settings, "hinaa_database_url", "") else "postgres_active"
+                db_details = (
+                    "sqlite_active"
+                    if "sqlite" in getattr(active_settings, "hinaa_database_url", "")
+                    else "postgres_active"
+                )
             else:
                 db_healthy = True
         except Exception as e:
@@ -1487,6 +1827,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not ffmpeg_bin:
             try:
                 import imageio_ffmpeg
+
                 ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
             except Exception:
                 ffmpeg_bin = None
@@ -1508,7 +1849,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "namedTunnel": bool(os.getenv("CLOUDFLARE_TUNNEL_TOKEN")),
         }
 
-        is_ready = db_healthy and (active_model_count > 0 or getattr(active_settings, "omniroute_configured", False))
+        is_ready = db_healthy and (
+            active_model_count > 0 or getattr(active_settings, "omniroute_configured", False)
+        )
 
         return {
             "status": "ready" if is_ready else "degraded",
@@ -1516,12 +1859,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "subsystems": {
                 "database": {"healthy": db_healthy, "details": db_details},
-                "modelProviders": {"healthy": active_model_count > 0, "activeCount": active_model_count, "providers": model_providers},
+                "modelProviders": {
+                    "healthy": active_model_count > 0,
+                    "activeCount": active_model_count,
+                    "providers": model_providers,
+                },
                 "voiceProviders": voice_providers,
                 "desktopWorker": {"healthy": desktop_worker_live, "port": 8765},
                 "mediaRenderStack": media_render_stack,
                 "publicIngress": ingress_status,
-            }
+            },
         }
 
     @app.get("/v1/auth/session")
@@ -1535,6 +1882,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if auth is None:
             try:
                 from .persistence.auth import resolve_auth
+
                 auth = resolve_auth(
                     request,
                     active_settings,
@@ -1556,8 +1904,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             }
 
         from .persistence.auth import reached_through_edge
-        # Requests originating locally on loopback or with tunnel dev auth enabled are granted admin owner session
-        if not reached_through_edge(request) or active_settings.auth_mode == "dev" or getattr(active_settings, "allow_tunnel_dev_auth", False):
+
+        # Requests originating locally on loopback or with tunnel dev auth
+        # enabled are granted admin owner session
+        if (
+            not reached_through_edge(request)
+            or active_settings.auth_mode == "dev"
+            or getattr(active_settings, "allow_tunnel_dev_auth", False)
+        ):
             return {
                 "authenticated": True,
                 "isAdmin": True,
@@ -1602,20 +1956,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         reference = asset_store.get_asset(asset_id)
         if path is None or reference is None or not path.is_file():
             raise HTTPException(status_code=404, detail="Asset not found")
-        return FileResponse(path, media_type=reference.mime_type, filename=reference.filename or path.name)
+        return FileResponse(
+            path, media_type=reference.mime_type, filename=reference.filename or path.name
+        )
 
     @app.post("/v1/documents/extract")
     @app.post("/api/v1/documents/extract")
     async def extract_document_file(file: UploadFile = File(...)) -> dict[str, Any]:
-        """Extract text from an uploaded document (PDF, TXT, MD, DOCX, CSV, JSON, code, etc.) for live AI analysis."""
-        from .document_ingestion import extract_uploaded_document, MAX_UPLOAD_BYTES
+        """Extract text from an uploaded document (PDF, TXT, MD, DOCX, CSV, JSON, code
+        etc.) for live AI analysis."""
+        from .document_ingestion import MAX_UPLOAD_BYTES, extract_uploaded_document
+
         try:
             raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
             if len(raw_bytes) > MAX_UPLOAD_BYTES:
-                raise HTTPException(status_code=413, detail="Document exceeds the 10 MiB upload limit.")
+                raise HTTPException(
+                    status_code=413, detail="Document exceeds the 10 MiB upload limit."
+                )
             if not raw_bytes:
                 raise HTTPException(status_code=400, detail="The document is empty.")
-            extraction = await asyncio.to_thread(extract_uploaded_document, raw_bytes, file.filename)
+            extraction = await asyncio.to_thread(
+                extract_uploaded_document, raw_bytes, file.filename
+            )
             return {
                 "success": True,
                 "filename": file.filename,
@@ -1631,7 +1993,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise
         except Exception:
             logger.warning("Document extraction failed", exc_info=True)
-            raise HTTPException(status_code=400, detail="Could not extract readable document text.")
+            raise HTTPException(
+                status_code=400, detail="Could not extract readable document text."
+            ) from None
         finally:
             await file.close()
 
@@ -1644,12 +2008,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         num_frames: int = Form(6),
     ) -> dict[str, Any]:
         """Store an uploaded video reference and return frame-by-frame keyframes + contact sheet."""
-        from .media.video_inspector import MAX_VIDEO_INSPECT_BYTES, VIDEO_EXTENSIONS, inspect_video_frames
+        from .media.video_inspector import (
+            MAX_VIDEO_INSPECT_BYTES,
+            VIDEO_EXTENSIONS,
+            inspect_video_frames,
+        )
 
         try:
             raw_bytes = await file.read(MAX_VIDEO_INSPECT_BYTES + 1)
             if len(raw_bytes) > MAX_VIDEO_INSPECT_BYTES:
-                raise HTTPException(status_code=413, detail="Video exceeds the 100 MiB upload limit.")
+                raise HTTPException(
+                    status_code=413, detail="Video exceeds the 100 MiB upload limit."
+                )
             if not raw_bytes:
                 raise HTTPException(status_code=400, detail="The uploaded video is empty.")
 
@@ -1669,7 +2039,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             disk_path = asset_store.get_file_path(stored.id)
             if disk_path is None or not disk_path.is_file():
-                raise HTTPException(status_code=500, detail="Stored video file unavailable for inspection.")
+                raise HTTPException(
+                    status_code=500, detail="Stored video file unavailable for inspection."
+                )
 
             inspected = await asyncio.to_thread(
                 inspect_video_frames,
@@ -1680,7 +2052,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 store_frames=True,
             )
             if inspected.get("status") != "success":
-                raise HTTPException(status_code=400, detail="Could not decode video frames via FFmpeg.")
+                raise HTTPException(
+                    status_code=400, detail="Could not decode video frames via FFmpeg."
+                )
 
             return {
                 "success": True,
@@ -1712,7 +2086,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception:
             logger.warning("Video inspection failed", exc_info=True)
-            raise HTTPException(status_code=400, detail="Could not inspect video frames.")
+            raise HTTPException(status_code=400, detail="Could not inspect video frames.") from None
         finally:
             await file.close()
 
@@ -1728,6 +2102,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if service.dialogue_state_service is None:
             raise HTTPException(status_code=503, detail="Dialogue state is not available")
         owner = auth.user_id if auth else _workspace_user_id(request)
+        if memory_service is not None and not memory_service.conversation_accessible(
+            owner, conversation_id
+        ):
+            raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
         state = service.dialogue_state_service.load(conversation_id, owner)
         try:
             source = AssetSelectionSource(body.source)
@@ -1762,6 +2140,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if service.dialogue_state_service is None:
             raise HTTPException(status_code=503, detail="Dialogue state is not available")
         owner = auth.user_id if auth else _workspace_user_id(request)
+        if memory_service is not None and not memory_service.conversation_accessible(
+            owner, conversation_id
+        ):
+            raise HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
         state = service.dialogue_state_service.load(conversation_id, owner)
         return {
             "conversationId": conversation_id,
@@ -1834,7 +2216,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "service": "ComfyUI",
                 "localOnly": True,
                 "readiness": readiness,
-                "hint": "Start ComfyUI on http://127.0.0.1:8188, then refresh Hinaa Image Studio." if not available else "Local ComfyUI is ready.",
+                "hint": "Start ComfyUI on http://127.0.0.1:8188, then refresh Hinaa Image Studio."
+                if not available
+                else "Local ComfyUI is ready.",
             },
         )
 
@@ -1861,7 +2245,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 while chunk := await file.read(1024 * 1024):
                     total += len(chunk)
                     if total > 512 * 1024 * 1024:
-                        raise AvatarAssetError("Avatar files above 512 MB are not accepted by the local importer.")
+                        raise AvatarAssetError(
+                            "Avatar files above 512 MB are not accepted by the local importer."
+                        )
                     destination.write(chunk)
             return {"asset": avatar_assets.import_asset(safe_name, temporary)}
         except AvatarAssetError as exc:
@@ -1910,14 +2296,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Origin validation for WebSocket (CSWSH defense)
         raw_origin = (ws.headers.get("origin") or "").strip().rstrip("/").lower()
         if raw_origin:
-            allowed_origins = {"http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:8000", "http://localhost:8000"}
+            allowed_origins = {
+                "http://127.0.0.1:5173",
+                "http://localhost:5173",
+                "http://127.0.0.1:8000",
+                "http://localhost:8000",
+            }
             if active_settings.allowed_origins:
                 for o in active_settings.allowed_origins:
                     allowed_origins.add(o.strip().rstrip("/").lower())
             if active_settings.cors_origins:
                 for o in active_settings.cors_origins:
                     allowed_origins.add(o.strip().rstrip("/").lower())
-            if raw_origin not in allowed_origins and not (raw_origin.startswith("http://127.0.0.1:") or raw_origin.startswith("http://localhost:")):
+            if raw_origin not in allowed_origins and not (
+                raw_origin.startswith("http://127.0.0.1:")
+                or raw_origin.startswith("http://localhost:")
+            ):
                 await ws.close(code=4403)
                 return
         if active_settings.auth_mode == "clerk":
@@ -1930,7 +2324,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if not isinstance(ticket, str) or realtime_tickets.consume(ticket) is None:
                     await ws.close(code=4401)
                     return
-            except (TimeoutError, ValueError, WebSocketDisconnect):
+            except TimeoutError, ValueError, WebSocketDisconnect:
                 await ws.close(code=4401)
                 return
             # add_client also accepts, so register the accepted socket directly.
@@ -1993,6 +2387,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
         )
 
+    # Register secondary platform probes (/health/startup, /health/dependencies) after
+    # core /health/live and /health/ready handlers so readiness contract stays canonical.
+    app.include_router(platform_health_router)
+
     @app.get("/v1/diagnostics/context")
     async def context_diagnostics() -> dict[str, object]:
         """Phase B2/B2.1 developer inspector (directive §37/§38).
@@ -2044,12 +2442,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return RedirectResponse(url=ui_url, status_code=307)
         return JSONResponse({"service": "hinaa-api", "status": "ok", "ui": ui_url})
 
-    _ALLOWED_PREVIEW_EXTS = frozenset({
-        ".html", ".htm", ".css", ".js", ".mjs", ".json", ".svg",
-        ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico",
-        ".woff", ".woff2", ".ttf", ".mp4", ".webm", ".wav",
-    })
-    _BLOCKED_PREVIEW_SEGMENTS = frozenset({".git", ".venv", ".runtime", ".hina", "node_modules", ".env"})
+    _ALLOWED_PREVIEW_EXTS = frozenset(
+        {
+            ".html",
+            ".htm",
+            ".css",
+            ".js",
+            ".mjs",
+            ".json",
+            ".svg",
+            ".png",
+            ".jpg",
+            ".jpeg",
+            ".webp",
+            ".gif",
+            ".ico",
+            ".woff",
+            ".woff2",
+            ".ttf",
+            ".mp4",
+            ".webm",
+            ".wav",
+        }
+    )
+    _BLOCKED_PREVIEW_SEGMENTS = frozenset(
+        {".git", ".venv", ".runtime", ".hina", "node_modules", ".env"}
+    )
 
     @app.get("/api/v1/workspace/preview", include_in_schema=False)
     async def workspace_preview_query(file: str = "index.html") -> Response:
@@ -2061,7 +2479,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/workspace/preview/{file_path:path}", include_in_schema=False)
     async def workspace_preview_file(file_path: str) -> Response:
         import mimetypes
-        from hinaa_api.tools.workspace_coding_tools import _resolve_inside_workspace, _resolve_workspace_root
+
+        from hinaa_api.tools.workspace_coding_tools import (
+            _resolve_inside_workspace,
+            _resolve_workspace_root,
+        )
 
         rel = str(file_path or "").replace("\\", "/").lstrip("/")
         if not rel or ".." in rel:
@@ -2082,7 +2504,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail=f"Preview file not found: {rel}")
         ext = target.suffix.lower()
         if ext not in _ALLOWED_PREVIEW_EXTS or target.name.startswith("."):
-            raise HTTPException(status_code=403, detail=f"Unsupported preview file extension: {ext or 'none'}")
+            raise HTTPException(
+                status_code=403, detail=f"Unsupported preview file extension: {ext or 'none'}"
+            )
 
         media_type, _ = mimetypes.guess_type(str(target))
         if ext == ".js" or ext == ".mjs":
@@ -2095,7 +2519,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Cache-Control": "no-cache, no-store, must-revalidate",
             "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": (
-                "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net; "
+                "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: "
+                    "https://fonts.googleapis.com https://fonts.gstatic.com "
+                        "https://cdn.jsdelivr.net; "
                 "font-src 'self' https://fonts.gstatic.com data:; "
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                 "img-src 'self' data: blob: https: http://127.0.0.1:8000 http://localhost:5173; "
@@ -2107,6 +2533,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             media_type=media_type or "application/octet-stream",
             headers=headers,
         )
+
+    async def xkiro_catalog_model_ids() -> list[str]:
+        if not active_settings.xkiro_configured or not active_settings.is_provider_enabled("xkiro"):
+            return []
+        from .providers.xkiro_catalog import get_xkiro_catalog_manager
+        from .routing_policy import is_denylisted_model
+
+        catalog = get_xkiro_catalog_manager(active_settings.active_xkiro_base_url)
+        models = await catalog.get_models(api_key=active_settings.active_xkiro_key.get_secret_value())
+        return [entry["id"] for entry in models
+                if isinstance(entry.get("id"), str) and entry["id"]
+                and not is_denylisted_model(entry["id"])]
 
     @app.get("/v1/capabilities")
     @app.get("/api/v1/capabilities")
@@ -2121,13 +2559,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         has_gemini = bool(getattr(active_settings, "gemini_configured", False))
         has_openai = bool(getattr(active_settings, "openai_configured", False))
         has_deepseek = bool(
-            os.environ.get("DEEPSEEK_PKAY_API_KEY")
-            or os.environ.get("DEEPSEEK_API_KEY")
+            os.environ.get("DEEPSEEK_PKAY_API_KEY") or os.environ.get("DEEPSEEK_API_KEY")
         )
         has_elevenlabs = bool(getattr(active_settings, "elevenlabs_configured", False))
         has_azure = bool(getattr(active_settings, "azure_configured", False))
         has_ydc = bool(
-            (getattr(active_settings, "youcom_api_key", None) and active_settings.youcom_api_key.get_secret_value())
+            (
+                getattr(active_settings, "youcom_api_key", None)
+                and active_settings.youcom_api_key.get_secret_value()
+            )
             or os.environ.get("YDC_API_KEY")
         )
         has_search = bool(
@@ -2176,11 +2616,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 f"cap:toptools:{id(app)}",
                 lambda: probe_gateway_models(
                     active_settings.active_toptools_base_url,
-                    api_key=active_settings.active_toptools_key.get_secret_value() if active_settings.active_toptools_key else None,
+                    api_key=active_settings.active_toptools_key.get_secret_value()
+                    if active_settings.active_toptools_key
+                    else None,
                     timeout=1.5,
                 ),
             )
-            if (getattr(active_settings, "toptools_configured", False) and "*" in toptools_models_cap)
+            if (
+                getattr(active_settings, "toptools_configured", False)
+                and "*" in toptools_models_cap
+            )
             else _noop_none()
         )
         tr_task = (
@@ -2188,7 +2633,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 f"cap:tokenrouter:{id(app)}",
                 lambda: probe_gateway_models(
                     active_settings.active_tokenrouter_base_url,
-                    api_key=active_settings.active_tokenrouter_key.get_secret_value() if active_settings.active_tokenrouter_key else None,
+                    api_key=active_settings.active_tokenrouter_key.get_secret_value()
+                    if active_settings.active_tokenrouter_key
+                    else None,
                     timeout=1.5,
                 ),
             )
@@ -2196,13 +2643,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             else _noop_none()
         )
 
-        omniroute_probe, tt_probe, tokenrouter_cap_probe = await asyncio.gather(omni_task, tt_task, tr_task)
+        omniroute_probe, tt_probe, tokenrouter_cap_probe = await asyncio.gather(
+            omni_task, tt_task, tr_task
+        )
         omniroute_serving = omniroute_probe.model_count if omniroute_probe else 0
         omniroute_live = omniroute_serving > 0
         if tt_probe and tt_probe.serving and tt_probe.model_ids:
-            toptools_models_cap = list(dict.fromkeys([*toptools_models_cap, *tt_probe.model_ids[:40]]))
-        if tokenrouter_cap_probe and tokenrouter_cap_probe.serving and tokenrouter_cap_probe.model_ids and "*" in tokenrouter_models_cap:
-            tokenrouter_models_cap = list(dict.fromkeys([*tokenrouter_models_cap, *tokenrouter_cap_probe.model_ids[:40]]))
+            toptools_models_cap = list(
+                dict.fromkeys([*toptools_models_cap, *tt_probe.model_ids[:40]])
+            )
+        if (
+            tokenrouter_cap_probe
+            and tokenrouter_cap_probe.serving
+            and tokenrouter_cap_probe.model_ids
+            and "*" in tokenrouter_models_cap
+        ):
+            tokenrouter_models_cap = list(
+                dict.fromkeys([*tokenrouter_models_cap, *tokenrouter_cap_probe.model_ids[:40]])
+            )
 
         has_cantrust = bool(getattr(active_settings, "cantrust_configured", False))
 
@@ -2225,9 +2683,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     else active_settings.gemini_model
                 ),
                 "allowedModels": [
-                    m
-                    for m in active_settings.gemini_allowed_models
-                    if m != "gemini-3.5-flash"
+                    m for m in active_settings.gemini_allowed_models if m != "gemini-3.5-flash"
                 ]
                 or ["gemini-3.5-flash-lite"],
                 "protocol": "native-sdk",
@@ -2242,13 +2698,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
             {
                 "id": "xkiro",
-                "name": "XKiro AI (Opt-In Fallback)",
+                "name": "XKiro AI (Opt-In Proxy)",
                 "configured": bool(active_settings.xkiro_configured),
                 "enabled": bool(active_settings.xkiro_enabled),
                 "fallbackOnly": True,
+                "optInWarning": True,
                 "disabledByDefault": not bool(active_settings.xkiro_enabled),
                 "defaultModel": active_settings.active_xkiro_model,
-                "allowedModels": list(active_settings.xkiro_allowed_models),
+                "allowedModels": list(dict.fromkeys([
+                    *active_settings.xkiro_allowed_models, *await xkiro_catalog_model_ids(),
+                ])),
                 "protocol": "openai-compatible",
             },
             {
@@ -2420,9 +2879,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "allowedModels": tokenrouter_models_cap,
                 "protocol": "openai-compatible",
                 **(
-                    {"health": "unavailable", "healthMessage": f"TokenRouter access failed: {tokenrouter_cap_probe.detail}"}
+                    {
+                        "health": "unavailable",
+                        "healthMessage": (f"TokenRouter access failed: "
+                            f"{tokenrouter_cap_probe.detail}"),
+                    }
                     if tokenrouter_cap_probe is not None
-                    and tokenrouter_cap_probe.reason in ("http_401", "http_403", "refused", "no_url")
+                    and tokenrouter_cap_probe.reason
+                    in ("http_401", "http_403", "refused", "no_url")
                     else {}
                 ),
             },
@@ -2466,7 +2930,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "dolphin-mistral:7b",
                     "llama2-uncensored:7b",
                     "SparkLLM/Spark-X2.5-1.7B:latest",
-                ] if active_settings.ollama_allowed_models == ["*"] else list(active_settings.ollama_allowed_models),
+                ]
+                if active_settings.ollama_allowed_models == ["*"]
+                else list(active_settings.ollama_allowed_models),
                 "protocol": "openai-compatible",
             },
             {
@@ -2532,20 +2998,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     return tier
             return "standard"
 
+        from .routing_policy import (
+            is_denylisted_model,
+            is_denylisted_provider,
+            resolve_primary_config,
+            resolve_user_facing_primary,
+        )
+
         visible_set = set(active_settings.visible_providers)
         for provider in providers:
             provider_id = provider["id"]
-            if provider_id in {"you", "omniroute", "articul8"}:
-                continue  # research lane and last-resort gateway, not pickable brains
-            if visible_set and provider_id not in visible_set and not (provider_id == "openai-responses" and provider.get("configured")):
+            if provider_id in {"you", "omniroute", "articul8"} or is_denylisted_provider(
+                provider_id
+            ):
+                continue  # research lane, blocked/denylisted,
+                # last-resort gateway, not pickable brains
+            if not active_settings.is_provider_enabled(provider_id):
+                continue
+            if (
+                visible_set
+                and provider_id not in visible_set
+                and not (provider_id == "openai-responses" and provider.get("configured"))
+            ):
                 continue
             if not provider.get("configured"):
-                # An unconfigured brain cannot answer; listing it would be the
-                # same "fake model list" defect the audit flagged.
                 continue
             for model_id in provider.get("allowedModels") or []:
-                if model_id == "*":
+                if model_id == "*" or is_denylisted_model(model_id):
                     continue
+                request_mode = "real" if provider_id == "gemini" else provider_id
+                selection_reason = None
+                try:
+                    routed_mode, routed_model, _ = resolve_user_facing_primary(
+                        request_mode, model_id, active_settings, lambda _mode, model: model,
+                    )
+                    routed_provider = "gemini" if routed_mode == "real" else routed_mode
+                    if routed_provider != provider_id or routed_model != model_id:
+                        selection_reason = f"Chat policy routes this choice to {routed_provider} · {routed_model}."
+                except HinaaError as exc:
+                    selection_reason = exc.message
                 models.append(
                     {
                         "id": model_id,
@@ -2553,16 +3044,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         "provider": provider_id,
                         "tier": _tier_for(model_id),
                         "configured": bool(provider.get("configured")),
+                        "selectable": selection_reason is None,
+                        "selectionReason": selection_reason,
                         "description": f"{provider['name']} · {model_id}",
                     }
                 )
 
+        _p_prov, _p_mod = resolve_primary_config(active_settings)
         return {
             "runtime": {
                 "version": "1.0.0",
                 "environment": active_settings.environment or "production",
                 "backendConnected": True,
                 "activeMode": active_settings.provider_mode,
+                "primaryProvider": _p_prov,
+                "primaryModel": _p_mod,
+                "reasoningEffort": active_settings.reasoning_effort_default,
                 "persistenceEnabled": active_settings.persistence_enabled,
                 "authMode": active_settings.auth_mode,
                 "ownerName": OWNER_NAME,
@@ -2641,76 +3138,353 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     f"CX Gateway ({active_settings.cx_gateway_model}) is configured and ready."
                 )
 
-        # Probe local Ollama if configured
+        async def _cached_prov_probe(
+            cache_key: str, coro_factory: Any, *, ttl: float = _PROBE_TTL_SECONDS
+        ) -> GatewayModelsOutcome:
+            hit = _probe_cached(cache_key, ttl=ttl)
+            if isinstance(hit, GatewayModelsOutcome):
+                return hit
+            try:
+                res = await coro_factory()
+            except Exception as exc:
+                res = GatewayModelsOutcome(False, 0, "refused", str(exc))
+            _probe_store(cache_key, res)
+            return res
+
+        # Probe local Ollama concurrently (short loopback timeout + full success/failure cache)
         ollama_state = "unavailable"
         ollama_message = "Ollama is not running. Start Ollama on http://localhost:11434."
         ollama_models: list[str] = []
-        is_server_remote = (
-            active_settings.environment in ("production", "preview", "staging")
-            or (active_settings.auth_mode != "dev" and any(not o.startswith("http://localhost") and not o.startswith("http://127.0.0.1") for o in active_settings.allowed_origins))
+        is_server_remote = active_settings.environment in ("production", "preview", "staging") or (
+            active_settings.auth_mode != "dev"
+            and any(
+                not o.startswith("http://localhost") and not o.startswith("http://127.0.0.1")
+                for o in active_settings.allowed_origins
+            )
         )
         base = active_settings.active_ollama_base_url.rstrip("/")
-        # An outage of one app/endpoint must not poison a new deployment's probe.
         ollama_probe_key = f"ollama:{id(app)}:{base}"
         is_loopback = "127.0.0.1" in base or "localhost" in base or "0.0.0.0" in base
-        if active_settings.ollama_configured:
+
+        async def _probe_ollama_task() -> tuple[str, str, list[str], bool]:
+            if not active_settings.ollama_configured:
+                return ollama_state, ollama_message, [], False
             cached_ollama = _probe_cached(ollama_probe_key)
             if cached_ollama is not None:
-                ollama_state, ollama_message, ollama_models = cached_ollama
-            elif is_server_remote and is_loopback:
-                # `desktop_bridge` is not a legal ProviderStatus.state, so it is
-                # kept out of the status field and named in the message instead.
-                ollama_state = "unavailable"
-                ollama_message = (
-                    "Ollama is configured as a Desktop Bridge (127.0.0.1:11434). "
-                    "Desktop models require client bridge when connecting to remote server."
+                st, msg, mods = cached_ollama
+                return st, msg, mods, (st == "healthy")
+            if is_server_remote and is_loopback:
+                return (
+                    "unavailable",
+                    (
+                        "Ollama is configured as a Desktop Bridge (127.0.0.1:11434). "
+                        "Desktop models require client bridge when connecting to remote server."
+                    ),
+                    [],
+                    False,
                 )
-            else:
-                try:
-                    if base.endswith("/v1"):
-                        base = base[:-3].rstrip("/")
-                    base = base.replace("localhost", "127.0.0.1")
-                    async with httpx.AsyncClient(timeout=3.0) as probe_client:
-                        tags_resp = await probe_client.get(f"{base}/api/tags")
-                        if tags_resp.status_code == 200:
-                            tags_data = tags_resp.json()
-                            models_list = tags_data.get("models") or []
-                            for m in models_list:
-                                name = m.get("name") or m.get("model")
-                                if name and name not in ollama_models:
-                                    ollama_models.append(name)
-                            ollama_state = "healthy"
-                            probe_measured.add("ollama")
-                            def_model = active_settings.active_ollama_model
-                            if def_model not in ollama_models and ollama_models:
-                                def_model = ollama_models[0]
-                            ollama_message = (
-                                f"Ollama local engine is online ({len(ollama_models)} model{'s' if len(ollama_models) != 1 else ''} available: {', '.join(ollama_models[:3])})."
-                            )
-                except Exception as exc:
-                    logger.warning("Ollama probe error: %s (%s)", type(exc), exc)
-                    ollama_state = "unavailable"
-                    ollama_message = (
-                        f"Ollama is configured at {active_settings.active_ollama_base_url} but unreachable. "
-                        "Ensure Ollama is running (`ollama serve`)."
-                    )
-                    # Remember the failure so the next poll does not repeat
-                    # the same 1.5s timeout for a service that is still down.
-                    _probe_store(ollama_probe_key, (ollama_state, ollama_message, ollama_models))
+            try:
+                norm_base = base[:-3].rstrip("/") if base.endswith("/v1") else base
+                norm_base = norm_base.replace("localhost", "127.0.0.1")
+                async with httpx.AsyncClient(timeout=0.45) as probe_client:
+                    tags_resp = await probe_client.get(f"{norm_base}/api/tags")
+                    if tags_resp.status_code == 200:
+                        tags_data = tags_resp.json()
+                        models_list = tags_data.get("models") or []
+                        mods: list[str] = []
+                        for m in models_list:
+                            name = m.get("name") or m.get("model")
+                            if name and name not in mods:
+                                mods.append(name)
+                        msg = (
+                            f"Ollama local engine is online "
+                            f"({len(mods)} model{'s' if len(mods) != 1 else ''} available: "
+                            f"{', '.join(mods[:3])})."
+                        )
+                        _probe_store(ollama_probe_key, ("healthy", msg, mods))
+                        return "healthy", msg, mods, True
+            except Exception as exc:
+                logger.info("Ollama probe error: %s", type(exc).__name__)
+            err_msg = (
+                f"Ollama is configured at {active_settings.active_ollama_base_url} but "
+                    f"unreachable. "
+                "Ensure Ollama is running (`ollama serve`)."
+            )
+            _probe_store(ollama_probe_key, ("unavailable", err_msg, []))
+            return "unavailable", err_msg, [], False
 
-        # OmniRoute is a stopped-or-running fact about a local container, and a
-        # stopped one keeps its environment, so only a live /v1/models answer can
-        # move it off "unavailable".
+        async def _probe_omniroute_gw() -> GatewayModelsOutcome:
+            if not active_settings.omniroute_configured:
+                return GatewayModelsOutcome(False, 0, "no_url", "OmniRoute disabled.")
+            return await _cached_prov_probe(
+                f"prov:omniroute:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_omniroute_base_url,
+                    api_key=active_settings.active_omniroute_key,
+                    timeout=0.5,
+                ),
+            )
+
+        # Probe AI Gateways concurrently with short cached timeouts
+        # to keep /v1/providers fast (<20ms warm)
+        async def _probe_xkiro_gw():
+            if not active_settings.xkiro_configured:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "XKiro AI needs XKIRO_API_KEY and XKIRO_BASE_URL."
+                )
+            return await _cached_prov_probe(
+                f"prov:xkiro:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_xkiro_base_url,
+                    api_key=active_settings.active_xkiro_key.get_secret_value()
+                    if active_settings.active_xkiro_key
+                    else None,
+                    timeout=1.5,
+                ),
+            )
+
+        async def _probe_apmix_gw():
+            if not active_settings.apmix_configured:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "APMIX.AI needs APMIX_AI_API_KEY and APMIX_AI_BASE_URL."
+                )
+            return await _cached_prov_probe(
+                f"prov:apmix:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_apmix_base_url,
+                    api_key=active_settings.active_apmix_key.get_secret_value()
+                    if active_settings.active_apmix_key
+                    else None,
+                    timeout=1.5,
+                ),
+            )
+
+        async def _probe_oxion_gw():
+            if not active_settings.oxion_configured:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "Oxion AI needs OXION_AI_API_KEY and OXION_AI_BASE_URL."
+                )
+            return await _cached_prov_probe(
+                f"prov:oxion:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_oxion_base_url,
+                    api_key=active_settings.active_oxion_key.get_secret_value()
+                    if active_settings.active_oxion_key
+                    else None,
+                    timeout=1.5,
+                ),
+            )
+
+        async def _probe_explabs_gw():
+            if not active_settings.explabs_configured:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "Experiential Labs needs EXPLABS_API_KEY."
+                )
+            return await _cached_prov_probe(
+                f"prov:explabs:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_explabs_base_url,
+                    api_key=active_settings.active_explabs_key.get_secret_value()
+                    if active_settings.active_explabs_key
+                    else None,
+                    timeout=1.5,
+                ),
+            )
+
+        async def _probe_respan_gw():
+            if not active_settings.respan_configured:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "Respan AI needs RESPAN_AI_API_KEY."
+                )
+            return await _cached_prov_probe(
+                f"prov:respan:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_respan_base_url,
+                    api_key=active_settings.active_respan_key.get_secret_value()
+                    if active_settings.active_respan_key
+                    else None,
+                    timeout=1.5,
+                ),
+            )
+
+        async def _probe_toptools_gw():
+            if not active_settings.toptools_configured:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "Top-Tools AI needs TOPTOOLS_API_KEY."
+                )
+            return await _cached_prov_probe(
+                f"prov:toptools:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_toptools_base_url,
+                    api_key=active_settings.active_toptools_key.get_secret_value()
+                    if active_settings.active_toptools_key
+                    else None,
+                    timeout=1.5,
+                ),
+            )
+
+        async def _probe_coarena_gw():
+            if not active_settings.coarena_configured:
+                return GatewayModelsOutcome(False, 0, "no_url", "Coarena AI needs COARENA_API_KEY.")
+            return await _cached_prov_probe(
+                f"prov:coarena:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_coarena_base_url,
+                    api_key=active_settings.active_coarena_key.get_secret_value()
+                    if active_settings.active_coarena_key
+                    else None,
+                    timeout=1.5,
+                ),
+            )
+
+        async def _probe_tokenrouter_gw():
+            if not active_settings.tokenrouter_configured:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "TokenRouter needs TOKENROUTER_API_KEY."
+                )
+            return await _cached_prov_probe(
+                f"prov:tokenrouter:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_tokenrouter_base_url,
+                    api_key=active_settings.active_tokenrouter_key.get_secret_value()
+                    if active_settings.active_tokenrouter_key
+                    else None,
+                    timeout=1.5,
+                ),
+            )
+
+        gw_results = await asyncio.gather(
+            _probe_xkiro_gw()
+            if active_settings.is_provider_enabled("xkiro")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            _probe_apmix_gw()
+            if active_settings.is_provider_enabled("apmix")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            _probe_oxion_gw()
+            if active_settings.is_provider_enabled("oxion")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            _probe_explabs_gw()
+            if active_settings.is_provider_enabled("experiential")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            _probe_respan_gw()
+            if active_settings.is_provider_enabled("respan")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            _probe_coarena_gw()
+            if active_settings.is_provider_enabled("coarena")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            _probe_toptools_gw()
+            if active_settings.is_provider_enabled("toptools")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            _probe_tokenrouter_gw()
+            if active_settings.is_provider_enabled("tokenrouter")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            _probe_ollama_task()
+            if active_settings.is_provider_enabled("ollama")
+            else asyncio.sleep(
+                0, result=("disabled", "Disabled under primary lockdown.", [], False)
+            ),
+            _probe_omniroute_gw()
+            if active_settings.is_provider_enabled("omniroute")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            return_exceptions=True,
+        )
+        apmix_probe = (
+            gw_results[1]
+            if isinstance(gw_results[1], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", str(gw_results[1]))
+        )
+        oxion_probe = (
+            gw_results[2]
+            if isinstance(gw_results[2], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", str(gw_results[2]))
+        )
+        explabs_probe = (
+            gw_results[3]
+            if isinstance(gw_results[3], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", str(gw_results[3]))
+        )
+        respan_probe = (
+            gw_results[4]
+            if isinstance(gw_results[4], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", str(gw_results[4]))
+        )
+        coarena_probe = (
+            gw_results[5]
+            if isinstance(gw_results[5], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", str(gw_results[5]))
+        )
+        toptools_probe = (
+            gw_results[6]
+            if isinstance(gw_results[6], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", str(gw_results[6]))
+        )
+        tokenrouter_probe = (
+            gw_results[7]
+            if isinstance(gw_results[7], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", str(gw_results[7]))
+        )
+        if isinstance(gw_results[8], tuple):
+            ollama_state, ollama_message, ollama_models, ollama_ok = gw_results[8]
+            if ollama_ok:
+                probe_measured.add("ollama")
+
+        omni_probe = (
+            gw_results[9]
+            if isinstance(gw_results[9], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", str(gw_results[9]))
+        )
+
         omni_state = "disabled"
         omni_message = (
             "OmniRoute is not enabled. Set HINAA_OMNIROUTE_ENABLED=true to let a local "
             "gateway answer a turn after every configured brain has failed."
         )
         if active_settings.omniroute_configured:
-            omni_probe = await probe_gateway_models(
-                active_settings.active_omniroute_base_url,
-                api_key=active_settings.active_omniroute_key,
-            )
             if omni_probe.serving:
                 omni_state = "healthy"
                 probe_measured.add("omniroute")
@@ -2733,105 +3507,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "owner's prompts never leave the machine through it."
             )
 
-        # Probe AI Gateways concurrently to avoid blocking /v1/providers
-        async def _probe_xkiro_gw():
-            if not active_settings.xkiro_configured:
-                return GatewayModelsOutcome(False, 0, "no_url", "XKiro AI needs XKIRO_API_KEY and XKIRO_BASE_URL.")
-            return await probe_gateway_models(
-                active_settings.active_xkiro_base_url,
-                api_key=active_settings.active_xkiro_key.get_secret_value() if active_settings.active_xkiro_key else None,
-            )
-
-        async def _probe_apmix_gw():
-            if not active_settings.apmix_configured:
-                return GatewayModelsOutcome(False, 0, "no_url", "APMIX.AI needs APMIX_AI_API_KEY and APMIX_AI_BASE_URL.")
-            return await probe_gateway_models(
-                active_settings.active_apmix_base_url,
-                api_key=active_settings.active_apmix_key.get_secret_value() if active_settings.active_apmix_key else None,
-            )
-
-        async def _probe_oxion_gw():
-            if not active_settings.oxion_configured:
-                return GatewayModelsOutcome(False, 0, "no_url", "Oxion AI needs OXION_AI_API_KEY and OXION_AI_BASE_URL.")
-            return await probe_gateway_models(
-                active_settings.active_oxion_base_url,
-                api_key=active_settings.active_oxion_key.get_secret_value() if active_settings.active_oxion_key else None,
-            )
-
-        async def _probe_explabs_gw():
-            if not active_settings.explabs_configured:
-                return GatewayModelsOutcome(False, 0, "no_url", "Experiential Labs needs EXPLABS_API_KEY.")
-            return await probe_gateway_models(
-                active_settings.active_explabs_base_url,
-                api_key=active_settings.active_explabs_key.get_secret_value() if active_settings.active_explabs_key else None,
-            )
-
-        async def _probe_respan_gw():
-            if not active_settings.respan_configured:
-                return GatewayModelsOutcome(False, 0, "no_url", "Respan AI needs RESPAN_AI_API_KEY.")
-            return await probe_gateway_models(
-                active_settings.active_respan_base_url,
-                api_key=active_settings.active_respan_key.get_secret_value() if active_settings.active_respan_key else None,
-            )
-
-        async def _probe_toptools_gw():
-            if not active_settings.toptools_configured:
-                return GatewayModelsOutcome(False, 0, "no_url", "Top-Tools AI needs TOPTOOLS_API_KEY.")
-            return await probe_gateway_models(
-                active_settings.active_toptools_base_url,
-                api_key=active_settings.active_toptools_key.get_secret_value() if active_settings.active_toptools_key else None,
-                timeout=4.0,
-            )
-
-        async def _probe_coarena_gw():
-            if not active_settings.coarena_configured:
-                return GatewayModelsOutcome(False, 0, "no_url", "Coarena AI needs COARENA_API_KEY.")
-            return await probe_gateway_models(
-                active_settings.active_coarena_base_url,
-                api_key=active_settings.active_coarena_key.get_secret_value() if active_settings.active_coarena_key else None,
-            )
-
-        async def _probe_tokenrouter_gw():
-            if not active_settings.tokenrouter_configured:
-                return GatewayModelsOutcome(False, 0, "no_url", "TokenRouter needs TOKENROUTER_API_KEY.")
-            return await probe_gateway_models(
-                active_settings.active_tokenrouter_base_url,
-                api_key=active_settings.active_tokenrouter_key.get_secret_value() if active_settings.active_tokenrouter_key else None,
-                timeout=3.5,
-            )
-
-        gw_results = await asyncio.gather(
-            _probe_xkiro_gw(), _probe_apmix_gw(), _probe_oxion_gw(), _probe_explabs_gw(), _probe_respan_gw(), _probe_coarena_gw(), _probe_toptools_gw(), _probe_tokenrouter_gw(),
-            return_exceptions=True,
-        )
-        xkiro_probe = gw_results[0] if isinstance(gw_results[0], GatewayModelsOutcome) else GatewayModelsOutcome(False, 0, "refused", str(gw_results[0]))
-        apmix_probe = gw_results[1] if isinstance(gw_results[1], GatewayModelsOutcome) else GatewayModelsOutcome(False, 0, "refused", str(gw_results[1]))
-        oxion_probe = gw_results[2] if isinstance(gw_results[2], GatewayModelsOutcome) else GatewayModelsOutcome(False, 0, "refused", str(gw_results[2]))
-        explabs_probe = gw_results[3] if isinstance(gw_results[3], GatewayModelsOutcome) else GatewayModelsOutcome(False, 0, "refused", str(gw_results[3]))
-        respan_probe = gw_results[4] if isinstance(gw_results[4], GatewayModelsOutcome) else GatewayModelsOutcome(False, 0, "refused", str(gw_results[4]))
-        coarena_probe = gw_results[5] if isinstance(gw_results[5], GatewayModelsOutcome) else GatewayModelsOutcome(False, 0, "refused", str(gw_results[5]))
-        toptools_probe = gw_results[6] if isinstance(gw_results[6], GatewayModelsOutcome) else GatewayModelsOutcome(False, 0, "refused", str(gw_results[6]))
-        tokenrouter_probe = gw_results[7] if isinstance(gw_results[7], GatewayModelsOutcome) else GatewayModelsOutcome(False, 0, "refused", str(gw_results[7]))
-
-        xkiro_state = "unavailable"
-        xkiro_message = "XKiro AI needs XKIRO_API_KEY and XKIRO_BASE_URL."
-        if active_settings.xkiro_configured:
-            if xkiro_probe.serving:
-                xkiro_state = "healthy"
-                xkiro_message = f"XKiro AI is connected (1M daily free tokens, {xkiro_probe.model_count} models serving; default: {active_settings.xkiro_model})."
-            elif xkiro_probe.reason in ("http_401", "http_403", "refused", "no_url"):
-                xkiro_state = "unavailable"
-                xkiro_message = f"XKiro AI authentication failed: {xkiro_probe.detail}"
-            else:
-                xkiro_state = "degraded"
-                xkiro_message = f"XKiro AI configured: {xkiro_probe.detail}"
-
         apmix_state = "unavailable"
         apmix_message = "APMIX.AI needs APMIX_AI_API_KEY and APMIX_AI_BASE_URL."
         if active_settings.apmix_configured:
             if apmix_probe.serving:
                 apmix_state = "healthy"
-                apmix_message = f"APMIX.AI is connected ({apmix_probe.model_count} models serving; default: {active_settings.apmix_model})."
+                apmix_message = (
+                    f"APMIX.AI is connected ({apmix_probe.model_count} models serving; "
+                    f"default: {active_settings.apmix_model})."
+                )
             elif apmix_probe.reason in ("http_401", "http_403", "refused", "no_url"):
                 apmix_state = "unavailable"
                 apmix_message = f"APMIX.AI authentication failed: {apmix_probe.detail}"
@@ -2842,27 +3526,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Bivia has a decision API, not /models or chat/completions.
         # Listing providers must not incur a paid decision call.
         articul8_state = "untested" if active_settings.articul8_configured else "unavailable"
-        articul8_message = "Bivia decision tool configured; not a chat model. Live decision verification is required." if active_settings.articul8_configured else "Bivia needs an Articul8 API key."
+        articul8_message = (
+            "Bivia decision tool configured; not a chat model. Live decision verification is "
+                "required."
+            if active_settings.articul8_configured
+            else "Bivia needs an Articul8 API key."
+        )
 
         oxion_state = "unavailable"
         oxion_message = "Oxion AI needs OXION_AI_API_KEY and OXION_AI_BASE_URL."
         if active_settings.oxion_configured:
             if oxion_probe.serving:
                 oxion_state = "healthy"
-                oxion_message = f"Oxion AI is connected ({oxion_probe.model_count} models serving; default: {active_settings.oxion_model})."
+                oxion_message = (
+                    f"Oxion AI is connected ({oxion_probe.model_count} models serving; "
+                    f"default: {active_settings.oxion_model})."
+                )
             elif oxion_probe.reason in ("http_401", "http_403", "refused", "no_url"):
                 oxion_state = "unavailable"
                 oxion_message = f"Oxion AI authentication failed: {oxion_probe.detail}"
             else:
                 oxion_state = "degraded"
-                oxion_message = f"Oxion AI configured with {len(active_settings.oxion_allowed_models)} models ({oxion_probe.detail})."
+                oxion_message = (f"Oxion AI configured with "
+                    f"{len(active_settings.oxion_allowed_models)} models ({oxion_probe.detail}).")
 
         explabs_state = "unavailable"
         explabs_message = "Experiential Labs needs EXPLABS_API_KEY."
         if active_settings.explabs_configured:
             if explabs_probe.serving:
                 explabs_state = "healthy"
-                explabs_message = f"Experiential Labs is connected ({explabs_probe.model_count} models serving; default: {active_settings.active_explabs_model})."
+                explabs_message = (
+                    f"Experiential Labs is connected "
+                    f"({explabs_probe.model_count} models serving; default: "
+                    f"{active_settings.active_explabs_model})."
+                )
             elif explabs_probe.reason in ("http_401", "http_403", "refused", "no_url"):
                 explabs_state = "unavailable"
                 explabs_message = f"Experiential Labs authentication failed: {explabs_probe.detail}"
@@ -2875,7 +3572,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if active_settings.respan_configured:
             if respan_probe.serving:
                 respan_state = "healthy"
-                respan_message = f"Respan AI is connected ({respan_probe.model_count} models serving; default: {active_settings.respan_model})."
+                respan_message = (
+                    f"Respan AI is connected ({respan_probe.model_count} models "
+                    f"serving; default: {active_settings.respan_model})."
+                )
             elif respan_probe.reason in ("http_401", "http_403", "refused", "no_url"):
                 respan_state = "unavailable"
                 respan_message = f"Respan AI authentication failed: {respan_probe.detail}"
@@ -2889,7 +3589,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if coarena_probe.serving:
                 coarena_state = "healthy"
                 probe_measured.add("coarena")
-                coarena_message = f"Coarena AI is connected ({coarena_probe.model_count} models serving; default: {active_settings.coarena_model})."
+                coarena_message = (
+                    f"Coarena AI is connected ({coarena_probe.model_count} models "
+                    f"serving; default: {active_settings.coarena_model})."
+                )
             elif coarena_probe.reason in ("http_401", "http_403", "refused", "no_url"):
                 coarena_state = "unavailable"
                 coarena_message = f"Coarena AI authentication failed: {coarena_probe.detail}"
@@ -2902,7 +3605,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if active_settings.toptools_configured:
             if toptools_probe.serving:
                 toptools_state = "healthy"
-                toptools_message = f"Top-Tools AI is connected ({toptools_probe.model_count} models serving; default: {active_settings.active_toptools_model})."
+                toptools_message = (
+                    f"Top-Tools AI is connected "
+                    f"({toptools_probe.model_count} models serving; default: "
+                    f"{active_settings.active_toptools_model})."
+                )
             elif toptools_probe.reason in ("http_401", "http_403", "refused", "no_url"):
                 toptools_state = "unavailable"
                 toptools_message = f"Top-Tools AI authentication failed: {toptools_probe.detail}"
@@ -2916,7 +3623,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if tokenrouter_probe.serving:
                 tokenrouter_state = "healthy"
                 probe_measured.add("tokenrouter")
-                tokenrouter_message = f"TokenRouter is connected ({tokenrouter_probe.model_count} models serving; default: {active_settings.active_tokenrouter_model})."
+                tokenrouter_message = (
+                    f"TokenRouter is connected "
+                    f"({tokenrouter_probe.model_count} models serving; default: "
+                    f"{active_settings.active_tokenrouter_model})."
+                )
             elif tokenrouter_probe.reason in ("http_401", "http_403", "refused", "no_url"):
                 tokenrouter_state = "unavailable"
                 tokenrouter_message = f"TokenRouter access failed: {tokenrouter_probe.detail}"
@@ -2965,9 +3676,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "stt:azure-speech"
                     if active_settings.azure_configured
                     else "stt-local-required",
-                    "tts:azure-speech"
-                    if active_settings.azure_configured
-                    else "tts-placeholder",
+                    "tts:azure-speech" if active_settings.azure_configured else "tts-placeholder",
                 ],
                 state="healthy" if active_settings.groq_configured else "unavailable",
                 userMessage=(
@@ -3005,15 +3714,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "text-stream",
                     "official",
                     "openai-responses",
+                    *(
+                        ["primary"]
+                        if active_settings.is_provider_enabled("openai-responses")
+                        and not active_settings.is_provider_enabled("xkiro")
+                        else []
+                    ),
                     f"default-model:{active_settings.active_openai_model}",
                     *[f"model:{model}" for model in active_settings.openai_allowed_models],
                 ],
                 state="healthy" if active_settings.openai_configured else "unavailable",
                 userMessage=(
-                    f"OpenAI Responses API primary configuration is present ({active_settings.active_openai_model}); no live call has been made. "
+                    f"OpenAI Responses API primary configuration is present "
+                    f"({active_settings.active_openai_model}); no live call "
+                    f"has been made. "
                     f"Key source: {active_settings.active_openai_key_label}."
                     if active_settings.openai_configured
                     else "OpenAI API key is not configured in the backend."
+                ),
+            ),
+            ProviderStatus(
+                id="anthropic",
+                capabilities=[
+                    "llm",
+                    "vision",
+                    "structured-turn-plan",
+                    "text-stream",
+                    "official",
+                    "first-party",
+                    "ab-harness-optional",
+                    f"default-model:{active_settings.anthropic_direct_model}",
+                    f"model:{active_settings.anthropic_direct_model}",
+                ],
+                state="healthy" if active_settings.anthropic_direct_configured else "disabled",
+                userMessage=(
+                    f"First-party Anthropic API ({active_settings.anthropic_direct_base_url}) "
+                        f"enabled for A/B harness ({active_settings.anthropic_direct_model})."
+                    if active_settings.anthropic_direct_configured
+                    else "First-party Anthropic API (https://api.anthropic.com) disabled until "
+                        "ANTHROPIC_API_KEY and HINAA_ANTHROPIC_ENABLED=true are set."
                 ),
             ),
             ProviderStatus(
@@ -3022,7 +3761,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "llm",
                     "structured-turn-plan",
                     "text-stream",
-                    "openai-compatible" if active_settings.active_claude_protocol == "openai-compatible" else "anthropic-messages",
+                    "openai-compatible"
+                    if active_settings.active_claude_protocol == "openai-compatible"
+                    else "anthropic-messages",
                     "bearer-auth" if active_settings.is_mwapi_claude_gateway else "sdk-auth",
                     f"protocol:{active_settings.active_claude_protocol}",
                     f"default-model:{active_settings.active_claude_model}",
@@ -3030,7 +3771,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ],
                 state="healthy" if active_settings.claude_configured else "unavailable",
                 userMessage=(
-                    f"Claude configuration is present using {active_settings.active_claude_protocol}{' with Bearer authentication' if active_settings.is_mwapi_claude_gateway else ''}; no live call has been made."
+                    f"Claude configuration is present using "
+                    f"{active_settings.active_claude_protocol}"
+                    f"{' with Bearer authentication'
+                       if active_settings.is_mwapi_claude_gateway
+                       else ''}; "
+                    f"no live call has been made."
                     if active_settings.claude_configured
                     else "Claude needs HINAA_CLAUDE_API_KEY (or ANTHROPIC_API_KEY)."
                 ),
@@ -3047,12 +3793,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ],
                 state="healthy" if active_settings.cantrust_configured else "unavailable",
                 userMessage=(
-                    f"CanTrustAI is connected with default model {active_settings.active_cantrust_model}."
+                    (f"CanTrustAI is connected with default model "
+                        f"{active_settings.active_cantrust_model}.")
                     if active_settings.cantrust_configured
                     else "CanTrustAI needs CANTRUST_API_KEY in apps/api/.env.local."
                 ),
             ),
-
             ProviderStatus(
                 id="youcom",
                 capabilities=[
@@ -3065,16 +3811,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ],
                 state="healthy" if active_settings.youcom_configured else "unavailable",
                 userMessage=(
-                    "You.com real-time search, cited answers, page extraction, and research are configured locally; HINAA asks for approval before each request."
+                    "You.com real-time search, cited answers, page extraction,"
+                        " and research are configured locally; HINAA asks for approval before each "
+                            "request."
                     if active_settings.youcom_configured
-                    else "You.com is not configured. Add YDC_API_KEY to apps/api/.env.local and restart HINAA."
+                    else "You.com is not configured. Add YDC_API_KEY to apps/api/.env.local and "
+                        "restart HINAA."
                 ),
             ),
             ProviderStatus(
                 id="azure-speech",
                 capabilities=["stt", "tts", "hi-IN", "pcm-wav"],
                 state="disabled",
-                userMessage="Azure subscription is disabled. ElevenLabs and local providers are used.",
+                userMessage=(
+                    "Azure subscription is disabled. ElevenLabs and local providers are "
+                    "used."
+                ),
             ),
             ProviderStatus(
                 id="elevenlabs",
@@ -3126,21 +3878,52 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 id="xkiro",
                 capabilities=[
                     "llm",
+                    "vision",
                     "structured-turn-plan",
                     "text-stream",
                     "openai-compatible",
-                    "fallback-only",
+                    *(
+                        ["primary", "via-xkiro-proxy"]
+                        if (active_settings.primary_provider or active_settings.provider_mode)
+                        == "xkiro"
+                        else ["opt-in-proxy", "fallback-only"]
+                    ),
                     f"default-model:{active_settings.active_xkiro_model}",
-                    *[f"model:{model}" for model in active_settings.xkiro_allowed_models],
+                    *(
+                        [f"model:{active_settings.active_xkiro_model}"]
+                        if (active_settings.primary_provider or active_settings.provider_mode)
+                        == "xkiro"
+                        else [
+                            f"model:{model}"
+                            for model in active_settings.xkiro_allowed_models
+                            if model != "*" and not str(model).lower().startswith("anthropic/")
+                        ]
+                    ),
                 ],
-                state="healthy" if active_settings.xkiro_configured else ("disabled" if active_settings.xkiro_has_credentials and not active_settings.xkiro_enabled else "unavailable"),
+                state="healthy"
+                if active_settings.xkiro_configured
+                else (
+                    "disabled"
+                    if active_settings.xkiro_has_credentials and not active_settings.xkiro_enabled
+                    else "unavailable"
+                ),
                 userMessage=(
-                    f"XKiro AI fallback gateway is enabled (default: {active_settings.active_xkiro_model})."
+                    f"Primary {active_settings.active_xkiro_model} active via xKiro proxy (direct "
+                        f"OpenAI billing unavailable; no other fallbacks)."
                     if active_settings.xkiro_configured
+                    and (active_settings.primary_provider or active_settings.provider_mode)
+                    == "xkiro"
                     else (
-                        "XKiro AI fallback is disabled by default (set HINAA_XKIRO_ENABLED=true to opt in)."
-                        if not active_settings.xkiro_enabled
-                        else "XKiro needs XKIRO_API_KEY in apps/api/.env.local."
+                        f"WARNING (opt-in proxy active): XKiro AI gateway enabled (default: "
+                        f"{active_settings.active_xkiro_model}). "
+                        f"Prompts traverse third-party proxy."
+                        if active_settings.xkiro_configured
+                        else (
+                            "XKiro AI proxy is disabled by default (opt-in only via "
+                                "HINAA_XKIRO_ENABLED=true)."
+                            if not active_settings.xkiro_enabled
+                            else "XKiro needs XKIRO_API_KEY in apps/api/.env.local."
+                        )
                     )
                 ),
             ),
@@ -3159,7 +3942,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 userMessage=(
                     "QwenCloud configuration is present; no live call has been made."
                     if active_settings.qwen_configured
-                    else "Qwen needs HINAA_QWEN_API_KEY (or QWEN_API_KEY) in the backend .env.local file."
+                    else "Qwen needs HINAA_QWEN_API_KEY (or QWEN_API_KEY) in the backend "
+                        ".env.local file."
                 ),
             ),
             ProviderStatus(
@@ -3177,8 +3961,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "Custom model gateway configuration is present; no live call has been made."
                     if active_settings.custom_configured
                     else (
-                        "Custom model gateway needs OPENAI_CODEX_API_KEY "
-                        "and OPENAI_CODEX_BASE_URL."
+                        "Custom model gateway needs OPENAI_CODEX_API_KEY and OPENAI_CODEX_BASE_URL."
                     )
                 ),
             ),
@@ -3196,9 +3979,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 userMessage=(
                     "Agent router configuration is present; no live call has been made."
                     if active_settings.agent_router_configured
-                    else (
-                        "Agent router needs AGENT_ROUTER_API_KEY and AGENT_ROUTER_BASE_URL."
-                    )
+                    else ("Agent router needs AGENT_ROUTER_API_KEY and AGENT_ROUTER_BASE_URL.")
                 ),
             ),
             ProviderStatus(
@@ -3226,7 +4007,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ],
                 state="healthy" if active_settings.codecraft_configured else "unavailable",
                 userMessage=(
-                    f"CodeCraft AI is configured with default model {active_settings.active_codecraft_model}."
+                    (f"CodeCraft AI is configured with default model "
+                        f"{active_settings.active_codecraft_model}.")
                     if active_settings.codecraft_configured
                     else "CodeCraft AI needs CODECRAFT_API_KEY and CODECRAFT_BASE_URL."
                 ),
@@ -3243,7 +4025,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ],
                 state="healthy" if active_settings.pgsgrove_configured else "unavailable",
                 userMessage=(
-                    f"PGSGrove AI is configured with default model {active_settings.pgsgrove_model}."
+                    (f"PGSGrove AI is configured with default model "
+                        f"{active_settings.pgsgrove_model}.")
                     if active_settings.pgsgrove_configured
                     else "PGSGrove AI needs PGSGROVE_API_KEY and PGSGROVE_BASE_URL."
                 ),
@@ -3275,7 +4058,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "text-stream",
                     "openai-compatible",
                     f"default-model:{active_settings.oxion_model}",
-                    *[f"model:{model}" for model in active_settings.oxion_allowed_models if model != "*"],
+                    *[
+                        f"model:{model}"
+                        for model in active_settings.oxion_allowed_models
+                        if model != "*"
+                    ],
                 ],
                 state=oxion_state,
                 userMessage=oxion_message,
@@ -3309,7 +4096,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ],
                 state="healthy" if active_settings.tokentable_configured else "unavailable",
                 userMessage=(
-                    f"TokenTable is configured with default model {active_settings.tokentable_model}."
+                    (f"TokenTable is configured with default model "
+                        f"{active_settings.tokentable_model}.")
                     if active_settings.tokentable_configured
                     else "TokenTable needs TOKENTABLE_API_KEY and TOKENTABLE_BASE_URL."
                 ),
@@ -3340,8 +4128,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "local",
                     "offline",
                     "zero-credit",
-                    f"default-model:{active_settings.active_ollama_model if active_settings.active_ollama_model in ollama_models else (ollama_models[0] if ollama_models else active_settings.active_ollama_model)}",
-                    *[f"model:{model}" for model in (ollama_models or [active_settings.active_ollama_model])],
+                    *(
+                        [f"default-model:{active_settings.active_ollama_model}"]
+                        if active_settings.active_ollama_model in ollama_models
+                        else [
+                            "default-model:"
+                            + str(
+                                ollama_models[0]
+                                if ollama_models
+                                else active_settings.active_ollama_model
+                            )
+                        ]
+                    ),
+                    *[
+                        f"model:{model}"
+                        for model in (ollama_models or [active_settings.active_ollama_model])
+                    ],
                 ],
                 state=ollama_state,
                 userMessage=ollama_message,
@@ -3370,7 +4172,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ],
                 state="degraded" if active_settings.gemini_configured else "unavailable",
                 userMessage=(
-                    "Gemini Live audio is configured; session reachability and latency are unverified. This is not chat-brain health."
+                    "Gemini Live audio is configured; session reachability and latency are "
+                        "unverified. This is not chat-brain health."
                     if active_settings.gemini_configured
                     else "GEMINI_API_KEY is not configured in backend."
                 ),
@@ -3443,10 +4246,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     *[
                         f"model:{model}"
                         for model in list(
-                            dict.fromkeys([
-                                *active_settings.toptools_allowed_models,
-                                *(list(toptools_probe.model_ids[:40]) if toptools_probe.serving else []),
-                            ])
+                            dict.fromkeys(
+                                [
+                                    *active_settings.toptools_allowed_models,
+                                    *(
+                                        list(toptools_probe.model_ids[:40])
+                                        if toptools_probe.serving
+                                        else []
+                                    ),
+                                ]
+                            )
                         )
                         if model != "*"
                     ],
@@ -3465,10 +4274,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     *[
                         f"model:{model}"
                         for model in list(
-                            dict.fromkeys([
-                                *active_settings.tokenrouter_allowed_models,
-                                *(list(tokenrouter_probe.model_ids[:40]) if tokenrouter_probe.serving else []),
-                            ])
+                            dict.fromkeys(
+                                [
+                                    *active_settings.tokenrouter_allowed_models,
+                                    *(
+                                        list(tokenrouter_probe.model_ids[:40])
+                                        if tokenrouter_probe.serving
+                                        else []
+                                    ),
+                                ]
+                            )
                         )
                         if model != "*"
                     ],
@@ -3491,7 +4306,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 capabilities=["routines", "cloud-automations", "list-routines", "run-routine"],
                 state="healthy" if active_settings.mlai_code_configured else "unavailable",
                 userMessage=(
-                    "ML AI Code (code.ml.ai) cloud coding routines connector is configured server-side."
+                    "ML AI Code (code.ml.ai) cloud coding routines connector is configured "
+                        "server-side."
                     if active_settings.mlai_code_configured
                     else "MLAI_CODE_API_KEY is not configured; add it to apps/api/.env.local."
                 ),
@@ -3505,31 +4321,71 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # this set are excluded on purpose: `gemini-live` speaks through the
         # Gemini credential, so no brain ever reports to it and "untested" would
         # be a permanent false alarm rather than an honest gap.
+        from .routing_policy import resolve_primary_config, verify_primary_model_on_startup
+
+        active_primary_provider, active_primary_model = resolve_primary_config(active_settings)
+
         for status in statuses:
             if status.id not in _BRAIN_PROVIDER_IDS:
                 continue
+            if status.id in {"mock", "local"}:
+                continue
+            if status.id == "anthropic" and not active_settings.anthropic_direct_configured:
+                status.state = "disabled"
+                continue
+            if not active_settings.is_provider_enabled(status.id):
+                status.state = "disabled"
+                status.userMessage = (f"Disabled under Stage 1A lockdown (active primary: "
+                    f"{active_primary_provider} · {active_primary_model}).")
+                continue
             if status.id == "xkiro" and status.state == "disabled":
                 continue
-            from hinaa_api.circuit_breaker import peek_circuit_breaker, CircuitBreakerState
+            from hinaa_api.circuit_breaker import CircuitBreakerState, peek_circuit_breaker
+
             measured = newest_verdict(
                 aliases_for(status.id),
                 fingerprints=fingerprints_for(active_settings, status.id),
             )
             breaker = peek_circuit_breaker(status.id)
+            if (
+                measured is None
+                and active_settings.startup_primary_self_check
+                and status.id == active_primary_provider
+                and (breaker is None or breaker.cooldown_remaining() <= 0)
+            ):
+                try:
+                    await verify_primary_model_on_startup(active_settings)
+                    measured = newest_verdict(
+                        aliases_for(status.id),
+                        fingerprints=fingerprints_for(active_settings, status.id),
+                    )
+                except Exception:
+                    measured = None
             if measured is not None:
                 status.state = measured.state
                 status.userMessage = measured.message
             elif breaker is not None and breaker.cooldown_remaining() > 0:
-                status.state = "unavailable" if breaker.state == CircuitBreakerState.AUTH_ERROR else "degraded"
+                status.state = (
+                    "unavailable" if breaker.state == CircuitBreakerState.AUTH_ERROR else "degraded"
+                )
                 status.userMessage = (
-                    f"{status.id} is temporarily cooling down after a recent error ({breaker.cooldown_remaining():.0f}s remaining)."
+                    f"{status.id} is temporarily cooling down after a recent "
+                    f"error ({breaker.cooldown_remaining():.0f}s remaining)."
                 )
             elif status.state == "healthy" and status.id not in probe_measured:
                 status.state = "untested"
                 if "no live call" not in status.userMessage.lower():
                     status.userMessage = (
-                        f"{status.userMessage} No live chat response has been verified for the current configuration."
+                        f"{status.userMessage} No live chat response has been "
+                        f"verified for the current configuration."
                     )
+
+        xkiro = next((status for status in statuses if status.id == "xkiro"), None)
+        if xkiro is not None:
+            xkiro.capabilities = list(dict.fromkeys([
+                *xkiro.capabilities,
+                *(f"model:{model_id}" for model_id in await xkiro_catalog_model_ids()),
+            ]))
 
         return statuses
 
@@ -3539,8 +4395,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Dynamically retrieve models from xKiro GET /v1/models with verified metadata."""
         from .providers.xkiro_catalog import get_xkiro_catalog_manager
 
-        cat = get_xkiro_catalog_manager(active_settings.active_xkiro_base_url or "https://api.xkiro.com/v1")
-        key = active_settings.active_xkiro_key.get_secret_value() if active_settings.active_xkiro_key else None
+        cat = get_xkiro_catalog_manager(
+            active_settings.active_xkiro_base_url or "https://api.xkiro.com/v1"
+        )
+        key = (
+            active_settings.active_xkiro_key.get_secret_value()
+            if active_settings.active_xkiro_key
+            else None
+        )
         models = await cat.get_models(api_key=key, force_refresh=refresh)
         return {
             "provider": "xkiro",
@@ -3552,14 +4414,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/v1/commands")
     @app.get("/api/v1/commands")
     async def command_registry() -> dict[str, Any]:
-        """Return the canonical command registry with availability based on provider configuration."""
-        from .commands.registry import list_commands, CapabilityStatus
+        """Return the canonical command registry with availability based on
+        provider configuration."""
+        from .commands.registry import CapabilityStatus, list_commands
         from .providers.youcom import YouComClient
         from .tools.image_generate import comfyui_provider
-        
+
         commands = list_commands()
         youcom_client = YouComClient(active_settings)
-        comfyui_ready = await comfyui_provider.health_check()
+        comfy_cache_key = f"commands:comfyui:{id(app)}"
+        cached_comfy = _probe_cached(comfy_cache_key, ttl=20.0)
+        if cached_comfy is not None:
+            comfyui_ready = bool(cached_comfy)
+        else:
+            comfyui_ready = await comfyui_provider.health_check()
+            _probe_store(comfy_cache_key, bool(comfyui_ready))
 
         # Availability has to be measured. These were previously marked AVAILABLE
         # unconditionally, so the palette advertised /memory, /plan, /model, /voice,
@@ -3570,13 +4439,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # http://localhost:11434, so `ollama_configured` is true for every install
         # and would make `has_brain` unconditionally true again.
         has_brain = any(
-            (
-                bool(getattr(active_settings, f"{name}_configured", False))
-                for name in (
-                    "claude", "gemini", "openai", "qwen", "groq", "custom",
-                    "agent_router", "codecraft", "cx_gateway",
-                    "pgsgrove", "seekai", "tokentable", "xkiro", "cavoti", "apmix", "explabs", "coarena", "toptools", "tokenrouter",
-                )
+            bool(getattr(active_settings, f"{name}_configured", False))
+            for name in (
+                "claude",
+                "gemini",
+                "openai",
+                "qwen",
+                "groq",
+                "custom",
+                "agent_router",
+                "codecraft",
+                "cx_gateway",
+                "pgsgrove",
+                "seekai",
+                "tokentable",
+                "xkiro",
+                "cavoti",
+                "apmix",
+                "explabs",
+                "coarena",
+                "toptools",
+                "tokenrouter",
             )
         ) or bool(os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("DEEPSEEK_PKAY_API_KEY"))
         has_speech = any(
@@ -3618,22 +4501,52 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for cmd in commands:
             # Determine availability based on provider configuration
             availability = CapabilityStatus.UNCONFIGURED
-            if cmd.capability in {"web_search", "web_research", "web_answer", "web_extract", "image_search", "cited_answer"}:
-                availability = CapabilityStatus.AVAILABLE if youcom_client.configured else CapabilityStatus.UNCONFIGURED
-            elif cmd.capability in {"image_generation", "pdf_generation", "document_generation", "presentation_generation"}:
-                availability = CapabilityStatus.AVAILABLE if comfyui_ready else CapabilityStatus.DEGRADED
+            if cmd.capability in {
+                "web_search",
+                "web_research",
+                "web_answer",
+                "web_extract",
+                "image_search",
+                "cited_answer",
+            }:
+                availability = (
+                    CapabilityStatus.AVAILABLE
+                    if youcom_client.configured
+                    else CapabilityStatus.UNCONFIGURED
+                )
+            elif cmd.capability in {
+                "image_generation",
+                "pdf_generation",
+                "document_generation",
+                "presentation_generation",
+            }:
+                availability = (
+                    CapabilityStatus.AVAILABLE if comfyui_ready else CapabilityStatus.DEGRADED
+                )
             elif cmd.capability in {"summarization", "analysis"}:
-                availability = CapabilityStatus.AVAILABLE if has_brain else CapabilityStatus.UNCONFIGURED
+                availability = (
+                    CapabilityStatus.AVAILABLE if has_brain else CapabilityStatus.UNCONFIGURED
+                )
             elif cmd.capability == "model_selection":
-                availability = CapabilityStatus.AVAILABLE if has_brain else CapabilityStatus.UNCONFIGURED
+                availability = (
+                    CapabilityStatus.AVAILABLE if has_brain else CapabilityStatus.UNCONFIGURED
+                )
             elif cmd.capability in {"planning", "agent_goal"}:
-                availability = CapabilityStatus.AVAILABLE if runtime_on else CapabilityStatus.UNAVAILABLE
+                availability = (
+                    CapabilityStatus.AVAILABLE if runtime_on else CapabilityStatus.UNAVAILABLE
+                )
             elif cmd.capability == "memory":
-                availability = CapabilityStatus.AVAILABLE if persistence_on else CapabilityStatus.UNAVAILABLE
+                availability = (
+                    CapabilityStatus.AVAILABLE if persistence_on else CapabilityStatus.UNAVAILABLE
+                )
             elif cmd.capability == "file_search":
-                availability = CapabilityStatus.AVAILABLE if persistence_on else CapabilityStatus.DEGRADED
+                availability = (
+                    CapabilityStatus.AVAILABLE if persistence_on else CapabilityStatus.DEGRADED
+                )
             elif cmd.capability == "voice_config":
-                availability = CapabilityStatus.AVAILABLE if has_speech else CapabilityStatus.UNCONFIGURED
+                availability = (
+                    CapabilityStatus.AVAILABLE if has_speech else CapabilityStatus.UNCONFIGURED
+                )
             elif cmd.capability == "avatar_config":
                 availability = CapabilityStatus.AVAILABLE  # browser-side rendering only
             elif cmd.capability == "settings":
@@ -3642,7 +4555,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 availability = CapabilityStatus.CONFIGURED  # Requires worker setup
             elif cmd.capability == "media_playback":
                 availability = CapabilityStatus.DEGRADED  # Requires browser YouTube
-            
+
             # A ceiling, never a rewrite: a row that already reports a missing
             # dependency keeps that more specific reason, so only an over-claim
             # of readiness is corrected here.
@@ -3652,21 +4565,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             }:
                 availability = CapabilityStatus.UNAVAILABLE
 
-            result.append({
-                "name": cmd.name,
-                "aliases": cmd.aliases,
-                "description": cmd.description,
-                "descriptionShort": cmd.descriptionShort,
-                "examples": cmd.examples,
-                "inputSchema": cmd.inputSchema,
-                "capability": cmd.capability,
-                "riskLevel": cmd.riskLevel.value,
-                "approvalPolicy": cmd.approvalPolicy.value,
-                "availability": availability.value,
-                "executionLocation": cmd.executionLocation.value,
-                "requiresAuth": cmd.requiresAuth,
-            })
-        
+            result.append(
+                {
+                    "name": cmd.name,
+                    "aliases": cmd.aliases,
+                    "description": cmd.description,
+                    "descriptionShort": cmd.descriptionShort,
+                    "examples": cmd.examples,
+                    "inputSchema": cmd.inputSchema,
+                    "capability": cmd.capability,
+                    "riskLevel": cmd.riskLevel.value,
+                    "approvalPolicy": cmd.approvalPolicy.value,
+                    "availability": availability.value,
+                    "executionLocation": cmd.executionLocation.value,
+                    "requiresAuth": cmd.requiresAuth,
+                }
+            )
+
         return {"commands": result, "version": 1}
 
     @app.get("/v1/voice-profiles", response_model=list[VoiceProfile])
@@ -3689,6 +4604,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         URL where a proxy or an access log could keep it.
         """
         from .integrations.remote_pc import request_pc
+
         auth = await conversation_auth(request)
         if auth is None:
             raise HinaaError(
@@ -3699,7 +4615,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 True,
             )
         return {
-            "ticket": realtime_tickets.issue(auth.user_id, pc_context=request_pc.get()) if request_pc.get() else realtime_tickets.issue(auth.user_id),
+            "ticket": realtime_tickets.issue(auth.user_id, pc_context=request_pc.get())
+            if request_pc.get()
+            else realtime_tickets.issue(auth.user_id),
             "expiresInSeconds": realtime_tickets.TICKET_TTL_SECONDS,
         }
 
@@ -3709,14 +4627,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Origin validation for WebSocket (CSWSH defense)
         raw_origin = (websocket.headers.get("origin") or "").strip().rstrip("/").lower()
         if raw_origin:
-            allowed_origins = {"http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:8000", "http://localhost:8000"}
+            allowed_origins = {
+                "http://127.0.0.1:5173",
+                "http://localhost:5173",
+                "http://127.0.0.1:8000",
+                "http://localhost:8000",
+            }
             if active_settings.allowed_origins:
                 for o in active_settings.allowed_origins:
                     allowed_origins.add(o.strip().rstrip("/").lower())
             if active_settings.cors_origins:
                 for o in active_settings.cors_origins:
                     allowed_origins.add(o.strip().rstrip("/").lower())
-            if raw_origin not in allowed_origins and not (raw_origin.startswith("http://127.0.0.1:") or raw_origin.startswith("http://localhost:")):
+            if raw_origin not in allowed_origins and not (
+                raw_origin.startswith("http://127.0.0.1:")
+                or raw_origin.startswith("http://localhost:")
+            ):
                 await websocket.close(code=4403)
                 return
         await realtime.handle(websocket, user_id=_resolve_user_id(websocket))
@@ -3736,11 +4662,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not configured:
             try:
                 import json
-                from pathlib import Path
+
                 state_file = live_runner_state_path(active_settings.live_runner_state_file)
                 if state_file.exists():
                     state_data = json.loads(state_file.read_text("utf-8"))
-                    configured = (state_data.get("tunnelOrigin") or state_data.get("publishedOrigin") or "").strip()
+                    configured = (
+                        state_data.get("tunnelOrigin") or state_data.get("publishedOrigin") or ""
+                    ).strip()
             except Exception:
                 pass
         host = (request.headers.get("host") or "").strip()
@@ -3798,8 +4726,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         data = await request.json()
         approval_id = data.get("approval_id")
         approved = data.get("approved", False)
-        
+
         from hinaa_api.tools.browser_agent import approval_events
+
         if approval_id in approval_events:
             approval_events[approval_id]["approved"] = approved
             approval_events[approval_id]["event"].set()
@@ -3811,13 +4740,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Self-diagnostic for the image pipeline so a failing render explains
         itself: cloud key present? local renderer alive? which one will run?"""
         from hinaa_api.config import get_settings as _studio_settings
-        from hinaa_api.tools.image_generate import comfyui_provider, MagnificProvider
+        from hinaa_api.tools.image_generate import MagnificProvider, comfyui_provider
+
         settings = _studio_settings()
 
         openai_ready = False
         openai_model = "gemini-3.1-flash-image"
         try:
             from hinaa_api.providers.openai_image import OpenAIImageProvider
+
             o_prov = OpenAIImageProvider(settings)
             if o_prov.available():
                 openai_ready = True
@@ -3828,6 +4759,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         stability_ready = False
         try:
             from hinaa_api.providers.stability_ai import StabilityAIProvider
+
             s_prov = StabilityAIProvider(settings)
             if s_prov.available():
                 stability_ready = True
@@ -3872,8 +4804,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "magnificConfigured": magnific_ready,
             "comfyAvailable": comfy_ready,
             "detail": detail,
-            "setup": [] if (cloud_ready or comfy_ready) else [
-                "Configure OPENAI_IMAGE_API_KEY and OPENAI_IMAGE_BASE_URL (for Gemini 3.1 Flash Image, OpenRouter, Fal, etc.)",
+            "setup": []
+            if (cloud_ready or comfy_ready)
+            else [
+                "Configure OPENAI_IMAGE_API_KEY and OPENAI_IMAGE_BASE_URL (for Gemini 3.1 Flash "
+                    "Image, OpenRouter, Fal, etc.)",
                 "Or add STABILITY_API_KEY=<your Stability API key>",
                 "Or add MAGNIFIC_API_KEY=<your Freepik/Magnific developer key>",
                 "Or start ComfyUI on http://127.0.0.1:8188 for local generation",
@@ -3982,7 +4917,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         try:
             page = max(1, min(int(limit), 200))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             page = 50
 
         prompts: dict[str, str] = {}
@@ -4017,25 +4952,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/v1/generated-images/{image_id}")
     @app.get("/api/v1/generated-images/{image_id}")
     async def get_generated_image(image_id: str):
+        from hinaa_api.config import DATA_DIR, get_settings
         from hinaa_api.persistence.db import get_session_factory
         from hinaa_api.persistence.orm import ImageJob
-        from hinaa_api.config import DATA_DIR, get_settings
+
         settings = get_settings()
-        from fastapi.responses import FileResponse
         from pathlib import Path
-        
+
+        from fastapi.responses import FileResponse
+
         allowed_root = DATA_DIR / "images"
         resolved_path = None
 
         # 1. Direct file lookup in allowed_root (for Freepik/Magnific/Pollinations saved files)
         clean_name = Path(image_id).name
         direct_candidate = (allowed_root / clean_name).resolve()
-        if direct_candidate.is_relative_to(allowed_root) and direct_candidate.exists() and direct_candidate.is_file():
+        if (
+            direct_candidate.is_relative_to(allowed_root)
+            and direct_candidate.exists()
+            and direct_candidate.is_file()
+        ):
             resolved_path = direct_candidate
         else:
             for ext in (".jpg", ".png", ".jpeg", ".webp"):
                 candidate = (allowed_root / f"{clean_name}{ext}").resolve()
-                if candidate.is_relative_to(allowed_root) and candidate.exists() and candidate.is_file():
+                if (
+                    candidate.is_relative_to(allowed_root)
+                    and candidate.exists()
+                    and candidate.is_file()
+                ):
                     resolved_path = candidate
                     break
 
@@ -4054,17 +4999,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         if not resolved_path or not resolved_path.exists() or not resolved_path.is_file():
             raise HTTPException(status_code=404, detail="Image not found")
-            
+
         ext = resolved_path.suffix.lower()
         if ext not in [".png", ".jpg", ".jpeg", ".webp"]:
             raise HTTPException(status_code=415, detail="Unsupported media type")
-            
+
         content_type = "image/png"
         if ext in [".jpg", ".jpeg"]:
             content_type = "image/jpeg"
         elif ext == ".webp":
             content_type = "image/webp"
-            
+
         return FileResponse(resolved_path, media_type=content_type)
 
     @app.get("/v1/generated-docs/{doc_id}")
@@ -4074,9 +5019,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         filename: str | None = None,
         inline: bool = False,
     ):
-        from fastapi.responses import FileResponse
-        from pathlib import Path
         import json
+        from pathlib import Path
+
+        from fastapi.responses import FileResponse
 
         from .artifacts.inventory import document_roots
 
@@ -4093,15 +5039,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 resolved_path = candidate
                 break
             candidate_pdf = (root / f"{clean_name}.pdf").resolve()
-            if candidate_pdf.is_relative_to(root) and candidate_pdf.exists() and candidate_pdf.is_file():
+            if (
+                candidate_pdf.is_relative_to(root)
+                and candidate_pdf.exists()
+                and candidate_pdf.is_file()
+            ):
                 resolved_path = candidate_pdf
                 break
             candidate_docx = (root / f"{clean_name}.docx").resolve()
-            if candidate_docx.is_relative_to(root) and candidate_docx.exists() and candidate_docx.is_file():
+            if (
+                candidate_docx.is_relative_to(root)
+                and candidate_docx.exists()
+                and candidate_docx.is_file()
+            ):
                 resolved_path = candidate_docx
                 break
             for f in root.glob(f"*{clean_name}*"):
-                if f.is_file() and not f.name.endswith(".json"):
+                if f.is_file() and not f.name.endswith((".json", "_preview.html")):
                     resolved_path = f
                     break
             if resolved_path:
@@ -4109,12 +5063,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         if not resolved_path or not resolved_path.exists() or not resolved_path.is_file():
             raise HTTPException(status_code=404, detail="Document not found")
-        if resolved_path.suffix.lower() == '.pdf':
+        if resolved_path.suffix.lower() == ".pdf":
             from .artifacts.document_validation import validate_pdf
+
             try:
                 validate_pdf(resolved_path)
             except Exception:
-                raise HTTPException(status_code=422, detail='Document failed format validation')
+                raise HTTPException(
+                    status_code=422, detail="Document failed format validation"
+                ) from None
         media_type = "application/octet-stream"
         suffix = resolved_path.suffix.lower()
         if suffix == ".pdf":
@@ -4134,9 +5091,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             meta_path = resolved_path.parent / f"{clean_name}.metadata.json"
             if meta_path.exists():
                 try:
-                    with open(meta_path, "r", encoding="utf-8") as mf:
-                        m_data = json.load(mf)
-                        final_filename = m_data.get("filename")
+                    m_data = json.loads(
+                        await asyncio.to_thread(meta_path.read_text, encoding="utf-8")
+                    )
+                    final_filename = m_data.get("filename")
                 except Exception:
                     pass
         if not final_filename:
@@ -4171,7 +5129,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         candidate,
                         media_type="text/html; charset=utf-8",
                         headers={
-                            "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+                            "Content-Security-Policy":
+                                "sandbox; default-src 'none'; style-src 'unsafe-inline'",
                             "X-Content-Type-Options": "nosniff",
                         },
                     )
@@ -4188,7 +5147,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     )
         raise HTTPException(status_code=404, detail="Preview not found")
 
-
     @app.get("/v1/workspace/identity")
     async def workspace_identity(
         request: Request,
@@ -4202,40 +5160,56 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def poll_tool(request: Request, job_id: str) -> dict[str, Any]:
         from hinaa_api.persistence.db import get_session_factory
         from hinaa_api.persistence.orm import GenerationSet, ImageJob
+
         settings = active_settings
-        
+
         session_factory = get_session_factory(settings)
         with session_factory() as session:
-            gen_set = session.query(GenerationSet).filter_by(id=job_id, user_id=_workspace_user_id(request)).first()
+            gen_set = (
+                session.query(GenerationSet)
+                .filter_by(id=job_id, user_id=_workspace_user_id(request))
+                .first()
+            )
             if not gen_set:
                 raise HTTPException(status_code=404, detail="Job not found")
-                
-            jobs = session.query(ImageJob).filter_by(generation_set_id=job_id).order_by(ImageJob.created_at.asc()).all()
+
+            jobs = (
+                session.query(ImageJob)
+                .filter_by(generation_set_id=job_id)
+                .order_by(ImageJob.created_at.asc())
+                .all()
+            )
             if not jobs:
                 return {"id": job_id, "status": "processing", "images": [], "total": 0}
-                
+
             images: list[str] = []
             slots: list[dict[str, Any]] = []
             failures: list[str] = []
             active = False
             for index, job in enumerate(jobs, start=1):
-                source = f"/api/v1/generated-images/{job.id}" if job.status == "completed" and job.file_path else None
+                source = (
+                    f"/api/v1/generated-images/{job.id}"
+                    if job.status == "completed" and job.file_path
+                    else None
+                )
                 if source:
                     images.append(source)
                 if job.status in {"pending", "queued", "processing"}:
                     active = True
                 if job.status in {"failed", "cancelled"}:
                     failures.append(f"Image {index} {job.status}")
-                slots.append({
-                    "id": job.id,
-                    "index": index,
-                    "status": job.status,
-                    "seed": job.seed,
-                    "width": job.width,
-                    "height": job.height,
-                    "promptId": job.comfy_prompt_id,
-                    "url": source,
-                })
+                slots.append(
+                    {
+                        "id": job.id,
+                        "index": index,
+                        "status": job.status,
+                        "seed": job.seed,
+                        "width": job.width,
+                        "height": job.height,
+                        "promptId": job.comfy_prompt_id,
+                        "url": source,
+                    }
+                )
             if not active and images:
                 cid = (
                     request.query_params.get("conversation_id")
@@ -4243,8 +5217,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     or gen_set.conversation_id
                 )
                 try:
-                    from hinaa_api.media.resolver import MediaResolver
                     from hinaa_api.dialogue_state import EntityReferenceResolver
+                    from hinaa_api.media.resolver import MediaResolver
+
                     resolver = MediaResolver()
                     new_asset_ids = []
                     for img_url in images:
@@ -4258,12 +5233,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             if aid not in d_state.last_generated_asset_ids:
                                 d_state.last_generated_asset_ids.append(aid)
                             if not any(a.get("asset_id") == aid for a in d_state.active_assets):
-                                d_state.active_assets.append({
-                                    "asset_id": aid,
-                                    "url": f"/api/v1/assets/{aid}",
-                                    "type": "image",
-                                    "created_at": datetime.now(timezone.utc).isoformat(),
-                                })
+                                d_state.active_assets.append(
+                                    {
+                                        "asset_id": aid,
+                                        "url": f"/api/v1/assets/{aid}",
+                                        "type": "image",
+                                        "created_at": datetime.now(UTC).isoformat(),
+                                    }
+                                )
                         active_char = EntityReferenceResolver.get_active_character(d_state)
                         d_state.last_assistant_action = {
                             "action": "image_generate",
@@ -4272,14 +5249,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             "asset_ids": new_asset_ids,
                             "completed": True,
                         }
-                        d_state.tool_result_sets.append({
-                            "result_set_id": job_id,
-                            "tool": "image_generate",
-                            "ordered_asset_ids": new_asset_ids,
-                        })
+                        d_state.tool_result_sets.append(
+                            {
+                                "result_set_id": job_id,
+                                "tool": "image_generate",
+                                "ordered_asset_ids": new_asset_ids,
+                            }
+                        )
                         service.dialogue_state_service.save(d_state)
                 except Exception:
-                    logger.warning("Failed to record generated assets in dialogue state during poll_tool", exc_info=True)
+                    logger.warning(
+                        "Failed to record generated assets in dialogue state during poll_tool",
+                        exc_info=True,
+                    )
 
             return {
                 "id": job_id,
@@ -4296,8 +5278,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/tools")
     async def list_tools(request: Request) -> list[dict[str, Any]]:
         from .tools import load_all_tools
+
         load_all_tools()
         from .tools.dynamic_tools import sync_dynamic_tools
+
         sync_dynamic_tools()
         tools = registry.get_all_tools()
         owner_auto = tool_policy.is_owner_unattended_auto_approve(
@@ -4364,10 +5348,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "updatedAt": saved.get("updatedAt"),
         }
 
+    @app.post("/v1/tools/approvals/confirm")
+    @app.post("/api/v1/tools/approvals/confirm")
+    async def approve_tool_call(request: Request) -> dict[str, Any]:
+        """The user's sign-off on a pending tool challenge, separate from running it.
+
+        This is deliberately a distinct authenticated request: receiving an
+        approval token from /v1/tools/execute proves nothing, so a caller
+        cannot obtain and redeem it in a single automated step.
+        """
+        try:
+            payload = await request.json()
+        except Exception:
+            payload = None
+        token = payload.get("approvalToken") if isinstance(payload, dict) else None
+        if not isinstance(token, str) or not token or len(token) > 128:
+            raise HTTPException(status_code=422, detail="approvalToken is required")
+        owner = _resolved_tool_owner(_resolve_user_id(request))
+        ok, reason, tool_name = get_tool_approval_service().approve(token=token, user_id=owner)
+        if not ok:
+            logger.warning("Rejected tool approval for %s: %s", tool_name or "?", reason)
+            raise HinaaError(
+                "TOOL_APPROVAL_INVALID",
+                "That approval request is invalid, expired,"
+                " or not yours. Ask HINAA to run the action again.",
+                403,
+                False,
+                True,
+            )
+        return {"status": "approved", "toolName": tool_name}
+
     @app.post("/v1/tools/execute")
     @app.post("/api/v1/tools/execute")
     async def execute_tool(request: Request, body: ToolRequest) -> dict[str, Any]:
         from .tools.dynamic_tools import sync_dynamic_tools
+
         sync_dynamic_tools()
         tool_def = registry.get_tool(body.toolName)
         if not tool_def:
@@ -4377,23 +5392,93 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not verdict.permitted:
             raise HinaaError(verdict.code, verdict.message, 403, False, True)
         tool_policy.check_arguments(body.toolName, body.parameters)
-        is_user_approved = body.confirmed and body.approvalSource == "user"
 
-        # Check if caller supplied challengeId for approval consumption
+        # Identity comes from the server, never the body; resolved once here so
+        # the approval token and the execution are bound to the same owner.
+        approval_owner = _resolved_tool_owner(_resolve_user_id(request))
+        body_claims_approval = body.confirmed and body.approvalSource == "user"
+
+        # A tool is high-risk if the registry says so or if it is on the
+        # never-run-on-a-caller's-say-so list. Policy waivers may relax
+        # server approval for low/medium-risk tools, never for these.
+        is_high_risk_tool = (
+            tool_def.name in ALWAYS_REQUIRE_APPROVAL
+            or int(tool_def.risk_tier or 1) >= 3
+            or str(tool_def.risk_level or "").lower() == "high"
+        )
+        needs_server_approval = requires_server_approval(tool_def) and (
+            is_high_risk_tool or not tool_policy.confirmation_waived(body.toolName)
+        )
+
+        # Legacy server-issued single-use challenge (durable_approvals). The gate
+        # only accepts an APPROVED, unexpired, unconsumed challenge bound to the
+        # same tenant and arguments, and consumes it atomically, so it is real
+        # approval rather than a client assertion.
+        is_user_approved = False
         challenge_id = getattr(body, "challengeId", None) or body.parameters.get("challenge_id")
         if challenge_id:
             from .security.action_approvals import get_approval_gate
+
             gate = get_approval_gate()
-            tenant = getattr(body, "tenantId", None) or getattr(request.state, "tenant_id", None) or "default_tenant"
+            tenant = (
+                getattr(body, "tenantId", None)
+                or getattr(request.state, "tenant_id", None)
+                or "default_tenant"
+            )
             ok, msg = gate.verify_and_consume(challenge_id, body.parameters, tenant_id=tenant)
             if not ok:
                 raise HinaaError("APPROVAL_VERIFICATION_FAILED", msg, 403, False, True)
             is_user_approved = True
 
+        if needs_server_approval and not is_user_approved:
+            # High-risk: a client-sent confirmed/approvalSource proves nothing.
+            # The token is pending until /v1/tools/approvals/confirm is called,
+            # so obtaining it from this endpoint does not approve anything.
+            approvals = get_tool_approval_service()
+            if not body.approvalToken:
+                challenge = approvals.issue(
+                    user_id=approval_owner, tool_name=tool_def.name, parameters=body.parameters
+                )
+                return JSONResponse(
+                    status_code=409,
+                    content={
+                        "status": "approval_required",
+                        "code": "TOOL_APPROVAL_REQUIRED",
+                        "message": f"Approve the {tool_def.display_name} action before HINAA runs "
+                            f"it.",
+                        "toolName": tool_def.name,
+                        "approvalToken": challenge.token,
+                        "expiresAt": challenge.expires_at,
+                        "parametersDigest": challenge.parameters_digest,
+                        "retryable": False,
+                        "userActionRequired": True,
+                    },
+                )
+            ok, reason = approvals.redeem(
+                token=body.approvalToken,
+                user_id=approval_owner,
+                tool_name=tool_def.name,
+                parameters=body.parameters,
+            )
+            if not ok:
+                logger.warning("Rejected tool approval token for %s: %s", tool_def.name, reason)
+                raise HinaaError(
+                    "TOOL_APPROVAL_INVALID",
+                    "That approval is invalid, expired, already used,"
+                    " or for different arguments. Approve the action again.",
+                    403,
+                    False,
+                    True,
+                )
+            is_user_approved = True
+        elif not needs_server_approval:
+            is_user_approved = body_claims_approval or is_user_approved
+
         is_safe_standing_consent = (
             body.confirmed
             and body.approvalSource == "standing-consent"
-            and body.toolName in (
+            and body.toolName
+            in (
                 "image_search",
                 "web_search",
                 "web_answer",
@@ -4427,12 +5512,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "codebase_search",
             )
         )
-        # Directive v3.0: Tier 3 & 4 process execution and destructive tools strictly require user approval
+        # Directive v3.0: Tier 3 & 4 process execution and destructive tools
+        # strictly require user approval
         is_tier3_or_4 = tool_def.risk_tier >= 3 or body.toolName in (
-            "terminal_execute", "shell_execute", "terminal_hands", "app_launch",
-            "coding_agent", "clean_room_loop", "subagent_fork", "delete_file",
-            "delete_content_post", "delete_project", "send_email", "social_publish",
-            "phone_call_user", "whatsapp_send"
+            "terminal_execute",
+            "shell_execute",
+            "terminal_hands",
+            "app_launch",
+            "coding_agent",
+            "clean_room_loop",
+            "subagent_fork",
+            "delete_file",
+            "delete_content_post",
+            "delete_project",
+            "send_email",
+            "social_publish",
+            "phone_call_user",
+            "whatsapp_send",
         )
         if is_tier3_or_4:
             is_safe_standing_consent = False
@@ -4440,8 +5536,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             active_settings,
             request.headers.get("host"),
         )
+        # The unattended-autonomy waiver is for convenience on ordinary tools.
+        # It must never stand in for approval of a high-risk one (Cubic P1).
         if tool_def.requires_confirmation and not (
-            owner_auto
+            (owner_auto and not is_high_risk_tool)
             or is_user_approved
             or is_safe_standing_consent
             or tool_policy.confirmation_waived(body.toolName)
@@ -4459,12 +5557,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=500, detail="Tool handler not registered")
 
         from .integrations_hub import mcp_agent_tools
+
         _mcp_token = mcp_agent_tools.set_user_approved(bool(is_user_approved))
         try:
             import inspect
             from typing import get_type_hints
+
             from pydantic import BaseModel
-            
+
             sig = inspect.signature(handler)
             parsed_params = body.parameters.copy()
 
@@ -4480,9 +5580,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 parsed_params["reference_images"] = list(body.reference_images)
             if body.imageUrl and not parsed_params.get("imageUrl"):
                 parsed_params["imageUrl"] = body.imageUrl
-            
-            # Normalize prompt alias variations if model passed 'description', 'text', 'query', or 'prompt_text'
-            if tool_def.name in ("image_generate", "magnific_image_generate", "freepik_image_generate"):
+
+            # Normalize prompt alias variations if the model passed
+            # 'description', 'text', 'query', or 'prompt_text'
+            if tool_def.name in (
+                "image_generate",
+                "magnific_image_generate",
+                "freepik_image_generate",
+            ):
                 if "prompt" not in parsed_params:
                     prompt_val = (
                         parsed_params.get("description")
@@ -4523,8 +5628,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raw_u = str(parsed_params["url"]).strip()
                 if " " in raw_u or "\n" in raw_u or "." not in raw_u:
                     from urllib.parse import quote_plus
+
                     parsed_params["url"] = f"https://www.google.com/search?q={quote_plus(raw_u)}"
-            
+
             # Server-resolved owner identity overrides client payload. Both
             # halves have to agree: /v1/tools/poll looks the row up under
             # _workspace_user_id, and when identity is unresolvable the execute
@@ -4569,11 +5675,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 parsed_params = compiled_web_query_parameters(dict(parsed_params))
 
             # Validate required parameters before invoking handler
-            missing = [name for name in tool_def.required_parameters if name not in parsed_params or parsed_params[name] is None]
+            missing = [
+                name
+                for name in tool_def.required_parameters
+                if name not in parsed_params or parsed_params[name] is None
+            ]
             if missing:
                 raise HinaaError(
                     "TOOL_ARGUMENTS_INVALID",
-                    f"Missing required argument(s) for {tool_def.display_name}: {', '.join(missing)}.",
+                    (f"Missing required argument(s) for {tool_def.display_name}: "
+                        f"{', '.join(missing)}."),
                     422,
                     False,
                     True,
@@ -4582,8 +5693,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if sig.parameters:
                 first_param = list(sig.parameters.values())[0]
                 try:
-                    param_type = get_type_hints(handler).get(first_param.name, first_param.annotation)
-                except (NameError, TypeError):
+                    param_type = get_type_hints(handler).get(
+                        first_param.name, first_param.annotation
+                    )
+                except NameError, TypeError:
                     param_type = first_param.annotation
                 if inspect.isclass(param_type) and issubclass(param_type, BaseModel):
                     parsed_params = param_type(**parsed_params)
@@ -4608,15 +5721,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/v1/terminal/execute")
     @app.post("/api/v1/terminal/execute")
     async def execute_terminal_endpoint(request: Request) -> dict[str, Any]:
-        """Execute terminal commands in native OS or Kali Linux WSL with structured security reporting."""
+        """Execute terminal commands in native OS or Kali Linux WSL with structured
+        security reporting."""
         body = await request.json()
         from hinaa_api.tools.terminal_hands import execute_terminal_hands
+
         return await execute_terminal_hands(body)
 
     # -----------------------------------------------------------------------
     # Frontier Agent Harness & Fleet Endpoints
     # -----------------------------------------------------------------------
     from .routers.harness_router import router as harness_router
+
     app.include_router(harness_router)
 
     # -----------------------------------------------------------------------
@@ -4642,20 +5758,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         query_text = body.get("query", "").strip()
         top_k = int(body.get("top_k", 4))
         score_threshold = float(body.get("score_threshold", 0.15))
-        results = service.rag_service.query(query_text, top_k=top_k, score_threshold=score_threshold)
+        results = service.rag_service.query(
+            query_text, top_k=top_k, score_threshold=score_threshold
+        )
 
         formatted = []
         for r in results:
-            formatted.append({
-                "chunk_id": r.result.chunk.chunk_id,
-                "document_id": r.result.chunk.metadata.document_id,
-                "source": r.result.chunk.metadata.source,
-                "section": r.result.chunk.metadata.section_path,
-                "final_score": round(r.final_score, 4),
-                "relevance_score": round(r.relevance_score, 4),
-                "authority_score": round(r.authority_score, 4),
-                "text": r.result.chunk.text,
-            })
+            formatted.append(
+                {
+                    "chunk_id": r.result.chunk.chunk_id,
+                    "document_id": r.result.chunk.metadata.document_id,
+                    "source": r.result.chunk.metadata.source,
+                    "section": r.result.chunk.metadata.section_path,
+                    "final_score": round(r.final_score, 4),
+                    "relevance_score": round(r.relevance_score, 4),
+                    "authority_score": round(r.authority_score, 4),
+                    "text": r.result.chunk.text,
+                }
+            )
         return {
             "status": "success",
             "query": query_text,
@@ -4704,7 +5824,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "specs_indexed": indexed,
             "total_index_chunks": service.rag_service.total_chunks,
         }
-
 
     def _resolved_tool_owner(server_user_id: str | None) -> str:
         """Map an auth subject to the users.id a durable task may reference.
@@ -4896,7 +6015,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             else None
         )
         if body.status == "completed" and runtime_run:
-            raise HTTPException(status_code=409, detail="Runtime run cannot be completed directly by client while executing.")
+            raise HTTPException(
+                status_code=409,
+                detail="Runtime run cannot be completed directly by client while executing.",
+            )
 
         run = workspace_service.update_agent_run(user_id, run_id, body.status, body.summary)
         if run is None:
@@ -4907,11 +6029,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 before = len(agent_runtime.get_events(run_id, {user_id}) or [])
                 agent_runtime.cancel(run_id, {user_id})
                 runtime_events = (agent_runtime.get_events(run_id, {user_id}) or [])[before:]
-            elif body.status == "running" and runtime_run.status in {RunStatus.QUEUED, RunStatus.AWAITING_CONFIRMATION}:
+            elif body.status == "running" and runtime_run.status in {
+                RunStatus.QUEUED,
+                RunStatus.AWAITING_CONFIRMATION,
+            }:
                 _schedule_project_run(runtime_run)
             elif body.status == "completed":
                 plan = agent_runtime.get_plan(run_id)
-                step = next((s for s in plan.steps if s.status.value == "running"), None) if plan else None
+                step = (
+                    next((s for s in plan.steps if s.status.value == "running"), None)
+                    if plan
+                    else None
+                )
                 if plan and step:
                     runtime_events = agent_runtime.complete_stream_turn(
                         runtime_run,
@@ -4921,7 +6050,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     )
             elif body.status == "failed":
                 plan = agent_runtime.get_plan(run_id)
-                step = next((s for s in plan.steps if s.status.value == "running"), None) if plan else None
+                step = (
+                    next((s for s in plan.steps if s.status.value == "running"), None)
+                    if plan
+                    else None
+                )
                 runtime_events = agent_runtime.fail_stream_turn(
                     runtime_run,
                     step=step,
@@ -4976,7 +6109,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"runId": run_id, "steps": [s.model_dump(mode="json") for s in steps]}
 
     @app.get("/v1/agent/runs/{run_id}/events")
-    async def list_agent_run_events(request: Request, run_id: str, after: int = 0) -> dict[str, Any]:
+    async def list_agent_run_events(
+        request: Request, run_id: str, after: int = 0
+    ) -> dict[str, Any]:
         user_id = _agent_user_ids(request)
         events = agent_runtime.get_events(run_id, user_id)
         if events is None:
@@ -5010,8 +6145,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             workspace_service.update_agent_run(run.user_id, run_id, "running")
             if agent_runtime.get_plan(run.run_id):
                 _schedule_project_run(run)
-        if not run.project_id and agent_runtime.get_plan(run.run_id) and run.status == RunStatus.EXECUTING:
-            task = asyncio.create_task(agent_runtime.execute(run), name=f"hinaa-resume-{run.run_id}")
+        if (
+            not run.project_id
+            and agent_runtime.get_plan(run.run_id)
+            and run.status == RunStatus.EXECUTING
+        ):
+            task = asyncio.create_task(
+                agent_runtime.execute(run), name=f"hinaa-resume-{run.run_id}"
+            )
             tool_tasks.add(task)
             task.add_done_callback(tool_tasks.discard)
         return run.model_dump(mode="json")
@@ -5038,6 +6179,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Run not found")
         return run.model_dump(mode="json")
 
+    def _run_owner(request: Request) -> str:
+        uid = _resolve_user_id(request)
+        if uid:
+            return uid
+        if memory_service is None and active_settings.auth_mode == "dev" and not reached_through_edge(request):
+            return request.headers.get("X-HINAA-Dev-User") or "default_user"
+        raise HTTPException(status_code=401, detail="Sign in to access agent runs")
+
+    def _owned_run(request: Request, run_id: str):
+        from .agent.live_agentic_service import get_agentic_store
+
+        owner = _run_owner(request)
+        rec = get_agentic_store().load(run_id)
+        if rec is None or rec.run_id != run_id or rec.user_id != owner:
+            raise HTTPException(status_code=404, detail="Agentic run not found")
+        return rec
+
     @app.post("/v1/agent/agentic-runs")
     @app.post("/api/v1/agent/agentic-runs")
     async def create_agentic_run(
@@ -5049,9 +6207,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         goal = str(body.get("goal") or "").strip()
         if not goal:
             raise HTTPException(status_code=400, detail="goal is required")
-        user_id = _resolve_user_id(request) or "default_user"
+        user_id = _run_owner(request)
         allowed = set(body["allowedTools"]) if isinstance(body.get("allowedTools"), list) else None
-        ws_dir = body.get("workspacePath") or os.environ.get("HINAA_LOCAL_WORKSPACE_DIR") or str(project_root())
+        ws_dir = (
+            body.get("workspacePath")
+            or os.environ.get("HINAA_LOCAL_WORKSPACE_DIR")
+            or str(project_root())
+        )
         rec = await run_agentic_job(
             goal=goal,
             router=service.router,
@@ -5063,37 +6225,37 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             workspace_root=str(ws_dir),
             host_header=request.headers.get("host"),
             max_steps=min(max(1, int(body.get("maxSteps") or 8)), 12),
+            allow_fallback=False if body.get("allowFallback") is False else None,
         )
         return rec.model_dump(mode="json")
 
     @app.get("/v1/agent/agentic-runs")
     @app.get("/api/v1/agent/agentic-runs")
-    async def list_agentic_runs() -> dict[str, Any]:
+    async def list_agentic_runs(request: Request) -> dict[str, Any]:
         from .agent.live_agentic_service import get_agentic_store
 
-        runs = get_agentic_store().list_runs(limit=50)
-        return {"status": "ok", "count": len(runs), "runs": [r.model_dump(mode="json") for r in runs]}
+        owner = _run_owner(request)
+        runs = [rec for rec in get_agentic_store().list_runs(limit=50) if rec.user_id == owner]
+        return {
+            "status": "ok",
+            "count": len(runs),
+            "runs": [r.model_dump(mode="json") for r in runs],
+        }
 
     @app.get("/v1/agent/agentic-runs/{run_id}")
     @app.get("/api/v1/agent/agentic-runs/{run_id}")
-    async def get_agentic_run(run_id: str) -> dict[str, Any]:
-        from .agent.live_agentic_service import get_agentic_store
-
-        rec = get_agentic_store().load(run_id)
-        if rec is None:
-            raise HTTPException(status_code=404, detail="Agentic run not found")
+    async def get_agentic_run(request: Request, run_id: str) -> dict[str, Any]:
+        rec = _owned_run(request, run_id)
         return rec.model_dump(mode="json")
 
     @app.get("/v1/agent/agentic-runs/{run_id}/trace")
     @app.get("/api/v1/agent/agentic-runs/{run_id}/trace")
-    async def get_agentic_run_trace(run_id: str) -> dict[str, Any]:
+    async def get_agentic_run_trace(request: Request, run_id: str) -> dict[str, Any]:
         from .agent.live_agentic_service import get_agentic_store
 
         store = get_agentic_store()
-        rec = store.load(run_id)
+        _owned_run(request, run_id)
         trace = store.load_trace(run_id)
-        if rec is None and not trace:
-            raise HTTPException(status_code=404, detail="Agentic run trace not found")
         return {"status": "ok", "runId": run_id, "count": len(trace), "trace": trace}
 
     @app.post("/v1/agent/agentic-runs/{run_id}/approve")
@@ -5109,9 +6271,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
         store = get_agentic_store()
-        rec = store.load(run_id)
-        if rec is None:
-            raise HTTPException(status_code=404, detail="Agentic run not found")
+        rec = _owned_run(request, run_id)
         approved_hash = str(body.get("argumentsHash") or body.get("arguments_hash") or "").strip()
         pending = rec.result.pending_approval
         if pending is None:
@@ -5181,10 +6341,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/v1/agent/agentic-runs/{run_id}/steer")
     @app.post("/api/v1/agent/agentic-runs/{run_id}/steer")
     async def steer_agentic_run_endpoint(
-        run_id: str, body: dict[str, Any] = Body(default_factory=dict)
+        request: Request, run_id: str, body: dict[str, Any] = Body(default_factory=dict)
     ) -> dict[str, Any]:
         from .agent.live_agentic_service import get_agentic_store, steer_agentic_run
 
+        _owned_run(request, run_id)
         direction = str(body.get("message") or body.get("direction") or "").strip()
         if not direction:
             raise HTTPException(status_code=400, detail="Steering message is required")
@@ -5195,17 +6356,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/v1/agent/agentic-runs/{run_id}/stream")
     @app.get("/api/v1/agent/agentic-runs/{run_id}/stream")
-    async def stream_agentic_run(request: Request, run_id: str, format: str | None = None) -> StreamingResponse:
+    async def stream_agentic_run(
+        request: Request, run_id: str, format: str | None = None
+    ) -> StreamingResponse:
         from .agent.live_agentic_service import get_agentic_store, subscribe_agentic_events
 
         store = get_agentic_store()
-        wants_sse = (format or "").lower() == "sse" or "text/event-stream" in (request.headers.get("accept") or "").lower()
+        _owned_run(request, run_id)
+        wants_sse = (format or "").lower() == "sse" or "text/event-stream" in (
+            request.headers.get("accept") or ""
+        ).lower()
 
         async def _event_stream():
             async for evt_name, evt_payload in subscribe_agentic_events(run_id, store=store):
                 frame = json.dumps({"type": evt_name, **evt_payload}, ensure_ascii=False)
                 if wants_sse:
-                    yield f"data: {frame}\n\n".encode("utf-8")
+                    yield f"data: {frame}\n\n".encode()
                 else:
                     yield (frame + "\n").encode("utf-8")
 
@@ -5221,36 +6387,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from .agent.live_agentic_service import get_agentic_store, subscribe_agentic_events
 
         store = get_agentic_store()
+        _owned_run(request, session_id)
 
         async def _sse_stream():
             try:
-                async for evt_name, evt_payload in subscribe_agentic_events(session_id, store=store):
+                async for evt_name, evt_payload in subscribe_agentic_events(
+                    session_id, store=store
+                ):
                     if await request.is_disconnected():
                         break
                     frame = json.dumps({"type": evt_name, **evt_payload}, ensure_ascii=False)
-                    yield f"data: {frame}\n\n".encode("utf-8")
+                    yield f"data: {frame}\n\n".encode()
             except asyncio.CancelledError:
                 pass
 
         return StreamingResponse(
             _sse_stream(),
             media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
         )
 
     @app.post("/v1/sessions/{session_id}/stop")
     @app.post("/api/v1/sessions/{session_id}/stop")
-    async def stop_session_run(session_id: str) -> dict[str, Any]:
+    async def stop_session_run(request: Request, session_id: str) -> dict[str, Any]:
         from .agent.live_agentic_service import cancel_active_agentic_run
 
+        _owned_run(request, session_id)
         stopped = cancel_active_agentic_run(session_id)
         return {"ok": True, "sessionId": session_id, "stopped": bool(stopped)}
 
     @app.post("/v1/agent/agentic-runs/{run_id}/cancel")
     @app.post("/api/v1/agent/agentic-runs/{run_id}/cancel")
-    async def cancel_agentic_run(run_id: str) -> dict[str, Any]:
+    async def cancel_agentic_run(request: Request, run_id: str) -> dict[str, Any]:
         from .agent.live_agentic_service import cancel_active_agentic_run, get_agentic_store
 
+        _owned_run(request, run_id)
         ok = cancel_active_agentic_run(run_id)
         if not ok:
             raise HTTPException(status_code=404, detail="Agentic run not found")
@@ -5274,10 +6449,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/v1/cognitive/runs")
     @app.post("/api/v1/cognitive/runs")
-    async def execute_cognitive_run(request: Request, body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    async def execute_cognitive_run(
+        request: Request, body: dict[str, Any] = Body(default_factory=dict)
+    ) -> dict[str, Any]:
         user_id = _resolve_user_id(request) or "default_user"
         text = body.get("text", "")
-        session_id = body.get("sessionId") or body.get("conversationId") or f"sess_{uuid4().hex[:8]}"
+        session_id = (
+            body.get("sessionId") or body.get("conversationId") or f"sess_{uuid4().hex[:8]}"
+        )
         project_id = body.get("projectId")
         run = await cognitive_kernel.execute_turn(
             text=text,
@@ -5357,12 +6536,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/v1/enterprise/export-compliance")
     @app.post("/api/v1/enterprise/export-compliance")
-    async def enterprise_export_compliance(request: Request, body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    async def enterprise_export_compliance(
+        request: Request, body: dict[str, Any] = Body(default_factory=dict)
+    ) -> dict[str, Any]:
         """GDPR / SOC2 data lake export."""
         user_id = _resolve_user_id(request) or body.get("userId") or "default_user"
         lake = get_data_lake()
         return lake.export_compliance_archive(user_id=user_id)
-
 
     @app.post("/v1/projects/{project_id}/artifacts", status_code=201)
     async def create_project_artifact(
@@ -5387,7 +6567,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Render any markdown document (chat answer, research brief, plan)
         into a real multi-page PDF — branded, paginated, table-aware."""
         from fastapi.responses import Response as _Response
+
         from .documents.pdf import render_markdown_pdf, safe_filename
+
         try:
             data = render_markdown_pdf(
                 body.markdown,
@@ -5420,11 +6602,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/v1/documents/pptx")
     @app.post("/api/v1/documents/pptx")
     async def export_document_pptx(body: DocumentPdfBody) -> Response:
-        """Render any markdown document into an executive 16:9 PowerPoint (.pptx) presentation deck."""
+        """Render any markdown document into an executive 16:9 PowerPoint
+        (.pptx) presentation deck."""
         from fastapi.responses import Response as _Response
+
         from .artifacts.document_ast import DocumentParser
         from .artifacts.exporters.pptx_exporter import PptxExporter
         from .documents.pdf import safe_filename
+
         try:
             parser = DocumentParser()
             doc_ast = parser.parse(body.markdown, title=body.title or "Executive Briefing")
@@ -5444,7 +6629,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not data or len(data) > 50_000_000:
             raise HTTPException(status_code=413, detail="Presentation deck too large to render")
         raw_name = safe_filename(body.title)
-        filename = raw_name[:-4] + ".pptx" if raw_name.lower().endswith(".pdf") else f"{raw_name}.pptx"
+        filename = (
+            raw_name[:-4] + ".pptx" if raw_name.lower().endswith(".pdf") else f"{raw_name}.pptx"
+        )
         return _Response(
             content=data,
             media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -5456,10 +6643,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/v1/prodcamp/features")
     @app.get("/api/v1/prodcamp/features")
-    async def get_prodcamp_features(status: str | None = None, search: str | None = None, limit: int = 20):
+    async def get_prodcamp_features(
+        status: str | None = None, search: str | None = None, limit: int = 20
+    ):
         """Retrieve features and roadmap from ProdCamp."""
-        from .tools.prodcamp import prodcamp_list_features, ListFeaturesParams
-        result = await prodcamp_list_features(ListFeaturesParams(status=status, search=search, limit=limit))
+        from .tools.prodcamp import ListFeaturesParams, prodcamp_list_features
+
+        result = await prodcamp_list_features(
+            ListFeaturesParams(status=status, search=search, limit=limit)
+        )
         return {"result": result}
 
     @app.post("/v1/prodcamp/feedback")
@@ -5467,7 +6659,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def post_prodcamp_feedback(request: Request):
         """Submit feedback or feature requests into ProdCamp."""
         body = await request.json()
-        from .tools.prodcamp import prodcamp_submit_feedback, SubmitFeedbackParams
+        from .tools.prodcamp import SubmitFeedbackParams, prodcamp_submit_feedback
+
         result = await prodcamp_submit_feedback(
             SubmitFeedbackParams(
                 content=body.get("content", ""),
@@ -5482,12 +6675,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def post_prodcamp_feature(request: Request):
         """Create a new roadmap feature in ProdCamp."""
         body = await request.json()
-        from .tools.prodcamp import prodcamp_create_feature, CreateFeatureParams
+        from .tools.prodcamp import CreateFeatureParams, prodcamp_create_feature
+
         result = await prodcamp_create_feature(
             CreateFeatureParams(
                 name=body.get("name", ""),
                 status_caption=body.get("statusCaption") or body.get("status_caption") or "Backlog",
-                priority_caption=body.get("priorityCaption") or body.get("priority_caption") or "Normal",
+                priority_caption=body.get("priorityCaption")
+                or body.get("priority_caption")
+                or "Normal",
                 is_public=body.get("isPublic", True),
             )
         )
@@ -5498,6 +6694,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def observe_vision_frame(body: VisionObserveBody):
         """Analyze a live screen or webcam frame via Gemini 3.8 Flash multimodal vision."""
         from .intelligence.live_vision import live_vision_service
+
         return await live_vision_service.observe_frame(
             frame_base64=body.frame,
             query=body.query,
@@ -5508,7 +6705,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/v1/vision/react")
     @app.post("/api/v1/vision/react")
     async def react_to_vision_frame(body: VisionReactBody):
-        """Consent-gated webcam frame -> structured in-character reaction. Frames are never stored."""
+        """Consent-gated webcam frame -> structured in-character reaction.
+        Frames are never stored."""
         from .intelligence import companion_vision as cv
 
         if not body.consent:
@@ -5522,20 +6720,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 store_observations=body.storeObservations,
             )
         except cv.FrameTooLarge:
-            raise HTTPException(status_code=413, detail="Frame exceeds 300KB cap.")
+            raise HTTPException(status_code=413, detail="Frame exceeds 300KB cap.") from None
         except cv.InvalidFrame as err:
-            raise HTTPException(status_code=400, detail=str(err))
+            raise HTTPException(status_code=400, detail=str(err)) from err
 
     @app.get("/v1/companion/briefing")
     @app.get("/api/v1/companion/briefing")
-    async def get_companion_briefing(request: Request, companion_id: str = "hinaa"):
+    async def get_companion_briefing(
+        request: Request, companion_id: str = "hinaa", tone: str = "companion"
+    ):
         """Generate a contextual, proactive morning/work briefing."""
         user_id = _resolve_user_id(request) or "dev_user"
         from .intelligence.proactive_briefing import generate_proactive_briefing
+
         return await generate_proactive_briefing(
             user_id=user_id,
             memory_service=memory_service,
             companion_id=companion_id,
+            tone=tone,
         )
 
     @app.post("/v1/agents/swarm/execute")
@@ -5543,6 +6745,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def execute_agent_swarm(body: SwarmExecutionBody):
         """Execute an autonomous background multi-agent swarm mission."""
         from .agents.worker_hive import worker_hive
+
         return await worker_hive.execute_mission(
             mission=body.mission,
             tasks=body.tasks,
@@ -5550,7 +6753,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     @app.get("/v1/projects/artifacts/{artifact_id}/export")
-    async def export_project_artifact(request: Request, artifact_id: str, format: str = "md") -> Response:
+    async def export_project_artifact(
+        request: Request, artifact_id: str, format: str = "md"
+    ) -> Response:
         exported = workspace_service.export_artifact_markdown(
             _workspace_user_id(request), artifact_id
         )
@@ -5559,7 +6764,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         filename, content = exported
         if format.lower() == "pdf":
             from .documents.pdf import render_markdown_pdf, safe_filename
-            data = render_markdown_pdf(content, title=filename.removesuffix(".md") or "HINAA artifact")
+
+            data = render_markdown_pdf(
+                content, title=filename.removesuffix(".md") or "HINAA artifact"
+            )
             return Response(
                 content=data,
                 media_type="application/pdf",
@@ -5656,6 +6864,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Phase 14 Artifact OS Surface extracted to routers/artifacts_router.py
     from .routers.artifacts_router import build_artifacts_router
+
     app.include_router(build_artifacts_router(artifact_service, active_settings))
 
     @app.get("/v1/conversations")
@@ -5666,10 +6875,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         offset: int = 0,
     ) -> list[dict[str, Any]]:
         if auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required to view conversations", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required to view conversations", 401, True
+            )
         if memory_service is None:
             return []
-        return memory_service.list_conversations(auth.user_id, limit=max(1, min(limit, 100)), offset=max(0, offset))
+        return memory_service.list_conversations(
+            auth.user_id, limit=max(1, min(limit, 100)), offset=max(0, offset)
+        )
 
     @app.get("/v1/conversations/{conversation_id}/messages")
     @app.get("/api/v1/conversations/{conversation_id}/messages")
@@ -5695,14 +6908,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> dict[str, Any]:
         if memory_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required for conversation updates", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required for conversation updates", 401, True
+            )
         title = body.title.strip()
         if not title:
             raise HTTPException(status_code=422, detail="Conversation title cannot be empty")
         if not memory_service.update_conversation_title(auth.user_id, conversation_id, title):
             raise HTTPException(status_code=404, detail="Conversation not found")
         conversations = memory_service.list_conversations(auth.user_id, limit=100)
-        return next((item for item in conversations if item["id"] == conversation_id), {"id": conversation_id, "title": title})
+        return next(
+            (item for item in conversations if item["id"] == conversation_id),
+            {"id": conversation_id, "title": title},
+        )
+
+    @app.delete("/v1/conversations/{conversation_id}")
+    @app.delete("/api/v1/conversations/{conversation_id}")
+    async def delete_conversation(
+        conversation_id: str,
+        auth: AuthContext | None = Depends(conversation_auth),
+    ) -> dict[str, Any]:
+        if memory_service is None or auth is None:
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required to delete conversations", 401, True
+            )
+        return memory_service.clear_conversation(auth.user_id, conversation_id)
 
     @app.get("/v1/conversations/{conversation_id}/working-context")
     @app.get("/api/v1/conversations/{conversation_id}/working-context")
@@ -5712,7 +6942,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         limit: int = 12,
     ) -> dict[str, Any]:
         if memory_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required for conversation context", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required for conversation context", 401, True
+            )
         return memory_service.recent_working_context(
             auth.user_id,
             conversation_id,
@@ -5727,7 +6959,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> dict[str, Any]:
         if memory_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required for reference resolution", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required for reference resolution", 401, True
+            )
         return memory_service.resolve_reference_intent(
             auth.user_id,
             conversation_id,
@@ -5772,7 +7006,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> dict[str, Any]:
         if auth is None:
             raise HinaaError("AUTH_REQUIRED", "Authentication required for reminders", 401, True)
-        return cancel_reminder(user_id=auth.user_id, reminder_id=reminder_id, settings=active_settings)
+        return cancel_reminder(
+            user_id=auth.user_id, reminder_id=reminder_id, settings=active_settings
+        )
 
     @app.get("/v1/training/candidates")
     async def list_training_candidates(
@@ -5793,7 +7029,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> dict[str, Any]:
         if task_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required for task management", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required for task management", 401, True
+            )
         return task_service.create_task(
             owner_id=auth.user_id,
             goal=body.goal,
@@ -5830,7 +7068,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> dict[str, Any]:
         if task_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required for task retrieval", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required for task retrieval", 401, True
+            )
         return task_service.get_task(auth.user_id, task_id)
 
     @app.get("/v1/tasks/{task_id}/events")
@@ -5849,7 +7089,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> list[dict[str, Any]]:
         if task_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required for task checkpoints", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required for task checkpoints", 401, True
+            )
         return task_service.list_checkpoints(auth.user_id, task_id)
 
     @app.post("/v1/tasks/resolve")
@@ -5858,7 +7100,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> dict[str, Any]:
         if task_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required for task resolution", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required for task resolution", 401, True
+            )
         return task_service.resolve_active_task(
             auth.user_id,
             text=body.text,
@@ -5900,7 +7144,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if task_service is None or auth is None:
             raise HinaaError("AUTH_REQUIRED", "Authentication required to complete step", 401, True)
         output_ids = body.outputArtifactIds if body else None
-        return task_service.complete_step(auth.user_id, task_id, step_id, output_artifact_ids=output_ids)
+        return task_service.complete_step(
+            auth.user_id, task_id, step_id, output_artifact_ids=output_ids
+        )
 
     @app.post("/v1/tasks/{task_id}/steps/{step_id}/complete-with-lease")
     async def complete_task_step_with_lease(
@@ -5910,7 +7156,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> dict[str, Any]:
         if task_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required to complete leased step", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required to complete leased step", 401, True
+            )
         return task_service.complete_step_with_lease(
             auth.user_id,
             task_id,
@@ -5928,8 +7176,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> dict[str, Any]:
         if task_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required to report step failure", 401, True)
-        return task_service.fail_step(auth.user_id, task_id, step_id, body.reason, retry_limit=body.retryLimit)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required to report step failure", 401, True
+            )
+        return task_service.fail_step(
+            auth.user_id, task_id, step_id, body.reason, retry_limit=body.retryLimit
+        )
 
     @app.post("/v1/tasks/{task_id}/steer")
     async def steer_durable_task(
@@ -5978,7 +7230,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> dict[str, Any]:
         if task_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required to journal side effects", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required to journal side effects", 401, True
+            )
         return task_service.record_side_effect_planned(
             auth.user_id,
             task_id,
@@ -5996,7 +7250,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth: AuthContext | None = Depends(conversation_auth),
     ) -> dict[str, Any]:
         if task_service is None or auth is None:
-            raise HinaaError("AUTH_REQUIRED", "Authentication required to update side effects", 401, True)
+            raise HinaaError(
+                "AUTH_REQUIRED", "Authentication required to update side effects", 401, True
+            )
         return task_service.mark_side_effect_provider_accepted(
             auth.user_id,
             operation_id,
@@ -6038,17 +7294,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         user_id = _resolve_user_id(request)
 
         agent_run = None
-        owner_id = user_id or (
-            active_settings.dev_auth_subject
-            if (active_settings.allow_tunnel_dev_auth or not reached_through_edge(request))
-            else None
-        )
+        owner_id = user_id
+        if not owner_id and memory_service is None and active_settings.auth_mode == "dev" and not reached_through_edge(request):
+            owner_id = _run_owner(request)
         is_agent_request = (
             body.text.strip().startswith(("/deep", "/agent", "/plan", "/workflow"))
             or body.responseMode in ("automation", "research")
-            or bool(re.search(r"\b(deep\s+research|audit\s+the\s+entire|refactor\s+the\s+entire|step\s+by\s+step\s+plan\s+and\s+execute)\b", body.text, re.I))
+            or bool(
+                re.search(
+                    r"\b(deep\s+research|audit\s+the\s+entire|refactor\s+the\s+entire|step\s+by\s+step\s+plan\s+and\s+execute)\b",
+                    body.text,
+                    re.I,
+                )
+            )
         )
-        if active_settings.agent_runtime_enabled and agent_runtime is not None and owner_id and is_agent_request:
+        # Ownership is checked before the stream opens so a foreign
+        # conversation/session id is a plain 404, not an error event mid-stream.
+        service.assert_conversation_access(body, owner_id or user_id)
+        if body.activeAgentRunId:
+            _owned_run(request, body.activeAgentRunId)
+        if (
+            active_settings.agent_runtime_enabled
+            and agent_runtime is not None
+            and owner_id
+            and is_agent_request
+        ):
             agent_run = agent_runtime.create_run(
                 goal=body.text,
                 user_id=owner_id,
@@ -6070,17 +7340,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 provider=body.providerMode,
             )
             turn_completed = False
+            actual_provider = body.providerMode
+            actual_model = body.brainModel or "default"
+            stream_failed = False
             ledger_plan: dict[str, Any] | None = None
             stream_plan = None
             stream_step = None
             pending_runtime_events: list[AgentEvent] = []
             runtime_events_flushed = False
+            from .telemetry.chat_timing import ChatTiming, chat_timing
+            timing = ChatTiming(turn_t0)
+            timing_token = chat_timing.set(timing)
             try:
                 if agent_run:
-                    created_events = agent_runtime.get_events(agent_run.run_id, {agent_run.user_id}) or []
+                    created_events = (
+                        agent_runtime.get_events(agent_run.run_id, {agent_run.user_id}) or []
+                    )
                     if created_events:
                         pending_runtime_events.append(created_events[-1])
-                    stream_plan, stream_step, started_events = agent_runtime.begin_stream_turn(agent_run)
+                    stream_plan, stream_step, started_events = agent_runtime.begin_stream_turn(
+                        agent_run
+                    )
                     pending_runtime_events.extend(started_events)
 
                 final_plan_payload: dict[str, Any] | None = None
@@ -6118,25 +7398,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             time_left = ceiling_at - time.time()
                             if time_left <= 0:
                                 raise TimeoutError()
-                            event = await asyncio.wait_for(
-                                stream_iter.__anext__(),
-                                timeout=max(0.001, min(idle_timeout, time_left)),
-                            )
+                            # Keep async-generator ContextVars in the same task across yields.
+                            async with asyncio.timeout(max(0.001, min(idle_timeout, time_left))):
+                                event = await stream_iter.__anext__()
                     except StopAsyncIteration:
                         break
-                    except (TimeoutError, asyncio.TimeoutError):
-                        raise HinaaError("RUN_TIMEOUT", "Agent run exceeded configured execution deadline.", 408, False)
+                    except TimeoutError:
+                        raise HinaaError(
+                            "RUN_TIMEOUT",
+                            "Agent run exceeded configured execution deadline.",
+                            408,
+                            False,
+                        ) from None
                     try:
                         decoded = json.loads(event.decode("utf-8"))
                         ev_type = decoded.get("type")
-                        if ev_type == "text.delta":
+                        if ev_type == "error":
+                            stream_failed = True
+                        elif ev_type == "text.delta" and decoded.get("delta"):
                             if first_token_ms is None:
                                 first_token_ms = round((time.perf_counter() - turn_t0) * 1000, 2)
                             total_chars_streamed += len(decoded.get("delta", ""))
                         elif ev_type == "plan" and isinstance(decoded.get("plan"), dict):
                             final_plan_payload = decoded["plan"]
                             ledger_plan = final_plan_payload
-                    except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+                            actual_provider = final_plan_payload.get("resolvedProvider") or actual_provider
+                            actual_model = final_plan_payload.get("resolvedModel") or actual_model
+                    except UnicodeDecodeError, json.JSONDecodeError, AttributeError:
                         pass
                     yield event
                     if pending_runtime_events and not runtime_events_flushed:
@@ -6153,18 +7441,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     )
                     for runtime_event in completed_events:
                         yield _runtime_event_payload(runtime_event)
-                turn_completed = True
+                turn_completed = not stream_failed
                 turn_dur_ms = round((time.perf_counter() - turn_t0) * 1000, 2)
                 yield service._event(
                     "telemetry.trace",
                     {
                         "traceId": req_trace_id,
-                        "providerMode": body.providerMode,
-                        "brainModel": body.brainModel or "",
+                        "providerMode": actual_provider,
+                        "brainModel": actual_model,
                         "ttftMs": first_token_ms,
+                        **timing.fields(),
+                        **({"usage": timing.usage} if timing.usage else {}),
                         "totalDurationMs": turn_dur_ms,
                         "charsStreamed": total_chars_streamed,
-                        "status": "completed",
+                        "status": "completed" if turn_completed else "failed",
                     },
                 )
             except HinaaError as error:
@@ -6206,6 +7496,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         yield _runtime_event_payload(runtime_event)
                 raise
             finally:
+                chat_timing.reset(timing_token)
                 # One terminal row per turn: the delivered text and the idle
                 # timestamp the stop-fix is judged by.
                 stream_ledger.record_turn_stop(
@@ -6216,14 +7507,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
                 try:
                     from .telemetry.metrics import record_turn_metrics
+
                     final_turn_dur = round((time.perf_counter() - turn_t0) * 1000, 2)
-                    ttft_val = first_token_ms if first_token_ms is not None else final_turn_dur
                     record_turn_metrics(
                         trace_id=req_trace_id,
-                        provider_id=body.providerMode,
-                        model=body.brainModel or "default",
-                        ttft_ms=ttft_val,
-                        model_latency_ms=ttft_val,
+                        provider_id=actual_provider,
+                        model=actual_model,
+                        ttft_ms=first_token_ms or 0.0,
+                        model_latency_ms=timing.fields().get("providerWaitMs", 0.0),
+                        before_provider_ms=timing.fields().get("beforeProviderMs"),
                         total_turn_ms=final_turn_dur,
                         chars_generated=total_chars_streamed,
                         success=turn_completed,
@@ -6235,10 +7527,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/v1/astra/turns:stream")
     @app.post("/api/v1/astra/turns:stream")
-    async def stream_astra_turn(request: Request, body: AstraRequest = Body(...)) -> StreamingResponse:
+    async def stream_astra_turn(
+        request: Request, body: AstraRequest = Body(...)
+    ) -> StreamingResponse:
         user_id = _resolve_user_id(request)
-        if user_id and not body.user_id:
-            body = body.model_copy(update={"user_id": user_id})
+        # The server-resolved identity always wins: a client-sent user_id used to
+        # be honoured here and let a caller run turns as (and read) another user.
+        body = body.model_copy(update={"user_id": user_id})
 
         async def astra_event_generator():
             async for event in astra_runtime.stream_turn(body):
@@ -6262,125 +7557,156 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/v1/text/humanize", response_model=TextHumanizerResponse)
     async def text_humanize(body: TextHumanizerRequest) -> TextHumanizerResponse:
         import re
-        
+
         text = body.text
-        
+
         protected_map = {}
         counter = [0]
-        
+
         def repl_protect(m):
             key = f"[[PROTECTED_SPAN_{counter[0]}]]"
             protected_map[key] = m.group(0)
             counter[0] += 1
             return key
-            
+
         # Code
-        text = re.sub(r'```.*?```', repl_protect, text, flags=re.DOTALL)
-        text = re.sub(r'`[^`]+`', repl_protect, text)
-        
+        text = re.sub(r"```.*?```", repl_protect, text, flags=re.DOTALL)
+        text = re.sub(r"`[^`]+`", repl_protect, text)
+
         # Markdown Links
-        text = re.sub(r'\[([^\]]+)\]\([^\)]+\)', repl_protect, text)
+        text = re.sub(r"\[([^\]]+)\]\([^\)]+\)", repl_protect, text)
         # Raw Links
-        text = re.sub(r'https?://[^\s]+', repl_protect, text)
-        
+        text = re.sub(r"https?://[^\s]+", repl_protect, text)
+
         # Citations: [1], [1, 2]
-        text = re.sub(r'\[\d+(?:,\s*\d+)*\]', repl_protect, text)
-        
+        text = re.sub(r"\[\d+(?:,\s*\d+)*\]", repl_protect, text)
+
         # Paths: C:\foo\bar or /foo/bar
-        text = re.sub(r'(?:[a-zA-Z]:\\|/)(?:[\w.-]+(?:\\|/))*[\w.-]+', repl_protect, text)
-        
+        text = re.sub(r"(?:[a-zA-Z]:\\|/)(?:[\w.-]+(?:\\|/))*[\w.-]+", repl_protect, text)
+
         # Numbers
-        text = re.sub(r'\b\d+(?:\.\d+)?\b', repl_protect, text)
-        
+        text = re.sub(r"\b\d+(?:\.\d+)?\b", repl_protect, text)
+
         # Emails
-        text = re.sub(r'[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}', repl_protect, text)
-        
+        text = re.sub(r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}", repl_protect, text)
+
         # Hindi (Devanagari)
-        text = re.sub(r'[\u0900-\u097F]+', repl_protect, text)
-        
+        text = re.sub(r"[\u0900-\u097F]+", repl_protect, text)
+
         external_transfer = False
         review_metrics = None
         review_ideas = None
-        
+
         if body.action == "review":
             humanized = text
-            sentences = [s.strip() for s in re.split(r'[.!?]+', body.text) if s.strip()]
-            paragraphs = [p.strip() for p in body.text.split('\n\n') if p.strip()]
-            
-            word_count = len(re.findall(r'\b\w+\b', body.text))
-            english_word_count = len(re.findall(r'\b[A-Za-z]+\b', body.text))
-            
+            sentences = [s.strip() for s in re.split(r"[.!?]+", body.text) if s.strip()]
+            paragraphs = [p.strip() for p in body.text.split("\n\n") if p.strip()]
+
+            word_count = len(re.findall(r"\b\w+\b", body.text))
+            english_word_count = len(re.findall(r"\b[A-Za-z]+\b", body.text))
+
             long_sentences = 0
             dense_paragraphs = 0
             ideas = []
-            
+
             openings = []
             for s in sentences:
-                if re.search(r'[\u0900-\u097F]', s):
+                if re.search(r"[\u0900-\u097F]", s):
                     continue
-                
-                words = re.findall(r'\b[A-Za-z]+\b', s)
+
+                words = re.findall(r"\b[A-Za-z]+\b", s)
                 if words:
                     opening = words[0].lower()
                     if openings and openings[-1] == opening:
-                        ideas.append(f"Repetition: Consider varying sentence openings. Multiple sentences start with '{opening}'.")
+                        ideas.append(
+                            f"Repetition: Consider varying sentence openings. Multiple sentences "
+                                f"start with '{opening}'."
+                        )
                     openings.append(opening)
-                    
+
                     if len(words) > 30:
                         long_sentences += 1
-                        
+
             if long_sentences > 0:
-                ideas.append(f"Length: Found {long_sentences} sentences over 30 words. Consider breaking them up for clarity.")
-                
+                ideas.append(
+                    f"Length: Found {long_sentences} sentences over 30 words. Consider breaking "
+                        f"them up for clarity."
+                )
+
             for p in paragraphs:
-                p_sentences = [s.strip() for s in re.split(r'[.!?]+', p) if s.strip()]
-                p_words = len(re.findall(r'\b\w+\b', p))
+                p_sentences = [s.strip() for s in re.split(r"[.!?]+", p) if s.strip()]
+                p_words = len(re.findall(r"\b\w+\b", p))
                 if len(p_sentences) > 5 or p_words > 100:
                     dense_paragraphs += 1
-            
+
             if dense_paragraphs > 0:
-                ideas.append(f"Density: Found {dense_paragraphs} dense paragraphs. Try splitting them to improve readability.")
-                
-            fillers = [r'\bactually\b', r'\bbasically\b', r'\bliterally\b', r'\bjust\b', r'\bvery\b']
+                ideas.append(
+                    f"Density: Found {dense_paragraphs} dense paragraphs. Try splitting them to "
+                        f"improve readability."
+                )
+
+            fillers = [
+                r"\bactually\b",
+                r"\bbasically\b",
+                r"\bliterally\b",
+                r"\bjust\b",
+                r"\bvery\b",
+            ]
             filler_count = sum(len(re.findall(f, body.text, flags=re.IGNORECASE)) for f in fillers)
-            
+
             if filler_count > 0:
-                ideas.append(f"Filler: Detected {filler_count} filler words. Removing them tightens the prose.")
-                
+                ideas.append(
+                    f"Filler: Detected {filler_count} filler words. Removing them tightens the "
+                        f"prose."
+                )
+
             review_metrics = {
                 "wordCount": word_count,
                 "englishWordCount": english_word_count,
                 "sentenceCount": len(sentences),
                 "longEnglishSentences": long_sentences,
-                "denseParagraphs": dense_paragraphs
+                "denseParagraphs": dense_paragraphs,
             }
             review_ideas = ideas
 
         elif body.providerMode == "local":
-            text = re.sub(r'\s+', ' ', text)
-            fillers = [r'\bactually\b', r'\bbasically\b', r'\bliterally\b', r'\bjust\b', r'\bvery\b']
+            text = re.sub(r"\s+", " ", text)
+            fillers = [
+                r"\bactually\b",
+                r"\bbasically\b",
+                r"\bliterally\b",
+                r"\bjust\b",
+                r"\bvery\b",
+            ]
             for f in fillers:
-                text = re.sub(f, '', text, flags=re.IGNORECASE)
-            
-            text = re.sub(r'\s+', ' ', text).strip()
+                text = re.sub(f, "", text, flags=re.IGNORECASE)
+
+            text = re.sub(r"\s+", " ", text).strip()
             humanized = text
         else:
             # We enforce externalTextTransfer=False for this tool per requirements.
             external_transfer = False
-            from .prompts.models import PromptPackage, PersonalitySettings, MoodSnapshot
-            
+            from .prompts.models import MoodSnapshot, PersonalitySettings, PromptPackage
+
             mode_prompts = {
-                "natural": "Rewrite this text to sound more natural, flowing, and human-like. Fix typos but do not change the core meaning or facts.",
-                "warm": "Rewrite this text to sound warm, empathetic, supportive, and friendly. Do not change the facts.",
-                "professional": "Rewrite this text to sound professional, objective, and clear for a workplace setting.",
-                "concise": "Rewrite this text to be as concise, brief, and direct as possible. Remove all filler."
+                "natural": "Rewrite this text to sound more natural, flowing,"
+                " and human-like. Fix typos but do not change the core meaning or facts.",
+                "warm": "Rewrite this text to sound warm, empathetic, supportive,"
+                " and friendly. Do not change the facts.",
+                "professional": "Rewrite this text to sound professional, objective,"
+                " and clear for a workplace setting.",
+                "concise": "Rewrite this text to be as concise, brief,"
+                " and direct as possible. Remove all filler.",
             }
             instruction = mode_prompts.get(body.mode, mode_prompts["natural"])
-            
+
             prompt = PromptPackage(
                 companion_id="hinaa",
                 interaction_mode="rest",
-                system_instruction=f"You are a writing quality assistant. {instruction}\nReturn ONLY the final rewritten text. DO NOT add conversational filler like 'Here is the rewrite:'. Preserve any [[PROTECTED_*]] markers exactly as they appear.",
+                system_instruction=(f"You are a writing quality assistant. "
+                    f"{instruction}\nReturn ONLY the final rewritten text. "
+                    "DO NOT add conversational filler like 'Here is the rewrite:'. "
+                    "Preserve any [[PROTECTED_*]] markers exactly as they appear."),
                 user_contents=text,
                 layers=[],
                 prompt_version="1",
@@ -6390,21 +7716,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 response_depth="conversational",
                 language="en-US",
                 personality=PersonalitySettings(),
-                mood=MoodSnapshot(valence=0.0, arousal=0.0)
+                mood=MoodSnapshot(valence=0.0, arousal=0.0),
             )
-            
+
             provider = service._router.get_provider(body.providerMode, body.brainModel)
-            
+
             try:
                 humanized = await provider._chat_text(prompt)
                 humanized = humanized.strip()
             except Exception as e:
                 logger.error(f"Humanizer LLM error: {e}")
                 humanized = text
-                
+
         for key, val in protected_map.items():
             humanized = humanized.replace(key, val)
-            
+
         return TextHumanizerResponse(
             originalText=body.text,
             humanizedText=humanized,
@@ -6412,10 +7738,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             externalTextTransfer=external_transfer,
             mode=body.mode,
             reviewMetrics=review_metrics,
-            reviewIdeas=review_ideas
+            reviewIdeas=review_ideas,
         )
 
-    async def _synthesize_via_local_voice_server(body: SpeechRequest) -> tuple[bytes, str, str] | None:
+    async def _synthesize_via_local_voice_server(
+        body: SpeechRequest,
+    ) -> tuple[bytes, str, str] | None:
         if body.providerMode == "local" or os.getenv("PYTEST_CURRENT_TEST"):
             return None
         try:
@@ -6500,9 +7828,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise
             final_audio, media_type, provider_name = local_fb
         filename = "hinaa-turn.mp3" if media_type == "audio/mpeg" else "hinaa-turn.wav"
-        alignment_header = base64.b64encode(
-            _json.dumps(alignment or []).encode("utf-8")
-        ).decode("ascii")
+        alignment_header = base64.b64encode(_json.dumps(alignment or []).encode("utf-8")).decode(
+            "ascii"
+        )
         return Response(
             final_audio,
             media_type=media_type,
@@ -6597,7 +7925,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return {"superseded": old_mem, "new": new_mem}
 
         @app.delete("/v1/privacy/memories")
-        async def clear_all_memories(auth: AuthContext = Depends(require_auth)) -> dict[str, object]:
+        async def clear_all_memories(
+            auth: AuthContext = Depends(require_auth),
+        ) -> dict[str, object]:
             return memory_service.delete_all_memories(auth.user_id)
 
         @app.delete("/v1/privacy/conversations/{conversation_id}")
@@ -6642,7 +7972,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             """Retrieve single preserved exact message archive by message ID."""
             record = memory_service.get_exact_archive(auth.user_id, message_id)
             if not record:
-                raise HTTPException(status_code=404, detail=f"Archive for message '{message_id}' not found.")
+                raise HTTPException(
+                    status_code=404, detail=f"Archive for message '{message_id}' not found."
+                )
             return {"archive": record}
 
     @app.get("/v1/generated-docs")
@@ -6697,11 +8029,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "documents": sum(1 for item in artifacts if item.get("kind") == "document"),
             "images": sum(1 for item in artifacts if item.get("kind") == "image"),
             "indexed": sum(1 for item in artifacts if item.get("indexed")),
-            "roots": [
-                str(root)
-                for root in [*document_roots(), *image_roots()]
-                if root.exists()
-            ],
+            "roots": [str(root) for root in [*document_roots(), *image_roots()] if root.exists()],
         }
 
     # ── College & VIP Deep Vault Endpoints ─────────────────────────
@@ -6715,7 +8043,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Verify institutional student enrollment status."""
         student = college_vault_service.verify_student(student_id)
         if not student:
-            raise HTTPException(status_code=404, detail=f"Student ID '{student_id}' not found in registry.")
+            raise HTTPException(
+                status_code=404, detail=f"Student ID '{student_id}' not found in registry."
+            )
         return {"status": "verified", "student": student}
 
     @app.get("/v1/college/vault/resources")
@@ -6757,7 +8087,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         path = getattr(route, "path", "")
         if not path.startswith("/v1/"):
             continue
-        methods = {m for m in (getattr(route, "methods", None) or ()) if m not in {"HEAD", "OPTIONS"}}
+        methods = {
+            m for m in (getattr(route, "methods", None) or ()) if m not in {"HEAD", "OPTIONS"}
+        }
         if not methods:
             continue
         per_method = alias_routes.setdefault(f"/api{path}", {})
@@ -6816,7 +8148,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not text:
             raise HinaaError("INVALID_REQUEST", "text is required", 400, False, True)
         if not active_settings.claude_configured:
-            raise HinaaError("PROVIDER_CONFIGURATION_MISSING", "Claude is not configured.", 503, False, True)
+            raise HinaaError(
+                "PROVIDER_CONFIGURATION_MISSING", "Claude is not configured.", 503, False, True
+            )
         result = await run_claude_turn(
             active_settings,
             text,
@@ -6832,9 +8166,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "tier": result.route.tier,
             "steps": result.steps,
             "maxStepsReached": result.max_steps_reached,
-            "toolEvents": [
-                {"tool": e.tool, "status": e.status} for e in result.tool_events
-            ],
+            "toolEvents": [{"tool": e.tool, "status": e.status} for e in result.tool_events],
             "pendingConfirmations": [
                 {"tool": e.tool, "parameters": e.input} for e in result.pending_confirmations
             ],
@@ -6843,8 +8175,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/v1/brain/run")
     async def brain_run_stream(request: Request):
         """Stream brain orchestration events as Server-Sent Events."""
-        from .brain.coordinator import HinaBrainCoordinator, BrainRunEvent
         import json
+
+        from .brain.coordinator import HinaBrainCoordinator
 
         body = await request.json()
         user_text = str(body.get("user_text", "")).strip()
@@ -6857,8 +8190,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"error": "user_text is required"}, status_code=400)
 
         # Build a minimal tool_executor that tries to call registered tools
-        from .tools.registry import registry as tool_registry
         from .tools import load_all_tools
+        from .tools.registry import registry as tool_registry
+
         load_all_tools()
 
         async def tool_executor(tool_name: str, params: dict):
@@ -6888,17 +8222,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     conversation_history=conversation_history,
                     available_tools=available_tools,
                 ):
-                    data = json.dumps({
-                        "event_type": event.event_type,
-                        "run_id": event.run_id,
-                        "specialist": event.specialist,
-                        "step_id": event.step_id,
-                        "payload": event.payload,
-                        "timestamp": event.timestamp,
-                    })
+                    data = json.dumps(
+                        {
+                            "event_type": event.event_type,
+                            "run_id": event.run_id,
+                            "specialist": event.specialist,
+                            "step_id": event.step_id,
+                            "payload": event.payload,
+                            "timestamp": event.timestamp,
+                        }
+                    )
                     yield f"data: {data}\n\n"
             except Exception as e:
-                yield f"data: {json.dumps({'event_type': 'brain.run.failed', 'payload': {'error': str(e)}})}\n\n"
+                yield (f"data: "
+                    f"{json.dumps({'event_type':'brain.run.failed','payload':{'error':str(e)}})}\n\n")
             yield "data: [DONE]\n\n"
 
         return StreamingResponse(
@@ -6914,12 +8251,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # HINAA OS — Phase 11 Multi-Agent Swarms & Autonomous Tooling Endpoints
     # -------------------------------------------------------------------------
     from .routers.agents_router import router as agents_router
+
     app.include_router(agents_router)
 
     # =========================================================================
     # PHASE 13 — AUTOPILOT & PERSISTENT BACKGROUND OPERATIONS
     # =========================================================================
     from .routers.autopilot_router import router as autopilot_router
+
     app.include_router(autopilot_router)
 
     return app

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def test_health_and_provider_readiness_are_safe(client: TestClient) -> None:
     assert client.get("/health/live").json()["status"] == "ok"
+    assert client.get("/api/v1/health").json()["status"] == "ok"
     ready = client.get("/health/ready")
     assert ready.status_code == 200
     body = ready.json()
@@ -28,12 +29,13 @@ def test_health_and_provider_readiness_are_safe(client: TestClient) -> None:
     by_id = {provider["id"]: provider for provider in providers}
     assert by_id["mock"]["state"] == "healthy"
     assert by_id["local"]["state"] == "degraded"
-    assert by_id["groq"]["state"] == "unavailable"
-    assert by_id["openai"]["state"] == "unavailable"
-    assert "model:gpt-5-mini" in by_id["openai"]["capabilities"]
+    assert by_id["openai-responses"]["state"] == "unavailable"
+    assert "model:gpt-6.2-sol" in by_id["openai-responses"]["capabilities"]
+    assert by_id["groq"]["state"] == "disabled"
+    assert by_id["openai"]["state"] == "disabled"
     assert by_id["azure-speech"]["state"] in ("disabled", "unavailable")
     assert "elevenlabs" in by_id
-    assert by_id["gemini"]["state"] == "unavailable"
+    assert by_id["gemini"]["state"] == "disabled"
 
     diagnostics = client.get("/v1/diagnostics/voice").json()
     assert diagnostics["provider"] == "elevenlabs"
@@ -176,8 +178,8 @@ def test_groq_mode_missing_key_returns_typed_stream_error(client: TestClient) ->
     events = [json.loads(line) for line in response.text.splitlines()]
     error = events[-1]
     assert error["type"] == "error"
-    assert error["code"] == "PROVIDER_CONFIGURATION_MISSING"
-    assert "GROQ_API_KEY" in error["message"]
+    assert error["code"] == "PROVIDER_DISABLED_OR_UNAPPROVED"
+    assert "groq" in error["message"].lower()
 
 
 def test_groq_stt_uses_local_gate_without_cloud_fallback(client: TestClient) -> None:
@@ -214,6 +216,7 @@ def test_openai_text_mode_missing_configuration_returns_typed_stream_error(
 def test_custom_provider_uses_codex_gateway_key_without_exposing_secret() -> None:
     settings = Settings(
         HINAA_PROVIDER_MODE="mock",
+        HINAA_ENABLED_PROVIDERS="*",
         AZURE_SPEECH_KEY="azure-placeholder",
         AZURE_SPEECH_REGION="eastus",
         OPENAI_API_KEY="",
@@ -235,6 +238,7 @@ def test_custom_provider_uses_codex_gateway_key_without_exposing_secret() -> Non
 def test_openai_and_custom_gateway_keys_are_separate_without_exposing_secret() -> None:
     settings = Settings(
         HINAA_PROVIDER_MODE="mock",
+        HINAA_ENABLED_PROVIDERS="*",
         AZURE_SPEECH_KEY="azure-placeholder",
         AZURE_SPEECH_REGION="eastus",
         OPENAI_API_KEY="primary-placeholder",
@@ -261,6 +265,7 @@ def test_openai_and_custom_gateway_keys_are_separate_without_exposing_secret() -
 def test_openai_model_switcher_rejects_unapproved_models_without_provider_call() -> None:
     settings = Settings(
         HINAA_PROVIDER_MODE="mock",
+        HINAA_ENABLED_PROVIDERS="*",
         AZURE_SPEECH_KEY="azure-placeholder",
         AZURE_SPEECH_REGION="eastus",
         OPENAI_API_KEY="openai-placeholder",
@@ -283,8 +288,8 @@ def test_openai_model_switcher_rejects_unapproved_models_without_provider_call()
     events = [json.loads(line) for line in response.text.splitlines()]
     error = events[-1]
     assert error["type"] == "error"
-    assert error["code"] == "OPENAI_MODEL_NOT_ALLOWED"
-    assert "gpt-5.6-luna" in error["message"]
+    assert error["code"] in ("MODEL_NOT_APPROVED", "OPENAI_MODEL_NOT_ALLOWED")
+    assert "not-approved-model" in error["message"]
     assert "openai-placeholder" not in error["message"]
 
 
@@ -302,6 +307,6 @@ def test_real_mode_missing_configuration_returns_typed_stream_error(client: Test
     events = [json.loads(line) for line in response.text.splitlines()]
     error = events[-1]
     assert error["type"] == "error"
-    assert error["code"] == "PROVIDER_CONFIGURATION_MISSING"
+    assert error["code"] == "PROVIDER_DISABLED_OR_UNAPPROVED"
     assert "AZURE_SPEECH_KEY" not in error["message"]
-    assert "GEMINI_API_KEY" in error["message"]
+    assert "real" in error["message"].lower()

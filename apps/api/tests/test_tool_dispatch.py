@@ -82,7 +82,9 @@ def test_confirmation_tool_rejects_standing_consent(client) -> None:
     )
 
     assert response.status_code == 409
-    assert response.json()["code"] == "TOOL_CONFIRMATION_REQUIRED"
+    # High-risk tools answer with a server-issued challenge; ordinary gated
+    # tools keep the plain confirmation code. Either way nothing ran.
+    assert response.json()["code"] in {"TOOL_CONFIRMATION_REQUIRED", "TOOL_APPROVAL_REQUIRED"}
 
 
 def test_execute_tool_uses_server_owner_not_client_user_id(client, monkeypatch) -> None:
@@ -171,4 +173,6 @@ def test_execute_tool_does_not_accept_client_policy_engine_approval(client) -> N
     )
 
     assert response.status_code == 409
-    assert response.json()["code"] == "TOOL_CONFIRMATION_REQUIRED"
+    # High-risk tools answer with a server-issued challenge; ordinary gated
+    # tools keep the plain confirmation code. Either way nothing ran.
+    assert response.json()["code"] in {"TOOL_CONFIRMATION_REQUIRED", "TOOL_APPROVAL_REQUIRED"}

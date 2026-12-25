@@ -163,11 +163,14 @@ class DeepgramSTTProvider(STTProvider):
             return ProviderResult("", self.id, 0)
 
         url = f"{self._base_url}/v1/listen"
+        from ..voice.multilingual import STT_CUSTOM_VOCABULARY
+
+        vocab_boosts = [f"{term}:4" if term in ("Claude", "HINAA", "Remotion", "Antigravity") else f"{term}:3" for term in STT_CUSTOM_VOCABULARY]
         params: dict[str, Any] = {
             "model": self._model or "nova-2-general",
             "smart_format": "true",
             "punctuate": "true",
-            "keywords": ["Hina:3", "HINAA:3", "Unesh:3", "babe:2", "kya:2", "kaise:2", "suno:2", "batao:2"],
+            "keywords": [*vocab_boosts, "Unesh:3", "babe:2", "kya:2", "kaise:2", "suno:2", "batao:2"],
         }
         supported_langs = {
             "en", "hi", "es", "fr", "de", "it", "pt", "nl", "ja", "ko", "zh", "ru",

@@ -43,6 +43,8 @@ BASE = {
     "HINAA_AUTH_MODE": "dev",
     "HINAA_PERSISTENCE_ENABLED": False,
     "HINAA_VMC_PORT": 0,
+    "HINAA_ENABLED_PROVIDERS": "*",
+    "HINAA_APPROVED_FALLBACK_MODELS": "gemini-2.5-pro",
     "_env_file": None,
 }
 
@@ -53,6 +55,7 @@ ROUTER_AND_GEMINI = Settings(
         **BASE,
         "HINAA_PROVIDER_MODE": "agent-router",
         "GEMINI_API_KEY": "gemini-key-for-tests",
+        "GEMINI_MODEL": "gemini-2.5-pro",
         "AGENT_ROUTER_API_KEY": "router-key-for-tests",
         "AGENT_ROUTER_BASE_URL": "https://router.example.test/v1",
     }
@@ -130,7 +133,7 @@ async def test_image_turn_recovery_does_not_offer_a_blind_brain() -> None:
     service = ConversationService(ROUTER_AND_GEMINI)
 
     unfiltered = await service._fallback_candidate_modes("real")
-    assert ("agent-router", "agnes-2.5-flash") in unfiltered
+    assert ("agent-router", "agnes-2.5-flash") not in unfiltered
 
     seeing = await service._fallback_candidate_modes("real", requires_vision=True)
     assert all(

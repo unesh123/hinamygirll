@@ -34,6 +34,7 @@ def test_tokenrouter_settings_and_router_enforcement():
         tokenrouter_model="deepseek/deepseek-chat",
         tokenrouter_allowed_models_raw="deepseek/deepseek-chat,deepseek/deepseek-reasoner",
         primary_brain="tokenrouter",
+        enabled_providers_raw="openai-responses,tokenrouter",
         _env_file=None,
     )
     assert cfg.tokenrouter_configured is True
@@ -81,6 +82,7 @@ def test_tokenrouter_capabilities_and_dynamic_models(monkeypatch):
         tokenrouter_allowed_models_raw="deepseek/deepseek-chat,deepseek/deepseek-reasoner,*",
         visible_providers_raw="toptools,tokenrouter,local",
         primary_brain="tokenrouter",
+        enabled_providers_raw="openai-responses,toptools,tokenrouter",
         _env_file=None,
     )
     reg = build_capability_registry(settings)

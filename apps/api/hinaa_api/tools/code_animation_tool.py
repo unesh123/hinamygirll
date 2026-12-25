@@ -814,7 +814,7 @@ def _render_html_sync(
 
                 page.route("**/*", _route_guard)
                 page.goto(html_file.as_uri(), wait_until="load", timeout=15_000)
-                page.evaluate("async () => { if (window.__motionReady) await window.__motionReady; await document.fonts.ready; }")
+                page.evaluate("async () => { if (window.__motionReady) await window.__motionReady; await document.fonts.ready; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }")
 
                 cdp = None
                 try:
@@ -839,6 +839,7 @@ def _render_html_sync(
                                     } catch (_) {}
                                 }
                             }
+                            await new Promise(r => requestAnimationFrame(r));
                         }""",
                         [t_sec, t_ms],
                     )
@@ -995,6 +996,7 @@ class RenderCodeAnimationParams(BaseModel):
     height: int = Field(1920, ge=64, le=1920, description="Output height in pixels.")
     preview: bool = Field(False, description="When true, renders fast 480p@30fps draft for rapid approval.")
     audio_path: str | None = Field(None, max_length=500, description="Optional .mp3/.wav path inside workspace/data.")
+    audio_asset_id: str | None = Field(None, max_length=120, description="Optional Phase 3 audio asset_id stored in creative_asset_manager.")
     audio_preset: str = Field("auto", max_length=40, description="Built-in synth when audio_path omitted: auto, melodic_piano, cinematic_strings, minimal_clean, kinetic_pulse, cyber_bass, none.")
     normalize_audio: bool = Field(True, description="Apply EBU R128 loudness normalization (-14 LUFS) to audio.")
     workspace_root: str | None = Field(None, max_length=500, description="Optional workspace root override for html_path.")
@@ -1096,6 +1098,12 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
         from .workspace_coding_tools import _resolve_workspace_root
 
         ws_root = _resolve_workspace_root(params.workspace_root)
+        audio_file: Path | None = None
+        if params.audio_asset_id and not params.audio_path:
+            asset_p = creative_asset_manager.get_asset_path(params.audio_asset_id, "default_tenant")
+            if not asset_p:
+                raise HinaaError("ASSET_NOT_FOUND", f"Audio asset '{params.audio_asset_id}' not found.", 404, False)
+            audio_file = asset_p
         if params.composition_json is not None:
             if params.timeline_json or params.html_code or params.html_path:
                 raise HinaaError("AMBIGUOUS_MOTION_SOURCE", "Use one of composition_json, timeline_json or HTML", 422, False)
@@ -1104,6 +1112,7 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
             duration = motion_spec.duration
         if params.audio_path:
             audio_file = confined_path(params.audio_path, ws_root)
+        if audio_file is not None:
             analyze_cap = 90.0 if (params.creative_brief and params.composition_json is None) else duration
             analysis["audio"] = await asyncio.to_thread(analyze_audio, audio_file, params.audio_start_seconds, analyze_cap)
             if motion_spec is not None and not params.inspect_only and analysis["audio"]["duration_seconds"] < duration - 0.05:
@@ -1123,7 +1132,7 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
             if explicit_dur is None and isinstance(audio_meta.get("duration_seconds"), (int, float)):
                 explicit_dur = min(90.0, float(audio_meta["duration_seconds"]))
             beat_grid = None
-            if params.audio_path:
+            if audio_file is not None:
                 brief_beats, _ = _extract_beats_and_lockup(params.creative_brief)
                 beat_grid = await asyncio.to_thread(
                     analyze_beat_grid,
@@ -1184,17 +1193,23 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
                           "analysis": str((project_dir / "analysis.json").relative_to(ws_root))}
         mp4_bytes, probe = await asyncio.to_thread(
             _render_html_sync, html_code=html_doc, width=width, height=height, fps=fps,
-            duration_seconds=duration, audio_path=str(audio_file) if params.audio_path else None,
+            duration_seconds=duration, audio_path=str(audio_file) if audio_file is not None else None,
             normalize_audio=params.normalize_audio, audio_preset=params.audio_preset,
             audio_start_seconds=params.audio_start_seconds,
         )
         renderer = "hina_motion_studio_local"
     elif params.timeline_json:
+        resolved_tl_audio = params.audio_path
+        if not resolved_tl_audio and params.audio_asset_id:
+            asset_tl = creative_asset_manager.get_asset_path(params.audio_asset_id, "default_tenant")
+            if not asset_tl:
+                raise HinaaError("ASSET_NOT_FOUND", f"Audio asset '{params.audio_asset_id}' not found.", 404, False)
+            resolved_tl_audio = str(asset_tl)
         timeline = CodeVideoTimeline.model_validate({
             "width": width,
             "height": height,
             "fps": fps,
-            "audio": params.audio_path,
+            "audio": resolved_tl_audio,
             "normalize_audio": params.normalize_audio,
             **params.timeline_json,
         })
@@ -1209,9 +1224,15 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
         probe.setdefault("video_codec", probe.get("codec", "h264"))
         probe.setdefault("duration_sec", probe.get("duration", params.duration_seconds))
         probe.setdefault("frame_count", max(2, int(round(float(probe.get("duration_sec") or duration) * float(probe.get("fps") or fps)))))
-        probe.setdefault("audio_source_kind", "file" if params.audio_path else "none")
+        probe.setdefault("audio_source_kind", "file" if resolved_tl_audio else "none")
         renderer = "code_video_ffmpeg"
     else:
+        resolved_html_audio = params.audio_path
+        if not resolved_html_audio and params.audio_asset_id:
+            asset_html_audio = creative_asset_manager.get_asset_path(params.audio_asset_id, "default_tenant")
+            if not asset_html_audio:
+                raise HinaaError("ASSET_NOT_FOUND", f"Audio asset '{params.audio_asset_id}' not found.", 404, False)
+            resolved_html_audio = str(asset_html_audio)
         html_doc = (params.html_code or "").strip()
         if not html_doc and params.html_path:
             from .workspace_coding_tools import _resolve_inside_workspace, _resolve_workspace_root
@@ -1239,7 +1260,7 @@ async def render_code_animation_handler(params: RenderCodeAnimationParams) -> di
             height=height,
             fps=fps,
             duration_seconds=duration,
-            audio_path=params.audio_path,
+            audio_path=resolved_html_audio,
             normalize_audio=params.normalize_audio,
             audio_preset=params.audio_preset,
             audio_start_seconds=params.audio_start_seconds,
@@ -1379,6 +1400,7 @@ render_code_animation_def = ToolDefinition(
         "height": {"type": "integer", "description": "Pixel height."},
         "preview": {"type": "boolean", "description": "Fast 480p preview render before final export."},
         "audio_path": {"type": "string", "description": "Optional workspace/data .mp3/.wav audio file."},
+        "audio_asset_id": {"type": "string", "description": "Optional Phase 3 music asset_id stored in creative_asset_manager."},
         "audio_preset": {"type": "string", "description": "Built-in audio synth when audio_path omitted: auto, melodic_piano (piano arpeggios + warm chords), cinematic_strings (orchestral swells), minimal_clean (warm chord bed), kinetic_pulse, cyber_bass, none."},
         "normalize_audio": {"type": "boolean", "description": "Normalize audio track to -14 LUFS (EBU R128)."},
         "workspace_root": {"type": "string", "description": "Optional workspace root override for html_path."},
@@ -1455,11 +1477,22 @@ def _inspect_page_sync(
                 ):
                     route.continue_()
                 else:
+                    if route.request.resource_type == "script":
+                        console_errors.append(f"Blocked external CDN script: {url[:160]}")
                     route.abort()
 
             page.route("**/*", _route_guard)
             resp = page.goto(target_uri, wait_until="load", timeout=15_000)
             http_status = resp.status if resp is not None else None
+            page.evaluate(
+                """async () => {
+                    try { await document.fonts.ready; } catch (_) {}
+                    if (typeof window.setAnimationTime === 'function') {
+                        try { await window.setAnimationTime(0.75); } catch (_) {}
+                    }
+                    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                }"""
+            )
             page.wait_for_timeout(wait_ms)
             dom_info = page.evaluate(
                 """() => ({
@@ -1475,6 +1508,23 @@ def _inspect_page_sync(
                     interactiveCount: document.querySelectorAll('a,button,input,select,textarea,[role="button"]').length,
                     headingCount: document.querySelectorAll('h1,h2,h3').length,
                     brokenImageCount: Array.from(document.querySelectorAll('img')).filter(img => !img.complete || img.naturalWidth === 0).length,
+                    collapsedProgress: Array.from(document.querySelectorAll('progress,[role="progressbar"],.bar,.progress-bar')).filter(el => {
+                        const rect = el.getBoundingClientRect();
+                        return rect.width > 0 && rect.height === 0 && el.children.length > 0 &&
+                            Array.from(el.children).some(child => child.style.width.endsWith('%'));
+                    }).length,
+                    oversizedIcons: Array.from(document.querySelectorAll('svg')).filter(s => {
+                        const r = s.getBoundingClientRect();
+                        if (r.width <= 180 || r.height <= 180) return false;
+                        return Boolean(s.closest('nav, header, button, a, footer')) || s.children.length <= 3;
+                    }).length,
+                    brokenTailwind: (() => {
+                        const h = document.querySelector('.hidden');
+                        if (h && getComputedStyle(h).display !== 'none') return true;
+                        const fl = document.querySelector('.flex');
+                        if (fl && getComputedStyle(fl).display !== 'flex') return true;
+                        return false;
+                    })(),
                 })"""
             )
             page.screenshot(path=str(preview_path), type="jpeg", quality=82)
@@ -1486,9 +1536,48 @@ def _inspect_page_sync(
         luma_stddev = round(max(ImageStat.Stat(rgb).stddev), 2)
 
     has_visual = luma_stddev >= 2.0
-    ok = (not page_errors) and has_visual and dom_info.get("domElements", 0) > 2
+    oversized_icons = int(dom_info.get("oversizedIcons", 0) or 0)
+    broken_tw = bool(dom_info.get("brokenTailwind", False))
+    horiz_overflow = bool(dom_info.get("horizontalOverflow", False))
+    joined_errs = " ".join(page_errors + console_errors).lower()
+    blocked_cdn = any(tok in joined_errs for tok in ("blocked external cdn script", "tailwind", "lucide", "phosphor", "content security policy", "unpkg.com", "cdn."))
+    ok = (
+        (not page_errors)
+        and not console_errors
+        and not dom_info.get("collapsedProgress")
+        and not dom_info.get("brokenImageCount")
+        and has_visual
+        and dom_info.get("domElements", 0) > 2
+        and oversized_icons == 0
+        and not broken_tw
+        and not horiz_overflow
+        and not blocked_cdn
+    )
     if http_status is not None and http_status >= 400:
         ok = False
+    repair_hint = None
+    if not ok:
+        if broken_tw or oversized_icons > 0 or blocked_cdn:
+            repair_hint = (
+                f"Detected broken/uncompiled Tailwind classes (brokenTailwind={broken_tw}), oversized unstyled SVG icons "
+                f"(oversizedIcons={oversized_icons}), or blocked external CDN scripts (blockedCdn={blocked_cdn}). Write 100% self-contained "
+                "embedded <style> CSS defining all layout/color/spacing classes (and explicit `svg { width: ...; height: ...; }` sizes) "
+                "with ZERO uncompiled Tailwind utility classes and ZERO external CDN `<script>` tags, then re-verify."
+            )
+        elif dom_info.get("collapsedProgress"):
+            repair_hint = "Progress bar has zero height. Set an explicit minimum height and prevent flex shrink."
+        elif horiz_overflow:
+            repair_hint = (
+                f"Horizontal overflow detected on viewport {390 if mobile else width}x{844 if mobile else height} "
+                f"(scrollWidth={dom_info.get('scrollWidth', 0)} > innerWidth={dom_info.get('innerWidth', 0)}). "
+                "Collapse multi-column grids to 1fr under `@media (max-width: 768px)`, hide desktop nav links into a mobile toggle button, "
+                "ensure `max-width: 100%; overflow-x: hidden;` on containers/body, and re-verify `mobile=True`."
+            )
+        elif not has_visual:
+            repair_hint = (
+                "Page rendered blank/flat visuals (lumaStddev < 2.0). Ensure background contrast, immediate first-frame paint, "
+                "visible typography/elements, and await fonts before paint, then re-verify."
+            )
     return {
         "status": "success" if ok else "error",
         "code": None if ok else "HTML_VERIFY_FAILED",
@@ -1497,6 +1586,8 @@ def _inspect_page_sync(
         "domElements": dom_info.get("domElements", 0),
         "canvasCount": dom_info.get("canvasCount", 0),
         "svgCount": dom_info.get("svgCount", 0),
+        "oversizedIcons": oversized_icons,
+        "brokenTailwind": broken_tw,
         "textLength": dom_info.get("textLength", 0),
         "viewport": f"{390 if mobile else width}x{844 if mobile else height}",
         "mobile": bool(mobile),
@@ -1507,13 +1598,16 @@ def _inspect_page_sync(
         "interactiveCount": dom_info.get("interactiveCount", 0),
         "headingCount": dom_info.get("headingCount", 0),
         "brokenImageCount": dom_info.get("brokenImageCount", 0),
+        "collapsedProgress": dom_info.get("collapsedProgress", 0),
         "lumaStddev": luma_stddev,
         "hasVisualRender": has_visual,
         "pageErrors": page_errors[:10],
         "consoleErrors": console_errors[:10],
         "_vision_preview_path": str(preview_path),
+        **({"hint": repair_hint} if repair_hint else {}),
         "error": (
             f"Page verification failed: httpStatus={http_status}, pageErrors={page_errors[:2]}, hasVisualRender={has_visual}"
+            + (f" — {repair_hint}" if repair_hint else "")
             if not ok
             else None
         ),

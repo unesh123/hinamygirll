@@ -1,0 +1,367 @@
+"""Storage and workspace step endpoints for apps/web-v2 (ported from HINACODEX /api/local-db/*)."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..config import Settings, get_settings
+from ..errors import HinaaError
+from ..routing_policy import resolve_user_facing_primary
+
+_LOCK = threading.Lock()
+
+
+def _storage_path(settings: Settings) -> Path:
+    base = Path(os.environ.get("HINAA_WEB_V2_STORAGE_DIR") or Path(__file__).resolve().parents[3] / "data")
+    base.mkdir(parents=True, exist_ok=True)
+    return base / "web_v2_storage.json"
+
+
+def _load_db(path: Path) -> dict[str, list[dict[str, Any]]]:
+    empty: dict[str, list[dict[str, Any]]] = {
+        "cinema_favorites": [],
+        "cinema_presets": [],
+        "canvas_runs": [],
+    }
+    if not path.exists():
+        return empty
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            return empty
+        return {
+            "cinema_favorites": list(raw.get("cinema_favorites") or []),
+            "cinema_presets": list(raw.get("cinema_presets") or []),
+            "canvas_runs": list(raw.get("canvas_runs") or []),
+        }
+    except Exception:
+        return empty
+
+
+def _save_db(path: Path, data: dict[str, list[dict[str, Any]]]) -> None:
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _extract_json_obj(text: str) -> dict[str, Any]:
+    fenced = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
+    src = fenced.group(1) if fenced else text
+    a = src.find("{")
+    b = src.rfind("}")
+    if a < 0 or b <= a:
+        raise ValueError("Model output did not contain a JSON object")
+    parsed = json.loads(src[a : b + 1])
+    if not isinstance(parsed, dict):
+        raise ValueError("Model output JSON was not an object")
+    return parsed
+
+
+class FavoriteIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    resource_id: str = Field(..., min_length=1, max_length=200)
+    kind: Literal["transition", "title", "look", "stack", "stock"]
+
+
+class PresetIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    kind: Literal["title", "finish"]
+    name: str = Field(..., min_length=1, max_length=80)
+    data: Any
+
+
+class CanvasRunCreate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    workflow: str = Field(default="Workflow", max_length=160)
+    trigger: Literal["manual", "schedule"] = "manual"
+    status: Literal["running", "success", "error", "cancelled"] = "running"
+    steps: list[dict[str, Any]] = Field(default_factory=list)
+    started_at: str | None = None
+
+
+class CanvasRunPatch(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    status: Literal["running", "success", "error", "cancelled"] | None = None
+    steps: list[dict[str, Any]] | None = None
+    finished_at: str | None = None
+
+
+class BuildAgentStepIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    goal: str = Field(..., min_length=1, max_length=6000)
+    files: list[dict[str, Any]] = Field(default_factory=list)
+    plan: list[dict[str, Any]] = Field(default_factory=list)
+    log: list[str] = Field(default_factory=list)
+    console: list[str] = Field(default_factory=list)
+    step: int = Field(default=1, ge=1, le=200)
+    maxSteps: int = Field(default=8, ge=1, le=200)
+    model: str | None = None
+
+
+class WorkflowStepIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    prompt: str = Field(..., min_length=1, max_length=8000)
+    input: str = Field(default="", max_length=24000)
+    model: str | None = None
+
+
+def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
+    router = APIRouter(tags=["web-v2-storage"])
+    active_settings = settings or get_settings()
+
+    # ── Cinema Favorites ──────────────────────────────────────────────────────
+    @router.get("/api/v1/storage/cinema/favorites")
+    @router.get("/v1/storage/cinema/favorites")
+    async def list_cinema_favorites(limit: int = Query(default=5000, ge=1, le=5000)) -> dict[str, Any]:
+        path = _storage_path(active_settings)
+        with _LOCK:
+            items = _load_db(path)["cinema_favorites"][:limit]
+        return {"items": items}
+
+    @router.post("/api/v1/storage/cinema/favorites")
+    @router.post("/v1/storage/cinema/favorites")
+    async def upsert_cinema_favorite(body: FavoriteIn) -> dict[str, Any]:
+        path = _storage_path(active_settings)
+        with _LOCK:
+            db = _load_db(path)
+            favs = db["cinema_favorites"]
+            existing = next((r for r in favs if r.get("resource_id") == body.resource_id), None)
+            if existing is not None:
+                existing["kind"] = body.kind
+                item = existing
+            else:
+                item = {
+                    "id": str(uuid.uuid4()),
+                    "resource_id": body.resource_id,
+                    "kind": body.kind,
+                    "created_at": _now_iso(),
+                }
+                favs.insert(0, item)
+            _save_db(path, db)
+        return {"item": item}
+
+    @router.delete("/api/v1/storage/cinema/favorites/{resource_id:path}")
+    @router.delete("/v1/storage/cinema/favorites/{resource_id:path}")
+    async def delete_cinema_favorite(resource_id: str) -> dict[str, Any]:
+        path = _storage_path(active_settings)
+        with _LOCK:
+            db = _load_db(path)
+            before = len(db["cinema_favorites"])
+            db["cinema_favorites"] = [r for r in db["cinema_favorites"] if r.get("resource_id") != resource_id]
+            _save_db(path, db)
+        return {"ok": True, "deleted": before - len(db["cinema_favorites"])}
+
+    # ── Cinema Presets ────────────────────────────────────────────────────────
+    @router.get("/api/v1/storage/cinema/presets")
+    @router.get("/v1/storage/cinema/presets")
+    async def list_cinema_presets(limit: int = Query(default=500, ge=1, le=1000)) -> dict[str, Any]:
+        path = _storage_path(active_settings)
+        with _LOCK:
+            items = sorted(
+                _load_db(path)["cinema_presets"],
+                key=lambda r: str(r.get("created_at") or ""),
+                reverse=True,
+            )[:limit]
+        return {"items": items}
+
+    @router.post("/api/v1/storage/cinema/presets")
+    @router.post("/v1/storage/cinema/presets")
+    async def create_cinema_preset(body: PresetIn) -> dict[str, Any]:
+        encoded_size = len(json.dumps(body.data, ensure_ascii=False).encode("utf-8"))
+        if encoded_size >= 20000:
+            raise HTTPException(status_code=422, detail="Preset data exceeds 20KB limit.")
+        path = _storage_path(active_settings)
+        item = {
+            "id": str(uuid.uuid4()),
+            "kind": body.kind,
+            "name": body.name.strip()[:80] or "Untitled preset",
+            "data": body.data,
+            "created_at": _now_iso(),
+        }
+        with _LOCK:
+            db = _load_db(path)
+            db["cinema_presets"].insert(0, item)
+            _save_db(path, db)
+        return {"item": item}
+
+    @router.delete("/api/v1/storage/cinema/presets/{preset_id}")
+    @router.delete("/v1/storage/cinema/presets/{preset_id}")
+    async def delete_cinema_preset(preset_id: str) -> dict[str, Any]:
+        path = _storage_path(active_settings)
+        with _LOCK:
+            db = _load_db(path)
+            before = len(db["cinema_presets"])
+            db["cinema_presets"] = [r for r in db["cinema_presets"] if r.get("id") != preset_id]
+            _save_db(path, db)
+        return {"ok": True, "deleted": before - len(db["cinema_presets"])}
+
+    # ── Canvas Workflow Runs ──────────────────────────────────────────────────
+    @router.get("/api/v1/storage/canvas/runs")
+    @router.get("/v1/storage/canvas/runs")
+    async def list_canvas_runs(limit: int = Query(default=30, ge=1, le=200)) -> dict[str, Any]:
+        path = _storage_path(active_settings)
+        with _LOCK:
+            items = sorted(
+                _load_db(path)["canvas_runs"],
+                key=lambda r: str(r.get("started_at") or ""),
+                reverse=True,
+            )[:limit]
+        return {"items": items}
+
+    @router.post("/api/v1/storage/canvas/runs")
+    @router.post("/v1/storage/canvas/runs")
+    async def create_canvas_run(body: CanvasRunCreate) -> dict[str, Any]:
+        path = _storage_path(active_settings)
+        item = {
+            "id": str(uuid.uuid4()),
+            "workflow": body.workflow[:160],
+            "trigger": body.trigger,
+            "status": body.status,
+            "steps": body.steps,
+            "started_at": body.started_at or _now_iso(),
+            "finished_at": None,
+        }
+        with _LOCK:
+            db = _load_db(path)
+            db["canvas_runs"].insert(0, item)
+            db["canvas_runs"] = db["canvas_runs"][:100]
+            _save_db(path, db)
+        return {"item": item}
+
+    @router.patch("/api/v1/storage/canvas/runs/{run_id}")
+    @router.patch("/v1/storage/canvas/runs/{run_id}")
+    async def update_canvas_run(run_id: str, body: CanvasRunPatch) -> dict[str, Any]:
+        path = _storage_path(active_settings)
+        with _LOCK:
+            db = _load_db(path)
+            hit = next((r for r in db["canvas_runs"] if r.get("id") == run_id), None)
+            if hit is None:
+                raise HTTPException(status_code=404, detail="Run not found")
+            if body.status is not None:
+                hit["status"] = body.status
+            if body.steps is not None:
+                hit["steps"] = body.steps
+            if body.finished_at is not None:
+                hit["finished_at"] = body.finished_at
+            _save_db(path, db)
+        return {"item": hit}
+
+    @router.delete("/api/v1/storage/canvas/runs/{run_id}")
+    @router.delete("/v1/storage/canvas/runs/{run_id}")
+    async def delete_canvas_run(run_id: str) -> dict[str, Any]:
+        path = _storage_path(active_settings)
+        with _LOCK:
+            db = _load_db(path)
+            before = len(db["canvas_runs"])
+            db["canvas_runs"] = [r for r in db["canvas_runs"] if r.get("id") != run_id]
+            _save_db(path, db)
+        return {"ok": True, "deleted": before - len(db["canvas_runs"])}
+
+    # ── Single-engine adapters for Build Agent & Canvas Workflow AI steps ───────
+    @router.post("/api/v1/build/agent-step")
+    @router.post("/v1/build/agent-step")
+    async def build_agent_step(body: BuildAgentStepIn) -> dict[str, Any]:
+        from ..services import ProviderRouter
+
+        try:
+            mode, resolved_model, _ = resolve_user_facing_primary(
+                None,
+                body.model,
+                active_settings,
+                lambda _m, _req: None,
+            )
+            llm = ProviderRouter(active_settings).llm(mode, resolved_model)
+            if not hasattr(llm, "complete_raw_agentic"):
+                raise HinaaError("PROVIDER_UNAVAILABLE", "Active primary lacks completion adapter.", 503)
+
+            budget = 80000
+            file_blocks: list[str] = []
+            for f in body.files[:16]:
+                p = str(f.get("path") or "")[:60]
+                c = str(f.get("content") or "")[: max(0, budget)]
+                if p:
+                    budget -= len(c)
+                    file_blocks.append(f"--- {p} ---\n{c}")
+
+            plan_txt = "\n".join(
+                f"- [{'x' if p.get('done') else ' '}] {str(p.get('title') or '')[:80]}"
+                for p in body.plan[:12]
+            )
+            log_txt = "\n".join(f"{i + 1}. {s[:300]}" for i, s in enumerate(body.log[-12:]))
+            console_txt = "\n".join(line[:300] for line in body.console[-30:])
+
+            system_prompt = (
+                "You are HINA Build Agent working in a loop on a small static web project "
+                "(HTML, CSS, vanilla JS; entry file index.html). "
+                "Fix console errors first, otherwise complete the next unfinished plan item. "
+                "Reply with JSON only: "
+                '{"thought":string,"plan":[{"title":string,"done":boolean}],'
+                '"summary":string,"files":[{"path":string,"content":string}],"done":boolean}.'
+            )
+            user_prompt = (
+                f"GOAL:\n{body.goal}\n\nSTEP {body.step} of at most {body.maxSteps}.\n\n"
+                f"PLAN:\n{plan_txt or '(none yet: write one)'}\n\n"
+                f"PREVIOUS STEPS:\n{log_txt or '(none)'}\n\n"
+                f"CONSOLE AFTER LAST RUN:\n{console_txt or '(no errors or warnings)'}\n\n"
+                f"CURRENT FILES:\n\n{chr(10).join(file_blocks) or '(empty project)'}"
+            )
+            raw = await llm.complete_raw_agentic(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                max_tokens=8000,
+            )
+            used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
+            return {"result": _extract_json_obj(raw), "model": used_model}
+        except HinaaError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    @router.post("/api/v1/workflow/step")
+    @router.post("/v1/workflow/step")
+    async def workflow_step(body: WorkflowStepIn) -> dict[str, Any]:
+        from ..services import ProviderRouter
+
+        try:
+            mode, resolved_model, _ = resolve_user_facing_primary(
+                None,
+                body.model,
+                active_settings,
+                lambda _m, _req: None,
+            )
+            llm = ProviderRouter(active_settings).llm(mode, resolved_model)
+            if not hasattr(llm, "complete_raw_agentic"):
+                raise HinaaError("PROVIDER_UNAVAILABLE", "Active primary lacks completion adapter.", 503)
+
+            system_prompt = (
+                "You are one step inside an automated HINA workflow. "
+                "Do exactly what the instruction asks with the given input. "
+                "Reply with only the result: no preamble, no follow-up questions."
+            )
+            raw = await llm.complete_raw_agentic(
+                system_prompt=system_prompt,
+                user_prompt=f"INSTRUCTION:\n{body.prompt}\n\nINPUT:\n{body.input or '(none)'}",
+                max_tokens=4000,
+            )
+            used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
+            return {"result": raw.strip(), "model": used_model}
+        except HinaaError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return router

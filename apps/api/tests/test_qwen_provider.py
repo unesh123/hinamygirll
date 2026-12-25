@@ -17,6 +17,7 @@ from hinaa_api.services import ProviderRouter
 def _settings(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "HINAA_PROVIDER_MODE": "mock",
+        "HINAA_ENABLED_PROVIDERS": "*",
         "HINAA_QWEN_API_KEY": "test-qwen-key",
         "HINAA_DATABASE_URL": "sqlite+pysqlite:///:memory:",
         "HINAA_AUTH_MODE": "dev",

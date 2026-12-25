@@ -268,11 +268,16 @@ _SETTINGS_PREFIX: dict[str, str] = {
     "custom": "custom",
     "cx-gateway": "cx_gateway",
     "gemini": "gemini",
+    # The Gemini brain is addressed as provider mode "real" in the router, so
+    # readiness asks about "real" while the badge row is "gemini". Without this
+    # alias a fully configured Gemini key reports "not configured".
+    "real": "gemini",
     "groq": "groq",
     "ollama": "ollama",
     "omniroute": "omniroute",
     "openai": "openai",
     "openai-responses": "openai",
+    "refuseless": "refuseless",
     "pgsgrove": "pgsgrove",
     "qwen": "qwen",
     "seekai": "seekai",

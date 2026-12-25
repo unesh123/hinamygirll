@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 import asyncio
 import logging
 import re
@@ -31,6 +33,9 @@ from .verifier import AgentVerifier
 if TYPE_CHECKING:
     from .persistence import AgentPersistenceService
 
+
+
+logger = logging.getLogger(__name__)
 
 def _sanitize_value(val: Any, key: str | None = None) -> Any:
     if isinstance(val, str):

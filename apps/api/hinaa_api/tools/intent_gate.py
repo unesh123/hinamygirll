@@ -335,7 +335,8 @@ _COMPUTER_APP_ASK = re.compile(
         bluestacks | emulator |
         terminal | powershell | cmd | command\s+prompt | vs\s*code | vscode |
         discord | telegram | steam | slack | youtube | explorer | file\s+explorer | settings |
-        camera | paint | word | excel | powerpoint | [a-zA-Z0-9_\-\.]{2,30}
+        camera | paint | word | excel | powerpoint |
+        [a-zA-Z0-9_\-\.]{2,64}(?:\.exe|\s+(?:app|application|program|software))
     )\b
     | \b(?:computer\s+operator|desktop\s+operator|os\s+action|desktop\s+app|desktop\s+automation)\b
     | \b(?:media\s+(?:play|pause|toggle|next|skip|prev|previous|volume\s+up|volume\s+down|mute))\b

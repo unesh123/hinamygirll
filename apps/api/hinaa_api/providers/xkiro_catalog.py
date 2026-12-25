@@ -123,9 +123,10 @@ class XKiroCatalogManager:
                     if resp.status_code == 200:
                         data = resp.json()
                         raw_list = data.get("data", [])
-                        new_ids = {item["id"] for item in raw_list if isinstance(item, dict) and "id" in item}
+                        entries = {item["id"]: item for item in raw_list if isinstance(item, dict)
+                                   and isinstance(item.get("id"), str) and item["id"].strip()}
+                        new_ids = set(entries)
                         if new_ids:
-                            self._raw_model_ids.update(new_ids)
                             
                             # Merge remote models with our metadata
                             merged: list[dict[str, Any]] = []
@@ -133,24 +134,32 @@ class XKiroCatalogManager:
                             
                             # Add verified models first (preserving priority order)
                             for v in VERIFIED_XKIRO_MODELS:
-                                merged.append(v)
+                                if v["id"] in new_ids:
+                                    merged.append(v)
 
-                            # Add any new free / mistral / qwen models discovered remotely
-                            for item in raw_list:
+                            # Add any new models discovered remotely (excluding anthropic/* and denylisted models)
+                            for item in entries.values():
                                 mid = item.get("id")
-                                if mid and mid not in verified_map:
-                                    is_free = ":free" in mid or "free" in mid or "mistral" in mid
-                                    merged.append({
-                                        "id": mid,
-                                        "name": mid.split("/")[-1].replace("-", " ").title(),
-                                        "tier": "discovered_free" if is_free else "payg",
-                                        "description": f"Discovered xKiro model ({item.get('owned_by', 'xkiro')})",
-                                        "is_default": False,
-                                        "context_window": item.get("context_window", 32768),
-                                        "supports_streaming": True,
-                                        "supports_tools": True,
-                                    })
+                                if not mid or mid in verified_map:
+                                    continue
+                                low = str(mid).strip().lower()
+                                if low.startswith("anthropic/") or "/anthropic/" in low:
+                                    continue
+                                if any(tok in low for tok in ("abliterated", "uncensored", "refuseless", "jailbreak", ":free", "-free")):
+                                    continue
+                                is_free = ":free" in low or "mistral" in low
+                                merged.append({
+                                    "id": mid,
+                                    "name": mid.split("/")[-1].replace("-", " ").title(),
+                                    "tier": "discovered_free" if is_free else "payg",
+                                    "description": f"Discovered xKiro model ({item.get('owned_by', 'xkiro')})",
+                                    "is_default": False,
+                                    "context_window": item.get("context_window", 32768),
+                                    "supports_streaming": True,
+                                    "supports_tools": True,
+                                })
                             self._cached_catalog = merged
+                            self._raw_model_ids = {m["id"] for m in merged}
                             self._last_fetched = time.time()
                             logger.info("Successfully refreshed xKiro catalog: %d models total", len(merged))
             except Exception as exc:
@@ -161,7 +170,7 @@ class XKiroCatalogManager:
     def is_model_valid(self, model_id: str) -> bool:
         """Server-side check: verify if model_id is known to the xKiro catalog."""
         clean = model_id.strip()
-        if not clean:
+        if not clean or clean.lower().startswith("anthropic/") or "/anthropic/" in clean.lower():
             return False
         if clean in self._raw_model_ids:
             return True
@@ -171,8 +180,10 @@ class XKiroCatalogManager:
         return False
 
     def default_model(self) -> str:
-        """Return the default recommended fast free model."""
-        return "mistralai/codestral-2508"
+        """Use only an ID present in the current catalog."""
+        if "deepseek/deepseek-v3.2" in self._raw_model_ids:
+            return "deepseek/deepseek-v3.2"
+        return self._cached_catalog[0]["id"] if self._cached_catalog else ""
 
 
 _GLOBAL_CATALOG_MANAGER: Optional[XKiroCatalogManager] = None

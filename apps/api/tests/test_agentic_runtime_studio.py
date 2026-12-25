@@ -22,6 +22,29 @@ load_all_tools()
 
 
 @pytest.mark.asyncio
+async def test_agent_batches_local_dependency_check_with_workspace_read(tmp_path, monkeypatch):
+    monkeypatch.setattr("hinaa_api.tools.workspace_coding_tools.shutil.which",
+                        lambda command: None if command == "blender" else "/private/bin/" + command)
+    (tmp_path / "sample.txt").write_text("verified", encoding="utf-8")
+
+    async def planner(_transcript, step_num):
+        if step_num == 1:
+            return {"action": "call_tools", "calls": [
+                {"tool": "workspace_check_tools", "arguments": {}},
+                {"tool": "workspace_read_file", "arguments": {"file_path": "sample.txt"}},
+            ]}
+        return {"action": "final", "summary": "Checked tools and sample.txt."}
+
+    runner = AgenticLoopRunner(max_steps=4, workspace_root=str(tmp_path))
+    result = await runner.run(goal="Check dependencies and read sample.txt", planner=planner)
+    assert result.status == "completed"
+    assert [step.parallel_group for step in result.steps] == ["batch-1", "batch-1"]
+    assert result.steps[0].observation["missingFromPath"] == {"blender": "3D authoring"}
+    assert "/private/bin" not in str(result.steps[0].observation)
+    assert "verified" in result.steps[1].observation["content"]
+
+
+@pytest.mark.asyncio
 async def test_agentic_runner_multi_step_read_edit_verify_and_secret_scrub(tmp_path) -> None:
     target = tmp_path / "calc.py"
     target.write_text("# leak_hint: mlai_sk_testsecret123456\ndef mul(a, b):\n    return a + b\n", encoding="utf-8")
@@ -304,6 +327,10 @@ async def test_workspace_write_list_dir_run_command_and_html_video_markdown(tmp_
             "tool": "render_code_animation",
             "arguments": {"title": "Hero From HTML", "html_path": "exports/hero.html", "duration_seconds": 1.0, "fps": 10, "width": 320, "height": 320},
         })
+    steps.append({"action": "call_tools", "calls": [
+        {"tool": "workspace_verify_html", "arguments": {"file_path": "exports/hero.html",
+         "mobile": mobile, "width": 1440, "height": 900}} for mobile in (False, True)
+    ]})
     steps.append({"action": "final", "summary": "Built exports/hero.html and verified test_mod.py."})
 
     async def planner(_t, step_num):
@@ -387,7 +414,7 @@ async def test_agentic_runner_xml_raw_tool_and_truncated_json_retry(tmp_path) ->
         return {"action": "final", "summary": "Wrote exports/raw_scene.html cleanly via XML."}
 
     runner = AgenticLoopRunner(max_steps=5, workspace_root=str(tmp_path))
-    res = await runner.run(goal="Create raw HTML page", planner=planner)
+    res = await runner.run(goal="Create raw HTML page", planner=planner, allowed_tools={"workspace_write_file"})
     assert res.status == "completed"
     assert res.files_changed == ["exports/raw_scene.html"]
     assert '"Raw quotes"' in (tmp_path / "exports" / "raw_scene.html").read_text(encoding="utf-8")
@@ -530,17 +557,23 @@ def test_build_compact_tool_prompt_marks_final_render_ready() -> None:
 @pytest.mark.asyncio
 async def test_services_routes_bug_inspection_and_webpage_builds_into_agentic(monkeypatch, tmp_path) -> None:
     """One-Brain architecture: live provider turns always enter `run_agentic_job` with tools available, no pre-LLM deterministic hijack."""
-    from hinaa_api.config import get_settings
+    from hinaa_api.config import Settings
     from hinaa_api.models import TurnRequest
     from hinaa_api.services import ConversationService
 
     monkeypatch.setenv("HINAA_AGENTIC_RUNS_DIR", str(tmp_path / "runs"))
     import hinaa_api.agent.live_agentic_service as las
     las._STORE_SINGLETON = None
-    service = ConversationService(get_settings())
+    service = ConversationService(
+        Settings(
+            HINAA_PROVIDER_MODE="openai-responses",
+            HINAA_OPENAI_API_KEY="test-eval-key",
+            _env_file=None,
+        )
+    )
 
     class _FakeOneBrainProvider:
-        model = "openai/gpt-6.2-sol"
+        model = "gpt-6.2-sol"
 
         async def complete_raw_agentic(self, **kw):
             msgs = kw.get("messages") or []
@@ -573,7 +606,7 @@ async def test_services_routes_bug_inspection_and_webpage_builds_into_agentic(mo
         "Build me a high-level interactive 3D solar system webpage with live orbits and controls, then verify it renders cleanly.",
         "Create a 6-second 1080p (1920x1080) kinetic motion-graphics MP4 reel using StudioFX showcasing BUILD BEYOND.",
     ):
-        req = TurnRequest(sessionId="sess-auto-route", text=prompt, providerMode="xkiro", brainModel="openai/gpt-6.2-sol")
+        req = TurnRequest(sessionId="sess-auto-route", text=prompt, providerMode="openai-responses", brainModel="gpt-6.2-sol")
         events = [
             json.loads(line)
             async for chunk in service.stream_turn(req, f"corr-{hash(prompt) & 0xffff}", user_id="u1")
@@ -620,6 +653,10 @@ async def test_agentic_runner_parallel_batch_and_subagent_and_vision(tmp_path) -
 
     runner = AgenticLoopRunner(max_steps=5, workspace_root=str(tmp_path))
     seen_images: list[int] = []
+    activity = []
+
+    async def capture(kind, payload):
+        activity.append((kind, payload))
 
     async def _planner(transcript, step_num: int, images=None) -> str:
         if images:
@@ -654,6 +691,7 @@ async def test_agentic_runner_parallel_batch_and_subagent_and_vision(tmp_path) -
             goal="Inspect files cleanly",
             planner=_planner,
             allowed_tools={"workspace_read_file", "workspace_glob", "workspace_spawn_subagent", "_test_vision_emit"},
+            on_event=capture,
         )
         assert res.status == "completed"
         assert seen_images == [1]
@@ -661,6 +699,14 @@ async def test_agentic_runner_parallel_batch_and_subagent_and_vision(tmp_path) -
         assert len(res.steps) == 4
         assert res.steps[3].tool == "workspace_spawn_subagent"
         assert res.steps[3].observation["summary"] == "Subagent found alpha.txt and beta.txt"
+        starts = [payload for kind, payload in activity if kind == "agent.specialist.started"]
+        assert len(starts) == 1
+        specialist_id = starts[0]["specialistId"]
+        assert specialist_id == res.steps[3].observation["subRunId"]
+        assert any(kind == "agent.specialist.progress" and payload["specialistId"] == specialist_id
+                   and payload["event"] == "tool.completed" for kind, payload in activity)
+        assert any(kind == "agent.specialist.finished" and payload["specialistId"] == specialist_id
+                   and payload["status"] == "completed" for kind, payload in activity)
     finally:
         registry._tools.pop("_test_vision_emit", None)
         registry._handlers.pop("_test_vision_emit", None)
@@ -897,7 +943,7 @@ async def test_agentic_runner_rejects_step1_planning_monologue_and_executes_tool
         return {"action": "final", "summary": "Wrote out.html cleanly."}
 
     runner = AgenticLoopRunner(max_steps=5, workspace_root=str(tmp_path))
-    res = await runner.run(goal="Build out.html webpage", planner=_planner)
+    res = await runner.run(goal="Build out.html webpage", planner=_planner, allowed_tools={"workspace_write_file"})
     assert res.status == "completed"
     assert calls == 3
     assert res.files_changed == ["out.html"]
@@ -1060,3 +1106,91 @@ async def test_owner_unattended_auto_approve_clears_confirmations_locally_only(t
             headers={"host": "try-hina.cf-teams.com"},
         )
         assert tunnel_res.status_code == 403
+
+def test_responsive_receipts_are_per_page_and_invalidated_by_edits():
+    from hinaa_api.agent.agentic_runner import AgenticStepRecord, pending_page_checks
+
+    def record(tool, mobile=False, **extra):
+        return AgenticStepRecord(step=1, action="call_tool", tool=tool,
+            arguments={"file_path": "index.html", "mobile": mobile},
+            observation={"status": "success", "mobile": mobile, "hasVisualRender": True,
+                         "horizontalOverflow": False, "brokenImageCount": 0, **extra})
+
+    steps = [record("workspace_write_file"), record("workspace_verify_html"),
+             record("workspace_verify_html", True, consoleErrors=["missing asset"])]
+    assert pending_page_checks(steps) == ["index.html (mobile)"]
+    steps.append(record("workspace_verify_html", True))
+    assert not pending_page_checks(steps)
+    steps.append(record("workspace_edit_file"))
+    assert len(pending_page_checks(steps)) == 2
+
+
+@pytest.mark.asyncio
+async def test_website_cannot_claim_completion_without_checks(tmp_path):
+    async def planner(_transcript, step_num):
+        if step_num == 1:
+            return {"action": "call_tool", "tool": "workspace_write_file",
+                    "arguments": {"file_path": "index.html", "content": "<html><body>Hi</body></html>"}}
+        return {"action": "final", "summary": "Website ready"}
+
+    runner = AgenticLoopRunner(max_steps=6, workspace_root=str(tmp_path))
+    result = await runner.run(goal="Build a website", planner=planner)
+    assert result.status == "failed"
+    assert "index.html (mobile)" in result.summary and "index.html (desktop)" in result.summary
+
+
+@pytest.mark.asyncio
+async def test_parallel_review_requires_two_real_tool_results(tmp_path):
+    import asyncio
+    (tmp_path / "sample.txt").write_text("check me")
+    started = set()
+    together = asyncio.Event()
+
+    async def planner(transcript, step_num):
+        goal = transcript[0]["content"]
+        if "[Subagent Role:" in goal and step_num == 1:
+            started.add(goal.split("]")[0])
+            if len(started) == 2:
+                together.set()
+            await asyncio.wait_for(together.wait(), timeout=3)
+            return {"action": "call_tool", "tool": "workspace_read_file",
+                    "arguments": {"file_path": "sample.txt"}}
+        if step_num == 1:
+            return {"action": "call_tool", "tool": "swarm_orchestrate",
+                    "arguments": {"title": "Review", "description": "Inspect sample.txt"}}
+        return {"action": "final", "summary": "Inspected sample.txt"}
+
+    runner = AgenticLoopRunner(max_steps=4, workspace_root=str(tmp_path), host_header="127.0.0.1:8000")
+    scope = {"workspace_read_file", "workspace_spawn_subagent", "swarm_orchestrate"}
+    pending = await runner.run(goal="Review sample.txt", planner=planner, allowed_tools=scope)
+    assert pending.status == "awaiting_approval" and not started
+    result = await runner.run(goal="Review sample.txt", planner=planner, allowed_tools=scope,
+                              approved_hashes={pending.pending_approval.arguments_hash})
+    assert result.status == "completed", result
+    reports = result.steps[0].observation["reviews"]
+    assert len({r["subRunId"] for r in reports}) == 2
+    assert all(r["evidence"][0]["file"] == "sample.txt" for r in reports)
+
+
+@pytest.mark.asyncio
+async def test_auto_check_skips_extra_model_call_and_catches_collapsed_bar(tmp_path):
+    calls = []
+    async def planner(transcript, step_num):
+        calls.append(step_num)
+        if step_num == 1:
+            return {"action": "call_tool", "tool": "workspace_write_file",
+                    "arguments": {"file_path": "index.html", "content": (
+                        '<html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
+                        '<style>body{background:#111;color:white}.bar{height:8px}'
+                        '@media(max-width:520px){.bar{height:0}}</style></head>'
+                        '<body><h1>Project dashboard</h1><div class="bar"><div style="width:25%"></div></div></body></html>'
+                    )}}
+        return {"action": "final", "summary": "Complete"}
+
+    result = await AgenticLoopRunner(max_steps=3, auto_check_html=True, workspace_root=str(tmp_path)).run(
+        goal="Create a tracker", planner=planner)
+    assert calls == [1, 3]
+    assert result.status == "failed" and "mobile" in result.summary
+    assert result.steps[1].parallel_group == result.steps[2].parallel_group == "batch-2"
+    assert result.steps[1].status == "completed"
+    assert result.steps[2].observation["collapsedProgress"] == 1

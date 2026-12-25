@@ -20,6 +20,7 @@ def test_toptools_pinned_unsupported_model_does_not_silently_change():
         toptools_api_key=SecretStr("test-key"),
         toptools_allowed_models_raw="Top-Tools-Ai-Pro",
         toptools_model="Top-Tools-Ai-Pro",
+        enabled_providers_raw="openai-responses,toptools",
         _env_file=None,
     )
     with pytest.raises(HinaaError) as error:
@@ -49,6 +50,7 @@ def test_toptools_config_resolution():
         toptools_model="Top-Tools-Ai-Pro",
         toptools_allowed_models_raw="Top-Tools-Ai-Pro,Top-Tools-Ai-Basic,Top-Tools-Ai-Max,*",
         primary_brain="toptools",
+        enabled_providers_raw="openai-responses,toptools",
         _env_file=None,
     )
     assert settings.toptools_configured is True
@@ -68,12 +70,14 @@ def test_toptools_missing_key_falls_back_to_xkiro():
     settings = Settings(
         toptools_api_key=None,
         primary_brain="toptools",
+        xkiro_enabled=True,
+        xkiro_api_key="test-xkiro-key",
         _env_file=None,
     )
     assert settings.toptools_configured is False
     primary_mode, reason = settings.resolve_primary_brain()
-    assert primary_mode == "xkiro"
-    assert "not configured" in reason
+    assert primary_mode is None
+    assert "no unapproved fallback" in reason.lower()
 
 
 def test_toptools_llm_provider_instantiation():
@@ -82,6 +86,7 @@ def test_toptools_llm_provider_instantiation():
         toptools_base_url="https://top-tools-ai.com/api/v1",
         toptools_model="Top-Tools-Ai-Pro",
         primary_brain="toptools",
+        enabled_providers_raw="openai-responses,toptools",
         _env_file=None,
     )
     router = ProviderRouter(settings)
@@ -97,6 +102,7 @@ def test_toptools_capability_registry_reflection():
         toptools_base_url="https://top-tools-ai.com/api/v1",
         toptools_model="Top-Tools-Ai-Pro",
         primary_brain="toptools",
+        enabled_providers_raw="openai-responses,toptools",
         _env_file=None,
     )
     registry = build_capability_registry(settings)
@@ -122,6 +128,7 @@ def test_toptools_capabilities_and_providers_endpoints(monkeypatch):
         toptools_model="Top-Tools-Ai-Pro",
         toptools_allowed_models_raw="Top-Tools-Ai-Pro,Top-Tools-Ai-Basic,Top-Tools-Ai-Max,*",
         visible_providers_raw="coarena,toptools,local",
+        enabled_providers_raw="openai-responses,toptools",
         _env_file=None,
     )
     with TestClient(create_app(settings)) as client:
@@ -165,6 +172,7 @@ async def test_toptools_403_model_access_denied_does_not_lock_provider_key(monke
         toptools_base_url="https://top-tools-ai.com/api/v1",
         toptools_model="Top-Tools-Ai-Pro",
         toptools_allowed_models_raw="Top-Tools-Ai-Pro,Top-Tools-Ai-Max",
+        enabled_providers_raw="openai-responses,toptools",
         _env_file=None,
     )
     provider = ProviderRouter(settings).llm("toptools", brain_model="Top-Tools-Ai-Max")
@@ -198,6 +206,7 @@ async def test_toptools_stream_retries_once_on_keepalive_timeout(monkeypatch):
         toptools_api_key=SecretStr("sk-toptools-test-12345"),
         toptools_base_url="https://top-tools-ai.com/api/v1",
         toptools_model="Top-Tools-Ai-Pro",
+        enabled_providers_raw="openai-responses,toptools",
         _env_file=None,
     )
     provider = ProviderRouter(settings).llm("toptools")

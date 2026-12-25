@@ -19,7 +19,7 @@ def test_utility_prefers_quality_for_complex_tasks():
     router = make_router()
     task = TaskProfile(complexity=0.95, needs_tools=True, needs_speed=0.1)
     chain = router.rank_providers(task)
-    assert chain[0] == "claude"  # highest quality + tool fit wins deep work
+    assert chain[0] == "openai-responses"  # highest quality + tool fit wins deep work
 
 
 def test_utility_prefers_speed_for_latency_critical_tasks():
@@ -70,7 +70,7 @@ def test_preference_leads_only_when_healthy():
 def test_legacy_chain_behavior_unchanged_without_task():
     router = make_router()
     chain = router.select_healthy_provider_chain()
-    assert chain[0] == "claude"  # static order preserved when no task profile
+    assert chain[0] == "openai-responses"  # static order preserved when no task profile
 
 
 def test_statuses_expose_utility():

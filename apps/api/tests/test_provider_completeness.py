@@ -22,6 +22,8 @@ def configured_settings(settings, **updates):
     return settings.model_copy(update={
         "agent_runtime_enabled": False,
         "persistence_enabled": False,
+        "enabled_providers_raw": "*",
+        "approved_fallback_models_raw": f"{settings.active_explabs_model},deepseek-r1-pro,gpt-6.2-sol,Top-Tools-Ai-Pro",
         "explabs_api_key": SecretStr("test-explabs-key"),
         **updates,
     })
@@ -31,7 +33,7 @@ def configured_settings(settings, **updates):
     "experiential", "ollama", "pgsgrove", "seekai", "tokentable", "xkiro", "cavoti", "apmix", "oxion", "respan", "toptools", "gmi",
 ])
 def test_newer_providers_are_valid_defaults_and_request_modes(mode):
-    config = Settings(_env_file=None, HINAA_PROVIDER_MODE=mode)
+    config = Settings(_env_file=None, HINAA_PROVIDER_MODE=mode, HINAA_ENABLED_PROVIDERS="*")
     request = TurnRequest(sessionId="test-session", text="hello", providerMode=mode)
     assert config.provider_mode == request.providerMode == mode
 
@@ -154,20 +156,32 @@ def test_discovery_agrees_with_configured_models_and_measured_health(settings, m
         assert next(p for p in client.get("/v1/providers").json() if p["id"] == "experiential")["state"] == "healthy"
 
 
-@pytest.mark.parametrize("mode", ["gmi", "respan", "toptools"])
-async def test_new_lanes_are_available_to_backend_fallbacks(settings, mode):
-    config = configured_settings(settings, **{f"{mode}_api_key": SecretStr("test-key")})
+@pytest.mark.parametrize(
+    "mode,non_flash_model",
+    [("gmi", "deepseek-r1-pro"), ("respan", "gpt-6.2-sol"), ("toptools", "Top-Tools-Ai-Pro")],
+)
+async def test_new_lanes_are_available_to_backend_fallbacks(settings, mode, non_flash_model):
+    config = configured_settings(
+        settings,
+        **{f"{mode}_api_key": SecretStr("test-key"), f"{mode}_model": non_flash_model},
+    )
     service = ConversationService.__new__(ConversationService)
     service.settings = config
-    assert (mode, getattr(config, f"active_{mode}_model")) in await service._fallback_candidate_modes("groq")
+    candidates = await service._fallback_candidate_modes("groq")
+    assert (mode, getattr(config, f"active_{mode}_model")) in candidates
     assert all(candidate != mode for candidate, _ in await service._fallback_candidate_modes(mode))
+    # Default flash/mini variants must remain excluded by Phase 02 no-flash policy
+    flash_or_mini = configured_settings(settings, respan_api_key=SecretStr("test-key"), respan_model="gpt-4o-mini")
+    svc_blocked = ConversationService.__new__(ConversationService)
+    svc_blocked.settings = flash_or_mini
+    assert ("respan", "gpt-4o-mini") not in await svc_blocked._fallback_candidate_modes("groq")
 
 
 def test_successful_catalog_is_not_evidence_of_chat_inference(settings, monkeypatch):
     from hinaa_api.reachability import GatewayModelsOutcome
     monkeypatch.setattr("hinaa_api.main.probe_gateway_models", AsyncMock(return_value=GatewayModelsOutcome(True, 3, "ok", "Model catalog answered")))
     monkeypatch.setattr("httpx.AsyncClient.get", AsyncMock(return_value=MagicMock(status_code=200, json=lambda: {"models": []})))
-    config = configured_settings(settings, respan_api_key=SecretStr("test-respan"), gmi_api_key=SecretStr("test-gmi"))
+    config = configured_settings(settings, respan_api_key=SecretStr("test-respan"), gmi_api_key=SecretStr("test-gmi"), gmi_model="deepseek-r1-pro")
     with TestClient(create_app(config)) as client:
         rows = client.get("/v1/providers").json()
         assert len({p["id"] for p in rows}) == len(rows)

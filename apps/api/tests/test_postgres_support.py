@@ -95,7 +95,33 @@ def test_sqlcompat_translation():
     )
     assert sqlcompat._translate("INSERT OR IGNORE INTO t (a) VALUES (?)").endswith("ON CONFLICT DO NOTHING")
     with pytest.raises(NotImplementedError):
+        # Without catalog lookups the shim cannot know the conflict target.
         sqlcompat._translate("INSERT OR REPLACE INTO t (a) VALUES (?)")
+
+    # With lookups, REPLACE becomes a faithful upsert: mentioned columns take
+    # the incoming value, omitted ones reset to DEFAULT, matching SQLite's
+    # delete-then-insert rather than leaving stale values behind.
+    upsert = sqlcompat._translate(
+        "INSERT OR REPLACE INTO t (id, a) VALUES (?, ?)",
+        lambda table: ["id"],
+        lambda table: ["id", "a", "b"],
+    )
+    assert upsert == (
+        "INSERT INTO t (id, a) VALUES (%s, %s) "
+        "ON CONFLICT (id) DO UPDATE SET a = EXCLUDED.a, b = DEFAULT"
+    )
+    # A table whose every non-key column is supplied needs no DEFAULT resets.
+    assert sqlcompat._translate(
+        "INSERT OR REPLACE INTO t (id, a, b) VALUES (?, ?, ?)",
+        lambda table: ["id"],
+        lambda table: ["id", "a", "b"],
+    ).endswith("DO UPDATE SET a = EXCLUDED.a, b = EXCLUDED.b")
+    # A composite primary key is joined into the conflict target.
+    assert "ON CONFLICT (tenant, id) DO UPDATE" in sqlcompat._translate(
+        "INSERT OR REPLACE INTO t (tenant, id, a) VALUES (?, ?, ?)",
+        lambda table: ["tenant", "id"],
+        lambda table: ["tenant", "id", "a"],
+    )
 
 
 # ── migrations ──

@@ -238,6 +238,8 @@ async def test_muse_dual_brain_stream_turn_launches_background_and_steers(tmp_pa
         Settings(
             _env_file=None,
             provider_mode="toptools",
+            enabled_providers_raw="*",
+            approved_fallback_models_raw="Top-Tools-Ai-Pro",
             toptools_api_key=SecretStr("sk-toptools-test-12345"),
             full_autonomy=True,
             auto_approve=True,
@@ -266,11 +268,22 @@ async def test_muse_dual_brain_stream_turn_launches_background_and_steers(tmp_pa
         if line.strip()
     ]
     types1 = [e.get("type") for e in events1]
-    assert "agentic.background" in types1
+    assert "agentic.started" in types1
+    assert "agentic.completed" in types1
     assert "plan" in types1
-    assert any("Background Builder Brain" in ctx or "clarifying" in ctx.lower() for ctx in captured_muse_contexts)
-    bg_ev = next(e for e in events1 if e.get("type") == "agentic.background")
-    run_id = bg_ev["runId"]
+    plan1 = next(e for e in events1 if e.get("type") == "plan")["plan"]
+    assert "Finished website" in (plan1.get("displayText") or "")
+
+    # Background run launched explicitly still accepts live steering via activeAgentRunId
+    bg_rec = launch_background_agentic_job(
+        goal="Build emerald pricing website",
+        router=service.router,
+        settings=service.settings,
+        provider_mode="toptools",
+        user_id="u1",
+        workspace_root=str(tmp_path),
+    )
+    run_id = bg_rec.run_id
     assert run_id
 
     # Steer the live running builder while Muse continues chatting
@@ -378,7 +391,14 @@ async def test_confirmation_persists_before_event_and_recovers_interrupted_run(
         ),
     )
     app = create_app(Settings(_env_file=None, provider_mode="mock"))
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as remote:
+        denied = await remote.post(
+            "/api/v1/agent/agentic-runs/run-interrupted-1/approve",
+            json={"approved": True, "argumentsHash": expected_hash, "background": True},
+        )
+        assert denied.status_code == 401
+    async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:8000") as client:
         ok_resp = await client.post(
             "/api/v1/agent/agentic-runs/run-interrupted-1/approve",
             json={"approved": True, "argumentsHash": expected_hash, "background": True},

@@ -1,10 +1,30 @@
 from __future__ import annotations
+import re
 from typing import Any
 
 from ..config import Settings
 from ..models import TurnRequest
 from .assembly import assemble_prompt
 from .models import InteractionMode, PersonalitySettings, PromptInput, PromptPackage
+
+
+def casual_turn(request: TurnRequest) -> bool:
+    """Conservative standalone social turns only. Never reclassify a task."""
+    return (
+        request.providerMode == "xkiro" and request.agenticMode is False
+        and request.responseMode == "conversation" and request.companionId == "hinaa"
+        and request.persona_mode in (None, "companion")
+        and not request.activeAgentRunId and not request.thinkingBudget
+        and not request.reasoningEffort and not request.visibleActions
+        and not (request.attachments or request.attachment_ids or request.imageUrl or request.reference_images)
+        and len(request.text) <= 120 and bool(re.fullmatch(
+            r"(?:what(?:'s| is) up|what (?:are )?you doing(?: right now)?|how (?:are|r) (?:you|u)"
+            r"|are you (?:there|awake)|thanks?|thank you|good (?:morning|night)"
+            r"|real{2,4}y|kya (?:kr|kar) (?:rhi|rahi) ho|hina[a]? yrr"
+            r"|k cha|k gardai chau|kaise ho|के छ|क्या कर रही हो)[\s?!.।]*",
+            request.text.strip(), re.IGNORECASE,
+        ))
+    )
 
 
 def personality_from_settings(settings: Settings, request: TurnRequest) -> PersonalitySettings:
@@ -40,6 +60,8 @@ def build_turn_prompt(
     runtime_skill_block: str = "",
 ) -> PromptPackage:
     inp = PromptInput(
+        compact_social=interaction_mode == "realtime" and casual_turn(request) and allowed_tools == ()
+        and not (attachments or live_search_block or rag_context_block or skill_doctrine_block),
         companion_id=request.companionId,
         interaction_mode=interaction_mode,
         user_text=request.text,

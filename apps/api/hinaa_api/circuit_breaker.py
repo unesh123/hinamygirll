@@ -107,6 +107,10 @@ class ProviderCircuitBreaker:
         retry_after: float | None = None,
     ) -> None:
         """Record a failure, then remember the bench across a restart."""
+        # A 404 for a particular catalog ID says nothing about other models.
+        # Both the adapter and the conversation layer report this same event.
+        if self.provider_id == "xkiro" and error_code == "MODEL_UNAVAILABLE":
+            return
         self._record_failure(error_code, error_message, retry_after)
         _persist()
 
@@ -279,6 +283,8 @@ def _restore() -> None:
         if not isinstance(entry, dict):
             continue
         last_code = str(entry.get("lastFailureCode") or "")
+        if provider_id == "xkiro" and last_code == "MODEL_UNAVAILABLE":
+            continue
         # Heal legacy persisted entries where a transient 5xx PROVIDER_UNAVAILABLE
         # had been misclassified as a permanent auth_error bench.
         if str(entry.get("state")) == CircuitBreakerState.AUTH_ERROR.value and last_code == "PROVIDER_UNAVAILABLE":

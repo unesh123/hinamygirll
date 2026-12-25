@@ -205,6 +205,14 @@ class AzureSpeechProvider:
                 speech_config=config,
                 audio_config=sdk.audio.AudioConfig(stream=stream),
             )
+            try:
+                from ..voice.multilingual import STT_CUSTOM_VOCABULARY
+
+                phrase_list = sdk.PhraseListGrammar.from_recognizer(recognizer)
+                for term in STT_CUSTOM_VOCABULARY:
+                    phrase_list.addPhrase(term)
+            except Exception:
+                pass
             result = recognizer.recognize_once_async().get()
             if result.reason == sdk.ResultReason.RecognizedSpeech and result.text:
                 return str(result.text)

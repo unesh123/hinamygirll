@@ -1,0 +1,325 @@
+import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Brain, Check, ChevronDown, Clapperboard, Code2, ExternalLink, Globe, Loader2, Sparkles, Star, Wand2, X } from 'lucide-react';
+import { pageHtml } from '@/lib/director';
+import { isVideoData } from '@/lib/videoTool';
+import VideoCard from '@/components/chat/VideoCard';
+import { secs as fmt, Shimmer, useNow } from '@/components/chat/AgentTrace';
+import type { AgentRun, AgentStep, Artifact, ToolCall, ToolLog } from '@/lib/types';
+
+interface Props {
+  agent: AgentRun;
+  running: boolean;
+  onOpenMotion: (title: string, spec?: unknown) => void;
+  onOpenCinema: (brief: string, storyboard?: unknown) => void;
+  onOpenBuild: (html: string, title: string) => void;
+}
+
+type Raw = Record<string, unknown>;
+
+const secs = (c: ToolCall, now: number) => (((c.endedAt ?? now) - c.startedAt) / 1000).toFixed(1);
+const kChars = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+
+function ScoreBadge({ score }: { score?: number }) {
+  if (score == null) return <span className="font-mono text-micro text-faint">not reviewed</span>;
+  const tone = score >= 9 ? 'text-ok bg-ok/10' : score >= 7 ? 'text-warn bg-warn/10' : 'text-err bg-err/10';
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-medium ${tone}`}>
+      <Star size={10} fill="currentColor" /> {score}/10
+    </span>
+  );
+}
+
+function CallRow({ c, now }: { c: ToolCall; now: number }) {
+  const running = c.status === 'running';
+  return (
+    <li className={`flex items-start gap-2.5 rounded-md px-1.5 py-1 text-[13px] transition-colors duration-200 ${running ? 'bg-accent/[0.05]' : ''}`}>
+      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
+        {running ? <Loader2 size={13} className="animate-spin text-accent" /> : c.status === 'done' ? <Check size={13} className="text-ok" /> : <X size={13} className="text-err" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-ink">
+          <Shimmer text={c.label} on={running} />
+          {c.model && <span className="truncate font-mono text-[10px] text-faint">· {c.model}</span>}
+        </span>
+        {running && !!c.chars && <span className="block font-mono text-micro text-accent/80">writing · {kChars(c.chars)} chars</span>}
+        {c.summary && <span className={`block truncate text-micro ${c.status === 'error' ? 'text-err' : 'text-faint'}`}>{c.summary}</span>}
+        {!!c.log?.length && <LogRows list={c.log} />}
+        {!!c.sources?.length && <SourceChips sources={c.sources} />}
+      </span>
+      <span className="shrink-0 font-mono text-micro text-faint">{secs(c, now)}s</span>
+    </li>
+  );
+}
+
+function LogRows({ list }: { list: ToolLog[] }) {
+  return (
+    <ul className="mt-1 space-y-0.5 border-l border-line/10 pl-2">
+      {list.map((item, i) => (
+        <li key={i} className="flex items-start gap-1.5 text-[11px] leading-[1.45]">
+          {item.status === 'running' ? (
+            <Loader2 size={10} className="mt-0.5 shrink-0 animate-spin text-accent" />
+          ) : item.status === 'done' ? (
+            <Check size={10} className="mt-0.5 shrink-0 text-ok" />
+          ) : item.status === 'warn' ? (
+            <AlertTriangle size={10} className="mt-0.5 shrink-0 text-warn" />
+          ) : (
+            <X size={10} className="mt-0.5 shrink-0 text-err" />
+          )}
+          <span className="min-w-0 flex-1 text-dim">
+            <span className={item.status === 'error' ? 'text-err' : 'text-ink'}>{item.label}</span>
+            {item.detail && <span className="ml-1 text-faint">· {item.detail}</span>}
+            {item.progress != null && <span className="ml-1 font-mono text-accent">{Math.round(item.progress * 100)}%</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const safeHref = (u: string) => (/^https?:\/\//i.test(u) ? u : undefined);
+const host = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, '');
+  } catch {
+    return u;
+  }
+};
+
+function SourceChips({ sources }: { sources: NonNullable<ToolCall['sources']> }) {
+  return (
+    <span className="mt-1 flex flex-wrap gap-1">
+      {sources.slice(0, 4).map((s) => (
+        <a
+          key={s.url}
+          href={safeHref(s.url)}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={s.title}
+          className="inline-flex max-w-[180px] items-center gap-1 rounded-md border border-line/10 bg-line/[0.03] px-1.5 py-0.5 text-[10.5px] text-dim transition-colors duration-150 hover:border-accent/40 hover:text-ink"
+        >
+          <Globe size={10} className="shrink-0 text-accent" />
+          <span className="truncate">{host(s.url)}</span>
+        </a>
+      ))}
+    </span>
+  );
+}
+
+function ThoughtToggle({ s }: { s: AgentStep }) {
+  const [open, setOpen] = useState(false);
+  if (!s.thinkMs) return null;
+  return (
+    <div>
+      <button onClick={() => s.reasoning && setOpen((v) => !v)} className={`flex items-center gap-1.5 text-micro text-faint ${s.reasoning ? 'hover:text-ink' : 'cursor-default'}`} aria-expanded={open}>
+        <Brain size={11} />
+        Thought for {fmt(s.thinkMs)}
+        {s.reasoning && <ChevronDown size={11} className={`transition-transform duration-[180ms] ${open ? 'rotate-180' : ''}`} />}
+      </button>
+      {open && s.reasoning && (
+        <div className="scroll-thin mt-1 max-h-48 animate-fade overflow-y-auto whitespace-pre-wrap border-l border-line/10 pl-3 text-[12px] leading-[1.55] text-faint">{s.reasoning}</div>
+      )}
+    </div>
+  );
+}
+
+function LiveThinking({ live, now }: { live: NonNullable<AgentRun['live']>; now: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [live.reasoning]);
+  const tail = live.reasoning.trim();
+  return (
+    <li className="animate-fade">
+      <div className="flex items-center gap-2 text-[13px]">
+        <Brain size={13} className="animate-pulseDot text-accent" />
+        <Shimmer text={live.narration ? 'Planning the next move' : tail ? 'Thinking it through' : 'Thinking'} on />
+        <span className="font-mono text-micro text-faint">{fmt(now - live.startedAt)}</span>
+      </div>
+      {tail && (
+        <div
+          ref={box}
+          className="scroll-thin mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap border-l border-accent/30 pl-3 text-[12px] leading-[1.55] text-faint"
+          style={{ maskImage: 'linear-gradient(to bottom, transparent, black 30%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 30%)' }}
+        >
+          {tail.slice(-1200)}
+        </div>
+      )}
+      {live.narration && (
+        <p className="mt-1 text-[13px] leading-[1.5] text-ink">
+          {live.narration}
+          <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulseDot bg-accent" />
+        </p>
+      )}
+    </li>
+  );
+}
+
+function MotionCard({ a, onOpen }: { a: Artifact; onOpen: () => void }) {
+  const d = (a.data ?? {}) as Raw;
+  const pal = (d.palette ?? {}) as Record<string, string>;
+  return (
+    <>
+      <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg" style={{ background: pal.bg ?? '#0b0b0c' }}>
+        <div className="absolute inset-x-0 top-1/2 h-px opacity-40" style={{ background: pal.accent }} />
+        <div className="relative px-4 text-center">
+          <div className="font-display text-xl font-bold uppercase leading-tight tracking-[0.08em]" style={{ color: pal.ink ?? '#fff' }}>{a.title}</div>
+          {typeof d.subtitle === 'string' && d.subtitle && <div className="mt-1 text-micro uppercase tracking-[0.2em]" style={{ color: pal.accent }}>{d.subtitle}</div>}
+        </div>
+      </div>
+      <div className="mt-2 flex items-center gap-2 text-micro text-dim">
+        <span className="rounded bg-line/[0.06] px-1.5 py-0.5 font-mono">{String(d.preset ?? '')}</span>
+        <span className="font-mono">{String(d.duration ?? '')}s · {String(d.aspect ?? '')}</span>
+        <span className="ml-auto flex gap-1">
+          {[pal.bg, pal.ink, pal.accent].filter(Boolean).map((c) => <span key={c} className="h-3 w-3 rounded-full border border-line/20" style={{ background: c }} />)}
+        </span>
+      </div>
+      <OpenButton icon={<Wand2 size={13} />} label="Open in HINA Motion" onClick={onOpen} />
+    </>
+  );
+}
+
+function StoryCard({ a, onOpen }: { a: Artifact; onOpen: () => void }) {
+  const d = (a.data ?? {}) as Raw;
+  const shots = (Array.isArray(d.shots) ? d.shots : []) as Raw[];
+  const total = shots.reduce((s, x) => s + (Number(x.duration) || 0), 0);
+  return (
+    <>
+      {typeof d.logline === 'string' && <p className="text-[13px] leading-[1.5] text-dim">{d.logline}</p>}
+      <ol className="mt-2 space-y-1">
+        {shots.slice(0, 5).map((s, i) => (
+          <li key={i} className="flex items-center gap-2 text-[12.5px]">
+            <span className="w-5 shrink-0 font-mono text-micro text-faint">{String(i + 1).padStart(2, '0')}</span>
+            <span className="shrink-0 rounded bg-accent/10 px-1.5 font-mono text-[10px] text-accent">{String(s.framing ?? '')}</span>
+            <span className="truncate text-ink">{String(s.title ?? '')}</span>
+            <span className="ml-auto shrink-0 font-mono text-micro text-faint">{String(s.lens ?? '')}mm</span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-2 font-mono text-micro text-faint">{shots.length} shots · {total.toFixed(1)}s{shots.length > 5 ? ` · +${shots.length - 5} more` : ''}</div>
+      <OpenButton icon={<Clapperboard size={13} />} label="Open in HINA Cinema" onClick={onOpen} />
+    </>
+  );
+}
+
+function PageCard({ a, onOpen }: { a: Artifact; onOpen: () => void }) {
+  return (
+    <>
+      <div className="relative aspect-video overflow-hidden rounded-lg border border-line/10 bg-white">
+        <iframe title={a.title} srcDoc={pageHtml(a)} sandbox="allow-scripts" className="pointer-events-none absolute left-0 top-0 h-[400%] w-[400%] origin-top-left border-0" style={{ transform: 'scale(0.25)' }} />
+      </div>
+      <OpenButton icon={<Code2 size={13} />} label="Open in HINA Build" onClick={onOpen} />
+    </>
+  );
+}
+
+function OpenButton({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="hairline mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-[13px] text-ink transition-colors duration-[120ms] hover:border-accent/60 hover:bg-accent/[0.06]">
+      <span className="text-accent">{icon}</span>
+      {label}
+      <ExternalLink size={12} className="text-faint" />
+    </button>
+  );
+}
+
+function ArtifactCard({ a, ...p }: { a: Artifact } & Omit<Props, 'agent' | 'running'>) {
+  const [showFixes, setShowFixes] = useState(false);
+  return (
+    <div className="hairline animate-rise rounded-xl border bg-surface p-3">
+      <div className="mb-2 flex items-center gap-2">
+        <span className="label-mono text-faint">
+          {a.kind === 'video' ? 'Video' : a.kind === 'motion' ? 'Motion title' : a.kind === 'storyboard' ? 'Storyboard' : 'Web page'}
+        </span>
+        <span className="font-mono text-micro text-faint">v{a.version}</span>
+        <span className="ml-auto"><ScoreBadge score={a.score} /></span>
+      </div>
+      {a.kind !== 'motion' && <div className="mb-1.5 truncate font-display text-[15px] font-medium text-ink">{a.title}</div>}
+      {a.kind === 'video' && isVideoData(a.data) && <VideoCard data={a.data} onOpen={() => p.onOpenMotion(a.title, { video: a.data })} />}
+      {a.kind === 'motion' && <MotionCard a={a} onOpen={() => p.onOpenMotion(a.title, a.data)} />}
+      {a.kind === 'storyboard' && <StoryCard a={a} onOpen={() => p.onOpenCinema(String((a.data as Raw)?.logline ?? a.title), a.data)} />}
+      {a.kind === 'page' && <PageCard a={a} onOpen={() => p.onOpenBuild(pageHtml(a), a.title)} />}
+      {!!a.fixes?.length && (
+        <div className="mt-2">
+          <button onClick={() => setShowFixes((v) => !v)} className="flex items-center gap-1 text-micro text-dim hover:text-ink">
+            <ChevronDown size={12} className={`transition-transform duration-[180ms] ${showFixes ? 'rotate-180' : ''}`} />
+            Critic notes ({a.fixes.length})
+          </button>
+          {showFixes && (
+            <ul className="mt-1.5 space-y-1 border-l border-line/10 pl-3 text-[12.5px] leading-[1.5] text-dim">
+              {a.fixes.map((f, i) => <li key={i}>{f}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AgentRunView({ agent, running, ...open }: Props) {
+  const [expanded, setExpanded] = useState(true);
+  const now = useNow(running);
+  const toolCount = agent.steps.reduce((n, s) => n + s.calls.length, 0);
+  const doneCount = agent.plan.filter((p) => p.done).length;
+  const elapsed = agent.startedAt ? (agent.endedAt ?? (running ? now : agent.startedAt)) - agent.startedAt : 0;
+  return (
+    <div className="mb-4 space-y-3">
+      <div className="hairline overflow-hidden rounded-xl border bg-surface/60">
+        <button onClick={() => setExpanded((v) => !v)} className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left">
+          <Sparkles size={14} className={running ? 'animate-pulseDot text-accent' : 'text-accent'} />
+          <span className="text-[13px] font-medium text-ink"><Shimmer text={running ? 'HINA is working' : 'HINA worked autonomously'} on={running} /></span>
+          <span className="font-mono text-micro text-faint">
+            {agent.steps.length} step{agent.steps.length === 1 ? '' : 's'} · {toolCount} tool run{toolCount === 1 ? '' : 's'}
+            {elapsed >= 1000 ? ` · ${fmt(elapsed)}` : ''}
+          </span>
+          <ChevronDown size={14} className={`ml-auto text-faint transition-transform duration-[180ms] ${expanded ? 'rotate-180' : ''}`} />
+        </button>
+        {agent.plan.length > 0 && (
+          <div className="h-0.5 bg-line/[0.06]">
+            <div className="h-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${(doneCount / agent.plan.length) * 100}%` }} />
+          </div>
+        )}
+        {expanded && (
+          <div className="border-t border-line/[0.06] px-3.5 pb-3 pt-2.5">
+            {agent.plan.length > 0 && (
+              <ul className="mb-3 space-y-1">
+                {agent.plan.map((p, i) => (
+                  <li key={i} className="flex items-center gap-2 text-[13px]">
+                    <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${p.done ? 'border-ok bg-ok/15' : 'border-line/25'}`}>
+                      {p.done && <Check size={9} className="text-ok" />}
+                    </span>
+                    <span className={p.done ? 'text-dim line-through decoration-line/30' : 'text-ink'}>{p.title}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ol className="space-y-2.5">
+              {agent.steps.map((s, i) => (
+                <li key={s.id} className="animate-fade">
+                  <div className="flex items-baseline gap-2">
+                    <span className="label-mono text-faint">Step {i + 1}</span>
+                    {s.calls.length > 1 && <span className="font-mono text-micro text-accent">{s.calls.length} in parallel</span>}
+                  </div>
+                  <ThoughtToggle s={s} />
+                  {s.thought && <p className="mt-0.5 text-[13px] leading-[1.5] text-dim">{s.thought}</p>}
+                  {s.calls.length > 0 && <ul className="mt-1 space-y-0.5 border-l border-line/10 pl-1.5">{s.calls.map((c) => <CallRow key={c.id} c={c} now={now} />)}</ul>}
+                </li>
+              ))}
+              {running && agent.thinking && (agent.live ? (
+                <LiveThinking live={agent.live} now={now} />
+              ) : (
+                <li className="flex items-center gap-2 text-[13px] text-dim">
+                  <Loader2 size={13} className="animate-spin text-accent" /> <Shimmer text="Deciding the next move" on />
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
+      {agent.artifacts.length > 0 && (
+        <div className={`grid gap-3 ${agent.artifacts.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+          {agent.artifacts.map((a) => <ArtifactCard key={a.id} a={a} {...open} />)}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -303,7 +303,10 @@ def assemble_prompt(inp: PromptInput) -> PromptPackage:
         inp.dialogue_state_block
         and "RECENT VERIFIED AGENTIC EXECUTIONS" in inp.dialogue_state_block
     )
-    pid_text = _product_identity_layer(voice=inp.interaction_mode == "realtime", allowed_tools=inp.allowed_tools)
+    compact = inp.compact_social and not (muse_runner_active or has_verified_agentic_receipts)
+    pid_text = PRODUCT_IDENTITY_LAYER if compact else _product_identity_layer(
+        voice=inp.interaction_mode == "realtime", allowed_tools=inp.allowed_tools
+    )
     if muse_runner_active:
         pid_text = pid_text.replace(
             "Mode: Conversational Engagement. No tools are available on this turn.",
@@ -531,6 +534,17 @@ def assemble_prompt(inp: PromptInput) -> PromptPackage:
         )
 
 
+    if compact:
+        # Retain safety, memory, identity, language, dialogue, output contract and tool boundaries.
+        layers = [layer for layer in layers if layer.name not in {
+            "companion_identity", "response_mode", "response_depth", "professional_answer", "runtime_skills",
+        }]
+        layers.append(PromptLayer(
+            name="companion_identity", priority=3, trusted=True,
+            text="You are Hinaa, a warm AI companion. Answer this casual message naturally "
+                 "in one or two short sentences. Match the user's language and tone. Use recent "
+                 "context when relevant. Never invent activities, experiences, or tool results.",
+        ))
     layers.sort(key=lambda layer: layer.priority)
 
     # Application-trusted memory layers (approved long-term + self-learned session

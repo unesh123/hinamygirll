@@ -1174,7 +1174,7 @@ class TestPhase18AcceptanceSuite(unittest.TestCase):
             text=True,
         )
         self.assertEqual(branch_check.returncode, 0)
-        self.assertIn(branch_check.stdout.strip(), ["main", "phase-18-autonomous-convergence", "feature/hina-motion-upgrade"])
+        self.assertIn(branch_check.stdout.strip(), ["main", "phase-18-autonomous-convergence", "feature/hina-motion-upgrade", "feat/hina-upstream-integration"])
         tag_check = subprocess.run(
             ["git", "tag", "-l", "phase-18-checkpoint"],
             cwd=str(REPO_ROOT),

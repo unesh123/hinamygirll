@@ -156,14 +156,18 @@ def test_a_stop_says_so_when_the_queue_could_not_be_reached(temp_db, monkeypatch
 
 
 def test_reminder_sentence_creates_only_a_reminder(gate_settings):
-    """Live proof: he was told to use Siri."""
-    plan = _gated(gate_settings, "remind me to call Sile at 4:00")
+    """Sanction reminder tool cleanly without overwriting genuine non-empty model replies."""
+    plan = _gated(gate_settings, "remind me to call Sile at 4:00", reply="")
     assert [tool.toolName for tool in plan.toolRequests] == ["reminder.create"]
     parameters = plan.toolRequests[0].parameters
     assert parameters["title"] == "Call Sile"
     assert parameters["at"].endswith("T16:00"), parameters["at"]
     assert "Siri" not in plan.displayText
     assert "Call Sile" in plan.displayText
+
+    custom = _gated(gate_settings, "remind me to call Sile at 4:00", reply="Noted - setting Call Sile for 4:00.")
+    assert [tool.toolName for tool in custom.toolRequests] == ["reminder.create"]
+    assert custom.displayText == "Noted - setting Call Sile for 4:00."
 
 
 def test_generate_mikasa_images_prompts_the_subject_not_the_sentence(gate_settings):

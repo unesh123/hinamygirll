@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 import uuid
 from typing import Any, Dict, List, Optional
@@ -55,45 +56,51 @@ class WorkerHive:
         pending: Dict[str, Any] = {}
         errors: List[str] = []
 
-        # Check if research is required
-        needs_research = any(t in requested for t in ("research", "pdf", "pptx"))
-        sections = None
+        started = time.monotonic()
+        workers = {}
 
-        if needs_research:
-            from ..tools.pdf_generate import _research_body
+        async def timed(name, operation, dependencies=()):
+            record = {"dependsOn": list(dependencies), "startedMs": round((time.monotonic() - started) * 1000)}
+            workers[name] = record
             try:
-                sections = await _research_body(mission_clean)
-            except Exception as e:
-                logger.warning("Research worker exception: %s", e)
-                sections = []
+                await operation()
+            except Exception:
+                logger.exception("Worker %s failed", name)
+                errors.append(name)
+            finally:
+                record["durationMs"] = round((time.monotonic() - started) * 1000) - record["startedMs"]
+                record["status"] = "processing" if name in pending else "failed" if name in errors else "completed"
 
-            if not sections:
-                if "research" in requested:
-                    errors.append("research")
-                if "pdf" in requested:
-                    errors.append("pdf")
-                if "pptx" in requested:
-                    errors.append("pptx")
-            else:
-                if "research" in requested:
-                    deliverables["research"] = {
-                        "sectionCount": len(sections),
-                        "status": "completed",
-                        "sections": sections,
-                    }
-
-        # Format markdown content from researched sections if available
+        sections = None
         content_str = None
-        if sections:
-            lines = [f"# {mission_clean}\n"]
+
+        async def research():
+            nonlocal sections
+            from ..tools.pdf_generate import _research_body
+            sections = await _research_body(mission_clean)
+            if not sections:
+                errors.append("research")
+            elif "research" in requested:
+                deliverables["research"] = {"sectionCount": len(sections), "status": "completed", "sections": sections}
+
+        async def documents():
+            nonlocal content_str
+            await timed("research", research)
+            formats = [fmt for fmt in ("pdf", "pptx") if fmt in requested]
+            if not sections:
+                for fmt in formats:
+                    errors.append(fmt)
+                    workers[fmt] = {"status": "blocked", "dependsOn": ["research"]}
+                return
+            lines = [f"# {mission_clean}"]
             for heading, body in sections:
-                lines.append(f"## {heading}\n")
+                lines.append(f"## {heading}")
                 if isinstance(body, list):
-                    for item in body:
-                        lines.append(f"- {item}")
+                    lines.extend(f"- {item}" for item in body)
                 else:
-                    lines.append(f"{body}\n")
+                    lines.append(str(body))
             content_str = "\n".join(lines)
+            await asyncio.gather(*(timed(fmt, lambda fmt=fmt: _run_doc(fmt), ("research",)) for fmt in formats))
 
         async def _run_doc(fmt: str) -> None:
             if not sections:
@@ -139,34 +146,27 @@ class WorkerHive:
                 logger.warning("Creative worker failed: %s", e)
                 errors.append("creative")
 
-        doc_tasks = []
-        if "pdf" in requested and sections:
-            doc_tasks.append(_run_doc("pdf"))
-        if "pptx" in requested and sections:
-            doc_tasks.append(_run_doc("pptx"))
+        # Creative work is independent of the shared research document.
+        branches = []
+        if any(t in requested for t in ("research", "pdf", "pptx")):
+            branches.append(documents())
         if "creative" in requested:
-            doc_tasks.append(_run_creative())
-
-        if doc_tasks:
-            await asyncio.gather(*doc_tasks)
-
-        # Determine overall status
-        if pending and not deliverables and not errors:
+            branches.append(timed("creative", _run_creative))
+        await asyncio.gather(*branches)
+        if pending:
             status = "processing"
-        elif deliverables and not errors:
-            status = "success"
-        elif deliverables and errors:
-            status = "partial"
-        elif pending and not deliverables:
-            status = "processing"
+        elif errors:
+            status = "partial" if deliverables else "error"
         else:
-            status = "error"
+            status = "success"
 
         result_payload: Dict[str, Any] = {
             "status": status,
             "mission": mission_clean,
             "conversationId": cid,
             "deliverables": deliverables,
+            "workers": workers,
+            "elapsedMs": round((time.monotonic() - started) * 1000),
         }
         if pending:
             result_payload["pending"] = pending
@@ -174,8 +174,7 @@ class WorkerHive:
             result_payload["errors"] = errors
 
         result_payload["summary"] = (
-            f"Autonomous swarm completed mission for '{mission_clean}'. "
-            f"Generated {len(deliverables)} integrated deliverables."
+            f"{len(deliverables)} ready, {len(pending)} processing, {len(errors)} failed or blocked."
         )
         return result_payload
 

@@ -98,14 +98,20 @@ class TelemetryMetricsRegistry:
                     "errors": 0,
                     "ttft_sum_ms": 0.0,
                     "model_latency_sum_ms": 0.0,
+                    "model_samples": 0,
+                    "text_samples": 0,
                     "chars_generated": 0,
                 }
             st = self._provider_stats[prov]
             st["total_turns"] += 1
             if not sample.success:
                 st["errors"] += 1
-            st["ttft_sum_ms"] += sample.ttft_ms
-            st["model_latency_sum_ms"] += sample.model_latency_ms
+            if sample.success and sample.ttft_ms > 0:
+                st["ttft_sum_ms"] += sample.ttft_ms
+                st["text_samples"] += 1
+            if sample.success and sample.model_latency_ms > 0:
+                st["model_latency_sum_ms"] += sample.model_latency_ms
+                st["model_samples"] += 1
             st["chars_generated"] += sample.chars_generated
 
     def record_tool_execution(self, tool_name: str, duration_ms: float) -> None:
@@ -138,7 +144,10 @@ class TelemetryMetricsRegistry:
             total = self._total_turns
             errors = self._error_turns
 
-            ttft_vals = [s.ttft_ms for s in samples_list if s.ttft_ms > 0]
+            by_model: dict[tuple[str, str], list[TurnMetricSample]] = {}
+            for sample in samples_list:
+                by_model.setdefault((sample.provider_id, sample.model), []).append(sample)
+            ttft_vals = [s.ttft_ms for s in samples_list if s.success and s.ttft_ms > 0]
             model_vals = [s.model_latency_ms for s in samples_list if s.model_latency_ms > 0]
             overhead_vals = [s.app_overhead_ms for s in samples_list if s.app_overhead_ms >= 0]
             rag_vals = [s.rag_latency_ms for s in samples_list if s.rag_latency_ms > 0]
@@ -158,8 +167,8 @@ class TelemetryMetricsRegistry:
                     "total_turns": cnt,
                     "error_count": st["errors"],
                     "error_rate_pct": round((st["errors"] / cnt) * 100, 2) if cnt > 0 else 0.0,
-                    "avg_ttft_ms": round(st["ttft_sum_ms"] / cnt, 2) if cnt > 0 else 0.0,
-                    "avg_model_latency_ms": round(st["model_latency_sum_ms"] / cnt, 2) if cnt > 0 else 0.0,
+                    "avg_ttft_ms": round(st["ttft_sum_ms"] / max(1, st["text_samples"]), 2),
+                    "avg_model_latency_ms": round(st["model_latency_sum_ms"] / max(1, st["model_samples"]), 2),
                     "chars_generated": st["chars_generated"],
                 }
 
@@ -186,6 +195,18 @@ class TelemetryMetricsRegistry:
             },
             "tools_breakdown": tool_breakdown,
             "providers_breakdown": prov_summary,
+            "models_window": [
+                {
+                    "provider": provider, "model": model, "turns": len(rows),
+                    "failures": sum(not row.success for row in rows),
+                    "first_text_samples": len(first),
+                    "first_text_ms": compute_percentiles(first) if first else None,
+                    "provider_wait_ms": compute_percentiles(wait) if wait else None,
+                }
+                for (provider, model), rows in by_model.items()
+                for first in [[r.ttft_ms for r in rows if r.success and r.ttft_ms > 0]]
+                for wait in [[r.model_latency_ms for r in rows if r.success and r.model_latency_ms > 0]]
+            ],
             "system_resources": self.get_system_resources(),
         }
 
@@ -215,9 +236,12 @@ def record_turn_metrics(
     chars_generated: int = 0,
     success: bool = True,
     error_type: Optional[str] = None,
+    before_provider_ms: float | None = None,
 ) -> None:
     """Convenience helper to record a turn metric into the global registry."""
-    app_overhead_ms = max(0.0, total_turn_ms - model_latency_ms)
+    app_overhead_ms = before_provider_ms if before_provider_ms is not None else (
+        max(0.0, total_turn_ms - model_latency_ms) if model_latency_ms > 0 else -1.0
+    )
     sample = TurnMetricSample(
         trace_id=trace_id,
         provider_id=provider_id,

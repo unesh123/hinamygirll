@@ -139,10 +139,13 @@ MULTI_BRAIN = Settings(
     **{
         **DISABLED_RUNTIME.model_dump(),
         "HINAA_PROVIDER_MODE": "claude",
+        "HINAA_ENABLED_PROVIDERS": "*",
+        "HINAA_APPROVED_FALLBACK_MODELS": "claude-fable-5,gpt-6.2-sol,qwen3.7-plus,gemini-2.5-pro",
         "claude_api_key": "claude-key-for-tests",
         "codecraft_api_key": "codecraft-key-for-tests",
         "qwen_api_key": "qwen-key-for-tests",
         "gemini_api_key": "gemini-key-for-tests",
+        "gemini_model": "gemini-2.5-pro",
         "_env_file": None,
     }
 )

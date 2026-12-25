@@ -1,0 +1,341 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { ArrowUp, Bot, Mic, MicOff, Paperclip, Pause, Play, Square } from 'lucide-react';
+import { AttachmentChip, mediaKind, pendingAttachment, processAttachment } from '@/components/chat/attachments';
+import ModelPicker from '@/components/chat/ModelPicker';
+import type { ProviderStatus } from '@/lib/agent';
+import type { Attachment, Depth } from '@/lib/types';
+
+export interface SlashCommand {
+  id: string;
+  label: string;
+  hint: string;
+  takesArg?: boolean;
+}
+
+export const SLASH: SlashCommand[] = [
+  { id: 'motion', label: '/motion', hint: 'Open text as a motion composition', takesArg: true },
+  { id: 'cinema', label: '/cinema', hint: 'Open a film brief in HINA Cinema', takesArg: true },
+  { id: 'deep', label: '/deep', hint: 'Maximum reasoning, longest answers' },
+  { id: 'balanced', label: '/balanced', hint: 'Default response depth' },
+  { id: 'fast', label: '/fast', hint: 'Short, quick answers' },
+  { id: 'new', label: '/new', hint: 'Start a new session' },
+  { id: 'theme', label: '/theme', hint: 'Toggle light and dark' },
+];
+
+const DEPTHS: { id: Depth; label: string }[] = [
+  { id: 'fast', label: 'Fast' },
+  { id: 'balanced', label: 'Balanced' },
+  { id: 'deep', label: 'Deep' },
+];
+
+type SpeechCtor = new () => {
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void;
+  onend: () => void;
+  start: () => void;
+  stop: () => void;
+};
+const Speech: SpeechCtor | undefined =
+  typeof window !== 'undefined' ? ((window as unknown as Record<string, SpeechCtor>).SpeechRecognition ?? (window as unknown as Record<string, SpeechCtor>).webkitSpeechRecognition) : undefined;
+
+interface Props {
+  streaming: boolean;
+  paused?: boolean;
+  provider: ProviderStatus;
+  model: string;
+  setModel: (m: string) => void;
+  depth: Depth;
+  setDepth: (d: Depth) => void;
+  agent: boolean;
+  setAgent: (v: boolean) => void;
+  onSend: (text: string, attachments: Attachment[]) => void;
+  onCommand: (id: string, arg: string) => void;
+  onStop: () => void;
+  onPause?: () => void;
+  onResume?: () => void;
+  onSteer?: (text: string) => void;
+  seed?: { text: string; n: number };
+  large?: boolean;
+}
+
+export default function Composer(p: Props) {
+  const [text, setText] = useState('');
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [slashIdx, setSlashIdx] = useState(0);
+  const [listening, setListening] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [fileError, setFileError] = useState('');
+  const ta = useRef<HTMLTextAreaElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const rec = useRef<InstanceType<SpeechCtor> | null>(null);
+
+  useEffect(() => {
+    if (p.seed) {
+      setText(p.seed.text);
+      ta.current?.focus();
+    }
+  }, [p.seed]);
+
+  useEffect(() => {
+    const el = ta.current;
+    if (!el) return;
+    el.style.height = '0px';
+    el.style.height = Math.min(el.scrollHeight, 260) + 'px';
+  }, [text]);
+
+  const slashQuery = text.startsWith('/') && !text.includes('\n') ? text.slice(1).split(' ')[0].toLowerCase() : null;
+  const slashMatches = slashQuery != null && !text.includes(' ') ? SLASH.filter((c) => c.id.startsWith(slashQuery)) : [];
+
+  const addFiles = async (list: FileList | File[]) => {
+    setFileError('');
+    const all = Array.from(list);
+    const room = Math.max(0, 8 - files.length);
+    if (all.length > room) {
+      setFileError(`Only 8 files fit in one message; ${all.slice(room).map((f) => f.name).join(', ')} ${all.length - room > 1 ? 'were' : 'was'} left out.`);
+    }
+    const picked = all.slice(0, room).map((file) => ({ file, a: pendingAttachment(file) }));
+    setFiles((f) => [...f, ...picked.map((x) => x.a)]);
+    await Promise.all(
+      picked.map(({ file, a }) => processAttachment(file, a, (patch) => setFiles((fs) => fs.map((y) => (y.id === a.id ? { ...y, ...patch } : y))))),
+    );
+  };
+  const uploading = files.some((f) => f.progress != null);
+  const videos = files.filter((f) => !f.error && mediaKind(f) === 'video');
+  const ambiguous = videos.length > 1 && videos.some((f) => f.roleGuessed);
+
+  const submit = () => {
+    const t = text.trim();
+    if (p.streaming) {
+      if (t && p.onSteer) {
+        p.onSteer(t);
+        setText('');
+      }
+      return;
+    }
+    const cmd = t.match(/^\/(\w+)\s*(.*)$/s);
+    if (cmd && SLASH.some((c) => c.id === cmd[1])) {
+      p.onCommand(cmd[1], cmd[2]);
+      setText('');
+      return;
+    }
+    if ((!t && !files.length) || uploading) return;
+    p.onSend(t, files);
+    setText('');
+    setFiles([]);
+  };
+
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (slashMatches.length) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlashIdx((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + slashMatches.length) % slashMatches.length);
+        return;
+      }
+      if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) {
+        e.preventDefault();
+        const c = slashMatches[slashIdx % slashMatches.length];
+        if (c.takesArg) setText(`/${c.id} `);
+        else {
+          p.onCommand(c.id, '');
+          setText('');
+        }
+        return;
+      }
+    }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submit();
+    }
+  };
+
+  const toggleVoice = () => {
+    if (!Speech) return;
+    if (listening) {
+      rec.current?.stop();
+      return;
+    }
+    const r = new Speech();
+    r.continuous = true;
+    r.interimResults = false;
+    const start = text;
+    let said = '';
+    r.onresult = (e) => {
+      said = Array.from(e.results).map((res) => res[0].transcript).join(' ');
+      setText((start ? start + ' ' : '') + said.trim());
+    };
+    r.onend = () => setListening(false);
+    rec.current = r;
+    r.start();
+    setListening(true);
+  };
+
+  const disabled = p.provider.state === 'unreachable' || p.provider.state === 'not_configured';
+
+  return (
+    <div
+      className={`hairline relative rounded-2xl border bg-surface shadow-[0_1px_0_rgb(var(--line)/0.04),0_20px_60px_-30px_rgb(0_0_0/0.6)] transition-[border-color,box-shadow] duration-[180ms] focus-within:border-accent/50 ${
+        dragging ? '!border-accent' : ''
+      }`}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        if (e.dataTransfer.files.length) void addFiles(e.dataTransfer.files);
+      }}
+    >
+      {slashMatches.length > 0 && (
+        <div role="listbox" className="hairline absolute bottom-full left-0 mb-2 w-80 animate-pop overflow-hidden rounded-xl border bg-raised p-1 shadow-2xl">
+          {slashMatches.map((c, i) => (
+            <button
+              key={c.id}
+              role="option"
+              aria-selected={i === slashIdx % slashMatches.length}
+              onMouseEnter={() => setSlashIdx(i)}
+              onClick={() => (c.takesArg ? setText(`/${c.id} `) : (p.onCommand(c.id, ''), setText('')))}
+              className={`flex w-full items-baseline gap-3 rounded-lg px-3 py-2 text-left transition-colors duration-[100ms] ${i === slashIdx % slashMatches.length ? 'bg-line/[0.07]' : ''}`}
+            >
+              <span className="font-mono text-xs text-accent">{c.label}</span>
+              <span className="text-xs text-dim">{c.hint}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {files.length > 0 && (
+        <div className="scroll-thin flex gap-2 overflow-x-auto px-3 pt-3">
+          {files.map((f) => (
+            <AttachmentChip
+              key={f.id}
+              a={f}
+              onRemove={() => setFiles((x) => x.filter((y) => y.id !== f.id))}
+              onRole={(role) => setFiles((x) => x.map((y) => (y.id === f.id ? { ...y, role, roleGuessed: false } : y)))}
+            />
+          ))}
+        </div>
+      )}
+      {ambiguous && (
+        <p className="px-4 pt-2 text-[11.5px] leading-[1.45] text-warn">
+          HINA guessed each video's role from its name. Check the "Use as" boxes so the timing reference, your footage and your song are not mixed up.
+        </p>
+      )}
+
+      <textarea
+        ref={ta}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          setSlashIdx(0);
+        }}
+        onKeyDown={onKey}
+        onPaste={(e) => {
+          if (e.clipboardData.files.length) {
+            e.preventDefault();
+            void addFiles(e.clipboardData.files);
+          }
+        }}
+        rows={1}
+        placeholder={
+          p.streaming
+            ? 'Steer HINA mid-run… (Enter to steer)'
+            : p.large
+              ? 'Describe an idea, a motion, a film, or a piece of software…'
+              : 'Message HINA — type / for commands'
+        }
+        aria-label="Message HINA"
+        className={`scroll-thin block w-full resize-none bg-transparent px-4 pt-4 text-ink outline-none placeholder:text-faint ${p.large ? 'min-h-[72px] text-[16px]' : 'min-h-[52px] text-[15px]'}`}
+      />
+
+      {fileError && <div className="px-4 text-xs text-err">{fileError}</div>}
+
+      <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-1">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5">
+          <input ref={fileInput} type="file" multiple hidden accept="image/*,video/*,audio/*,application/pdf,text/*,.md,.json,.csv,.ts,.tsx,.js,.py,.html,.css" onChange={(e) => e.target.files && void addFiles(e.target.files)} />
+          <button className="btn-ghost shrink-0" onClick={() => fileInput.current?.click()} aria-label="Attach files" title="Attach files">
+            <Paperclip size={16} />
+          </button>
+          <button
+            className={`btn-ghost shrink-0 ${listening ? '!text-err' : ''}`}
+            onClick={toggleVoice}
+            disabled={!Speech}
+            aria-label={listening ? 'Stop dictation' : 'Start dictation'}
+            title={Speech ? 'Voice dictation' : 'Voice dictation is not supported in this browser'}
+          >
+            {listening ? <MicOff size={16} /> : <Mic size={16} />}
+            {listening && <span className="h-1.5 w-1.5 animate-pulseDot rounded-full bg-err" />}
+          </button>
+
+          <div className="hairline mx-1.5 h-4 shrink-0 border-l" />
+
+          <ModelPicker provider={p.provider} model={p.model} setModel={p.setModel} />
+
+          <button
+            onClick={() => p.setAgent(!p.agent)}
+            aria-pressed={p.agent}
+            title={p.agent ? 'Studio Director mode: HINA plans, runs motion/cinema/build tools in parallel, reviews and refines' : 'Turn on Studio Director Agent mode'}
+            className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors duration-[120ms] ${p.agent ? 'bg-accent/15 text-accent' : 'text-faint hover:bg-line/[0.05] hover:text-dim'}`}
+          >
+            <Bot size={13} />
+            Agent
+          </button>
+
+          <div className="hidden items-center rounded-md bg-line/[0.05] p-0.5 sm:flex" role="radiogroup" aria-label="Response depth">
+            {DEPTHS.map((d) => (
+              <button
+                key={d.id}
+                role="radio"
+                aria-checked={p.depth === d.id}
+                onClick={() => p.setDepth(d.id)}
+                className={`rounded px-2 py-1 text-xs transition-colors duration-[120ms] ${p.depth === d.id ? 'bg-surface text-ink shadow-sm' : 'text-faint hover:text-dim'}`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {p.streaming ? (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {text.trim() && p.onSteer && (
+              <button
+                onClick={submit}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/15 text-accent transition-transform duration-150 active:scale-90"
+                aria-label="Send steering instruction"
+                title="Steer run (Enter)"
+              >
+                <ArrowUp size={15} strokeWidth={2.25} />
+              </button>
+            )}
+            {(p.onPause || p.onResume) && (
+              <button
+                onClick={p.paused ? p.onResume : p.onPause}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line/20 bg-surface text-ink transition-transform duration-150 hover:border-accent/50 active:scale-90"
+                aria-label={p.paused ? 'Resume run' : 'Pause run'}
+                title={p.paused ? 'Resume run' : 'Pause run'}
+              >
+                {p.paused ? <Play size={12} fill="currentColor" /> : <Pause size={12} fill="currentColor" />}
+              </button>
+            )}
+            <button onClick={p.onStop} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-bg transition-transform duration-150 active:scale-90" aria-label="Stop generating" title="Stop">
+              <Square size={12} fill="currentColor" />
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={submit}
+            disabled={(disabled && !text.startsWith('/')) || uploading}
+            title={uploading ? 'Waiting for files to finish saving' : disabled ? 'No AI provider connected' : 'Send (Enter)'}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-bg transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-90 disabled:opacity-30"
+            aria-label="Send message"
+          >
+            <ArrowUp size={16} strokeWidth={2.25} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

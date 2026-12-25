@@ -31,6 +31,7 @@ async def generate_proactive_briefing(
     user_id: str,
     memory_service: Any,
     companion_id: str = "hinaa",
+    tone: str = "companion",
 ) -> Dict[str, Any]:
     """Compile a personalized proactive briefing for the companion dashboard."""
     tod = _get_time_of_day_context()
@@ -66,11 +67,23 @@ async def generate_proactive_briefing(
         latest = recent_topics[0]
         topic_mention = f" I see we were recently diving into **{latest}**."
 
-    greeting_msg = (
-        f"{period_greeting}, babe! 🥰 Hinaa here, right by your side.{topic_mention} "
-        f"We can think through an idea, work on a project, or create something together. "
-        f"What shall we create or solve right now?"
-    )
+    clean_tone = (tone or "companion").strip().lower()
+    if clean_tone == "professional":
+        greeting_msg = (
+            f"{period_greeting}. HINAA is ready for engineering, research, documents, and creative execution.{topic_mention} "
+            f"What would you like to work on?"
+        )
+    elif clean_tone == "friendly":
+        greeting_msg = (
+            f"{period_greeting}! HINAA here — ready to brainstorm, code, or build something together.{topic_mention} "
+            f"What should we tackle right now?"
+        )
+    else:
+        greeting_msg = (
+            f"{period_greeting}, babe! 🥰 Hinaa here, right by your side.{topic_mention} "
+            f"We can think through an idea, work on a project, or create something together. "
+            f"What shall we create or solve right now?"
+        )
 
     # 5. Smart contextual suggested actions
     suggestions = [

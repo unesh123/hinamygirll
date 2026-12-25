@@ -173,14 +173,20 @@ def transcribe_media(
     if prefer_whisper:
         try:
             from faster_whisper import WhisperModel  # type: ignore
+            from ..voice.multilingual import MultilingualNormalizer, STT_INITIAL_PROMPT
 
             model = WhisperModel(whisper_model_size, device="cpu", compute_type="int8")
-            raw_segs, _info = model.transcribe(str(media_path), vad_filter=True)
+            raw_segs, _info = model.transcribe(
+                str(media_path),
+                vad_filter=True,
+                initial_prompt=STT_INITIAL_PROMPT,
+            )
             segs = [
                 TranscriptSegment(
                     start_s=round(float(s.start), 2),
                     end_s=round(float(s.end), 2),
-                    text=str(s.text or "").strip(),
+                    text=MultilingualNormalizer.normalize_transcript(str(s.text or "").strip())
+                    or str(s.text or "").strip(),
                     confidence=0.92,
                     source="faster_whisper",
                 )

@@ -7,6 +7,7 @@ from typing import Any
 
 # Maps backend tool IDs -> (human verb/label, primary argument key for target, activity lane)
 TOOL_DISPLAY_SPEC: dict[str, tuple[str, str | None, str]] = {
+    "workspace_check_tools": ("Checking local dependencies", None, "system"),
     "workspace_read_file": ("Reading", "path", "files"),
     "workspace_write_file": ("Writing", "path", "files"),
     "workspace_edit_file": ("Editing", "path", "files"),
@@ -24,7 +25,7 @@ TOOL_DISPLAY_SPEC: dict[str, tuple[str, str | None, str]] = {
     "workspace_process_logs": ("Reading process logs", "process_id", "system"),
     "workspace_stop_process": ("Stopping process", "process_id", "system"),
     "workspace_spawn_subagent": ("Running helper agent", "role", "reasoning"),
-    "swarm_orchestrate": ("Running consensus swarm", "title", "reasoning"),
+    "swarm_orchestrate": ("Reviewing implementation and tests", "title", "reasoning"),
     "hina_self_upgrade": ("Self-upgrading runtime", "title", "system"),
     "video_inspect_frames": ("Inspecting video frames", "path", "media"),
     "web_search": ("Searching web", "query", "research"),
@@ -35,6 +36,14 @@ TOOL_DISPLAY_SPEC: dict[str, tuple[str, str | None, str]] = {
     "render_code_animation": ("Rendering animation", "title", "media"),
     "create_lyric_video": ("Creating lyric video", "title", "media"),
     "create_motion_video": ("Creating motion video", "title", "media"),
+    "music_generate_track": ("Generating music track", "title", "media"),
+    "music_analyze_track": ("Analyzing music beats", "file_path", "media"),
+    "music_prepare_soundtrack": ("Mastering soundtrack", "music_asset_id", "media"),
+    "remotion_plan_shots": ("Directing Remotion shots", "aspect", "media"),
+    "remotion_render_video": ("Rendering Remotion MP4", "title", "media"),
+    "remotion_job_status": ("Checking render job", "job_id", "media"),
+    "remotion_job_cancel": ("Cancelling render job", "job_id", "media"),
+    "remotion_job_resume": ("Resuming render job", "job_id", "media"),
     "editkit_probe": ("Probing media", "media_ref", "media"),
     "editkit_analyze": ("Analyzing shots and beats", "media_ref", "media"),
     "editkit_validate_timeline": ("Validating timeline", None, "media"),

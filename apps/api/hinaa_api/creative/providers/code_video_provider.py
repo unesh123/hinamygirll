@@ -130,9 +130,14 @@ def _escape_ffmpeg_path(path_str: str) -> str:
 
 
 def _allowed_media_roots() -> tuple[Path, ...]:
+    from ..assets.manager import creative_asset_manager
+    from ...config import DATA_DIR
+
     root = Path(os.path.realpath(str(project_root())))
     roots = [
         root,
+        Path(os.path.realpath(str(DATA_DIR))),
+        Path(os.path.realpath(str(creative_asset_manager.storage_root))),
         Path(os.path.realpath(os.path.abspath(tempfile.gettempdir()))),
     ]
     ultra = Path(os.path.realpath(os.path.expanduser("~/hinaa-ultra")))

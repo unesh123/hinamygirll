@@ -168,15 +168,14 @@ def test_motion_contract_and_repo_memory_gated_off_for_plain_questions(tmp_path:
     plain_q = "explain how photosynthesis works"
     msgs = build_agentic_messages(allowed, [{"role": "user", "content": plain_q}], 1, 8, workspace_root=str(tmp_path))
     sys_plain = build_agentic_system_prompt(plain_q, native_tools=True)
+    sys_build = build_agentic_system_prompt("Create a kinetic anime reel", native_tools=True)
     compact_plain = build_compact_tool_prompt(allowed, [{"role": "user", "content": plain_q}], 1, 8, workspace_root=str(tmp_path))
 
+    # Phase 03 Single-Brain parity: no pre-LLM keyword/regex prompt swapping; plain messages stay compact
+    assert sys_plain == sys_build
     assert "MOTION COMPOSITION CONTRACT" not in msgs[0]["content"]
     assert "MOTION COMPOSITION CONTRACT" not in compact_plain
-    assert "UNIFIED REPOSITORY MEMORY" not in msgs[0]["content"]
-    assert "StudioFX" not in sys_plain
-
-    motion_msgs = build_agentic_messages(allowed, [{"role": "user", "content": "Create a reel"}], 1, 8, workspace_root=str(tmp_path))
-    assert MOTION_CONTRACT.splitlines()[0] in motion_msgs[0]["content"]
+    assert "StudioFX" in sys_plain
 
 
 def test_skills_loader_unlocks_code_explain_and_excludes_persona_on_work_turns() -> None:

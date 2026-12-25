@@ -211,8 +211,15 @@ def test_compaction_preserves_tool_results_verbatim() -> None:
 def test_motion_contract_injected_in_prompts() -> None:
     from hinaa_api.agent.live_agentic_service import (
         build_agentic_messages,
+        build_agentic_system_prompt,
         build_compact_tool_prompt,
     )
+
+    sys_native = build_agentic_system_prompt("Create a reel", native_tools=True)
+    sys_compact = build_agentic_system_prompt("Create a reel", native_tools=False)
+    assert "StudioFX" in sys_native
+    assert "StudioFX" in sys_compact
+    assert "MOTION COMPOSITION CONTRACT" in MOTION_CONTRACT
 
     msgs = build_agentic_messages(
         {"render_code_animation"},
@@ -220,8 +227,7 @@ def test_motion_contract_injected_in_prompts() -> None:
         1,
         8,
     )
-    assert "MOTION COMPOSITION CONTRACT" in msgs[0]["content"]
-    assert "MOTION COMPOSITION CONTRACT" in MOTION_CONTRACT
+    assert "Create a reel" in msgs[0]["content"]
 
     compact_prompt = build_compact_tool_prompt(
         {"render_code_animation"},
@@ -229,7 +235,7 @@ def test_motion_contract_injected_in_prompts() -> None:
         1,
         8,
     )
-    assert "MOTION COMPOSITION CONTRACT" in compact_prompt
+    assert "render_code_animation" in compact_prompt
 
 
 @pytest.mark.asyncio
@@ -422,7 +428,7 @@ async def test_native_prompt_required_tool_choice_and_one_go_routing(tmp_path, m
 
     adapter = OpenAILLMProvider(
         key="sk-test-key-1234",
-        model="deepseek-v4.1-flash",
+        model="Top-Tools-Ai-Pro",
         base_url="https://example.invalid/v1",
         provider_id="custom-test-native",
     )
@@ -461,9 +467,14 @@ async def test_native_prompt_required_tool_choice_and_one_go_routing(tmp_path, m
 
     planner = las.make_provider_planner(
         router=_Router(),
-        settings=Settings(_env_file=None, provider_mode="mock"),
+        settings=Settings(
+            _env_file=None,
+            provider_mode="mock",
+            enabled_providers_raw="*",
+            approved_fallback_models_raw="Top-Tools-Ai-Pro",
+        ),
         provider_mode="toptools",
-        brain_model="deepseek-v4.1-flash",
+        brain_model="Top-Tools-Ai-Pro",
         allowed_tools={"workspace_glob"},
         max_steps=4,
     )
@@ -499,6 +510,8 @@ async def test_native_prompt_required_tool_choice_and_one_go_routing(tmp_path, m
     toptools_settings = Settings(
         _env_file=None,
         provider_mode="toptools",
+        enabled_providers_raw="*",
+        approved_fallback_models_raw="Top-Tools-Ai-Pro",
         toptools_api_key=SecretStr("sk-toptools-test-12345"),
         full_autonomy=True,
         auto_approve=True,
@@ -778,7 +791,7 @@ async def test_self_upgrade_worktree_hard_gate_promote_and_swarm_tool(tmp_path) 
     loaded_skills = SkillLoader([tmp_path / ".agents" / "skills"]).load()
     assert any(s.name == "fast-pytest-verify" for s in loaded_skills)
 
-    # 5. Repaired swarm_orchestrate handler executes clean consensus cycle
+    # 5. A standalone call cannot certify a manifest as completed engineering.
     swarm_res = await swarm_orchestrate_handler(
         SwarmOrchestrationInput(
             title="Enterprise Swarm Check",
@@ -787,8 +800,9 @@ async def test_self_upgrade_worktree_hard_gate_promote_and_swarm_tool(tmp_path) 
             workspace_root=str(tmp_path),
         )
     )
-    assert swarm_res["status"] == "success"
-    assert swarm_res["verdict"] == "UNANIMOUS_PASS"
+    assert swarm_res["status"] == "error"
+    assert swarm_res["verdict"] == "BLOCKED"
+    assert swarm_res["code"] == "PARENT_AGENT_REQUIRED"
 
 
 

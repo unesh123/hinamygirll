@@ -56,8 +56,13 @@ def _normalize_bpm(raw_bpm: float, onset_env: np.ndarray, hop_dt: float) -> tupl
         if lag < 2 or lag >= env.size - 2:
             continue
         corr = float(np.dot(env[:-lag], env[lag:]) / denom)
-        # Prefer standard musical band 75..160 when periodicity is tied
-        band_prior = 0.08 if 75.0 <= cand <= 160.0 else 0.0
+        # Strongly prefer standard musical pulse (85..155 BPM) over half-tempo aliases when periodicity is clear
+        if 85.0 <= cand <= 155.0 and corr >= 0.18:
+            band_prior = 0.42
+        elif 72.0 <= cand <= 170.0:
+            band_prior = 0.10
+        else:
+            band_prior = 0.0
         score = corr + band_prior
         if score > best_score:
             best_score = score

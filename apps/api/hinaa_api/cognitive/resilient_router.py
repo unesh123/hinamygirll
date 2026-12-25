@@ -48,13 +48,14 @@ class TaskProfile(BaseModel):
 # NOT here: it comes from the live EMA the circuit breaker already maintains.
 PROVIDER_PROFILES: Dict[str, Dict[str, float]] = {
     #              quality  cost  tool_fit  base_speed
-    "claude":       {"quality": 0.95, "cost": 0.9,  "tool_fit": 0.95, "base_speed": 0.55},
-    "coarena":      {"quality": 0.81, "cost": 0.35, "tool_fit": 0.85, "base_speed": 0.65},
-    "xkiro":        {"quality": 0.80, "cost": 0.35, "tool_fit": 0.85, "base_speed": 0.63},
-    "toptools":     {"quality": 0.79, "cost": 0.35, "tool_fit": 0.82, "base_speed": 0.62},
+    "openai-responses": {"quality": 0.98, "cost": 0.88, "tool_fit": 0.96, "base_speed": 0.72},
+    "claude":       {"quality": 0.96, "cost": 0.85, "tool_fit": 0.96, "base_speed": 0.65},
+    "xkiro":        {"quality": 0.88, "cost": 0.82, "tool_fit": 0.87, "base_speed": 0.60},
     "custom":       {"quality": 0.80, "cost": 0.3,  "tool_fit": 0.75, "base_speed": 0.70},
+    "toptools":     {"quality": 0.79, "cost": 0.35, "tool_fit": 0.82, "base_speed": 0.62},
     "agent_router": {"quality": 0.78, "cost": 0.2,  "tool_fit": 0.90, "base_speed": 0.65},
     "gemini":       {"quality": 0.82, "cost": 0.4,  "tool_fit": 0.70, "base_speed": 0.75},
+    "coarena":      {"quality": 0.62, "cost": 0.35, "tool_fit": 0.70, "base_speed": 0.65},
     "cantrust":     {"quality": 0.72, "cost": 0.2,  "tool_fit": 0.35, "base_speed": 0.72},
     "local_rule":   {"quality": 0.30, "cost": 0.0,  "tool_fit": 0.40, "base_speed": 1.00},
 }
@@ -77,25 +78,27 @@ class ResilientProviderRouter:
         self._providers: Dict[str, ProviderStatus] = {
             name: ProviderStatus(name=name)
             for name in (
+                "openai-responses",
                 "claude",
-                "coarena",
                 "xkiro",
-                "toptools",
                 "custom",
+                "toptools",
                 "agent_router",
                 "gemini",
+                "coarena",
                 "cantrust",
                 "local_rule",
             )
         }
         self._provider_order = [
+            "openai-responses",
             "claude",
-            "coarena",
             "xkiro",
-            "toptools",
             "custom",
+            "toptools",
             "agent_router",
             "gemini",
+            "coarena",
             "cantrust",
             "local_rule",
         ]
@@ -198,7 +201,7 @@ class ResilientProviderRouter:
             chain = [p for p in chain if p != "local_rule"]
 
         if not chain:
-            chain = ["gemini"]
+            chain = ["openai-responses"]
         return chain
 
     def select_healthy_provider_chain(
@@ -225,9 +228,9 @@ class ResilientProviderRouter:
                 if st.state != CircuitState.OPEN:
                     chain.append(p_name)
 
-        # If all circuits are open, last-ditch is a real model, never local_rule.
+        # If all circuits are open, return configured non-Flash primary rather than Flash or local_rule.
         if not chain:
-            chain = ["gemini"]
+            chain = ["openai-responses"]
 
         return chain
 

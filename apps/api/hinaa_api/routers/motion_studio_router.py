@@ -54,6 +54,8 @@ class MotionRenderBody(BaseModel):
     fps: int = Field(30, ge=1, le=60)
     preview: bool = False
     audio_preset: str = Field("kinetic_pulse", max_length=40)
+    audio_asset_id: str | None = Field(default=None, max_length=120)
+    audio_start_seconds: float = Field(0.0, ge=0.0, le=3600.0)
     normalize_audio: bool = True
 
 
@@ -188,6 +190,8 @@ async def motion_studio_render(body: MotionRenderBody) -> dict[str, Any]:
             fps=body.fps,
             preview=body.preview,
             audio_preset=body.audio_preset,
+            audio_asset_id=body.audio_asset_id,
+            audio_start_seconds=body.audio_start_seconds,
             normalize_audio=body.normalize_audio,
             workspace_root=str(ws_dir),
         )

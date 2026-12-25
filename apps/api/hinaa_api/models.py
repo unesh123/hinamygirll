@@ -149,6 +149,9 @@ class ToolRequest(BaseModel):
     status: str | None = None
     confirmed: bool = False
     approvalSource: Literal["none", "standing-consent", "user", "policy-engine"] = "none"
+    # Server-issued single-use token answering an approval_required response.
+    # Only this, never confirmed/approvalSource, approves a high-risk tool.
+    approvalToken: str | None = Field(default=None, max_length=128)
     challengeId: str | None = Field(default=None, validation_alias=AliasChoices("challengeId", "challenge_id"))
     tenantId: str | None = Field(default=None, validation_alias=AliasChoices("tenantId", "tenant_id"))
     idempotencyKey: str | None = Field(default=None, max_length=160)

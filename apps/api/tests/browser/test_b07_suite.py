@@ -77,25 +77,25 @@ async def test_b07_01_start_close_real_browser():
     assert runtime._browser is None or not runtime._browser.is_connected()
 
 
-# B07-02: Open a permitted HTTPS page and confirm title, URL and visible heading.
+# B07-02: Open a permitted local fixture page and confirm title, URL and visible heading.
 @pytest.mark.asyncio
-async def test_b07_02_open_permitted_https_page(browser_service):
-    # Safe public web read-only test
+async def test_b07_02_open_permitted_https_page(browser_service, local_server):
+    target_url = f"{local_server.base_url}/"
     spec = BrowserTaskSpec(
         task_id="task-b07-02",
-        objective="Read public documentation page",
+        objective="Read local controlled documentation fixture page",
         user_id="user_test",
-        start_url="https://example.com",
+        start_url=target_url,
     )
     session = await browser_service.create_task(spec)
     try:
-        plan = browser_service.planner.create_navigation_plan(spec, "https://example.com")
+        plan = browser_service.planner.create_navigation_plan(spec, target_url)
         results = await browser_service.run_task_plan(spec.task_id, plan)
         assert len(results) == 1
         res = results[0]
         assert res.status == "SUCCESS"
-        assert "example.com" in res.observed_url
-        assert "Example Domain" in res.observed_title
+        assert f"{local_server.host}:{local_server.port}" in res.observed_url
+        assert "HINAA Controlled Test Fixture" in res.observed_title
     finally:
         await browser_service.session_manager.close_session(spec.task_id)
 

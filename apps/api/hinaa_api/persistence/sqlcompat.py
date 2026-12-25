@@ -7,8 +7,10 @@ connection for file paths and a thin psycopg-backed adapter for Postgres URLs.
 
 The adapter understands the small SQLite dialect subset these stores use:
 ``?`` placeholders, ``PRAGMA`` (ignored), ``INTEGER PRIMARY KEY AUTOINCREMENT``,
-``REAL``/``BLOB`` column types, ``INSERT OR IGNORE``, ``cursor.lastrowid`` and
-``conn.executescript``. ``INSERT OR REPLACE`` is intentionally unsupported.
+``REAL``/``BLOB`` column types, ``INSERT OR IGNORE``, ``INSERT OR REPLACE`` (as an
+``ON CONFLICT (<primary key>) DO UPDATE`` upsert that also resets omitted columns
+to ``DEFAULT``, matching SQLite's delete-then-insert semantics), ``cursor.lastrowid``
+and ``conn.executescript``.
 
 Tables live in the ``hinaa_runtime`` schema so they cannot collide with the
 SQLAlchemy-managed tables (e.g. ``agent_events``) in ``public``.
@@ -34,6 +36,33 @@ _serial_columns: dict[str, str] = {}
 _CREATE_TABLE_RE = re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][\w]*)", re.I)
 _AUTOINC_RE = re.compile(r"([A-Za-z_]\w*)\s+INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT", re.I)
 _INSERT_RE = re.compile(r"^\s*INSERT\s+(?:OR\s+(IGNORE|REPLACE)\s+)?INTO\s+([A-Za-z_]\w*)", re.I)
+_INSERT_COLUMNS_RE = re.compile(r"^\s*INSERT\s+INTO\s+[A-Za-z_]\w*\s*\(([^)]*)\)", re.I)
+_pk_cache: dict[tuple[str, str], list[str]] = {}
+_columns_cache: dict[tuple[str, str], list[str]] = {}
+
+# Catalog lookups are always schema-qualified: the runtime tables live in
+# RUNTIME_SCHEMA, and an unqualified to_regclass() would resolve through
+# search_path and could silently pick up a same-named table in ``public``.
+_PRIMARY_KEY_SQL = """
+SELECT a.attname
+  FROM pg_index i
+  JOIN pg_attribute a
+    ON a.attrelid = i.indrelid
+   AND a.attnum = ANY (i.indkey)
+ WHERE i.indrelid = to_regclass(%s)
+   AND i.indisprimary
+ ORDER BY array_position(i.indkey::int2[], a.attnum)
+"""
+
+_COLUMNS_SQL = """
+SELECT a.attname
+  FROM pg_attribute a
+ WHERE a.attrelid = to_regclass(%s)
+   AND a.attnum > 0
+   AND NOT a.attisdropped
+   AND a.attgenerated = ''
+ ORDER BY a.attnum
+"""
 
 
 def pg_target(db_path: Any, *, is_default: bool) -> str | None:
@@ -54,8 +83,51 @@ def pg_target(db_path: Any, *, is_default: bool) -> str | None:
     return None
 
 
-def _translate(sql: str) -> str | None:
-    """Translate SQLite-flavoured SQL to Postgres. None means 'skip statement'."""
+def _replace_suffix(
+    statement: str,
+    table: str,
+    pk_lookup: Any,
+    columns_lookup: Any = None,
+) -> str:
+    """Build the ``ON CONFLICT ... DO UPDATE`` tail that emulates ``INSERT OR REPLACE``.
+
+    SQLite's ``REPLACE`` deletes the conflicting row and inserts a brand-new one,
+    so any column the statement does not mention falls back to its default. A
+    plain ``DO UPDATE SET`` would instead leave stale values in those columns, so
+    they are explicitly reset with ``col = DEFAULT``.
+    """
+    columns_match = _INSERT_COLUMNS_RE.match(statement)
+    if columns_match is None or pk_lookup is None:
+        raise NotImplementedError("INSERT OR REPLACE is not supported on Postgres; use ON CONFLICT")
+    columns = [c.strip() for c in columns_match.group(1).split(",") if c.strip()]
+    pk = pk_lookup(table)
+    if not pk:
+        raise NotImplementedError(f"INSERT OR REPLACE needs a primary key on {table}; use ON CONFLICT")
+    pk_set = {c.lower() for c in pk}
+    inserted = {c.lower() for c in columns}
+    updates = [c for c in columns if c.lower() not in pk_set]
+
+    assignments = [f"{c} = EXCLUDED.{c}" for c in updates]
+    if columns_lookup is not None:
+        for column in columns_lookup(table):
+            lowered = column.lower()
+            if lowered in pk_set or lowered in inserted:
+                continue
+            assignments.append(f"{column} = DEFAULT")
+
+    target = ", ".join(pk)
+    if not assignments:
+        return f" ON CONFLICT ({target}) DO NOTHING"
+    return f" ON CONFLICT ({target}) DO UPDATE SET {', '.join(assignments)}"
+
+
+def _translate(sql: str, pk_lookup: Any = None, columns_lookup: Any = None) -> str | None:
+    """Translate SQLite-flavoured SQL to Postgres. None means 'skip statement'.
+
+    ``pk_lookup(table)`` and ``columns_lookup(table)`` describe a table's primary
+    key and column list; they are only consulted to turn ``INSERT OR REPLACE``
+    into an upsert. Without ``pk_lookup``, REPLACE is rejected.
+    """
     stripped = sql.strip().rstrip(";").strip()
     if not stripped or stripped.upper().startswith("PRAGMA"):
         return None
@@ -77,11 +149,13 @@ def _translate(sql: str) -> str | None:
     out = re.sub(r"\bREAL\b", "DOUBLE PRECISION", out, flags=re.I)
     insert = _INSERT_RE.match(out)
     if insert and insert.group(1):
-        if insert.group(1).upper() == "REPLACE":
-            raise NotImplementedError("INSERT OR REPLACE is not supported on Postgres; use ON CONFLICT")
+        mode = insert.group(1).upper()
         out = _INSERT_RE.sub(f"INSERT INTO {insert.group(2)}", out, count=1)
         if "ON CONFLICT" not in out.upper():
-            out += " ON CONFLICT DO NOTHING"
+            if mode == "REPLACE":
+                out += _replace_suffix(out, insert.group(2), pk_lookup, columns_lookup)
+            else:
+                out += " ON CONFLICT DO NOTHING"
     return _convert_placeholders(out)
 
 
@@ -250,6 +324,34 @@ class PgConnection:
                 self._conn.autocommit = True
         return self._conn
 
+    def _catalog_lookup(
+        self,
+        query: str,
+        table: str,
+        cache: dict[tuple[str, str], list[str]],
+    ) -> list[str]:
+        """Read one table's key/column list once, then serve it from cache.
+
+        The cursor is opened with a context manager so it is always closed,
+        including when the query raises. Results are copied on the way out so a
+        caller mutating the returned list cannot poison the cache.
+        """
+        key = (self._url, table.lower())
+        cached = cache.get(key)
+        if cached is not None:
+            return list(cached)
+        with self._acquire().cursor() as cur:
+            cur.execute(query, (f"{RUNTIME_SCHEMA}.{table}",))
+            columns = [str(row[0]) for row in cur.fetchall()]
+        cache[key] = columns
+        return list(columns)
+
+    def _primary_key(self, table: str) -> list[str]:
+        return self._catalog_lookup(_PRIMARY_KEY_SQL, table, _pk_cache)
+
+    def _columns(self, table: str) -> list[str]:
+        return self._catalog_lookup(_COLUMNS_SQL, table, _columns_cache)
+
     def execute(self, sql: str, params: Sequence[Any] | None = None) -> _Cursor:
         keyword = sql.strip().rstrip(";").split(None, 1)[0].upper() if sql.strip() else ""
         if not self._autocommit and keyword in ("BEGIN", "COMMIT", "ROLLBACK"):
@@ -259,7 +361,7 @@ class PgConnection:
             elif keyword == "ROLLBACK":
                 self.rollback()
             return _Cursor(None)
-        translated = _translate(sql)
+        translated = _translate(sql, self._primary_key, self._columns)
         if translated is None:
             return _Cursor(None)
         if self._autocommit and keyword == "BEGIN":
@@ -330,11 +432,18 @@ def connect_pg(url: str, *, autocommit: bool = False) -> PgConnection:
 
 
 def reset_pools() -> None:
-    """Close all pooled connections (test isolation / shutdown)."""
+    """Close all pooled connections and drop cached catalog metadata.
+
+    Dropping the caches matters for test isolation: a table can be recreated
+    with a different shape between tests, and a stale key/column list would
+    generate an upsert against columns that no longer exist.
+    """
     with _pools_lock:
         for pool in _pools.values():
             pool.close()
         _pools.clear()
+        _pk_cache.clear()
+        _columns_cache.clear()
 
 
 import atexit  # noqa: E402

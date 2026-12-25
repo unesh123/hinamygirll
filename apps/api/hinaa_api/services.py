@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 import os
 import logging
@@ -93,6 +94,14 @@ _MIN_STREAMED_CHARS_TO_KEEP = 400
 # the documented recovery never ran.
 # SAFETY_REFUSAL and *_RESPONSE_INVALID stay out on purpose: refusal is final,
 # and a malformed answer has its own neutral-plan path.
+_AGENTIC_STEP1_ERROR_VAR: contextvars.ContextVar[tuple[str, HinaaError] | None] = contextvars.ContextVar(
+    "_AGENTIC_STEP1_ERROR_VAR", default=None
+)
+_REASONING_EFFORT_OVERRIDE_VAR: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "_REASONING_EFFORT_OVERRIDE_VAR", default=None
+)
+
+
 FALLBACK_ELIGIBLE_ERROR_CODES = frozenset(
     {
         "PROVIDER_UNREACHABLE",
@@ -1037,60 +1046,6 @@ _DEEP_TASK_HINTS = (
     "report",
     "strategy",
 )
-_CASUAL_HINTS = (
-    "hi",
-    "hello",
-    "hey",
-    "yo",
-    "namaste",
-    "namaskar",
-    "\u0928\u092e\u0938\u094d\u0924\u0947",
-    "\u0928\u092e\u0938\u094d\u0915\u093e\u0930",
-    "kasto",
-    "\u0915\u0938\u094d\u0924\u094b",
-    "k cha",
-    "\u0915\u0947 \u091b",
-    "ke chha",
-    "mood",
-    "tired",
-    "\u0925\u093e\u0915\u0947",
-    "happy",
-    "\u0916\u0941\u0938\u0940",
-    "sad",
-    "\u0926\u0941\u0916",
-    "miss",
-    "love",
-    "\u092e\u093e\u092f\u093e",
-    "maya",
-    "thank",
-    "\u0927\u0928\u094d\u092f\u0935\u093e\u0926",
-    "bro",
-    "ok",
-    "okay",
-    "hmm",
-    "cool",
-    "nice",
-    "wow",
-    "good morning",
-    "good night",
-    "good evening",
-    "good afternoon",
-    "how are",
-    "how's",
-    "hw r u",
-    "haha",
-    "lol",
-)
-
-
-# Casual hints match on word boundaries so "hi" never matches "this" and
-# "miss" never matches "mission". Deep hints stay substring-matched on purpose:
-# a false "deep" costs only latency, never answer quality.
-_CASUAL_HINT_RE = re.compile(
-    r"(?<![a-z0-9])(" + "|".join(re.escape(h) for h in _CASUAL_HINTS) + r")(?![a-z0-9])"
-)
-
-
 def _text_has_deep_hint(text: str | None) -> bool:
     lowered = (text or "").lower()
     return any(hint in lowered for hint in _DEEP_TASK_HINTS)
@@ -1100,28 +1055,19 @@ def is_casual_chat(
     text: str | None,
     history: tuple[tuple[str, str], ...] = (),
 ) -> bool:
-    """True for short social turns that do not need the reasoning brain.
+    """Single-brain routing rule (Stage 1): never bypass primary brain via keyword matching."""
+    return False
 
-    Conservative by design: any deep-task hint, a long message, or recent
-    history that is itself deep work keeps the reasoning brain — so the fast
-    path can only make replies faster, never dumber. The history check stops
-    a short continuation ("ok, do it now") from jumping to the fast model
-    mid-refactor.
-    """
-    lowered = (text or "").strip().lower()
-    if not lowered:
-        return False
-    if len(lowered) > 140:
-        return False
-    if _text_has_deep_hint(lowered):
-        return False
-    # A brief follow-up can continue a deep task started in recent history.
-    for _, history_text in history[-2:]:
-        if _text_has_deep_hint(history_text):
-            return False
-    if len(lowered) <= 60:
-        return True
-    return _CASUAL_HINT_RE.search(lowered) is not None
+
+def _instant_greeting(text: str, companion_id: str) -> str | None:
+    """Match only standalone greetings. Any request stays on the normal route."""
+    name = "hiro" if companion_id == "hiro" else r"hinaa?"
+    phrase = " ".join(text.strip().casefold().split()).rstrip("!.?")
+    if re.fullmatch(rf"(?:hi|hey|hello|yo)(?:,? {name})?", phrase):
+        return "Hey! I’m here."
+    if re.fullmatch(r"नमस्ते(?:,? हिना)?[।]?", phrase):
+        return "नमस्ते! म यहाँ छु।"
+    return None
 
 
 def _turn_has_image(resolved_media: list[Any]) -> bool:
@@ -1432,6 +1378,36 @@ class ProviderRouter:
             return OpenAILLMProvider(self.settings.gmi_api_key.get_secret_value(), brain_model or self.settings.gmi_model,
                                      base_url=self.settings.active_gmi_base_url, provider_id='gmi')
 
+        from .routing_policy import is_denylisted_model, is_denylisted_provider, is_xkiro_blocked_model
+
+        if mode == "refuseless" or is_denylisted_provider(mode):
+            raise HinaaError(
+                "MODEL_DENYLISTED",
+                f"Provider '{mode}' is permanently blocked by routing policy.",
+                400,
+                False,
+                True,
+            )
+        if mode not in {"mock", "local"}:
+            if brain_model and is_denylisted_model(brain_model):
+                raise HinaaError(
+                    "MODEL_DENYLISTED",
+                    f"Model '{brain_model}' matches backend denylist.",
+                    400,
+                    False,
+                    True,
+                )
+            if not self.settings.is_provider_enabled(mode):
+                from .routing_policy import resolve_primary_config
+
+                p_prov, p_mod = resolve_primary_config(self.settings)
+                raise HinaaError(
+                    "PROVIDER_DISABLED",
+                    f"Provider '{mode}' is disabled under Stage 1A lockdown (active primary: '{p_prov}:{p_mod}').",
+                    503,
+                    False,
+                    True,
+                )
         if mode == "openai":
             self._require_openai_brain()
             active_openai_key = self.settings.active_openai_key
@@ -1465,7 +1441,7 @@ class ProviderRouter:
                 active_openai_key.get_secret_value(),
                 model,
                 base_url=self.settings.openai_responses_base_url,
-                reasoning_effort=self.settings.reasoning_effort_default,
+                reasoning_effort=_REASONING_EFFORT_OVERRIDE_VAR.get() or self.settings.reasoning_effort_default,
             )
         if mode == "custom":
             self._require_custom_brain()
@@ -1676,20 +1652,55 @@ class ProviderRouter:
                 base_url=active_tokentable_base_url,
                 provider_id="tokentable",
             )
+        if mode == "anthropic":
+            if not self.settings.anthropic_direct_configured:
+                raise HinaaError(
+                    "PROVIDER_CONFIGURATION_MISSING",
+                    "First-party Anthropic provider is disabled until ANTHROPIC_API_KEY and HINAA_ANTHROPIC_ENABLED=true are configured.",
+                    503,
+                    user_action_required=True,
+                )
+            assert self.settings.anthropic_direct_api_key
+            return ClaudeLLMProvider(
+                api_key=self.settings.anthropic_direct_api_key.get_secret_value(),
+                model=brain_model or self.settings.anthropic_direct_model,
+                base_url=self.settings.anthropic_direct_base_url,
+                auto_route=False,
+                settings=self.settings,
+            )
         if mode == "xkiro":
             self._require_xkiro_brain()
             active_xkiro_keys = self.settings.active_xkiro_keys
             active_xkiro_base_url = self.settings.active_xkiro_base_url
             assert active_xkiro_keys and active_xkiro_base_url
+            if brain_model and is_xkiro_blocked_model(brain_model):
+                raise HinaaError(
+                    "XKIRO_ANTHROPIC_BLOCKED",
+                    f"Model '{brain_model}' is prohibited: anthropic/* stays blocked on xKiro.",
+                    403,
+                    retryable=False,
+                    user_action_required=True,
+                )
             try:
                 model = self.settings.resolve_xkiro_model(brain_model)
-            except ValueError:
-                model = self.settings.active_xkiro_model
+            except ValueError as err:
+                if brain_model and is_xkiro_blocked_model(brain_model):
+                    raise HinaaError("XKIRO_ANTHROPIC_BLOCKED", str(err), 403, False, True) from err
+                raise HinaaError("XKIRO_MODEL_NOT_ALLOWED", str(err), 400, False, True) from err
+            if is_xkiro_blocked_model(model) or is_denylisted_model(model):
+                raise HinaaError(
+                    "MODEL_DENYLISTED",
+                    f"Model '{model}' is blocked on xKiro.",
+                    403,
+                    retryable=False,
+                    user_action_required=True,
+                )
             return OpenAILLMProvider(
                 active_xkiro_keys,
                 model,
                 base_url=active_xkiro_base_url,
                 provider_id="xkiro",
+                chat_effort=_REASONING_EFFORT_OVERRIDE_VAR.get(),
             )
         if mode == "cavoti":
             self._require_cavoti_brain()
@@ -2012,6 +2023,8 @@ class ConversationService:
         self.settings = settings
         self.router = ProviderRouter(settings)
         self.memory = SessionMemory(settings.session_limit, settings.session_turn_limit)
+        # sessionId -> the user whose turns fill self.memory under that key.
+        self._session_owners: OrderedDict[str, str] = OrderedDict()
         self.memory_service = memory_service
         self.task_service = task_service
         self._session_factory = session_factory
@@ -2201,48 +2214,7 @@ class ConversationService:
         text: str,
         history: tuple[tuple[str, str], ...] = (),
     ) -> LLMProvider | None:
-        """Route short social turns around reasoning brains to a fast model.
-
-        Reasoning brains (cx-gateway / agent-router) spend hidden tokens before
-        the first visible one; casual chat does not need that depth. Fast-brain
-        order: OpenAI fast model (while its key is healthy) -> Gemini flash
-        (working key) -> None, which leaves the turn on the reasoning brain.
-        A deactivated OpenAI key therefore never fails a turn: it is negative-
-        cached and casual chat silently uses Gemini, and if neither fast brain
-        is available the configured reasoning brain answers as before.
-        """
-        if mode not in {"cx-gateway", "agent-router"}:
-            return None
-        if not is_casual_chat(text, history):
-            return None
-        # 1) OpenAI fast model while its key is known-good.
-        if self.settings.openai_configured and not self._fast_key_bad("openai"):
-            key = self.settings.active_openai_key
-            if key is not None:
-                try:
-                    model = self.settings.resolve_openai_model(
-                        self.settings.openai_fast_model
-                    )
-                except ValueError:
-                    model = self.settings.openai_model
-                logger.info(
-                    "casual fast path engaged (%s -> openai:%s)",
-                    mode,
-                    model,
-                )
-                return OpenAILLMProvider(key.get_secret_value(), model)
-        # 2) Gemini flash as the fast brain when OpenAI is unavailable (for cx-gateway only;
-        # agent-router already runs agnes-2.5-flash and must not stall on 503-unavailable Gemini).
-        if mode != "agent-router" and self.settings.gemini_configured and not self._fast_key_bad("gemini"):
-            key = self.settings.gemini_api_key
-            if key is not None:
-                model = self.settings.gemini_model
-                logger.info(
-                    "casual fast path engaged (%s -> gemini:%s)",
-                    mode,
-                    model,
-                )
-                return GeminiLLMProvider(key.get_secret_value(), model)
+        """Disabled under Single-Brain Rule (Week 1 M0): never divert turns to gpt-5-mini or flash."""
         return None
 
     def _approved_blocks(self, user_id: str | None) -> tuple[str, ...]:
@@ -2455,6 +2427,12 @@ class ConversationService:
                 logger.warning("STT %s failed unexpectedly", provider.id, exc_info=True)
                 continue
             if result.value.strip():
+                if result.provider != "mock-stt-v1":
+                    from .voice.multilingual import MultilingualNormalizer
+
+                    cleaned = MultilingualNormalizer.normalize_transcript(result.value)
+                    if cleaned:
+                        return ProviderResult(cleaned, result.provider, result.latency_ms)
                 return result
             attempts.append(f"{provider.id}=empty")
         raise HinaaError(
@@ -3476,14 +3454,14 @@ class ConversationService:
             return live_search_block
         return f"{nepal_facts}\n\n{live_search_block}" if live_search_block else nepal_facts
 
-    def _turn_history(self, request: TurnRequest) -> list[tuple[str, str]]:
+    def _turn_history(self, request: TurnRequest, user_id: str | None = None) -> list[tuple[str, str]]:
         """Conversation context for this turn.
 
         A client-sent history is authoritative, even when empty: regenerate and
         edit truncate the transcript, so stored turns must not leak back in.
         """
         if request.history is None:
-            return self._resolve_session_history(request.sessionId, request.conversationId)
+            return self._resolve_session_history(request.sessionId, request.conversationId, user_id=user_id)
         return [
             (
                 str(h.get("role") or "user"),
@@ -3493,14 +3471,62 @@ class ConversationService:
             if isinstance(h, dict) and (h.get("content") or h.get("text"))
         ]
 
+    _SESSION_OWNER_LIMIT = 50_000
+
+    def _session_owner_conflict(self, session_id: str | None, user_id: str | None) -> bool:
+        if not session_id:
+            return False
+        owner = self._session_owners.get(session_id)
+        return owner is not None and owner != user_id
+
+    def _bind_session_owner(self, session_id: str | None, user_id: str | None) -> None:
+        if not session_id or not user_id:
+            return
+        self._session_owners[session_id] = user_id
+        self._session_owners.move_to_end(session_id)
+        while len(self._session_owners) > self._SESSION_OWNER_LIMIT:
+            self._session_owners.popitem(last=False)
+
+    def assert_conversation_access(self, request: TurnRequest, user_id: str | None) -> None:
+        """Refuse a turn on a session or conversation that belongs to someone else.
+
+        sessionId and conversationId are client-chosen strings. The in-process
+        session cache (history and learned facts) is keyed by sessionId and the
+        durable transcript by conversationId, so without this check a caller
+        who names another user's id reads that user's history into their own
+        prompt and appends to their transcript. The answer for "not yours" is
+        the same 404 as for "does not exist", so ids cannot be probed.
+        """
+        not_found = HinaaError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404, False)
+        if self._session_owner_conflict(request.sessionId, user_id):
+            raise not_found
+        if self.memory_service is not None and user_id:
+            for cid in {request.conversationId or request.sessionId, request.sessionId}:
+                try:
+                    accessible = self.memory_service.conversation_accessible(user_id, cid)
+                except Exception:
+                    logger.warning("Conversation ownership check failed", exc_info=True)
+                    accessible = False
+                if not accessible:
+                    raise not_found
+        self._bind_session_owner(request.sessionId, user_id)
+
     def _resolve_session_history(
         self,
         session_id: str | None,
         conversation_id: str | None,
         limit: int = 20,
+        *,
+        user_id: str | None = None,
     ) -> list[tuple[str, str]]:
         """Retrieve conversational history, falling back to persistent database when memory cache is cold.
-        This guarantees zero session amnesia across reconnects or tab reloads."""
+        This guarantees zero session amnesia across reconnects or tab reloads.
+
+        Both sources are scoped to ``user_id``: the session cache only when the
+        session is not bound to another user, the database only for a
+        conversation that user owns."""
+        if self._session_owner_conflict(session_id, user_id):
+            return []
         if session_id:
             try:
                 self.memory.compact_if_needed(session_id, threshold_ratio=0.75)
@@ -3519,35 +3545,26 @@ class ConversationService:
             or (self.memory_service._factory if self.memory_service else None)
             or getattr(self, "session_factory", None)
         )
-        if factory:
+        if factory and user_id:
             try:
-                from sqlalchemy import select
-                from .persistence.orm import Message
-                with factory() as db_session:
-                    msgs = db_session.scalars(
-                        select(Message)
-                        .where(
-                            Message.conversation_id == cid,
-                            Message.deleted_at.is_(None),
-                        )
-                        .order_by(Message.created_at.desc())
-                        .limit(limit * 2)
-                    ).all()
-                    msgs.reverse()
-                    turns: list[tuple[str, str]] = []
-                    for m in msgs:
-                        if m.role in ("user", "assistant") and m.content:
-                            turns.append((m.role, m.content))
+                from .persistence.memory_service import MemoryService
 
-                    if turns and session_id:
-                        from collections import deque
-                        mem_bucket = self.memory._sessions.setdefault(
-                            session_id, deque(maxlen=self.memory._turn_limit)
-                        )
-                        for r, c in turns:
-                            if (r, c) not in mem_bucket:
-                                mem_bucket.append((r, c))
-                    return turns
+                owner_scoped = (
+                    self.memory_service
+                    if self.memory_service is not None and self.memory_service._factory is factory
+                    else MemoryService(factory)
+                )
+                turns = owner_scoped.owned_conversation_messages(user_id, cid, limit * 2)
+                if turns and session_id:
+                    from collections import deque
+                    mem_bucket = self.memory._sessions.setdefault(
+                        session_id, deque(maxlen=self.memory._turn_limit)
+                    )
+                    for r, c in turns:
+                        if (r, c) not in mem_bucket:
+                            mem_bucket.append((r, c))
+                    self._bind_session_owner(session_id, user_id)
+                return turns
             except Exception:
                 logger.debug("Failed to hydrate conversation history from db for %s", cid, exc_info=True)
         return []
@@ -3584,7 +3601,7 @@ class ConversationService:
         job anyway, so the bubble denied a capability the same turn was using.
         """
         from .tools.intent_gate import sanction_tools
-        from hinaa_intent_gate import Intent as HinaaIntent
+        from .intent_gate_regex import Intent as HinaaIntent
 
         if gate_intent == HinaaIntent.IMAGE_GENERATE:
             return ("image_generate", "magnific_image_generate", "freepik_image_generate")
@@ -3672,7 +3689,7 @@ class ConversationService:
             return tuple(sorted(allowed_set))
         # If user gave an affirmative confirmation and recent turns discussed generating an image
         if history:
-            from hinaa_intent_gate import YES_CONFIRM_PATTERN, _check_image_proposal
+            from .intent_gate_regex import YES_CONFIRM_PATTERN, _check_image_proposal
             if YES_CONFIRM_PATTERN.match(text):
                 is_img, _ = _check_image_proposal(history)
                 if is_img:
@@ -3778,6 +3795,62 @@ class ConversationService:
             note = blocked_note(dropped, aborted=sanction.abort, unbound=bool(sanction.resolved))
             plan.displayText = self._blocked_reply(plan.displayText, note)
             plan.spokenText = self._blocked_reply(plan.spokenText, note)
+
+    def _commit_instant_actions(
+        self, request: TurnRequest, requests: list[ToolRequest], *, user_id: str | None
+    ) -> list[ToolRequest]:
+        """Run the server-side half of instant actions; return the requests as filed.
+
+        Only reminder.create has one: the reminder row. Raises when it cannot be
+        stored, so the caller falls back to the full turn instead of confirming
+        a reminder that does not exist.
+        """
+        from .tools.reminder import schedule_reminder
+
+        committed: list[ToolRequest] = []
+        for req in requests:
+            if req.toolName == "reminder.create":
+                params = req.parameters if isinstance(req.parameters, dict) else {}
+                saved = schedule_reminder(
+                    user_id=user_id or "anonymous",
+                    title=str(params.get("title") or ""),
+                    at=params.get("at"),
+                    conversation_id=request.conversationId or request.sessionId,
+                    settings=self.settings,
+                )
+                req = req.model_copy(
+                    update={
+                        "parameters": {
+                            **params,
+                            "title": saved["title"],
+                            "at": saved["at"],
+                            "display": saved["display"],
+                            "id": saved["id"],
+                        },
+                        "status": "ready",
+                    }
+                )
+            committed.append(req)
+        return committed
+
+    def _persist_instant_turn(
+        self, request: TurnRequest, plan: AssistantTurnPlan, *, user_id: str | None
+    ) -> None:
+        """Record an instant turn the way create_live_plan records a full one."""
+        plan_json = plan.model_dump_json()
+        self.memory.append_turn(request.sessionId, request.text, plan_json)
+        if self.memory_service and user_id:
+            try:
+                self.memory_service.append_turn(
+                    user_id=user_id,
+                    companion_id=request.companionId or "hinaa",
+                    conversation_id=request.conversationId or request.sessionId,
+                    user_text=request.text,
+                    assistant_text=plan_json,
+                    language=plan.language or "mixed",
+                )
+            except Exception:
+                logger.warning("Failed to persist instant turn to database", exc_info=True)
 
     @staticmethod
     def _action_confirmation(tool: ToolRequest) -> str:
@@ -4426,7 +4499,11 @@ class ConversationService:
         return True, f"{mode}:{model}"
 
     async def _fallback_candidate_modes(
-        self, primary_mode: str, *, requires_vision: bool = False
+        self,
+        primary_mode: str,
+        *,
+        requires_vision: bool = False,
+        exclude_flash_luna: bool = False,
     ) -> list[tuple[str, str | None]]:
         """Configured brains that can take this turn, strongest answer first.
 
@@ -4440,14 +4517,24 @@ class ConversationService:
         ``/v1/models`` endpoint answers.
 
         ``requires_vision`` narrows that list to brains that will actually look
-        at an attached picture. Without it a fallback lands on whichever brain
-        answers, and a text-only endpoint silently discards the image part and
-        replies from the caption instead, which reads to the user as invention
-        rather than as a failure.
+        at an attached picture. ``exclude_flash_luna`` strips Flash/Luna models
+        so user-facing replies never fall back silently onto Flash/Luna tiers.
         """
+        from .routing_policy import (
+            get_approved_fallback_models,
+            is_denylisted_model,
+            is_denylisted_provider,
+            is_flash_or_luna_model,
+        )
+
+        approved_fallbacks = [
+            m for m in get_approved_fallback_models(self.settings) if not is_denylisted_model(m)
+        ]
+        if not approved_fallbacks:
+            return []
+
         configured: dict[str, tuple[bool, str | None]] = {
             "openai-responses": (self.settings.openai_configured, self.settings.active_openai_model),
-            "coarena": (self.settings.coarena_configured, self.settings.active_coarena_model),
             "experiential": (self.settings.explabs_configured, self.settings.active_explabs_model),
             "xkiro": (self.settings.xkiro_configured, self.settings.active_xkiro_model),
             "pgsgrove": (self.settings.pgsgrove_configured, self.settings.active_pgsgrove_model),
@@ -4471,6 +4558,7 @@ class ConversationService:
             "tokenrouter": (self.settings.tokenrouter_configured, self.settings.active_tokenrouter_model),
             "qwen": (self.settings.qwen_configured, self.settings.qwen_model),
             "real": (self.settings.gemini_configured, self.settings.gemini_model),
+            "coarena": (self.settings.coarena_configured, self.settings.active_coarena_model),
             "openai": (self.settings.openai_configured, self.settings.active_openai_model),
             "groq": (self.settings.groq_configured, self.settings.groq_model),
         }
@@ -4480,6 +4568,12 @@ class ConversationService:
         cooling: list[tuple[str, str | None]] = []
         for mode, (is_configured, model) in configured.items():
             if not is_configured or mode == primary:
+                continue
+            if is_denylisted_provider(mode) or is_flash_or_luna_model(model):
+                continue
+            if not self.settings.is_provider_enabled(mode):
+                continue
+            if not model or model not in approved_fallbacks:
                 continue
             breaker = peek_circuit_breaker(mode)
             if breaker is not None and breaker.cooldown_remaining() > 0:
@@ -4642,14 +4736,14 @@ class ConversationService:
             v_info: dict[str, Any] | None = None
             if v_path is not None and v_path.is_file():
                 try:
-                    from .media.video_inspector import inspect_video_frames
+                    from .media.video_inspector import inspect_video_frames, stored_video_inspection
 
-                    v_info = await asyncio.to_thread(
-                        inspect_video_frames,
-                        v_path,
-                        num_frames=6,
-                        store_frames=(getattr(request, "providerMode", None) != "mock"),
-                    )
+                    if request.providerMode != "mock":
+                        v_info = await asyncio.to_thread(stored_video_inspection, v_path, store)
+                    if not v_info:
+                        v_info = await asyncio.to_thread(
+                            inspect_video_frames, v_path, num_frames=6, store_frames=request.providerMode != "mock",
+                        )
                 except Exception:
                     logger.warning("Video frame inspection failed for %s", v_aid, exc_info=True)
 
@@ -5115,10 +5209,11 @@ class ConversationService:
         dialogue_state_block = ""
         live_search_block = ""
 
-        session_history = self._turn_history(request)
+        self.assert_conversation_access(request, user_id)
+        session_history = self._turn_history(request, user_id=user_id)
 
         # Gate First: evaluate intent before running LLM or routing
-        from hinaa_intent_gate import Intent as HinaaIntent, decide as decide_intent
+        from .intent_gate_regex import Intent as HinaaIntent, decide as decide_intent
         gate_decision = decide_intent(request.text, history=session_history)
 
         if gate_decision.intent == HinaaIntent.REMINDER_CREATE:
@@ -5531,6 +5626,9 @@ class ConversationService:
 
         try:
             if primary_bench_cooloff:
+                _ctx_err = _AGENTIC_STEP1_ERROR_VAR.get()
+                if _ctx_err is not None and _ctx_err[0] == request.providerMode:
+                    raise _ctx_err[1]
                 raise HinaaError(
                     "PROVIDER_TIMEOUT",
                     f"Primary brain {request.providerMode} is benched for "
@@ -5539,18 +5637,7 @@ class ConversationService:
                     True,
                 )
             async with asyncio.timeout(primary_plan_timeout):
-                provider = (
-                    None
-                    if vision_required
-                    else self._fast_casual_provider(
-                        request.providerMode, request.text, history
-                    )
-                )
-                fast_provider_id = getattr(provider, "id", None)
-                if provider is None:
-                    provider = self.router.llm(
-                        request.providerMode, request.brainModel
-                    )
+                provider = self.router.llm(request.providerMode, request.brainModel)
                 attempted_brain = getattr(provider, "id", None) or request.providerMode
                 # The router resolves aliases and allow-lists to a concrete model id,
                 # so the instance — not the request — is the only honest source of
@@ -5604,112 +5691,57 @@ class ConversationService:
                 logger.warning("Primary brain returned SAFETY_REFUSAL; raising without fallback or retry.")
                 raise error
 
-            retry_succeeded = False
-            if fast_provider_id and error.code in {
-                "PROVIDER_KEY_INVALID",
-                "PROVIDER_UNAVAILABLE",
-                "PROVIDER_RATE_LIMIT",
-            }:
-                # The fast brain (e.g. a deactivated key or schema failure) must
-                # never fail the turn: negative-cache its key and retry
-                # once with the configured reasoning brain.
-                self._mark_fast_key_bad(fast_provider_id)
-                logger.warning(
-                    "casual fast provider %s failed (%s); retrying with %s",
-                    fast_provider_id,
-                    error.code,
+            if request.providerMode == "openai-responses" and not self.settings.approved_fallback_models:
+                raise error
+            allow_fb_plan = bool(self.settings.approved_fallback_models) and (
+                request.allowFallback is True
+                or (request.allowFallback is None and bool(self.settings.auto_fallback_enabled))
+            )
+            if allow_fb_plan and error.code in FALLBACK_ELIGIBLE_ERROR_CODES:
+                fallback_result = None
+                for fb_mode, fb_model in await self._fallback_candidate_modes(
                     request.providerMode,
-                )
-                provider = self.router.llm(
-                    request.providerMode, request.brainModel
-                )
-                attempted_brain = getattr(provider, "id", None) or request.providerMode
-                served_model = getattr(provider, "model", "") or request.brainModel or ""
-                try:
-                    async with asyncio.timeout(primary_plan_timeout):
-                        result = await provider.create_plan(
-                            request.text,
-                            request.companionId,
-                            request.language,
-                            history,
-                            prompt,
+                    requires_vision=vision_required,
+                    exclude_flash_luna=True,
+                ):
+                    try:
+                        logger.info(
+                            "Primary brain %s failed with %s; falling back to %s (%s)",
+                            request.providerMode,
+                            error.code,
+                            fb_mode,
+                            fb_model,
                         )
-                    resolved_model = served_model or resolved_model
-                    self._record_brain_call(attempted_brain, ok=True, model=served_model)
-                    retry_succeeded = True
-                except Exception as retry_err:
-                    if isinstance(retry_err, HinaaError):
-                        error = retry_err
-                    else:
-                        error = HinaaError("PROVIDER_UNAVAILABLE", str(retry_err), 503, True)
-                    self._record_brain_call(attempted_brain, ok=False, error=error)
-
-            if not retry_succeeded:
-                if getattr(error, "code", None) == "SAFETY_REFUSAL":
-                    logger.warning("Provider returned SAFETY_REFUSAL; raising without fallback.")
-                    raise error
-                if self.settings.auto_fallback_enabled and error.code in FALLBACK_ELIGIBLE_ERROR_CODES:
-                    fallback_result = None
-                    for fb_mode, fb_model in await self._fallback_candidate_modes(
-                        request.providerMode, requires_vision=vision_required
-                    ):
-                        try:
-                            logger.info(
-                                "Primary brain %s failed with %s; falling back to %s (%s)",
-                                request.providerMode,
-                                error.code,
-                                fb_mode,
-                                fb_model,
+                        fb_brain = fb_mode
+                        fb_provider = self.router.llm(fb_mode, fb_model)
+                        fb_brain = getattr(fb_provider, "id", None) or fb_mode
+                        async with asyncio.timeout(max(45.0, primary_plan_timeout)):
+                            fallback_result = await fb_provider.create_plan(
+                                request.text,
+                                request.companionId,
+                                request.language,
+                                history,
+                                prompt,
                             )
-                            fb_brain = fb_mode
-                            fb_provider = self.router.llm(fb_mode, fb_model)
-                            fb_brain = getattr(fb_provider, "id", None) or fb_mode
-                            async with asyncio.timeout(max(45.0, primary_plan_timeout)):  # Enough for Gemini/other fallbacks
-                                fallback_result = await fb_provider.create_plan(
-                                    request.text,
-                                    request.companionId,
-                                    request.language,
-                                    history,
-                                    prompt,
-                                )
-                            self._record_brain_call(fb_brain, ok=True, model=fb_model or "")
-                            logger.info("Fallback to %s succeeded", fb_mode)
-                            is_fallback = True
-                            fallback_reason = f"Primary {request.providerMode} failed: {error.code}"
-                            resolved_provider = fb_mode
-                            resolved_model = fb_model
-                            break
-                        except Exception as fb_exc:
-                            self._record_brain_call(fb_brain, ok=False, error=fb_exc)
-                            logger.warning("Fallback provider %s failed: %r", fb_mode, fb_exc)
-                    if fallback_result is not None:
-                        result = fallback_result
-                    else:
-                        plan = neutral_fallback_plan(
-                            user_text=request.text,
-                            companion_id=request.companionId,
-                            language=request.language,
-                            depth=prompt.response_depth,
-                        )
-                        result = ProviderResult(plan, f"fallback:{PROMPT_VERSION}", 0)
+                        self._record_brain_call(fb_brain, ok=True, model=fb_model or "")
+                        logger.info("Fallback to %s succeeded", fb_mode)
                         is_fallback = True
-                        fallback_reason = f"Candidate fallbacks exhausted ({error.code}): neutral fallback engaged"
-                        resolved_provider = "neutral_fallback"
-                        resolved_model = None
-                elif error.code == "MODEL_RESPONSE_INVALID":
-                    plan = neutral_fallback_plan(
-                        user_text=request.text,
-                        companion_id=request.companionId,
-                        language=request.language,
-                        depth=prompt.response_depth,
-                    )
-                    result = ProviderResult(plan, f"fallback:{PROMPT_VERSION}", 0)
-                    is_fallback = True
-                    fallback_reason = "MODEL_RESPONSE_INVALID: neutral fallback plan engaged"
-                    resolved_provider = "neutral_fallback"
-                    resolved_model = None
+                        fallback_reason = f"Primary {request.providerMode} failed: {error.code}"
+                        resolved_provider = fb_mode
+                        resolved_model = fb_model
+                        break
+                    except Exception as fb_exc:
+                        self._record_brain_call(fb_brain, ok=False, error=fb_exc)
+                        logger.warning("Fallback provider %s failed: %r", fb_mode, fb_exc)
+                if fallback_result is not None:
+                    result = fallback_result
                 else:
                     raise error
+            else:
+                raise error
+        from .routing_policy import assert_non_flash_luna_reply
+
+        assert_non_flash_luna_reply(resolved_provider, resolved_model, surface="chat")
         _apply_response_quality_guard(result.value, evidence_sources=grounded_sources, user_text=request.text, response_mode=getattr(request, "responseMode", None))
         result.value.requestedProvider = requested_provider
         result.value.requestedModel = requested_model
@@ -5761,8 +5793,8 @@ class ConversationService:
             ) and not any(t.toolName in ("image_generate", "magnific_image_generate", "freepik_image_generate") for t in result.value.toolRequests):
                 prompt_to_use = gate_decision.arguments.get("prompt") or request.text
                 if prompt_to_use.lower() in {"it", "this", "that", "what you can", "whatever you can", "image", "something", "yes", "now"}:
-                    session_history = self._resolve_session_history(request.sessionId, request.conversationId)
-                    from hinaa_intent_gate import _check_image_proposal
+                    session_history = self._resolve_session_history(request.sessionId, request.conversationId, user_id=user_id)
+                    from .intent_gate_regex import _check_image_proposal
                     is_img, pending_prompt = _check_image_proposal(session_history)
                     if pending_prompt and pending_prompt not in {"image", "it", "this"}:
                         prompt_to_use = pending_prompt
@@ -6059,6 +6091,7 @@ class ConversationService:
         request: TurnRequest,
         emit_delta: Callable[[str], Awaitable[None]],
         *,
+        correlation_id: str | None = None,
         user_id: str | None = None,
         emit_event: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None,
         muse_context: str | None = None,
@@ -6073,10 +6106,11 @@ class ConversationService:
         dialogue_state_block = ""
         live_search_block = ""
 
-        session_history = self._turn_history(request)
+        self.assert_conversation_access(request, user_id)
+        session_history = self._turn_history(request, user_id=user_id)
 
         # Gate First: evaluate intent before running LLM or routing
-        from hinaa_intent_gate import Intent as HinaaIntent, decide as decide_intent
+        from .intent_gate_regex import Intent as HinaaIntent, decide as decide_intent
         gate_decision = decide_intent(request.text, history=session_history)
 
         if gate_decision.intent == HinaaIntent.REMINDER_CREATE:
@@ -6222,7 +6256,11 @@ class ConversationService:
             logger.debug("Context routing failed — defaulting to STANDARD", exc_info=True)
             _route_decision, _route_meta = None, {"profile": "STANDARD", "routes": ["HOT"]}
 
-        nepal_facts_block = await self._nepal_facts_block(request)
+        from .prompts.turn_prompt import casual_turn
+        social = casual_turn(request) and not muse_context and not resolved_media
+        if social:
+            _route_meta = {**_route_meta, "skip_recent_working_context": True}
+        nepal_facts_block = "" if social else await self._nepal_facts_block(request)
 
         # Real-time pre-turn live web search grounding. Trivial FAST turns
         # never hit search (§39: simple chat must not suffer or pay for it).
@@ -6370,7 +6408,7 @@ class ConversationService:
             )
 
         durable_memory = False if external_context_blocked else self._capture_turn_facts(request, user_id)
-        history = session_history or self._resolve_session_history(request.sessionId, request.conversationId)
+        history = session_history or self._resolve_session_history(request.sessionId, request.conversationId, user_id=user_id)
         approved = () if external_context_blocked else self._approved_blocks(effective_user)
         session_memories = (
             ()
@@ -6412,7 +6450,7 @@ class ConversationService:
             resolved_media = await self._resolve_turn_media(request)
         rag_context_block_rt = ""
         if (
-            not external_context_blocked
+            not social and not external_context_blocked
             and getattr(self, "rag_service", None)
             and self.rag_service.is_knowledge_seeking(request.text)
         ):
@@ -6431,7 +6469,7 @@ class ConversationService:
         is_voice_turn = request.responseMode == "concise_voice"
         raw_allowed_tools = (
             ()
-            if is_voice_turn
+            if is_voice_turn or social
             else self._turn_tool_whitelist(request.text, gate_decision.intent, history=session_history)
         )
         # During Muse dual-brain co-build or live agent steering, never hijack the turn with single-file template design_website
@@ -6457,7 +6495,7 @@ class ConversationService:
             history_preselected=True,
             allowed_tools=live_allowed_tools,
             skill_doctrine_block=doctrine_for_turn(request.text, is_voice=is_voice_turn),
-            runtime_skill_block="" if is_voice_turn else skill_block_for_turn(request.text, exclude=_live_skill_excl),
+            runtime_skill_block="" if is_voice_turn or social else skill_block_for_turn(request.text, exclude=_live_skill_excl),
         )
         timing.mark("prompt_built")
         self._log_prompt_meta(
@@ -6504,6 +6542,9 @@ class ConversationService:
 
         try:
             if primary_bench_cooloff:
+                _ctx_err = _AGENTIC_STEP1_ERROR_VAR.get()
+                if _ctx_err is not None and _ctx_err[0] == request.providerMode:
+                    raise _ctx_err[1]
                 raise HinaaError(
                     "PROVIDER_TIMEOUT",
                     f"Primary brain {request.providerMode} is benched for "
@@ -6520,21 +6561,9 @@ class ConversationService:
                 first_token_s=first_token_timeout,
             ) as (primary_emit, idle_expired):
                 primary_idle_expired = idle_expired
-                # The fast path shaves latency off short social chat. A turn
-                # carrying a photo is not that, and a fast brain that cannot see
-                # would answer it from the caption alone.
-                provider = (
-                    None
-                    if vision_required
-                    else self._fast_casual_provider(
-                        request.providerMode, request.text, history
-                    )
+                provider = self.router.llm(
+                    request.providerMode, request.brainModel
                 )
-                fast_provider_id = getattr(provider, "id", None)
-                if provider is None:
-                    provider = self.router.llm(
-                        request.providerMode, request.brainModel
-                    )
                 attempted_brain = getattr(provider, "id", None) or request.providerMode
                 served_model = getattr(provider, "model", "") or request.brainModel or ""
                 if isinstance(provider, GeminiLLMProvider | GroqLLMProvider | OpenAILLMProvider | OpenAIResponsesLLMProvider | AgentRouterOpenAIProvider | AgentRouterAnthropicProvider):
@@ -6555,18 +6584,22 @@ class ConversationService:
                         result.latency_ms,
                         stages=stages,
                     )
-                    if "usage_input_tokens" in stages or "usage_output_tokens" in stages:
-                        get_run_ledger().record_receipt(
-                            turn_id=correlation_id,
-                            session_id=request.sessionId,
-                            step_type="llm_usage",
-                            step_name=getattr(provider, "id", request.providerMode),
-                            status="completed",
-                            duration_ms=result.latency_ms,
-                            token_input=stages.get("usage_input_tokens"),
-                            token_output=stages.get("usage_output_tokens"),
-                            metadata={"model": served_model or resolved_model},
-                        )
+                    if correlation_id and ("usage_input_tokens" in stages or "usage_output_tokens" in stages):
+                        try:
+                            get_run_ledger().record_receipt(
+                                turn_id=correlation_id,
+                                session_id=request.sessionId,
+                                step_type="llm_usage",
+                                step_name=getattr(provider, "id", request.providerMode),
+                                status="completed",
+                                duration_ms=result.latency_ms,
+                                token_input=stages.get("usage_input_tokens"),
+                                token_output=stages.get("usage_output_tokens"),
+                                metadata={"model": getattr(result.value, "resolvedModel", None) or served_model or resolved_model,
+                                          "cachedInputTokens": stages.get("usage_cached_input_tokens")},
+                            )
+                        except Exception:
+                            logger.warning("Failed to record token usage for turn %s", correlation_id)
                     # The interface now names the brain that answered, so record the
                     # ones that actually ran rather than the ones requested. A badge
                     # built from the request said "claude" for weeks while a flash-tier
@@ -6681,69 +6714,22 @@ class ConversationService:
                     stages=timing.snapshot(),
                 )
 
-            live_retry_succeeded = False
-            if (
-                not keep_streamed_text
-                and fast_provider_id
-                and error.code in {
-                    "PROVIDER_KEY_INVALID",
-                    "PROVIDER_UNAVAILABLE",
-                    "PROVIDER_RATE_LIMIT",
-                }
-            ):
-                self._mark_fast_key_bad(fast_provider_id)
-                selected_provider = self.router.llm(request.providerMode, request.brainModel)
-                attempted_brain = getattr(selected_provider, "id", None) or attempted_brain
-                if getattr(selected_provider, "id", None) != fast_provider_id:
-                    try:
-                        async with asyncio.timeout(primary_live_timeout):
-                            if isinstance(selected_provider, GeminiLLMProvider | GroqLLMProvider | OpenAILLMProvider | AgentRouterOpenAIProvider | AgentRouterAnthropicProvider):
-                                result = await selected_provider.create_live_plan(
-                                    request.text,
-                                    request.companionId,
-                                    request.language,
-                                    history,
-                                    emit_delta,
-                                    prompt,
-                                )
-                            else:
-                                result = await selected_provider.create_plan(
-                                    request.text,
-                                    request.companionId,
-                                    request.language,
-                                    history,
-                                    prompt,
-                                )
-                            self._record_brain_call(
-                                attempted_brain,
-                                ok=True,
-                                model=getattr(selected_provider, "model", "")
-                                or request.brainModel
-                                or "",
-                            )
-                            live_retry_succeeded = True
-                    except HinaaError as retry_err:
-                        error = retry_err
-                        self._record_brain_call(attempted_brain, ok=False, error=error)
-                    except Exception as retry_error:
-                        error = HinaaError(
-                            "PROVIDER_UNAVAILABLE",
-                            "The selected brain could not complete this live turn.",
-                            503,
-                            True,
-                        )
-                        self._record_brain_call(attempted_brain, ok=False, error=error)
-
-            if not live_retry_succeeded and not keep_streamed_text:
+            if not keep_streamed_text:
                 if getattr(error, "code", None) == "SAFETY_REFUSAL":
                     logger.warning("Live provider returned SAFETY_REFUSAL; raising without fallback.")
                     raise error
-                if request.providerMode == "openai-responses" and request.allowFallback is not True:
+                if request.providerMode == "openai-responses" and not self.settings.approved_fallback_models:
                     raise error
-                if self.settings.auto_fallback_enabled and error.code in FALLBACK_ELIGIBLE_ERROR_CODES:
+                allow_fb_live = bool(self.settings.approved_fallback_models) and (
+                    request.allowFallback is True
+                    or (request.allowFallback is None and bool(self.settings.auto_fallback_enabled))
+                )
+                if allow_fb_live and error.code in FALLBACK_ELIGIBLE_ERROR_CODES:
                     fallback_live_result = None
                     for fb_mode, fb_model in await self._fallback_candidate_modes(
-                        request.providerMode, requires_vision=vision_required
+                        request.providerMode,
+                        requires_vision=vision_required,
+                        exclude_flash_luna=True,
                     ):
                         try:
                             logger.info(
@@ -6793,11 +6779,13 @@ class ConversationService:
                         result = fallback_live_result
                     else:
                         raise error
-                elif error.code == "MODEL_RESPONSE_INVALID":
+                elif allow_fb_live and error.code == "MODEL_RESPONSE_INVALID":
                     fallback_live_result = None
-                    if self.settings.auto_fallback_enabled:
+                    if self.settings.approved_fallback_models and request.allowFallback is True and self.settings.auto_fallback_enabled:
                         for fb_mode, fb_model in await self._fallback_candidate_modes(
-                            request.providerMode, requires_vision=vision_required
+                            request.providerMode,
+                            requires_vision=vision_required,
+                            exclude_flash_luna=True,
                         ):
                             try:
                                 logger.info(
@@ -6845,19 +6833,7 @@ class ConversationService:
                     if fallback_live_result is not None:
                         result = fallback_live_result
                     else:
-                        plan = neutral_fallback_plan(
-                            user_text=request.text,
-                            companion_id=request.companionId,
-                            language=request.language,
-                            depth=prompt.response_depth,
-                        )
-                        result = ProviderResult(plan, f"fallback:{PROMPT_VERSION}", 0)
-                        is_fallback = True
-                        fallback_reason = "MODEL_RESPONSE_INVALID: neutral fallback plan engaged"
-                        resolved_provider = "neutral_fallback"
-                        resolved_model = None
-                        if plan.displayText:
-                            await emit_delta(plan.displayText)
+                        raise error
                 else:
                     # Configuration/allow-list errors have no response to inspect.
                     # Preserve the typed failure instead of falling through with
@@ -6977,6 +6953,9 @@ class ConversationService:
             except Exception as rec_exc:
                 logger.warning("Simulated tool recovery failed: %r", rec_exc, exc_info=True)
 
+        from .routing_policy import assert_non_flash_luna_reply
+
+        assert_non_flash_luna_reply(resolved_provider, resolved_model, surface="chat")
         _apply_response_quality_guard(result.value, is_live=True, evidence_sources=grounded_sources, user_text=request.text, response_mode=getattr(request, "responseMode", None))
         result.value.requestedProvider = requested_provider
         result.value.requestedModel = requested_model
@@ -7026,8 +7005,8 @@ class ConversationService:
             ) and not any(t.toolName in ("image_generate", "magnific_image_generate", "freepik_image_generate") for t in result.value.toolRequests):
                 prompt_to_use = gate_decision.arguments.get("prompt") or request.text
                 if prompt_to_use.lower() in {"it", "this", "that", "what you can", "whatever you can", "image", "something", "yes", "now"}:
-                    session_history = self._resolve_session_history(request.sessionId, request.conversationId)
-                    from hinaa_intent_gate import _check_image_proposal
+                    session_history = self._resolve_session_history(request.sessionId, request.conversationId, user_id=user_id)
+                    from .intent_gate_regex import _check_image_proposal
                     is_img, pending_prompt = _check_image_proposal(session_history)
                     if pending_prompt and pending_prompt not in {"image", "it", "this"}:
                         prompt_to_use = pending_prompt
@@ -7302,8 +7281,65 @@ class ConversationService:
     async def stream_turn(
         self, request: TurnRequest, correlation_id: str, *, user_id: str | None = None
     ) -> AsyncIterator[bytes]:
+        raw_effort = (getattr(request, "reasoningEffort", None) or "").strip().lower()
+        from .prompts.turn_prompt import casual_turn
+        if casual_turn(request):
+            raw_effort = "low"
+        effort_tok = (
+            _REASONING_EFFORT_OVERRIDE_VAR.set(raw_effort)
+            if raw_effort in {"low", "medium", "high"}
+            else None
+        )
+        try:
+            async for chunk in self._stream_turn_impl(request, correlation_id, user_id=user_id):
+                yield chunk
+        finally:
+            if effort_tok is not None:
+                _REASONING_EFFORT_OVERRIDE_VAR.reset(effort_tok)
+
+    async def _stream_turn_impl(
+        self, request: TurnRequest, correlation_id: str, *, user_id: str | None = None
+    ) -> AsyncIterator[bytes]:
         import uuid
         start_time = time.time()
+        # Before any event: a turn on someone else's session/conversation fails
+        # whole, it does not stream a partial reply built from their history.
+        self.assert_conversation_access(request, user_id)
+        if not (
+            request.activeAgentRunId or request.attachments or request.attachment_ids
+            or request.imageUrl or request.reference_images
+        ):
+            greeting = _instant_greeting(request.text, request.companionId)
+            local_model = "instant-greeting"
+            query = " ".join(request.text.lower().split()).rstrip("!?.")
+            if re.fullmatch(
+                r"(?:(?:what(?:'s| is)|how(?:'s| is)) )?(?:the )?(?:current )?weather"
+                r"(?: currently| now| right now| today| here)?", query
+            ):
+                greeting = "Which city or town should I check the weather for?"
+                local_model = "weather-location"
+            elif re.fullmatch(
+                r"why (?:so slow|are you (?:so slow|taking so (?:much time|long)))(?:,? hinaa?)?", query
+            ):
+                greeting = (
+                    "Sorry for the wait. I can’t tell what slowed that reply from the text alone. "
+                    "Open First text under the reply to see the timing breakdown, if available."
+                )
+                local_model = "reply-timing-help"
+            if greeting is not None:
+                plan = build_plan_from_text(
+                    text=greeting, companion_id=request.companionId,
+                    language="ne-NP" if greeting.startswith("नमस्ते") else "en-US", depth="minimal",
+                )
+                plan.resolvedProvider = "local"
+                plan.resolvedModel = local_model
+                self._persist_instant_turn(request, plan, user_id=user_id)
+                elapsed = int((time.time() - start_time) * 1000)
+                yield self._event("text.delta", {"delta": greeting, "sequence": 1})
+                yield self._event("plan", {"plan": plan.model_dump(), "provider": "local"})
+                yield self._event("usage", {"latencyMs": elapsed})
+                yield self._event("run.completed", {"runId": correlation_id, "status": "completed", "latencyMs": elapsed})
+                return
         yield self._event("thinking", {"correlationId": correlation_id})
         yield self._event("run.started", {
             "runId": correlation_id,
@@ -7372,18 +7408,53 @@ class ConversationService:
             delta_sequence += 1
             return ev
 
-        from .prompts.performance import build_plan_from_text
+        from .routing_policy import (
+            assert_non_flash_luna_reply,
+            format_proxy_fallback_label,
+            resolve_user_facing_primary,
+        )
         from .tools.intent_gate import gate_tool_requests
+
+        # Enforce primary gpt-6.2-sol (direct OpenAI) & block Flash/Luna tiers on user-facing chat.
+        _eff_mode, _eff_model, _promo_note = resolve_user_facing_primary(
+            request.providerMode,
+            request.brainModel,
+            self.settings,
+            self._brain_model,
+        )
+        if _eff_mode != request.providerMode or _eff_model != request.brainModel:
+            request = request.model_copy(
+                update={
+                    "providerMode": _eff_mode,
+                    "brainModel": _eff_model,
+                }
+            )
 
         # Single-Brain Agentic Runtime mode (`think -> tool -> observe -> iterate` with tool_choice='auto')
         # Zero pre-LLM keyword routing: the model itself receives the full tool list and decides
         # whether to answer directly in prose/code or invoke tools.
         _req_agentic = getattr(request, "agenticMode", None)
         _text_clean = (request.text or "").strip()
-        _EXPLICIT_AGENTIC_PREFIX_RE = re.compile(r"(?i)^/(?:goal|code|agent)\b")
         _is_voice_turn_early = getattr(request, "responseMode", None) == "concise_voice"
 
         resolved_media = await self._resolve_turn_media(request)
+        missing_reference = any(
+            att.get("role") == "reference" and att.get("kind") in {"audio", "video"}
+            and not any(getattr(media, "asset_id", None) == (att.get("assetId") or att.get("asset_id"))
+                        and getattr(media, "bytes_data", None) for media in resolved_media)
+            for att in request.attachments
+        )
+        if missing_reference:
+            message = "I can see the attachment, but its file is unavailable. Please attach it again so I can use it."
+            plan = build_plan_from_text(text=message, companion_id=request.companionId,
+                                        language=request.language or "en-US", depth="minimal")
+            plan.resolvedProvider = "local"
+            plan.resolvedModel = "attachment-check"
+            self._persist_turn_records(request, plan, user_id=user_id)
+            yield _make_delta_event(message)
+            yield self._event("plan", {"plan": plan.model_dump(), "provider": "local"})
+            yield self._event("run.completed", {"runId": correlation_id, "status": "blocked", "stepsExecuted": 0})
+            return
         initial_images: list[tuple[str, bytes]] = []
         attached_files: list[dict[str, Any]] = []
         for rm in resolved_media:
@@ -7395,30 +7466,33 @@ class ConversationService:
             rm_txt = str(getattr(rm, "extracted_text", None) or getattr(rm, "text_excerpt", None) or "")
             if rm_mime.startswith("image/") and rm_bytes and len(initial_images) < 16:
                 initial_images.append((rm_mime, rm_bytes))
-            elif rm_txt or rm_kind in ("document", "pdf", "spreadsheet", "archive", "video", "text", "code") or (rm_mime and not rm_mime.startswith("image/")):
+            elif rm_txt or rm_kind in ("document", "pdf", "spreadsheet", "archive", "video", "audio", "text", "code") or (rm_mime and not rm_mime.startswith("image/")):
                 attached_files.append({
                     "filename": rm_name,
                     "mimeType": rm_mime,
-                    "kind": rm_kind or ("video" if rm_mime.startswith("video/") else "document"),
+                    "kind": rm_kind or ("audio" if rm_mime.startswith("audio/") else "video" if rm_mime.startswith("video/") else "document"),
                     "assetId": rm_aid,
                     "textExcerpt": rm_txt[:36_000],
                 })
         for raw_att in (getattr(request, "attachments", None) or ()):
-            if isinstance(raw_att, dict) and raw_att.get("textExcerpt"):
+            if isinstance(raw_att, dict) and (raw_att.get("textExcerpt") or raw_att.get("assetId") or raw_att.get("asset_id")):
                 raw_name = str(raw_att.get("filename") or raw_att.get("name") or "attachment.txt")
-                if not any(f.get("filename") == raw_name for f in attached_files):
+                raw_aid = str(raw_att.get("assetId") or raw_att.get("asset_id") or "")
+                raw_mime = str(raw_att.get("mimeType") or raw_att.get("mime_type") or "text/plain")
+                if not any((raw_aid and f.get("assetId") == raw_aid) or f.get("filename") == raw_name for f in attached_files):
                     attached_files.append({
                         "filename": raw_name,
-                        "mimeType": str(raw_att.get("mimeType") or raw_att.get("mime_type") or "text/plain"),
-                        "kind": str(raw_att.get("kind") or "document"),
-                        "assetId": str(raw_att.get("assetId") or raw_att.get("asset_id") or ""),
+                        "mimeType": raw_mime,
+                        "kind": str(raw_att.get("kind") or ("audio" if raw_mime.startswith("audio/") else "video" if raw_mime.startswith("video/") else "document")),
+                        "assetId": raw_aid,
                         "textExcerpt": str(raw_att.get("textExcerpt") or "")[:24_000],
                     })
 
-        recent_hist = self._turn_history(request)
+        recent_hist = self._turn_history(request, user_id=user_id)
         muse_turn_context: str | None = None
         _active_bg_run_id = (getattr(request, "activeAgentRunId", None) or "").strip() or None
-        if _active_bg_run_id and not re.match(r"(?i)^/(?:code|agent|goal|site|website|video|motion)\b", _text_clean):
+        _slash_cmd = _text_clean.split(None, 1)[0].lower() if _text_clean else ""
+        if _active_bg_run_id and _slash_cmd not in {"/code", "/agent", "/goal", "/site", "/website", "/video", "/motion"}:
             from .agent.live_agentic_service import (
                 cancel_active_agentic_run,
                 describe_active_agentic_run,
@@ -7427,18 +7501,12 @@ class ConversationService:
                 steer_agentic_run,
             )
 
-            _bg_stop_re = re.compile(
-                r"(?i)^\s*(?:please\s+|ok\s+|hey\s+|hinaa?\s+)*(?:stop|cancel|abort|halt|pause|quit|terminate|rok(?:de|o)?|banda\s+gar(?:a)?)(?:\s+(?:it|that|this|now|building|the\s+(?:build|run|task|job)))?[\s!.]*$"
-            )
-            _bg_casual_re = re.compile(
-                r"(?i)^\s*(?:(?:hey+|hi+|hello+|yo|sup|wassup|how\s+are\s+you|what'?s\s+up|thanks?(?:\s+you)?|good\s+(?:morning|night|evening)|tell\s+me\s+a\s+joke|what\s+is\s+(?:the\s+)?(?:capital|weather|time|date)\b|who\s+is\s+|how\s+(?:old|tall|much)\b)[\s\w,'\"?!.-]{0,60})$"
-            )
-            _bg_steer_noun_re = re.compile(
-                r"(?i)\b(?:add|change|edit|fix|update|remove|make|use|color|theme|font|hero|section|nav|button|page|video|pdf|doc|file|dark|light|animation|style|layout|preview|3d|orb)\b"
-            )
             _bg_store = get_agentic_store()
+            previous = _bg_store.load(_active_bg_run_id)
+            if previous is None or previous.run_id != _active_bg_run_id or previous.user_id != (user_id or "default_user"):
+                raise HinaaError("RUN_NOT_FOUND", "Agentic run not found", 404, False)
 
-            if _bg_stop_re.match(_text_clean) and is_active_agentic_run(_active_bg_run_id):
+            if _slash_cmd in {"/stop", "/cancel", "/abort"} and is_active_agentic_run(_active_bg_run_id):
                 if cancel_active_agentic_run(_active_bg_run_id, store=_bg_store):
                     yield self._event("agent.run.cancelled", {"runId": _active_bg_run_id, "summary": "Stopped by user."})
                     muse_turn_context = (
@@ -7446,21 +7514,6 @@ class ConversationService:
                         "Confirm warmly in 1-2 short sentences that the build stopped and ask what they'd like to do next."
                     )
                     page_guard = None
-            elif (
-                _bg_casual_re.match(_text_clean)
-                and not _bg_steer_noun_re.search(_text_clean)
-                and not initial_images
-                and not attached_files
-                and is_active_agentic_run(_active_bg_run_id)
-            ):
-                snap = describe_active_agentic_run(_active_bg_run_id, store=_bg_store)
-                muse_turn_context = (
-                    "[CHATTING WHILE WORKING — DO NOT INTERRUPT BUILD]: The user is having a quick casual side-chat while "
-                    f"Background Builder `{_active_bg_run_id}` continues running cleanly in the background. "
-                    "Answer their question directly and warmly without changing the build plan.\n\n"
-                    f"{snap}"
-                )
-                page_guard = None
             elif steer_agentic_run(
                 _active_bg_run_id,
                 _text_clean,
@@ -7481,17 +7534,19 @@ class ConversationService:
                 )
                 page_guard = None
 
-        _has_explicit_agentic_prefix = bool(_EXPLICIT_AGENTIC_PREFIX_RE.match(_text_clean))
-        if request.providerMode == "mock":
+        _has_explicit_agentic_prefix = _slash_cmd in {"/goal", "/code", "/agent"}
+        if request.providerMode in ("mock", "local"):
             _use_agentic = (
                 not muse_turn_context
                 and not _is_voice_turn_early
                 and (_req_agentic is True or _has_explicit_agentic_prefix)
             )
         else:
-            # One Brain Rule: every typed turn in interactive mode receives the full tool list
-            # (`tool_choice="auto"`); the model itself chooses plain prose vs tool calls.
-            _use_agentic = not muse_turn_context and not _is_voice_turn_early
+            _use_agentic = (
+                not muse_turn_context
+                and not _is_voice_turn_early
+                and (_req_agentic is not False or _has_explicit_agentic_prefix)
+            )
         if _use_agentic:
             import os as _os
             from .agent.live_agentic_service import (
@@ -7501,6 +7556,14 @@ class ConversationService:
             from .runtime_paths import project_root
 
             goal_text = re.sub(r"(?i)^/(?:code|agent|goal)\s+", "", _text_clean).strip() or _text_clean
+            media_reference = any(
+                att.get("kind") in ("audio", "video") and att.get("role") == "reference"
+                for att in request.attachments
+            )
+            if media_reference and re.fullmatch(r"(?i)(?:do it|go ahead|start rendering|render it|continue)(?:[, ]+(?:bro|please|hina))?[.! ]*", goal_text):
+                previous = next((text for role, text in reversed(recent_hist) if role == "user"), "")
+                if re.match(r"(?i)^(?:(?:please|bro|hina)[, ]+)*(?:recreate|remake|rebuild|render|animate|edit|improve|remix|redo|trim|cut|make|create|build)\b", previous):
+                    goal_text = previous
             _LEGACY_DUPES = frozenset({
                 "design_website", "shell_run", "file_list", "file_read", "file_write", "ultra_file_write",
                 "coding_agent", "clean_room_loop", "terminal_hands", "subagent_fork",
@@ -7510,6 +7573,7 @@ class ConversationService:
                 "server_start", "ultra_memory_get", "ultra_memory_save",
             })
             allowed_for_agentic = {
+                "workspace_check_tools",
                 "workspace_list_dir",
                 "workspace_read_file",
                 "workspace_write_file",
@@ -7544,6 +7608,14 @@ class ConversationService:
                 "create_motion_video",
                 "animate_keyframe_motion",
                 "render_code_animation",
+                "music_generate_track",
+                "music_analyze_track",
+                "music_prepare_soundtrack",
+                "remotion_plan_shots",
+                "remotion_render_video",
+                "remotion_job_status",
+                "remotion_job_cancel",
+                "remotion_job_resume",
                 "editkit_probe",
                 "editkit_analyze",
                 "editkit_validate_timeline",
@@ -7558,12 +7630,22 @@ class ConversationService:
                 "mlai_list_routines",
                 "mlai_run_routine",
             } - _LEGACY_DUPES
+            if media_reference:
+                allowed_for_agentic &= {
+                    "video_inspect_frames", "music_analyze_track", "music_prepare_soundtrack",
+                    "editkit_probe", "editkit_analyze", "editkit_validate_timeline",
+                    "editkit_render", "editkit_qc", "render_code_animation", "create_motion_video",
+                    "remotion_plan_shots", "remotion_render_video", "remotion_job_status",
+                    "remotion_job_cancel", "workspace_check_tools",
+                }
             ws_dir = _os.environ.get("HINAA_LOCAL_WORKSPACE_DIR") or str(project_root())
             effective_max_steps = 16 if (_req_agentic is True or _has_explicit_agentic_prefix) else 8
 
             ev_queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
 
             async def _on_agentic_event(evt_name: str, evt_payload: dict[str, Any]) -> None:
+                if evt_name == "agent.step.started":
+                    evt_payload = {**evt_payload, "requestedModel": request.brainModel}
                 await ev_queue.put((evt_name, evt_payload))
 
             agentic_task = asyncio.create_task(
@@ -7601,62 +7683,97 @@ class ConversationService:
                     continue
             persisted = await agentic_task
             res = persisted.result
-            report_md = format_agentic_markdown(res)
-            clean_spoken = re.sub(r"```[\s\S]*?```", "", res.summary or "").strip()
-            clean_spoken = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", clean_spoken)
-            clean_spoken = re.sub(r"(?:https?://|/v\d+/)[^\s)]+", "", clean_spoken)
-            clean_spoken = re.sub(r"\s+", " ", re.sub(r"[`*_#\[\]()|]", " ", clean_spoken)).strip()
+            if not (res.status == "failed" and res.steps_executed == 0):
+                report_md = format_agentic_markdown(res)
+                clean_spoken = re.sub(r"```[\s\S]*?```", "", res.summary or "").strip()
+                clean_spoken = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", clean_spoken)
+                clean_spoken = re.sub(r"(?:https?://|/v\d+/)[^\s)]+", "", clean_spoken)
+                clean_spoken = re.sub(r"\s+", " ", re.sub(r"[`*_#\[\]()|]", " ", clean_spoken)).strip()
 
-            def _trim_spoken(val: str, limit: int = 340) -> str:
-                if len(val) <= limit:
-                    return val
-                clipped = val[:limit]
-                for sep in (". ", "! ", "? "):
-                    idx = clipped.rfind(sep)
-                    if idx >= 110:
-                        return clipped[: idx + 1].strip()
-                word_end = clipped.rfind(" ")
-                return (clipped[:word_end] if word_end > 90 else clipped).rstrip(" ,;:-") + "."
+                def _trim_spoken(val: str, limit: int = 340) -> str:
+                    if len(val) <= limit:
+                        return val
+                    clipped = val[:limit]
+                    for sep in (". ", "! ", "? "):
+                        idx = clipped.rfind(sep)
+                        if idx >= 110:
+                            return clipped[: idx + 1].strip()
+                    word_end = clipped.rfind(" ")
+                    return (clipped[:word_end] if word_end > 90 else clipped).rstrip(" ,;:-") + "."
 
-            if res.status in ("failed", "blocked", "budget_exhausted"):
-                spoken_short = _trim_spoken(clean_spoken) or f"Execution stopped ({res.blocker or res.status})."
-            elif any(a.get("kind") == "video" for a in (res.artifacts or [])):
-                spoken_short = _trim_spoken(clean_spoken) or "Rendered your MP4 animation and loaded it in chat."
-            elif res.files_changed:
-                spoken_short = _trim_spoken(clean_spoken) or f"Updated {len(res.files_changed)} workspace file(s) cleanly."
-            else:
-                spoken_short = _trim_spoken(clean_spoken) or "Done."
+                if res.status in ("failed", "blocked", "budget_exhausted"):
+                    spoken_short = _trim_spoken(clean_spoken) or f"Execution stopped ({res.blocker or res.status})."
+                elif any(a.get("kind") == "video" for a in (res.artifacts or [])):
+                    spoken_short = _trim_spoken(clean_spoken) or "Rendered your MP4 animation and loaded it in chat."
+                elif res.files_changed:
+                    spoken_short = _trim_spoken(clean_spoken) or f"Updated {len(res.files_changed)} workspace file(s) cleanly."
+                else:
+                    spoken_short = _trim_spoken(clean_spoken) or "Done."
 
-            resolved_prov = getattr(res, "resolved_provider", None) or request.providerMode
-            resolved_mod = getattr(res, "resolved_model", None) or request.brainModel
-            agentic_plan = build_plan_from_text(
-                text=spoken_short or report_md,
-                companion_id=request.companionId or "hinaa",
-                language=getattr(request, "language", None) or "en-US",
-                depth="report",
+                resolved_prov = getattr(res, "resolved_provider", None) or request.providerMode
+                resolved_mod = getattr(res, "resolved_model", None) or request.brainModel
+                assert_non_flash_luna_reply(resolved_prov, resolved_mod, surface="agentic chat")
+                primary_err_note = (getattr(res, "last_prompt_snapshot", None) or {}).get("primary_error")
+                agentic_is_fallback = resolved_prov != request.providerMode or bool(
+                    request.brainModel and resolved_mod != request.brainModel
+                )
+                agentic_plan = build_plan_from_text(
+                    text=spoken_short or report_md,
+                    companion_id=request.companionId or "hinaa",
+                    language=getattr(request, "language", None) or "en-US",
+                    depth="report",
+                )
+                agentic_plan.displayText = report_md
+                agentic_plan.spokenText = spoken_short
+                agentic_plan.requestedProvider = request.providerMode
+                agentic_plan.requestedModel = request.brainModel
+                agentic_plan.resolvedProvider = resolved_prov
+                agentic_plan.resolvedModel = resolved_mod
+                agentic_plan.fallback = agentic_is_fallback
+                agentic_plan.fallbackReason = (
+                    format_proxy_fallback_label(
+                        requested_mode=request.providerMode,
+                        requested_model=request.brainModel,
+                        resolved_mode=resolved_prov,
+                        resolved_model=resolved_mod,
+                        failure_detail=primary_err_note,
+                    )
+                    if agentic_is_fallback
+                    else None
+                )
+                self._persist_turn_records(request, agentic_plan, user_id=user_id)
+                yield _make_delta_event(report_md)
+                elapsed_ms = int((time.time() - start_time) * 1000)
+                yield self._event("planning.completed", {"step": res.steps_executed or 1, "durationMs": elapsed_ms, "correlationId": correlation_id})
+                yield self._event("plan", {"plan": agentic_plan.model_dump(), "provider": f"{resolved_prov}:{resolved_mod or 'agentic'}"})
+                yield self._event("usage", {"latencyMs": elapsed_ms, "stepsExecuted": res.steps_executed})
+                yield self._event("run.completed", {
+                    "runId": correlation_id,
+                    "status": res.status,
+                    "stepsExecuted": res.steps_executed,
+                    "artifacts": res.artifacts,
+                    "filesChanged": res.files_changed,
+                    "latencyMs": elapsed_ms,
+                    "totalDurationMs": elapsed_ms,
+                })
+                return
+            logger.info(
+                "Agentic Step-1 failed before tool execution (%s: %s); falling through to standard turn/fallback path.",
+                res.error_code or "PROVIDER_ERROR",
+                res.blocker or res.summary,
             )
-            agentic_plan.displayText = report_md
-            agentic_plan.spokenText = spoken_short
-            agentic_plan.requestedProvider = request.providerMode
-            agentic_plan.requestedModel = request.brainModel
-            agentic_plan.resolvedProvider = resolved_prov
-            agentic_plan.resolvedModel = resolved_mod
-            self._persist_turn_records(request, agentic_plan, user_id=user_id)
-            yield _make_delta_event(report_md)
-            elapsed_ms = int((time.time() - start_time) * 1000)
-            yield self._event("planning.completed", {"step": res.steps_executed or 1, "durationMs": elapsed_ms, "correlationId": correlation_id})
-            yield self._event("plan", {"plan": agentic_plan.model_dump(), "provider": f"{resolved_prov}:{resolved_mod or 'agentic'}"})
-            yield self._event("usage", {"latencyMs": elapsed_ms, "stepsExecuted": res.steps_executed})
-            yield self._event("run.completed", {
-                "runId": correlation_id,
-                "status": res.status,
-                "stepsExecuted": res.steps_executed,
-                "artifacts": res.artifacts,
-                "filesChanged": res.files_changed,
-                "latencyMs": elapsed_ms,
-                "totalDurationMs": elapsed_ms,
-            })
-            return
+            if res.error_code:
+                _step1_err = HinaaError(
+                    str(res.error_code),
+                    str(res.error_message or res.blocker or res.summary or "The selected brain could not complete this turn."),
+                    int(res.error_status_code or 503),
+                    bool(True if res.error_retryable is None else res.error_retryable),
+                    bool(res.error_user_action_required),
+                )
+            else:
+                _step1_err = None
+        else:
+            _step1_err = None
 
         # Pre-LLM regex instant-action interception disabled (model decides tools via One Brain path).
 
@@ -7665,6 +7782,8 @@ class ConversationService:
         _plan_kwargs: dict[str, Any] = {"user_id": user_id, "emit_event": emit_event}
         try:
             _sig_params = _inspect_sig.signature(self.create_live_plan).parameters
+            if "correlation_id" in _sig_params:
+                _plan_kwargs["correlation_id"] = correlation_id
             if "resolved_media" in _sig_params or any(
                 p.kind == _inspect_sig.Parameter.VAR_KEYWORD for p in _sig_params.values()
             ):
@@ -7677,13 +7796,22 @@ class ConversationService:
         except (TypeError, ValueError):
             if muse_turn_context is not None:
                 _plan_kwargs["muse_context"] = muse_turn_context
-        turn_task = asyncio.create_task(
-            self.create_live_plan(
-                request,
-                emit_delta,
-                **_plan_kwargs,
-            )
+        _step1_tok = (
+            _AGENTIC_STEP1_ERROR_VAR.set((request.providerMode, _step1_err))
+            if _step1_err is not None
+            else None
         )
+        try:
+            turn_task = asyncio.create_task(
+                self.create_live_plan(
+                    request,
+                    emit_delta,
+                    **_plan_kwargs,
+                )
+            )
+        finally:
+            if _step1_tok is not None:
+                _AGENTIC_STEP1_ERROR_VAR.reset(_step1_tok)
 
         # Slow providers report transport status only. Synthetic acknowledgements
         # must never enter the assistant text or trigger speech synthesis.

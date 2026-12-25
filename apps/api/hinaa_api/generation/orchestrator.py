@@ -330,6 +330,7 @@ class GenerationOrchestrator:
         family = "gemini" if gemini_family else "openai"
         chunks: list[str] = []
         emitted_chunks: list[str] = []
+        consumed_chars = 0
         segment_chars = 0
         segment_no = 0
         last_evidence = None
@@ -364,10 +365,11 @@ class GenerationOrchestrator:
                 delta = sanitize(raw)
                 if not delta:
                     continue
-                remaining = self.char_budget - len("".join(chunks))
+                remaining = self.char_budget - consumed_chars
                 if remaining <= 0:
                     break
                 delta = delta[:remaining]
+                consumed_chars += len(delta)
                 chunks.append(delta)
                 segment_chars += len(delta)
                 events += 1

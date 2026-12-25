@@ -65,7 +65,7 @@ class CreativeAssetManager:
         return clean
 
     def _verify_magic_bytes(self, data: bytes) -> Tuple[MediaType, str]:
-        """Validates file signatures for PNG, JPEG, MP4, WebM."""
+        """Validates file signatures for PNG, JPEG, MP4, WebM, WAV, MP3, OGG, FLAC."""
         if len(data) < 8:
             raise ValueError("Asset data is too small to determine file signature.")
 
@@ -77,9 +77,29 @@ class CreativeAssetManager:
         if data.startswith(b"\xff\xd8\xff"):
             return MediaType.IMAGE, "image/jpeg"
 
+        # WAV: RIFF....WAVE
+        if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+            return MediaType.AUDIO, "audio/wav"
+
+        # FLAC: fLaC
+        if data.startswith(b"fLaC"):
+            return MediaType.AUDIO, "audio/flac"
+
+        # OGG: OggS
+        if data.startswith(b"OggS"):
+            return MediaType.AUDIO, "audio/ogg"
+
+        # MP3: ID3 tag or MPEG Layer III frame sync (11 sync bits + Layer III bits 01)
+        if data.startswith(b"ID3") or (len(data) >= 2 and data[0] == 0xFF and (data[1] & 0xE6) == 0xE2):
+            return MediaType.AUDIO, "audio/mpeg"
+
         # WebM: 1A 45 DF A3
         if data.startswith(b"\x1a\x45\xdf\xa3"):
             return MediaType.VIDEO, "video/webm"
+
+        # M4A audio: ftypM4A
+        if len(data) >= 12 and data[4:12] == b"ftypM4A ":
+            return MediaType.AUDIO, "audio/mp4"
 
         # MP4: ftyp in first 12 bytes
         if len(data) >= 12 and data[4:8] == b"ftyp":
@@ -94,7 +114,9 @@ class CreativeAssetManager:
         except Exception:
             pass
 
-        raise ValueError("Unsupported or corrupt media file signature. Allowed: PNG, JPEG, MP4, WebM.")
+        raise ValueError(
+            "Unsupported or corrupt media file signature. Allowed: PNG, JPEG, MP4, WebM, WAV, MP3, OGG, FLAC."
+        )
 
     def store_asset(
         self,
@@ -122,6 +144,15 @@ class CreativeAssetManager:
             from .video_validation import validate_video
             video_info = validate_video(data, ".webm" if mime_type == "video/webm" else ".mp4")
             duration_seconds, fps, codec = (video_info["duration_seconds"], video_info["fps"], video_info["codec"])
+        elif media_type == MediaType.AUDIO and duration_seconds is None and mime_type == "audio/wav":
+            try:
+                import wave
+                with wave.open(io.BytesIO(data), "rb") as wav_in:
+                    fr = wav_in.getframerate() or 0
+                    if fr > 0:
+                        duration_seconds = round(wav_in.getnframes() / float(fr), 3)
+            except Exception:
+                pass
         safe_name = self._sanitize_filename(filename)
         sha256 = hashlib.sha256(data).hexdigest()
         asset_id = f"asset-{uuid.uuid4().hex[:12]}"
@@ -133,7 +164,19 @@ class CreativeAssetManager:
         # File extension
         ext = Path(safe_name).suffix.lower()
         if not ext:
-            ext = ".png" if media_type == MediaType.IMAGE else ".mp4"
+            if media_type == MediaType.IMAGE:
+                ext = ".png"
+            elif media_type == MediaType.AUDIO:
+                ext = {
+                    "audio/wav": ".wav",
+                    "audio/mpeg": ".mp3",
+                    "audio/ogg": ".ogg",
+                    "audio/flac": ".flac",
+                    "audio/mp4": ".m4a",
+                }.get(mime_type, ".wav")
+            else:
+                ext = ".mp4"
+            safe_name = f"{safe_name}{ext}"
         disk_filename = f"{asset_id}_{safe_name}"
         file_path = tenant_dir / disk_filename
 
@@ -225,16 +268,28 @@ class CreativeAssetManager:
             return None
         return p
 
+    def get_asset_file_path(self, asset_id: str, tenant_id: str = "default_tenant") -> Optional[Path]:
+        """Alias for get_asset_path used by audio/motion pipelines."""
+        return self.get_asset_path(asset_id, tenant_id)
+
     def get_asset_bytes(self, asset_id: str, tenant_id: str) -> Optional[bytes]:
         p = self.get_asset_path(asset_id, tenant_id)
         if not p:
             return None
         return p.read_bytes()
 
-    def list_assets(self, tenant_id: str, user_id: Optional[str] = None, limit: int = 50) -> List[AssetMetadata]:
+    def list_assets(
+        self,
+        tenant_id: str,
+        user_id: Optional[str] = None,
+        limit: int = 50,
+        media_type: Optional[MediaType] = None,
+    ) -> List[AssetMetadata]:
         results = [
             m for m in self._assets.values()
-            if m.tenant_id == tenant_id and (user_id is None or m.user_id == user_id)
+            if m.tenant_id == tenant_id
+            and (user_id is None or m.user_id == user_id)
+            and (media_type is None or m.media_type == media_type)
         ]
         results.sort(key=lambda x: x.created_at, reverse=True)
         return results[:limit]

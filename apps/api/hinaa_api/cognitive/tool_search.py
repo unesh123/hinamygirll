@@ -75,7 +75,9 @@ class ToolSearchEngine:
 
             # 1. Registered active tools
             for tool_def in registry.get_all_tools():
-                cat = getattr(tool_def, "audit_category", "") or infer_category(tool_def.name, tool_def.description)
+                cat = getattr(tool_def, "audit_category", "")
+                if not cat or cat == "general":
+                    cat = infer_category(tool_def.name, tool_def.description)
                 items[tool_def.name] = ToolCatalogItem(
                     name=tool_def.name,
                     display_name=tool_def.display_name or tool_def.name,
@@ -88,7 +90,7 @@ class ToolSearchEngine:
                     parameters=tool_def.parameters or {},
                     required_parameters=tool_def.required_parameters or [],
                     server_name=None,
-                    is_loaded=True,
+                    is_loaded=callable(registry.get_handler(tool_def.name)),
                 )
 
             # 2. Discoverable MCP tools from McpStore
@@ -165,7 +167,9 @@ class ToolSearchEngine:
                 param_keys = " ".join(item.parameters.keys()).lower()
 
                 # Exact full match bonus
-                if clean_query in name_lower:
+                if clean_query == name_lower:
+                    score += 100.0
+                elif clean_query in name_lower:
                     score += 15.0
                 if clean_query in disp_lower:
                     score += 10.0

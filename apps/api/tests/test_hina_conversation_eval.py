@@ -223,7 +223,7 @@ async def test_one_brain_eval_questions_build_and_followup_contract(monkeypatch,
     5) reading+verifying without writing never claims Built/Modified files
     """
     from hinaa_api.agent.live_agentic_service import format_agentic_markdown
-    from hinaa_api.config import get_settings
+    from hinaa_api.config import Settings
     from hinaa_api.models import TurnRequest
     from hinaa_api.services import ConversationService
     import hinaa_api.agent.live_agentic_service as las
@@ -231,13 +231,19 @@ async def test_one_brain_eval_questions_build_and_followup_contract(monkeypatch,
     monkeypatch.setenv("HINAA_AGENTIC_RUNS_DIR", str(tmp_path / "runs"))
     monkeypatch.setenv("HINAA_LOCAL_WORKSPACE_DIR", str(tmp_path))
     monkeypatch.setattr(las, "_STORE_SINGLETON", None)
-    service = ConversationService(get_settings())
+    service = ConversationService(
+        Settings(
+            HINAA_PROVIDER_MODE="openai-responses",
+            HINAA_OPENAI_API_KEY="test-eval-key",
+            _env_file=None,
+        )
+    )
 
     seen_tool_choices: list[Any] = []
     seen_tools_names: list[list[str]] = []
 
     class _EvalLLM:
-        model = "openai/gpt-6.2-sol"
+        model = "gpt-6.2-sol"
 
         async def complete_raw_agentic(self, **kw):
             seen_tool_choices.append(kw.get("tool_choice"))
@@ -287,8 +293,8 @@ async def test_one_brain_eval_questions_build_and_followup_contract(monkeypatch,
         req = TurnRequest(
             sessionId="eval-one-brain",
             text=text,
-            providerMode="xkiro",
-            brainModel="openai/gpt-6.2-sol",
+            providerMode="openai-responses",
+            brainModel="gpt-6.2-sol",
             agenticMode=goal_mode,
             history=history,
         )

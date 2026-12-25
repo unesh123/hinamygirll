@@ -189,6 +189,14 @@ class GeminiLLMProvider:
         """Direct raw completion for bounded coding/studio agent loops with native function calling + safe fallback."""
         import json as _json
 
+        _started = perf_counter()
+        logger.info(
+            "GEMINI_CALL model=%s prompt_chars=%d tools=%d max_tokens=%d",
+            self._model,
+            len(system_prompt or "") + len(user_prompt or ""),
+            len(tool_schemas or []),
+            max_tokens,
+        )
         client = genai.Client(api_key=self._key)
 
         def _build_declarations() -> list[types.FunctionDeclaration]:
@@ -610,7 +618,17 @@ class GeminiLLMProvider:
                 502,
                 True,
             )
-        redacted = safe_error_text(error, [self._key]).lower()
+        detail = safe_error_text(error, [self._key])
+        redacted = detail.lower()
+        # The mapped codes are deliberately coarse for the user, but the log
+        # must keep the upstream reason: "unavailable safely" for every failure
+        # made a misconfigured model indistinguishable from an outage.
+        logger.warning(
+            "GEMINI_ERROR model=%s type=%s detail=%s",
+            self._model,
+            type(error).__name__,
+            detail[:400],
+        )
         if any(m in redacted for m in ("safety", "blocked", "content_filter", "harm_category", "finish_reason: safety")):
             return HinaaError("SAFETY_REFUSAL", "Gemini declined to generate content due to safety policies.", 400, False)
         if "api key" in redacted or "401" in redacted or "403" in redacted:
@@ -620,8 +638,22 @@ class GeminiLLMProvider:
                 503,
                 user_action_required=True,
             )
-        if "429" in redacted or "quota" in redacted:
+        if "429" in redacted or "quota" in redacted or "resource_exhausted" in redacted:
             return HinaaError("PROVIDER_RATE_LIMIT", "Gemini is busy right now.", 429, True)
+        if "404" in redacted or "not found" in redacted or "is not supported" in redacted:
+            return HinaaError(
+                "MODEL_NOT_FOUND",
+                f"The configured Gemini model '{self._model}' is not available to this key.",
+                503,
+                user_action_required=True,
+            )
+        if "400" in redacted or "invalid argument" in redacted:
+            return HinaaError(
+                "PROVIDER_BAD_REQUEST",
+                "Gemini rejected the request format.",
+                502,
+                True,
+            )
         return HinaaError("PROVIDER_UNAVAILABLE", "Gemini is unavailable safely.", 502, True)
 
 

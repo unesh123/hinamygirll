@@ -40,6 +40,8 @@ def _app_client(**overrides) -> TestClient:
         "HINAA_DATABASE_URL": "sqlite+pysqlite:///:memory:",
         "HINAA_AUTH_MODE": "dev",
         "HINAA_PERSISTENCE_ENABLED": True,
+        "HINAA_ENABLED_PROVIDERS": "*",
+        "HINAA_APPROVED_FALLBACK_MODELS": "cx/gpt-5.6-sol",
     }
     settings.update(overrides)
     return TestClient(create_app(Settings(**settings, _env_file=None)))
