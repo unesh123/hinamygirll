@@ -110,8 +110,16 @@ function modelsFromProviders(entries: ApiProviderEntry[]): {
     if (p.state === 'untested' || p.state === 'degraded') hasUnverified = true;
 
     const defCap = caps.find((c) => c.startsWith('default-model:'));
-    if (isPrimary && defCap && !isDenylistedModelId(defCap.slice('default-model:'.length))) {
-      defaultModel = defCap.slice('default-model:'.length);
+    const validDefModel = defCap && !isDenylistedModelId(defCap.slice('default-model:'.length))
+      ? defCap.slice('default-model:'.length)
+      : null;
+    if (isPrimary && validDefModel) {
+      defaultModel = validDefModel;
+    } else if (!primaryId && usable && validDefModel && !defaultModel) {
+      primaryId = p.id;
+      primaryState = p.state;
+      primaryMessage = p.userMessage;
+      defaultModel = validDefModel;
     }
     for (const c of caps) {
       if (!c.startsWith('model:') || c === 'model:*') continue;
@@ -141,8 +149,14 @@ function modelsFromProviders(entries: ApiProviderEntry[]): {
 }
 
 export async function fetchProviderStatus(): Promise<ProviderStatus> {
+  const attempt = async () => fetch(`${apiBase()}/api/v1/providers`, { signal: AbortSignal.timeout(25000) });
   try {
-    const res = await fetch(`${apiBase()}/api/v1/providers`, { signal: AbortSignal.timeout(8000) });
+    let res: Response;
+    try {
+      res = await attempt();
+    } catch {
+      res = await attempt();
+    }
     const ct = res.headers.get('content-type') ?? '';
     if (!res.ok || !ct.toLowerCase().includes('application/json')) return { state: 'unreachable', models: [] };
     const entries = (await res.json()) as unknown;
@@ -153,46 +167,46 @@ export async function fetchProviderStatus(): Promise<ProviderStatus> {
       if (parsed.primaryState === 'unavailable') {
         return {
           state: 'key_rejected',
-          provider: parsed.primaryId ?? 'openai-responses',
+          provider: parsed.primaryId ?? 'backend',
           viaProxy: parsed.viaProxy,
           proxyLabel: parsed.proxyLabel,
           models: [],
           approvedModels: approvedIds,
-          defaultModel: parsed.defaultModel ?? APPROVED_PRIMARY_MODEL,
+          defaultModel: parsed.defaultModel ?? null,
           error: parsed.primaryMessage ?? 'Locked primary provider is unavailable (no fallback).',
         };
       }
       if (parsed.hasUnverified) {
         return {
           state: 'unverified',
-          provider: parsed.primaryId ?? 'openai-responses',
+          provider: parsed.primaryId ?? 'backend',
           viaProxy: parsed.viaProxy,
           proxyLabel: parsed.proxyLabel,
           models: [],
           approvedModels: approvedIds,
-          defaultModel: parsed.defaultModel ?? APPROVED_PRIMARY_MODEL,
+          defaultModel: parsed.defaultModel ?? null,
           error: parsed.primaryMessage ?? 'Primary provider configured, awaiting live verification.',
         };
       }
       return {
         state: 'not_configured',
-        provider: parsed.primaryId ?? 'openai-responses',
+        provider: parsed.primaryId ?? 'backend',
         viaProxy: parsed.viaProxy,
         proxyLabel: parsed.proxyLabel,
         models: [],
         approvedModels: approvedIds,
-        defaultModel: parsed.defaultModel ?? APPROVED_PRIMARY_MODEL,
+        defaultModel: parsed.defaultModel ?? null,
         error: parsed.primaryMessage ?? 'No ready approved AI provider reported by apps/api.',
       };
     }
     return {
       state: 'connected',
-      provider: parsed.primaryId ?? 'openai-responses',
+      provider: parsed.primaryId ?? parsed.models[0]?.vendor ?? 'backend',
       viaProxy: parsed.viaProxy,
       proxyLabel: parsed.proxyLabel,
       models: parsed.models,
       approvedModels: approvedIds,
-      defaultModel: parsed.defaultModel ?? parsed.models[0]?.id ?? APPROVED_PRIMARY_MODEL,
+      defaultModel: parsed.defaultModel ?? parsed.models[0]?.id ?? null,
     };
   } catch {
     return { state: 'unreachable', models: [] };
@@ -202,7 +216,7 @@ export async function fetchProviderStatus(): Promise<ProviderStatus> {
 /** The saved choice if the live catalog still offers it, otherwise the provider's recommended model. */
 export function chooseModel(p: ProviderStatus, saved: string): string {
   if (p.models.some((m) => m.id === saved && m.usable)) return saved;
-  return p.defaultModel ?? p.models[0]?.id ?? APPROVED_PRIMARY_MODEL;
+  return p.defaultModel ?? p.models[0]?.id ?? '';
 }
 
 /** The model HINA uses when she has to look at images: the chosen one if it can see, otherwise the strongest seeing model. */
