@@ -43,6 +43,7 @@ from . import html_anime
 from . import lyric_video_tool
 from . import motion_video_tool
 from . import music_tools
+from . import reference_tools
 from . import remotion_tools
 from . import motion_workspace_tools
 from . import code_animation_tool

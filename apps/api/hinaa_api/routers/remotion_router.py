@@ -5,15 +5,18 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Literal
 
-from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi import APIRouter, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..creative import CreativeOperation, creative_asset_manager
 from ..errors import HinaaError
 from ..jobs import routes as jobs_routes
+from ..media.reference_analyzer import analyze_reference_video
 from ..music.pipeline import analyze_music_track
 from ..remotion import direct_remotion_plan, get_remotion_capabilities, remotion_job_service, render_remotion_video
 from ..remotion.schema import comp_to_remotion_spec_dict
+from ..remotion.self_review import critique_rendered_video, repair_spec_from_critique
 
 router = APIRouter(tags=["remotion"])
 
@@ -23,6 +26,8 @@ class RemotionPlanBody(BaseModel):
     brief: str = Field(..., min_length=1, max_length=4000)
     music_asset_id: str | None = Field(None, max_length=120)
     music_path: str | None = Field(None, max_length=500)
+    reference_asset_id: str | None = Field(None, max_length=120)
+    reference_style: dict[str, Any] | None = None
     aspect: Literal["9:16", "16:9", "1:1"] | None = None
     width: int | None = Field(None, ge=160, le=3840)
     height: int | None = Field(None, ge=160, le=3840)
@@ -83,6 +88,11 @@ async def remotion_plan(body: RemotionPlanBody, request: Request) -> dict[str, A
             music_info = await asyncio.to_thread(
                 analyze_music_track, file_path=body.music_path, tenant_id=tenant_id
             )
+        ref_style = body.reference_style
+        if ref_style is None and body.reference_asset_id:
+            ref_style = await asyncio.to_thread(
+                analyze_reference_video, asset_id=body.reference_asset_id, tenant_id=tenant_id
+            )
         plan = await direct_remotion_plan(
             body.brief,
             music=music_info,
@@ -96,8 +106,95 @@ async def remotion_plan(body: RemotionPlanBody, request: Request) -> dict[str, A
             letterbox=body.letterbox,
             use_llm_director=body.use_llm_director,
             seed=body.seed,
+            reference_style=ref_style,
         )
         return {"status": "ok", **plan}
+    except HinaaError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+
+
+class RemotionCritiqueBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    mp4_path: str = Field(..., min_length=1, max_length=600)
+    spec_json: dict[str, Any]
+    music_asset_id: str | None = Field(None, max_length=120)
+    reference_style: dict[str, Any] | None = None
+    round_num: int = Field(1, ge=1, le=5)
+    suggest_repair: bool = True
+
+
+@router.post("/api/v1/reference/analyze")
+@router.post("/v1/reference/analyze")
+async def reference_analyze_endpoint(
+    request: Request,
+    file: UploadFile | None = File(None),
+    asset_id: str | None = Form(None),
+    file_path: str | None = Form(None),
+    scene_threshold: float = Form(0.28),
+    sample_count: int = Form(24),
+) -> dict[str, Any]:
+    tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
+    user_id = request.headers.get("X-User-ID", "default_user")
+    try:
+        resolved_asset_id = (asset_id or "").strip() or None
+        if file is not None:
+            raw = await file.read()
+            if not raw:
+                raise HinaaError("EMPTY_UPLOAD", "Uploaded reference video file is empty.", 400, False)
+            stored = await asyncio.to_thread(
+                creative_asset_manager.store_asset,
+                data=raw,
+                filename=file.filename or "reference.mp4",
+                operation=CreativeOperation.TIMELINE_EXPORT,
+                provider="user_upload",
+                model_version="1.0",
+                tenant_id=tenant_id,
+                user_id=user_id,
+                prompt="Reference video upload for style analysis",
+            )
+            resolved_asset_id = stored.asset_id
+        profile = await asyncio.to_thread(
+            analyze_reference_video,
+            asset_id=resolved_asset_id,
+            file_path=(file_path or "").strip() or None,
+            scene_threshold=scene_threshold,
+            sample_count=sample_count,
+            tenant_id=tenant_id,
+        )
+        return {**profile, "uploaded_asset_id": resolved_asset_id}
+    except HinaaError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+
+
+@router.post("/api/v1/remotion/critique")
+@router.post("/v1/remotion/critique")
+async def remotion_critique_endpoint(body: RemotionCritiqueBody, request: Request) -> dict[str, Any]:
+    tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
+    try:
+        music_info: dict[str, Any] | None = None
+        if body.music_asset_id:
+            music_info = await asyncio.to_thread(
+                analyze_music_track, asset_id=body.music_asset_id, tenant_id=tenant_id
+            )
+        critique = await asyncio.to_thread(
+            critique_rendered_video,
+            body.mp4_path,
+            body.spec_json,
+            music=music_info,
+            reference_style=body.reference_style,
+            round_num=body.round_num,
+        )
+        out: dict[str, Any] = {"status": "ok", **critique}
+        if body.suggest_repair and critique["issues"]:
+            repaired, actions = repair_spec_from_critique(
+                body.spec_json,
+                critique["issues"],
+                music=music_info,
+                reference_style=body.reference_style,
+            )
+            out["repaired_spec"] = repaired
+            out["repair_actions"] = actions
+        return out
     except HinaaError as exc:
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
 

@@ -8,8 +8,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from ..errors import HinaaError
+from ..media.reference_analyzer import analyze_reference_video
 from ..music.pipeline import analyze_music_track
 from ..remotion import direct_remotion_plan, get_remotion_capabilities, remotion_job_service, render_remotion_video
+from ..remotion.self_review import critique_rendered_video, repair_spec_from_critique
 from .registry import RiskTier, ToolDefinition, ToolEffect, registry
 
 
@@ -17,6 +19,8 @@ class RemotionPlanParams(BaseModel):
     brief: str = Field(..., min_length=1, max_length=4000, description="Creative brief or beat lines (e.g. 'HINA ZERO\\nKATANA SLICE\\nSTUDIO READY').")
     music_asset_id: str | None = Field(None, max_length=120, description="Optional Phase 3 music creative asset_id for beat/downbeat/drop synchronization.")
     music_path: str | None = Field(None, max_length=500, description="Optional confined audio path for beat analysis.")
+    reference_asset_id: str | None = Field(None, max_length=120, description="Optional uploaded reference video asset_id to match cuts, pacing, palette, and text style.")
+    reference_style: dict[str, Any] | None = Field(None, description="Optional pre-computed ReferenceStyleProfile dict from reference_analyze.")
     aspect: Literal["9:16", "16:9", "1:1"] | None = Field(None, description="Target aspect ratio: 9:16, 16:9, or 1:1.")
     width: int | None = Field(None, ge=160, le=3840)
     height: int | None = Field(None, ge=160, le=3840)
@@ -65,6 +69,10 @@ async def remotion_plan_shots_handler(params: RemotionPlanParams) -> dict[str, A
     elif params.music_path:
         music_info = await asyncio.to_thread(analyze_music_track, file_path=params.music_path)
 
+    ref_style = params.reference_style
+    if ref_style is None and params.reference_asset_id:
+        ref_style = await asyncio.to_thread(analyze_reference_video, asset_id=params.reference_asset_id)
+
     plan = await direct_remotion_plan(
         params.brief,
         music=music_info,
@@ -78,6 +86,7 @@ async def remotion_plan_shots_handler(params: RemotionPlanParams) -> dict[str, A
         letterbox=params.letterbox,
         use_llm_director=params.use_llm_director,
         seed=params.seed,
+        reference_style=ref_style,
     )
     caps = get_remotion_capabilities()
     return {
@@ -277,6 +286,72 @@ registry.register(
         timeout_seconds=15,
     ),
     remotion_job_cancel_handler,
+)
+
+class RemotionCritiqueParams(BaseModel):
+    mp4_path: str = Field(..., min_length=1, max_length=600, description="Path to rendered MP4 file to inspect.")
+    spec_json: dict[str, Any] = Field(..., description="RemotionVideoSpec JSON used to render the video.")
+    music_asset_id: str | None = Field(None, max_length=120, description="Optional music asset_id to measure beat-sync error.")
+    reference_style: dict[str, Any] | None = Field(None, description="Optional ReferenceStyleProfile dict to score pacing/palette match.")
+    round_num: int = Field(1, ge=1, le=5)
+    suggest_repair: bool = Field(True, description="Return repaired_spec and repair_actions when issues are found.")
+
+
+async def remotion_critique_video_handler(params: RemotionCritiqueParams) -> dict[str, Any]:
+    if isinstance(params, dict):
+        params = RemotionCritiqueParams.model_validate(params)
+    music_info: dict[str, Any] | None = None
+    if params.music_asset_id:
+        music_info = await asyncio.to_thread(analyze_music_track, asset_id=params.music_asset_id)
+    critique = await asyncio.to_thread(
+        critique_rendered_video,
+        params.mp4_path,
+        params.spec_json,
+        music=music_info,
+        reference_style=params.reference_style,
+        round_num=params.round_num,
+    )
+    out: dict[str, Any] = {"status": "ok", **critique}
+    if params.suggest_repair and critique["issues"]:
+        repaired, actions = repair_spec_from_critique(
+            params.spec_json,
+            critique["issues"],
+            music=music_info,
+            reference_style=params.reference_style,
+        )
+        out["repaired_spec"] = repaired
+        out["repair_actions"] = actions
+    return out
+
+
+registry.register(
+    ToolDefinition(
+        name="remotion_critique_video",
+        display_name="Remotion: Critique & Repair Rendered MP4",
+        description=(
+            "Inspect a rendered Remotion MP4 for resolution, fps, duration match, blank/low-contrast frames, "
+            "beat-sync error (ms), and reference pacing/palette similarity. Optionally returns a repaired spec."
+        ),
+        parameters={
+            "mp4_path": {"type": "string", "description": "Path to rendered MP4 file."},
+            "spec_json": {"type": "object", "description": "RemotionVideoSpec JSON used to render."},
+            "music_asset_id": {"type": "string", "description": "Optional music asset_id for beat-sync scoring."},
+            "reference_style": {"type": "object", "description": "Optional ReferenceStyleProfile from reference_analyze."},
+            "round_num": {"type": "integer", "description": "Critique round number (1..5)."},
+            "suggest_repair": {"type": "boolean", "description": "Return repaired_spec and repair_actions when issues exist."},
+        },
+        required_parameters=["mp4_path", "spec_json"],
+        is_read_only=True,
+        is_concurrency_safe=True,
+        requires_confirmation=False,
+        risk_tier=RiskTier.TIER_0_READ_ONLY,
+        risk_level="low",
+        tool_effect=ToolEffect.READ,
+        audit_category="media",
+        is_long_running=True,
+        timeout_seconds=120,
+    ),
+    remotion_critique_video_handler,
 )
 
 registry.register(

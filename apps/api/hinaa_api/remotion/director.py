@@ -521,6 +521,7 @@ async def _direct_remotion_via_llm(
     transition_out: str | None,
     letterbox: bool,
     variation_seed: str | None = None,
+    reference_style: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], str]:
     """Use the primary non-Flash/non-Mini LLM as Remotion Shot Director."""
     from ..brain_ledger import aliases_for, fingerprint_for, newest_verdict, row_for_brain
@@ -580,11 +581,45 @@ async def _direct_remotion_via_llm(
 
     beats_summary = {
         "bpm": (music or {}).get("bpm"),
-        "beat_times_sec": [round(float(x), 3) for x in ((music or {}).get("beat_times_sec") or [])[:48]],
-        "downbeats_sec": [round(float(x), 3) for x in ((music or {}).get("downbeats_sec") or [])[:24]],
-        "drop_times_sec": [round(float(x), 3) for x in ((music or {}).get("drop_times_sec") or [])[:12]],
+        "beat_times_sec": [round(float(x), 3) for x in ((music or {}).get("beat_times_sec") or [])[:160]],
+        "downbeats_sec": [round(float(x), 3) for x in ((music or {}).get("downbeats_sec") or [])[:64]],
+        "drop_times_sec": [round(float(x), 3) for x in ((music or {}).get("drop_times_sec") or [])[:24]],
         "sections": (music or {}).get("sections") or [],
     }
+    if duration <= 15.5:
+        shot_range_hint = "4-6 dynamic shots"
+    elif duration <= 35.5:
+        shot_range_hint = "8-14 dynamic shots (intro -> build -> drop -> chorus -> outro)"
+    elif duration <= 65.5:
+        shot_range_hint = "14-24 dynamic shots (intro -> verse -> pre-drop -> drop -> bridge -> climax -> outro)"
+    else:
+        shot_range_hint = "20-36 dynamic shots spanning the full song arc"
+
+    ref_prompt_hint = ""
+    ref_compact: dict[str, Any] | None = None
+    if isinstance(reference_style, dict) and reference_style:
+        ref_compact = {
+            k: reference_style.get(k)
+            for k in (
+                "aspect",
+                "avg_shot_length_sec",
+                "cuts_per_minute",
+                "pacing",
+                "dominant_palette",
+                "suggested_accent",
+                "suggested_grade",
+                "polarity",
+                "letterbox",
+                "typography_style_hint",
+                "peak_motion_times_sec",
+            )
+            if reference_style.get(k) is not None
+        }
+        ref_prompt_hint = (
+            " MATCH `reference_style` closely: mirror its `avg_shot_length_sec` pacing, `suggested_grade` (unless `requested_grade` overrides), "
+            "`suggested_accent` hex color, `letterbox`, and `typography_style_hint`."
+        )
+
     sys_prompt = (
         "You are an Anime Motion Graphics Director (AMV & kinetic typography) returning ONE compact raw JSON object for Remotion 4.\n"
         "Exact output format: "
@@ -597,27 +632,29 @@ async def _direct_remotion_via_llm(
         "- `AuraTitle`: {\"text\",\"subtext\",\"color\":\"#hex\"}\n"
         "Allowed `transitionOut`: `flash`,`lightLeak`,`zoomThrough`,`none`. Allowed `grade`: `tealOrange`,`noir`,`neon`,`warmFilm`,`none`.\n"
         "Allowed `events` kinds: `slash`,`impact`,`whip`,`text_slam`,`riser`,`glitch`.\n"
-        "Rules: Cover [0, duration] contiguously with 4-6 dynamic shots; snap cuts to `downbeats_sec`/`drop_times_sec`; "
-        "choose `grade` organically from the brief mood (e.g. `noir` for monochrome/noir shadow requests, `warmFilm` for analog/vintage/acoustic, `neon` for cyber/phonk/glitch, `tealOrange` for rich deep cinema, `none` for minimal Swiss/editorial looks — NEVER hardcode one default across different moods) and justify it in `grade_reason`. "
+        f"Rules: Cover [0, duration] contiguously with {shot_range_hint}; snap cuts to `downbeats_sec`/`drop_times_sec`; "
+        "on drops trigger high-energy `SpeedLinesHit` or `KatanaSlice` shots; vary word rhythm across song sections; "
+        "choose `grade` organically from the brief mood (e.g. `noir` for monochrome/noir shadow requests, `warmFilm` for analog/vintage/acoustic, `neon` for cyber/phonk/glitch, `tealOrange` for rich deep cinema, `none` for minimal Swiss/editorial looks — NEVER hardcode one default across different moods) and justify it in `grade_reason`."
+        f"{ref_prompt_hint} "
         "Respect `variation_seed` by inventing fresh shot rhythm, phrasing, and accent choices rather than repeating static templates. "
         "Do NOT invent extra top-level keys (keep only grade, grade_reason, letterbox, shots, events); return ONLY raw minified JSON."
     )
-    user_prompt = json.dumps(
-        {
-            "brief": brief,
-            "variation_seed": variation_seed or uuid.uuid4().hex[:8],
-            "width": width,
-            "height": height,
-            "fps": fps,
-            "duration_seconds": round(duration, 3),
-            "requested_grade": grade,
-            "requested_transition_out": transition_out,
-            "letterbox": letterbox,
-            "music_beatmap": beats_summary,
-            "assets": assets or [],
-        },
-        ensure_ascii=False,
-    )
+    user_payload: dict[str, Any] = {
+        "brief": brief,
+        "variation_seed": variation_seed or uuid.uuid4().hex[:8],
+        "width": width,
+        "height": height,
+        "fps": fps,
+        "duration_seconds": round(duration, 3),
+        "requested_grade": grade,
+        "requested_transition_out": transition_out,
+        "letterbox": letterbox,
+        "music_beatmap": beats_summary,
+        "assets": assets or [],
+    }
+    if ref_compact:
+        user_payload["reference_style"] = ref_compact
+    user_prompt = json.dumps(user_payload, ensure_ascii=False)
 
     configured_effort = str(getattr(settings, "reasoning_effort_default", "medium") or "medium").strip().lower()
     director_effort = "high" if configured_effort == "high" else "medium"
@@ -636,7 +673,7 @@ async def _direct_remotion_via_llm(
             call_kw: dict[str, Any] = {
                 "system_prompt": sys_prompt,
                 "user_prompt": user_prompt,
-                "max_tokens": 2400,
+                "max_tokens": 4800 if duration >= 28.0 else 2400,
             }
             try:
                 sig_dir = _dir_inspect.signature(llm.complete_raw_agentic)
@@ -721,9 +758,10 @@ async def direct_remotion_plan(
     letterbox: bool = False,
     use_llm_director: bool = True,
     seed: str | None = None,
+    reference_style: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Async entrypoint: runs LLM creative direction with medium/high reasoning & variation seed."""
-    resolved_aspect = _extract_aspect(brief, aspect)
+    resolved_aspect = _extract_aspect(brief, aspect or ((reference_style or {}).get("aspect") if isinstance(reference_style, dict) else None))
     base_w, base_h = ASPECT_DIMENSIONS.get(resolved_aspect, (1080, 1920))
     w = int(width or base_w)
     h = int(height or base_h)
@@ -736,22 +774,33 @@ async def direct_remotion_plan(
     else:
         dur = 12.0
 
+    # Derive gentle defaults from reference_style only when caller did not specify explicit overrides
+    eff_grade = grade
+    eff_letterbox = letterbox
+    if isinstance(reference_style, dict):
+        if not eff_grade and str(reference_style.get("suggested_grade") or "") in {"tealOrange", "noir", "neon", "warmFilm", "none"}:
+            eff_grade = str(reference_style["suggested_grade"])
+        if not eff_letterbox and reference_style.get("letterbox"):
+            eff_letterbox = True
+
     # Unique per-call variation seed guarantees identical prompts yield fresh plans
     # unless caller explicitly pins a seed + attachments for reproducible re-runs.
     variation_seed = seed or uuid.uuid4().hex[:8]
     assets_digest = hashlib.sha256(json.dumps(assets or [], sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]
+    ref_digest = hashlib.sha256(json.dumps(reference_style or {}, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]
     cache_key = (
         str(brief or "").strip(),
         str((music or {}).get("asset_id") or (music or {}).get("bpm") or ""),
         assets_digest,
+        ref_digest,
         resolved_aspect,
         w,
         h,
         round(dur, 2),
         eff_fps,
-        grade or "",
+        eff_grade or "",
         transition_out or "",
-        bool(letterbox),
+        bool(eff_letterbox),
         variation_seed,
     )
     use_cache = seed is not None and not os.environ.get("PYTEST_CURRENT_TEST")
@@ -771,10 +820,11 @@ async def direct_remotion_plan(
                 height=h,
                 duration=dur,
                 fps=eff_fps,
-                grade=grade,
+                grade=eff_grade,
                 transition_out=transition_out,
-                letterbox=letterbox,
+                letterbox=eff_letterbox,
                 variation_seed=variation_seed,
+                reference_style=reference_style,
             )
             if use_cache:
                 _LLM_PLAN_CACHE[cache_key] = copy.deepcopy(plan)
@@ -788,14 +838,14 @@ async def direct_remotion_plan(
         brief,
         music=music,
         assets=assets,
-        aspect=aspect,
+        aspect=resolved_aspect,
         width=width,
         height=height,
         duration_seconds=duration_seconds,
         fps=fps,
-        grade=grade,
+        grade=eff_grade,
         transition_out=transition_out,
-        letterbox=letterbox,
+        letterbox=eff_letterbox,
     )
     fallback["meta"]["direction_source"] = "fallback_plan"
     fallback["meta"]["fallback_plan"] = True
