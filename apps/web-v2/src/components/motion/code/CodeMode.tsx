@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { AlertTriangle, Check, Clapperboard, Download, Eye, Film, Loader2, Music2, Play, RotateCcw, Sparkles, Square, Wand2, X } from 'lucide-react';
+import { AlertTriangle, Check, Clapperboard, Download, Eye, Film, Loader2, Music2, Play, RotateCcw, Square, Wand2, X } from 'lucide-react';
 import CodeEditor from '@/components/build/CodeEditor';
 import AssetsPanel from '@/components/motion/code/AssetsPanel';
 import CodeStage, { type StageEvent, type StageHandle, type StageImage } from '@/components/motion/code/CodeStage';
@@ -473,7 +473,7 @@ export default function CodeMode({ comp, update, time, playing, setPlaying, audi
                 </button>
               ) : (
                 <button onClick={() => ask(prompt.trim())} disabled={!aiReady || !prompt.trim()} className="btn-primary flex-1 justify-center text-xs" title={aiReady ? 'Ctrl/Cmd + Enter' : 'Connect an AI provider to use this'}>
-                  <Sparkles size={13} /> {running ? 'Write / revise' : 'Write'}
+                  <Wand2 size={13} /> {running ? 'Write / revise' : 'Write'}
                 </button>
               )}
             </div>
@@ -748,7 +748,7 @@ export default function CodeMode({ comp, update, time, playing, setPlaying, audi
       <div className="hairline order-3 flex h-[480px] shrink-0 flex-col border-t lg:h-auto lg:w-[440px] lg:border-l lg:border-t-0">
         <div className="hairline flex items-center gap-1 border-b px-3 py-1.5">
           <span className="label-mono">Script</span>
-          {dirty && <span className="ml-1 h-1.5 w-1.5 animate-pulseDot rounded-full bg-warn" title="Unapplied changes" />}
+          {dirty && <span className="ml-1 h-1.5 w-1.5 rounded-full bg-warn" title="Unapplied changes" />}
           <button className="btn-ghost ml-auto !py-1 text-[11px]" onClick={() => apply(STARTER_CODE, false)} title="Reset to the starter script">
             <RotateCcw size={12} /> Starter
           </button>

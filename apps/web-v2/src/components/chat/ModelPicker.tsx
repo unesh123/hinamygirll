@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Brain, Check, ChevronDown, Eye, Lock, Search, Sparkles, Wrench } from 'lucide-react';
+import { Brain, Check, ChevronDown, Eye, Lock, Search, Wrench } from 'lucide-react';
 import type { ModelInfo, ProviderStatus } from '@/lib/agent';
 
 const ctx = (n: number | null) => (n == null ? '' : n >= 1_000_000 ? `${Math.round(n / 100_000) / 10}M` : `${Math.round(n / 1000)}K`);
@@ -19,8 +19,8 @@ function Row({ m, active, recommended, onPick }: { m: ModelInfo; active: boolean
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className={`truncate text-[13px] ${active ? 'text-accent' : 'text-ink'}`}>{m.name}</span>
-          {m.lite && <span className="shrink-0 rounded bg-warn/10 px-1 font-mono text-[9px] uppercase text-warn">lite</span>}
-          {recommended && <Sparkles size={11} className="shrink-0 text-accent" aria-label="Recommended" />}
+          {m.lite && <span className="shrink-0 rounded bg-warn/10 px-1 text-[10px] font-medium text-warn">Lite</span>}
+          {recommended && <span className="shrink-0 rounded bg-accent/10 px-1 text-[10px] font-medium text-accent">Default</span>}
         </span>
         <span className="block truncate font-mono text-[10px] text-faint">{m.id}</span>
       </span>

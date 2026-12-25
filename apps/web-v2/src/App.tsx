@@ -35,12 +35,12 @@ const fmtTokens = (n: number) => (n >= 1_000_000 ? `${Math.round(n / 100_000) / 
 function BackendPill({ state, onClick }: { state: BackendState; onClick: () => void }) {
   const [dot, label] = {
     off: ['bg-faint', 'Backend not connected'],
-    checking: ['bg-faint animate-pulseDot', 'Backend checking'],
+    checking: ['bg-faint', 'Backend checking'],
     online: ['bg-ok', 'HINA backend'],
     offline: ['bg-err', 'Backend offline'],
   }[state];
   return (
-    <button onClick={onClick} className="hairline inline-flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase text-dim transition-colors duration-[120ms] hover:text-ink" title="HINA backend settings">
+    <button onClick={onClick} className="hairline inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-medium text-dim transition-colors duration-[120ms] hover:text-ink" title="HINA backend settings">
       <Server size={11} className="sm:hidden" />
       <span className={`hidden h-1.5 w-1.5 rounded-full sm:inline-block ${dot}`} />
       <span className="hidden sm:inline">{label}</span>
@@ -50,9 +50,9 @@ function BackendPill({ state, onClick }: { state: BackendState; onClick: () => v
 
 function StatusPill({ p, fallback }: { p: ProviderStatus; fallback: boolean }) {
   const map = {
-    checking: ['bg-faint animate-pulseDot', 'Checking'],
-    connected: ['bg-ok', [p.provider, p.plan].filter(Boolean).join(' · ') || 'Connected'],
-    unverified: ['bg-warn', `${p.provider ?? 'Primary'} · unverified`],
+    checking: ['bg-faint', 'Checking'],
+    connected: ['bg-ok', [p.provider, p.plan].filter(Boolean).join(' ') || 'Connected'],
+    unverified: ['bg-warn', `${p.provider ?? 'Primary'} unverified`],
     key_rejected: ['bg-err', 'Primary unavailable'],
     not_configured: ['bg-warn', 'No AI provider'],
     unreachable: ['bg-err', 'Offline'],
@@ -262,7 +262,7 @@ export default function App() {
             <BackendPill state={backendState} onClick={() => setBackendOpen(true)} />
             {agentRun?.status === 'running' && mode !== 'build' && (
               <button onClick={() => setMode('build')} className="hidden animate-fade items-center gap-1.5 rounded-full border border-accent/30 bg-accent/[0.08] px-2.5 py-1 font-mono text-[10.5px] text-accent transition-colors duration-[120ms] hover:bg-accent/15 sm:inline-flex" title="The Build agent is working in the background">
-                <span className="h-1.5 w-1.5 animate-pulseDot rounded-full bg-accent" />
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                 Agent · step {Math.max(1, agentRun.current)}/{agentRun.maxSteps}
               </button>
             )}

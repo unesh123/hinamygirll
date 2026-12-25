@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Clapperboard, Copy, Download, FileJson, Library, Loader2, Play, Plus, Redo2, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import { Check, Clapperboard, Copy, Download, FileJson, Library, Loader2, Play, Plus, Redo2, Trash2, Undo2, Wand2, X } from 'lucide-react';
 import Animatic from '@/components/cinema/Animatic';
 import ResourceLibrary, { type LibraryTab } from '@/components/cinema/library/ResourceLibrary';
 import ShotCard from '@/components/cinema/ShotCard';
@@ -172,7 +172,7 @@ export default function CinemaStudio({ provider, model, incoming }: { provider: 
               aria-label="Film brief"
             />
             <button onClick={runDraft} disabled={!aiReady || drafting || !brief.trim()} className="btn-primary mt-1.5 w-full justify-center text-xs">
-              {drafting ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+              {drafting ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} />}
               {drafting ? 'Drafting shots…' : 'Draft storyboard'}
             </button>
             <p className="mt-1.5 text-[11px] leading-relaxed text-faint">{aiReady ? 'Replaces the shots in this film. You can undo it.' : 'Needs a connected AI provider. You can still build storyboards by hand.'}</p>

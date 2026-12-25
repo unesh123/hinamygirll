@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Brain, Check, ChevronDown, Clapperboard, Code2, ExternalLink, Globe, Loader2, Sparkles, Star, Wand2, X } from 'lucide-react';
+import { AlertTriangle, Brain, Check, ChevronDown, Clapperboard, Code2, ExternalLink, Globe, Loader2, Star, Wand2, X } from 'lucide-react';
 import { pageHtml } from '@/lib/director';
 import { isVideoData } from '@/lib/videoTool';
 import VideoCard from '@/components/chat/VideoCard';
@@ -131,7 +131,7 @@ function LiveThinking({ live, now }: { live: NonNullable<AgentRun['live']>; now:
   return (
     <li className="animate-fade">
       <div className="flex items-center gap-2 text-[13px]">
-        <Brain size={13} className="animate-pulseDot text-accent" />
+        <Brain size={13} className="text-accent" />
         <Shimmer text={live.narration ? 'Planning the next move' : tail ? 'Thinking it through' : 'Thinking'} on />
         <span className="font-mono text-micro text-faint">{fmt(now - live.startedAt)}</span>
       </div>
@@ -265,7 +265,7 @@ export default function AgentRunView({ agent, running, ...open }: Props) {
     <div className="mb-4 space-y-3">
       <div className="hairline overflow-hidden rounded-xl border bg-surface/60">
         <button onClick={() => setExpanded((v) => !v)} className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left">
-          <Sparkles size={14} className={running ? 'animate-pulseDot text-accent' : 'text-accent'} />
+          {running ? <Loader2 size={14} className="animate-spin text-accent" /> : <Wand2 size={14} className="text-accent" />}
           <span className="text-[13px] font-medium text-ink"><Shimmer text={running ? 'HINA is working' : 'HINA worked autonomously'} on={running} /></span>
           <span className="font-mono text-micro text-faint">
             {agent.steps.length} step{agent.steps.length === 1 ? '' : 's'} · {toolCount} tool run{toolCount === 1 ? '' : 's'}

@@ -184,7 +184,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
           <div className="scroll-thin flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10 sm:px-6">
             <div className="w-full max-w-[760px]">
               <div className="label-mono mb-5 flex items-center gap-2">
-                <span className={`h-1.5 w-1.5 rounded-full ${provider.state === 'connected' ? 'bg-ok' : provider.state === 'checking' ? 'animate-pulseDot bg-faint' : provider.state === 'key_rejected' ? 'bg-err' : 'bg-warn'}`} />
+                <span className={`h-1.5 w-1.5 rounded-full ${provider.state === 'connected' ? 'bg-ok' : provider.state === 'checking' ? 'bg-faint' : provider.state === 'key_rejected' ? 'bg-err' : 'bg-warn'}`} />
                 {provider.state === 'connected'
                   ? `Connected · ${provider.provider}${provider.viaProxy ? ' (via xKiro proxy)' : ''} · ${provider.models.filter((m) => m.usable).length} approved model`
                   : provider.state === 'checking'

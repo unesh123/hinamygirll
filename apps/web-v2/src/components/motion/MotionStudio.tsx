@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Code2, Crosshair, Download, Layers, Loader2, Redo2, Sparkles, Undo2, X } from 'lucide-react';
+import { Code2, Crosshair, Download, Layers, Loader2, Redo2, Undo2, Wand2, X } from 'lucide-react';
 import CodeMode from '@/components/motion/code/CodeMode';
 import PresetLibrary from '@/components/motion/PresetLibrary';
 import Mp4Export from '@/components/motion/Mp4Export';
@@ -425,7 +425,7 @@ export default function MotionStudio({ provider, model, incoming, backendUrl, ba
                 aria-label="Describe a motion"
               />
               <button onClick={runDirection} disabled={!aiReady || directing || !direction.trim()} className="btn-primary mt-1.5 w-full justify-center text-xs" title={aiReady ? '' : 'Connect an AI provider to use this'}>
-                {directing ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+                {directing ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} />}
                 {directing ? 'Directing…' : 'Direct motion'}
               </button>
               {!aiReady && <p className="mt-1.5 text-[11px] text-faint">Needs a connected AI provider. Everything else here works offline.</p>}

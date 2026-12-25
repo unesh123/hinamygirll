@@ -74,7 +74,7 @@
     @apply inline-flex items-center gap-2 rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-bg transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.97] disabled:opacity-40;
   }
   .label-mono {
-    @apply font-mono text-micro uppercase text-faint;
+    @apply text-[11px] font-medium text-faint;
   }
   .field {
     @apply w-full rounded-md border bg-transparent px-2 py-1 font-mono text-xs text-ink outline-none transition-colors duration-[120ms] focus:border-accent;

@@ -48,7 +48,7 @@ export function RunPipeline({ run }: { run: Run }) {
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                st[s] === 'active' ? 'animate-pulseDot bg-accent' : st[s] === 'done' ? 'bg-ok' : st[s] === 'failed' ? 'bg-err' : 'bg-faint/40'
+                st[s] === 'active' ? 'bg-accent' : st[s] === 'done' ? 'bg-ok' : st[s] === 'failed' ? 'bg-err' : 'bg-faint/40'
               }`}
             />
             {s}
