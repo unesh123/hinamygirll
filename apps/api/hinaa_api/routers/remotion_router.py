@@ -426,6 +426,9 @@ class AnimeLipsyncRenderBody(BaseModel):
     heart_time: float | None = None
     petals_enabled: bool = True
     fps: int = Field(30, ge=24, le=60)
+    auto_transcribe: bool = False
+    language: str | None = Field(None, max_length=16)
+    whisper_model: str = Field("tiny", max_length=32)
 
 
 @router.get("/api/v1/anime/capabilities")
@@ -459,6 +462,14 @@ async def audio_separate_endpoint(body: dict[str, Any]) -> dict[str, Any]:
 
     params = AudioSeparateParams.model_validate(body)
     return await audio_separate_stems_handler(params)
+
+
+@router.get("/api/v1/anime/providers/probe")
+@router.get("/v1/anime/providers/probe")
+async def anime_providers_probe() -> dict[str, Any]:
+    from ..anime_studio.provider_probe import probe_media_providers
+
+    return await asyncio.to_thread(probe_media_providers)
 
 
 @router.post("/api/v1/audio/extract")

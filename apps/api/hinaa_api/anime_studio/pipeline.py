@@ -122,6 +122,9 @@ def render_anime_lipsync_video(
     heart_time: float | None = None,
     petals_enabled: bool = True,
     fps: int = 30,
+    auto_transcribe: bool = False,
+    language: str | None = None,
+    whisper_model: str = "tiny",
 ) -> dict[str, Any]:
     """Render a full vertical 1080x1920 @ 30fps lip-synced anime reel with untouched audio + MD5 receipt."""
     rdir = Path(rig_dir)
@@ -131,6 +134,20 @@ def render_anime_lipsync_video(
         return {"ok": False, "error": f"Audio source not found: {aud_src}"}
     if not shots_spec:
         return {"ok": False, "error": "At least one shot is required in shots_spec."}
+
+    asr_receipt: dict[str, Any] | None = None
+    effective_words = list(words or [])
+    if not effective_words and auto_transcribe:
+        from .asr_and_stems import transcribe_word_timestamps
+
+        asr_receipt = transcribe_word_timestamps(
+            aud_src,
+            language=language,
+            model_size=whisper_model,
+            default_speaker=str(shots_spec[0].get("speaker") or "r"),
+        )
+        if asr_receipt.get("ok"):
+            effective_words = asr_receipt.get("words", [])
 
     # Validate all talking rigs upfront
     rig_cache: dict[str, dict[str, Any]] = {}
@@ -171,7 +188,7 @@ def render_anime_lipsync_video(
                 shot_mp4 = tmp_dir / f"t{idx}_{fid}.mp4"
                 rec = render_talking_shot(
                     rig=rig_cache[fid],
-                    words=words,
+                    words=effective_words,
                     speaker=speaker,
                     start_sec=start,
                     end_sec=min(duration_sec, end + (0.12 if idx + 1 < len(shots_spec) else 0.0)),
@@ -195,7 +212,7 @@ def render_anime_lipsync_video(
         silent_mp4 = tmp_dir / "composed_silent.mp4"
         comp_rec = compose_vertical_reel(
             shots=rendered_shots,
-            words=words,
+            words=effective_words,
             duration_sec=duration_sec,
             out_video_only_mp4=silent_mp4,
             fps=fps,
@@ -219,6 +236,7 @@ def render_anime_lipsync_video(
         "composition": comp_rec,
         "audio_mux": mux_rec,
         "audio_md5_match": mux_rec.get("audio_md5_match", False),
+        "asr": asr_receipt,
         "ffprobe": probe_rec,
         "shots": shot_receipts,
         "rigs": rig_reports,

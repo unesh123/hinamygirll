@@ -47,6 +47,9 @@ class AnimeLipsyncRenderParams(BaseModel):
     heart_time: float | None = Field(None, description="Optional timestamp (sec) to draw the pink neon heart.")
     petals_enabled: bool = Field(True, description="Enable floating pink petals.")
     fps: int = Field(30, ge=24, le=60)
+    auto_transcribe: bool = Field(False, description="When words is empty, auto-generate word timings via faster-whisper.")
+    language: str | None = Field(None, max_length=16, description="Optional ISO language code (e.g. hi, en) for auto_transcribe.")
+    whisper_model: str = Field("tiny", max_length=32, description="faster-whisper model size when auto_transcribe=True.")
 
 
 async def audio_extract_verify_handler(params: AudioExtractVerifyParams) -> dict[str, Any]:
@@ -95,6 +98,9 @@ async def anime_lipsync_render_handler(params: AnimeLipsyncRenderParams) -> dict
         heart_time=params.heart_time,
         petals_enabled=params.petals_enabled,
         fps=params.fps,
+        auto_transcribe=params.auto_transcribe,
+        language=params.language,
+        whisper_model=params.whisper_model,
     )
 
 
