@@ -19,7 +19,6 @@ from PIL import Image, ImageChops, ImageStat
 from ..errors import HinaaError
 from ..music.pipeline import resolve_confined_media_path, resolve_media_asset_path
 from .extractors import _get_ffmpeg_bin
-from .video_inspector import _probe_video_metadata
 
 _SCENE_PTS_RE = re.compile(r"pts_time:([0-9]+(?:\.[0-9]+)?)")
 
@@ -216,6 +215,7 @@ def analyze_reference_video(
         raise HinaaError("ASSET_NOT_FOUND", f"Reference video file missing: {target.name}", 404, False)
 
     ffmpeg_bin = _get_ffmpeg_bin()
+    from .video_inspector import _probe_video_metadata
     meta = _probe_video_metadata(str(target), ffmpeg_bin)
     duration = float(meta.get("duration_seconds") or 0.0)
     if duration <= 0.0:

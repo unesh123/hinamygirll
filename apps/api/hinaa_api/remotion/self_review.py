@@ -17,7 +17,6 @@ from typing import Any, Awaitable, Callable
 from PIL import Image, ImageChops, ImageStat
 
 from ..media.extractors import _get_ffmpeg_bin
-from ..media.video_inspector import _probe_video_metadata
 from .schema import snap_time_to_grid
 
 ReviewEventCallback = Callable[[str, dict[str, Any]], Awaitable[None]]
@@ -142,6 +141,7 @@ def critique_rendered_video(
         }
 
     ffmpeg_bin = _get_ffmpeg_bin()
+    from ..media.video_inspector import _probe_video_metadata
     meta = _probe_video_metadata(str(path), ffmpeg_bin)
 
     target_w = int(spec.get("width") or 1080)

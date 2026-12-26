@@ -190,7 +190,7 @@ export async function makeEdit(o: Options): Promise<{ summary: string; data: Vid
     let song: Soundtrack | null = null;
     let songName = '';
     let songId = '';
-    const source = songA ?? (prev?.timeline.audio ? { assetId: prev.timeline.audio.assetId, name: prev.timeline.audio.name } : refA);
+    const source = songA ?? (prev?.timeline.audio ? { assetId: prev.timeline.audio.assetId, name: prev.timeline.audio.name } : (refA ?? newFootage[0]));
     if (source?.assetId) {
       const s = step(`Analyzing the soundtrack ${source.name}`);
       const asset = await getAsset(source.assetId);
@@ -200,9 +200,14 @@ export async function makeEdit(o: Options): Promise<{ summary: string; data: Vid
           song = await analyzeSoundtrack(assetFile(asset));
           songName = source.name;
           songId = source.assetId;
-          s.done(`${song.bpm} BPM · ${song.beats.length} beats · ${song.duration.toFixed(1)}s${!songA && source === refA ? ' · no song attached, so the reference\'s own sound is the music' : ''}`);
+          const fallbackNote = !songA && source === refA
+            ? " · using the reference video's embedded audio"
+            : !songA && source === newFootage[0]
+              ? " · using the source clip's embedded audio"
+              : '';
+          s.done(`${song.bpm} BPM · ${song.beats.length} beats · ${song.duration.toFixed(1)}s${fallbackNote}`);
         } catch (e) {
-          s.fail((e as Error).message);
+          s.warn(`No readable audio track in ${source.name}; cutting to a steady 120 BPM grid. (${(e as Error).message})`);
         }
     } else step('No soundtrack attached', 'warn', 'The edit is silent and cut to a steady 120 BPM grid. Attach a song and mark it Soundtrack to cut to music.');
     if (song && song.duration < duration) {
