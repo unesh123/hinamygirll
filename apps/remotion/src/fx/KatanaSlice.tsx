@@ -14,7 +14,9 @@ export const KatanaSlice: React.FC<{
   const e = useEnergy();
   const safeText = String(text || "HINA").trim() || "HINA";
   const scaleFactor = Math.min(width, height) / 1080;
-  const maxFitSize = Math.floor((width * 0.84) / Math.max(2.6, safeText.length * 0.58));
+  const maxOff = Math.max(14, Math.round(42 * scaleFactor));
+  const safeWidth = Math.max(240, width * 0.76 - maxOff * 2);
+  const maxFitSize = Math.floor(safeWidth / Math.max(2.6, safeText.length * 0.74));
   const effSize = Math.max(36, Math.min(Math.round(fontSize * scaleFactor), maxFitSize));
 
   const t = frame - slashAt;
@@ -29,7 +31,7 @@ export const KatanaSlice: React.FC<{
     extrapolateRight: "clamp",
   });
   const split = t >= 3 ? spring({ frame: t - 3, fps, config: { damping: 12, stiffness: 130 } }) : 0;
-  const off = split * Math.max(16, Math.round(52 * scaleFactor));
+  const off = split * maxOff;
   const flash = t >= 4 && t < 6;
 
   const baseStyle: React.CSSProperties = {
@@ -115,6 +117,9 @@ export const KatanaSlice: React.FC<{
           style={{
             position: "absolute",
             bottom: "16%",
+            left: "6%",
+            right: "6%",
+            textAlign: "center",
             fontSize: Math.max(18, Math.round(effSize * 0.24)),
             fontWeight: 700,
             letterSpacing: "0.22em",
