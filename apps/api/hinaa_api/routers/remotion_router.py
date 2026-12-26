@@ -393,3 +393,68 @@ async def remotion_resume_job(job_id: str) -> dict[str, Any]:
     if job is None:
         raise HTTPException(status_code=404, detail={"code": "REMOTION_JOB_NOT_FOUND", "message": "Remotion job not found."})
     return job
+
+
+# ---------------------------------------------------------------------------
+# Anime Lip-Sync Studio & Untouched Audio Endpoints
+# ---------------------------------------------------------------------------
+
+
+class AudioExtractBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    action: Literal["extract", "md5", "mux_verify", "download"] = "extract"
+    source_path: str | None = Field(None, max_length=500)
+    video_path: str | None = Field(None, max_length=500)
+    output_path: str | None = Field(None, max_length=500)
+    url: str | None = Field(None, max_length=1000)
+    mode: Literal["copy", "mp3", "wav"] = "copy"
+    audio_only: bool = False
+
+
+class AnimeLipsyncRenderBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    rig_dir: str = Field(..., max_length=500)
+    audio_source_path: str = Field(..., max_length=500)
+    shots_spec: list[dict[str, Any]]
+    words: list[list[Any]] = Field(default_factory=list)
+    duration_sec: float = Field(..., gt=0.5, le=300.0)
+    output_mp4: str = Field(..., max_length=500)
+    refs_dir: str | None = Field(None, max_length=500)
+    title: str | None = Field(None, max_length=120)
+    ring_times: list[float] | None = None
+    shake_times: list[float] | None = None
+    heart_time: float | None = None
+    petals_enabled: bool = True
+    fps: int = Field(30, ge=24, le=60)
+
+
+@router.get("/api/v1/anime/capabilities")
+@router.get("/v1/anime/capabilities")
+async def anime_capabilities() -> dict[str, Any]:
+    from ..anime_studio import DEFAULT_FONT_PATH, check_image_edit_capability
+
+    return {
+        "ok": True,
+        "font_available": DEFAULT_FONT_PATH.exists(),
+        "font_path": str(DEFAULT_FONT_PATH),
+        "layout": {"canvas": [1080, 1920], "picture": [1080, 1350], "pic_y": 285, "fps": 30},
+        **check_image_edit_capability(),
+    }
+
+
+@router.post("/api/v1/audio/extract")
+@router.post("/v1/audio/extract")
+async def audio_extract_endpoint(body: AudioExtractBody) -> dict[str, Any]:
+    from ..tools.anime_studio_tools import AudioExtractVerifyParams, audio_extract_verify_handler
+
+    params = AudioExtractVerifyParams(**body.model_dump())
+    return await audio_extract_verify_handler(params)
+
+
+@router.post("/api/v1/anime/lipsync/render")
+@router.post("/v1/anime/lipsync/render")
+async def anime_lipsync_render_endpoint(body: AnimeLipsyncRenderBody) -> dict[str, Any]:
+    from ..tools.anime_studio_tools import AnimeLipsyncRenderParams, anime_lipsync_render_handler
+
+    params = AnimeLipsyncRenderParams(**body.model_dump())
+    return await anime_lipsync_render_handler(params)

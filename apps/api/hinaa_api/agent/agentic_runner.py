@@ -75,6 +75,8 @@ DEFAULT_AGENTIC_TOOLS: frozenset[str] = frozenset({
     "music_analyze_track",
     "music_prepare_soundtrack",
     "reference_analyze",
+    "audio_extract_verify",
+    "anime_lipsync_render",
     "remotion_plan_shots",
     "remotion_render_video",
     "remotion_critique_video",
