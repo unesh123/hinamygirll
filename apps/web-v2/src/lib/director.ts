@@ -340,7 +340,9 @@ export async function runDirector(
   for (const m of history) for (const a of m.role === 'assistant' ? (m.agent?.artifacts ?? []) : []) if ((byId.get(a.id)?.version ?? 0) <= a.version) byId.set(a.id, a);
   const earlier = [...byId.values()];
   const touched = new Set<string>();
-  const editing = attachments.some((a) => a.role === 'footage' || a.role === 'soundtrack' || a.type.startsWith('audio/'));
+  const goal = latestUser?.content ?? '';
+  const wantsRecreate = /\b(recreate|remake|make like|based on the reference|based on this reference|like this reference|in this style|same style|match this)\b/i.test(goal);
+  const editing = !wantsRecreate && attachments.some((a) => a.role === 'footage' || a.role === 'soundtrack' || a.type.startsWith('audio/'));
   let mediaJob: Promise<VideoMedia> | null = null;
   const media = () => (mediaJob ??= prepareMedia(attachments, signal));
   const brands = new Map<string, ReturnType<typeof loadBrand>>();
@@ -348,7 +350,6 @@ export async function runDirector(
     if (!brands.has(url)) brands.set(url, loadBrand(url, signal));
     return brands.get(url)!;
   };
-  const goal = latestUser?.content ?? '';
   let plan: AgentRun['plan'] = [];
   let artifacts: Artifact[] = earlier;
   const log: string[] = earlier.length

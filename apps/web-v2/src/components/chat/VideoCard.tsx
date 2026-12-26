@@ -36,8 +36,11 @@ async function loadAudioSlice(assetId: string, offsetSec: number, durationSec: n
 
 export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: () => void }) {
   const stage = useRef<StageHandle>(null);
+  const audioRefEl = useRef<HTMLAudioElement>(null);
   const [images, setImages] = useState<StageImage[] | null>(null);
   const [clips, setClips] = useState<File[] | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string>('');
+  const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [error, setError] = useState('');
@@ -82,6 +85,45 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
       live = false;
     };
   }, [data.edit]);
+
+  useEffect(() => {
+    const audioRef = data.edit?.timeline.audio;
+    if (!audioRef?.assetId) {
+      setAudioUrl('');
+      return;
+    }
+    let live = true;
+    let objUrl = '';
+    getAsset(audioRef.assetId).then((rec) => {
+      if (!live || !rec) return;
+      objUrl = URL.createObjectURL(assetFile(rec));
+      setAudioUrl(objUrl);
+    }).catch(() => undefined);
+    return () => {
+      live = false;
+      if (objUrl) URL.revokeObjectURL(objUrl);
+    };
+  }, [data.edit]);
+
+  useEffect(() => {
+    const el = audioRefEl.current;
+    if (!el || !audioUrl) return;
+    el.muted = muted;
+    if (!playing || exporting) {
+      el.pause();
+      return;
+    }
+    const offset = data.edit?.timeline.audio?.offset ?? 0;
+    const target = offset + time;
+    if (Math.abs(el.currentTime - target) > 0.35) {
+      try {
+        el.currentTime = target;
+      } catch {
+        /* ignore seek before metadata ready */
+      }
+    }
+    void el.play().catch(() => undefined);
+  }, [audioUrl, playing, exporting, muted, time, data.edit]);
 
   useEffect(() => {
     if (!playing || exporting) return;
@@ -163,6 +205,7 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
       </div>
 
       <div className="mt-2 flex items-center gap-2">
+        {audioUrl && <audio ref={audioRefEl} src={audioUrl} preload="auto" />}
         <button
           onClick={() => setPlaying((p) => !p)}
           disabled={!!exporting}
@@ -177,6 +220,15 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
         <span className="font-mono text-micro text-faint">
           {data.duration}s · {data.aspect}
         </span>
+        {audioUrl && (
+          <button
+            onClick={() => setMuted((m) => !m)}
+            className="hairline rounded-md border px-1.5 py-0.5 font-mono text-[10px] text-dim transition-colors hover:border-accent/60 hover:text-ink"
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+          >
+            {muted ? 'muted' : 'sound'}
+          </button>
+        )}
         <span className="flex gap-1">
           {[data.palette.bg, data.palette.ink, data.palette.accent].map((c) => (
             <span key={c} className="h-3 w-3 rounded-full border border-line/20" style={{ background: c }} />
