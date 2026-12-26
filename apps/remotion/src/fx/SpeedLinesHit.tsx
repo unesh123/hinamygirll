@@ -31,8 +31,8 @@ export const SpeedLinesHit: React.FC<{
 
   const scaleFactor = Math.min(width, height) / 1080;
   const safeText = String(text || "").trim();
-  const maxFitSize = safeText ? Math.floor((width * 0.82) / Math.max(2.4, safeText.length * 0.56)) : 120;
-  const fontSize = Math.max(36, Math.min(Math.round(170 * scaleFactor), maxFitSize));
+  const maxFitSize = safeText ? Math.floor((width * 0.78) / Math.max(2.4, safeText.length * 0.72)) : 120;
+  const fontSize = Math.max(34, Math.min(Math.round(165 * scaleFactor), maxFitSize));
   const resolvedImg = resolveMediaSrc(image);
 
   const stepSeed = Math.floor(frame / 2);

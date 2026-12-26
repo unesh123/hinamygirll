@@ -24,8 +24,8 @@ export const AuraTitle: React.FC<{
 
   const scaleFactor = Math.min(width, height) / 1080;
   const safeText = String(text || "HINAA").trim() || "HINAA";
-  const maxFitSize = Math.floor((width * 0.84) / Math.max(2.6, safeText.length * 0.56));
-  const fontSize = Math.max(36, Math.min(Math.round(165 * scaleFactor), maxFitSize));
+  const maxFitSize = Math.floor((width * 0.78) / Math.max(2.6, safeText.length * 0.72));
+  const fontSize = Math.max(34, Math.min(Math.round(160 * scaleFactor), maxFitSize));
   const resolvedImg = resolveMediaSrc(image);
 
   const particles = Array.from({ length: 64 }, (_, i) => {
