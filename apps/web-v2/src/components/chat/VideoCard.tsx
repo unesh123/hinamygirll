@@ -115,15 +115,22 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
     }
     const offset = data.edit?.timeline.audio?.offset ?? 0;
     const target = offset + time;
-    if (Math.abs(el.currentTime - target) > 0.35) {
+    if (el.paused) {
+      try {
+        el.currentTime = target;
+      } catch {
+        /* ignore seek before metadata ready */
+      }
+      void el.play().catch(() => undefined);
+    } else if (Math.abs(el.currentTime - target) > 0.65) {
       try {
         el.currentTime = target;
       } catch {
         /* ignore seek before metadata ready */
       }
     }
-    void el.play().catch(() => undefined);
-  }, [audioUrl, playing, exporting, muted, time, data.edit]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioUrl, playing, exporting, muted, data.edit]);
 
   useEffect(() => {
     if (!playing || exporting) return;
