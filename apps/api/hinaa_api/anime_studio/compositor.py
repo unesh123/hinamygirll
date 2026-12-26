@@ -239,13 +239,28 @@ def compose_vertical_reel(
     rings = ring_times or []
     shakes = shake_times or []
 
+    # Try Chromium HarfBuzz shaping first for razor-sharp Devanagari conjuncts (fallback: PIL)
+    chromium_overlays: dict[tuple[int, int], np.ndarray] = {}
+    caption_engine = "pil-fallback"
+    top_bar = np.zeros((PIC_Y, CANVAS_W, 3), dtype=np.uint8)
+    try:
+        from .chromium_captions import composite_bgra_strip, render_caption_overlays_chromium
+
+        c_res = render_caption_overlays_chromium(groups, title=title, font_path=font_path)
+        if c_res.get("ok"):
+            chromium_overlays = c_res.get("overlays", {})
+            caption_engine = "chromium-harfbuzz"
+            if title and c_res.get("title_bar") is not None:
+                top_bar = c_res["title_bar"]
+    except Exception:
+        chromium_overlays = {}
+
     # Open VideoCapture readers lazily per shot
     caps = [cv2.VideoCapture(str(s["video_path"])) for s in shots]
     total_frames = max(1, int(round(duration_sec * fps)))
 
-    # Pre-render optional white title strip above picture (only if explicitly provided)
-    top_bar = np.zeros((PIC_Y, CANVAS_W, 3), dtype=np.uint8)
-    if title and title_font is not None:
+    # Fallback PIL white title strip above picture (only if Chromium did not render it)
+    if title and title_font is not None and caption_engine != "chromium-harfbuzz":
         bar_img = Image.fromarray(top_bar).convert("RGBA")
         bd = ImageDraw.Draw(bar_img)
         tb = bd.textbbox((0, 0), title, font=title_font)
@@ -308,10 +323,18 @@ def compose_vertical_reel(
             if heart_time is not None:
                 _draw_neon_heart(pic, t, heart_time)
 
-            # Devanagari / English captions
-            for gs, ge, gw in group_spans:
+            # Devanagari / English captions (Chromium HarfBuzz preferred, PIL fallback)
+            for gi, (gs, ge, gw) in enumerate(group_spans):
                 if gs <= t < ge:
-                    pic = _render_caption_overlay(pic, gw, t, font)
+                    vis_count = sum(1 for w in gw if t >= w[1])
+                    if vis_count > 0:
+                        strip = chromium_overlays.get((gi, vis_count))
+                        if strip is not None:
+                            dt = max(0.0, t - gw[vis_count - 1][1])
+                            pop_offset = int((1.0 - dt / 0.12) * 14) if dt < 0.12 else 0
+                            pic = composite_bgra_strip(pic, strip, top_y=995 - pop_offset)
+                        else:
+                            pic = _render_caption_overlay(pic, gw, t, font)
                     break
 
             # Assemble 1080x1920 vertical frame (black bars top & bottom, pic at y=285)
@@ -354,5 +377,6 @@ def compose_vertical_reel(
         "fps": fps,
         "total_frames": total_frames,
         "caption_groups": len(groups),
+        "caption_engine": caption_engine,
         "shot_frames_read": shot_frames_read,
     }

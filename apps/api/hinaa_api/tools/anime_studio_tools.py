@@ -14,6 +14,8 @@ from ..anime_studio import (
     extract_audio_stream,
     mux_original_audio_with_md5_check,
     render_anime_lipsync_video,
+    separate_vocal_stem,
+    transcribe_word_timestamps,
 )
 from .registry import RiskTier, ToolDefinition, ToolEffect, registry
 
@@ -134,7 +136,7 @@ registry.register(
         description=(
             "Render a vertical 1080x1920 @ 30fps 2D anime lip-sync reel (1080x1350 inner picture at y=285) "
             "using 3-state face rigs (_cl/_op/_bl, zero ghost mouths), Devanagari/English phoneme + RMS lip-sync, "
-            "Mukta-Bold speaker-colored captions, petals/flash/shake/heart, and untouched original audio (-c copy + MD5 match). "
+            "Mukta-Bold speaker-colored captions (Chromium HarfBuzz shaped), petals/flash/shake/heart, and untouched original audio (-c copy + MD5 match). "
             f"Image-edit capability: {check_image_edit_capability()['image_edit_configured']}."
         ),
         parameters={
@@ -164,4 +166,90 @@ registry.register(
         timeout_seconds=600,
     ),
     anime_lipsync_render_handler,
+)
+
+
+class AudioTranscribeParams(BaseModel):
+    media_path: str = Field(..., max_length=500, description="Audio or video file path.")
+    language: str | None = Field(None, max_length=16, description="Optional ISO language code (e.g. hi, en).")
+    model_size: str = Field("small", max_length=32, description="faster-whisper model size (tiny, base, small, medium, large-v3).")
+    default_speaker: str = Field("r", max_length=8)
+
+
+class AudioSeparateParams(BaseModel):
+    media_path: str = Field(..., max_length=500, description="Audio or video file path.")
+    out_dir: str = Field(..., max_length=500, description="Output directory for separated stems.")
+    model: str = Field("htdemucs", max_length=32)
+
+
+async def audio_transcribe_words_handler(params: AudioTranscribeParams) -> dict[str, Any]:
+    if isinstance(params, dict):
+        params = AudioTranscribeParams.model_validate(params)
+    return await asyncio.to_thread(
+        transcribe_word_timestamps,
+        params.media_path,
+        language=params.language,
+        model_size=params.model_size,
+        default_speaker=params.default_speaker,
+    )
+
+
+async def audio_separate_stems_handler(params: AudioSeparateParams) -> dict[str, Any]:
+    if isinstance(params, dict):
+        params = AudioSeparateParams.model_validate(params)
+    return await asyncio.to_thread(
+        separate_vocal_stem,
+        params.media_path,
+        params.out_dir,
+        model=params.model,
+    )
+
+
+registry.register(
+    ToolDefinition(
+        name="audio_transcribe_words",
+        display_name="Audio: Word-Level Timestamps (faster-whisper)",
+        description="Transcribe Hindi/English/multilingual audio or video into exact word-level timestamps [[word, start, end, speaker], ...] for lip-sync and captions.",
+        parameters={
+            "media_path": {"type": "string"},
+            "language": {"type": "string"},
+            "model_size": {"type": "string"},
+            "default_speaker": {"type": "string"},
+        },
+        required_parameters=["media_path"],
+        is_read_only=True,
+        is_concurrency_safe=True,
+        requires_confirmation=False,
+        risk_tier=RiskTier.TIER_0_READ_ONLY,
+        risk_level="low",
+        tool_effect=ToolEffect.READ,
+        audit_category="media",
+        is_long_running=True,
+        timeout_seconds=300,
+    ),
+    audio_transcribe_words_handler,
+)
+
+registry.register(
+    ToolDefinition(
+        name="audio_separate_stems",
+        display_name="Audio: Separate Vocals & Music (Demucs)",
+        description="Separate vocals and accompaniment stems from audio/video using Meta Demucs (htdemucs) so lip-sync runs on clean speech.",
+        parameters={
+            "media_path": {"type": "string"},
+            "out_dir": {"type": "string"},
+            "model": {"type": "string"},
+        },
+        required_parameters=["media_path", "out_dir"],
+        is_read_only=False,
+        is_concurrency_safe=False,
+        requires_confirmation=False,
+        risk_tier=RiskTier.TIER_1_REVERSIBLE,
+        risk_level="low",
+        tool_effect=ToolEffect.MUTATE_WORKSPACE,
+        audit_category="media",
+        is_long_running=True,
+        timeout_seconds=300,
+    ),
+    audio_separate_stems_handler,
 )

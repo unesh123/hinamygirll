@@ -431,15 +431,34 @@ class AnimeLipsyncRenderBody(BaseModel):
 @router.get("/api/v1/anime/capabilities")
 @router.get("/v1/anime/capabilities")
 async def anime_capabilities() -> dict[str, Any]:
-    from ..anime_studio import DEFAULT_FONT_PATH, check_image_edit_capability
+    from ..anime_studio import DEFAULT_FONT_PATH, asr_and_stems_status, check_image_edit_capability
 
     return {
         "ok": True,
         "font_available": DEFAULT_FONT_PATH.exists(),
         "font_path": str(DEFAULT_FONT_PATH),
         "layout": {"canvas": [1080, 1920], "picture": [1080, 1350], "pic_y": 285, "fps": 30},
+        "local_media_stack": asr_and_stems_status(),
         **check_image_edit_capability(),
     }
+
+
+@router.post("/api/v1/audio/transcribe")
+@router.post("/v1/audio/transcribe")
+async def audio_transcribe_endpoint(body: dict[str, Any]) -> dict[str, Any]:
+    from ..tools.anime_studio_tools import AudioTranscribeParams, audio_transcribe_words_handler
+
+    params = AudioTranscribeParams.model_validate(body)
+    return await audio_transcribe_words_handler(params)
+
+
+@router.post("/api/v1/audio/separate")
+@router.post("/v1/audio/separate")
+async def audio_separate_endpoint(body: dict[str, Any]) -> dict[str, Any]:
+    from ..tools.anime_studio_tools import AudioSeparateParams, audio_separate_stems_handler
+
+    params = AudioSeparateParams.model_validate(body)
+    return await audio_separate_stems_handler(params)
 
 
 @router.post("/api/v1/audio/extract")

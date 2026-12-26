@@ -79,3 +79,33 @@ def test_audio_stream_md5_handles_missing_file() -> None:
     res = audio_stream_md5(Path("nonexistent_audio_file_12345.mp4"))
     assert res["ok"] is False
     assert res["md5"] is None
+
+
+def test_asr_and_stems_tools_registered_and_honest() -> None:
+    from hinaa_api.anime_studio import asr_and_stems_status, separate_vocal_stem, transcribe_word_timestamps
+
+    registered = set(registry.list_tools())
+    assert "audio_transcribe_words" in registered
+    assert "audio_separate_stems" in registered
+    assert "audio_transcribe_words" in DEFAULT_AGENTIC_TOOLS
+    assert "audio_separate_stems" in DEFAULT_AGENTIC_TOOLS
+
+    status = asr_and_stems_status()
+    assert status["playwright_installed"] is True
+
+    # Missing file fails honestly without fabricating output
+    assert transcribe_word_timestamps("missing_file_xyz.mp3")["ok"] is False
+    assert separate_vocal_stem("missing_file_xyz.mp3", "out_tmp_xyz")["ok"] is False
+
+
+def test_skills_and_mcp_and_swarm_tools_enabled() -> None:
+    for name in (
+        "list_workspace_skills",
+        "read_workspace_skill",
+        "github_mcp",
+        "subagent_fork",
+        "subagent_fork_batch",
+        "swarm_orchestrate",
+        "workspace_spawn_subagent",
+    ):
+        assert name in DEFAULT_AGENTIC_TOOLS, f"Missing from DEFAULT_AGENTIC_TOOLS: {name}"

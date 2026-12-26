@@ -5,6 +5,11 @@ character-consistent, Devanagari/English lip-synced 2D anime reels with bit-iden
 original audio (`-c copy` + verified MD5 receipt).
 """
 
+from .asr_and_stems import (
+    asr_and_stems_status,
+    separate_vocal_stem,
+    transcribe_word_timestamps,
+)
 from .audio_pipeline import (
     audio_stream_md5,
     download_media_audio,
@@ -31,6 +36,7 @@ from .pipeline import (
 
 __all__ = [
     "DEFAULT_FONT_PATH",
+    "asr_and_stems_status",
     "audio_stream_md5",
     "build_mouth_track",
     "check_image_edit_capability",
@@ -46,5 +52,7 @@ __all__ = [
     "render_anime_lipsync_video",
     "render_rig_frame",
     "render_talking_shot",
+    "separate_vocal_stem",
+    "transcribe_word_timestamps",
     "validate_rig_slots",
 ]
