@@ -45,6 +45,7 @@ from . import motion_video_tool
 from . import music_tools
 from . import reference_tools
 from . import anime_studio_tools
+from . import skill_tools
 from . import remotion_tools
 from . import motion_workspace_tools
 from . import code_animation_tool

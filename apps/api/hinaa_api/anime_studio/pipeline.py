@@ -25,20 +25,56 @@ from .face_rig import list_character_refs, prepare_rig, validate_rig_slots
 from .lipsync import render_talking_shot
 
 
+def _env_local_key_names() -> set[str]:
+    """Read key NAMES (never values) defined with non-empty values in `apps/api/.env.local`."""
+    names: set[str] = set()
+    env_path = Path(__file__).resolve().parents[2] / ".env.local"
+    if not env_path.exists():
+        return names
+    try:
+        for raw in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            val = val.strip().strip('"').strip("'")
+            if val:
+                names.add(key.strip())
+    except OSError:
+        return names
+    return names
+
+
 def check_image_edit_capability() -> dict[str, Any]:
-    """Report honestly whether an external image-editing / I2V key is configured."""
-    image_edit_keys = {
-        "openai_images": bool(os.getenv("OPENAI_API_KEY")),
-        "gemini_imagen": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
-        "fal_ai": bool(os.getenv("FAL_KEY") or os.getenv("FAL_API_KEY")),
-        "higgsfield": bool(os.getenv("HIGGSFIELD_API_KEY")),
+    """Report honestly which image-editing / I2V / audio keys exist (names only, never values).
+
+    Note: Key presence does NOT guarantee active billing/quota; live probes verify health.
+    """
+    present = _env_local_key_names()
+
+    def _has(*keys: str) -> bool:
+        return any(bool(os.getenv(k)) or (k in present) for k in keys)
+
+    providers = {
+        "openai_images": _has("OPENAI_IMAGE_API_KEY", "OPENAI_API_KEY"),
+        "gemini_imagen": _has("GEMINI_API_KEY", "GOOGLE_API_KEY"),
+        "stability_ai": _has("STABILITYAI_API_KEY"),
+        "freepik": _has("FREEPIK_API_KEY"),
+        "magnific_video": _has("MAGNIFIC_API_KEY"),
+        "heygen": _has("HEYGEN_API_KEY"),
+        "videokr": _has("VIDEOKR_API_KEY"),
+        "fal_ai": _has("FAL_KEY", "FAL_API_KEY"),
+        "higgsfield": _has("HIGGSFIELD_API_KEY"),
     }
-    any_configured = any(image_edit_keys.values())
+    configured_names = [k for k, v in providers.items() if v]
+    any_configured = bool(configured_names)
     return {
         "image_edit_configured": any_configured,
-        "providers": image_edit_keys,
+        "configured_keys": configured_names,
+        "providers": providers,
         "note": (
-            "Image-edit / I2V keys detected. New character-consistent 3-state rigs can be requested via configured providers."
+            f"Detected configured key(s) for: {', '.join(configured_names)}. "
+            "Presence only confirms configuration (not billing/quota). Live provider health is checked per call."
             if any_configured
             else (
                 "No image-editing or I2V API key is configured in backend env. "
