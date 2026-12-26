@@ -222,15 +222,20 @@ function OpenButton({ icon, label, onClick }: { icon: React.ReactNode; label: st
   );
 }
 
-function ArtifactCard({ a, ...p }: { a: Artifact } & Omit<Props, 'agent' | 'running'>) {
+function ArtifactCard({ a, inProgress, ...p }: { a: Artifact; inProgress?: boolean } & Omit<Props, 'agent' | 'running'>) {
   const [showFixes, setShowFixes] = useState(false);
   return (
-    <div className="hairline animate-rise rounded-xl border bg-surface p-3">
+    <div className={`hairline animate-rise rounded-xl border bg-surface p-3 ${inProgress ? 'opacity-80' : ''}`}>
       <div className="mb-2 flex items-center gap-2">
         <span className="label-mono text-faint">
           {a.kind === 'video' ? 'Video' : a.kind === 'motion' ? 'Motion title' : a.kind === 'storyboard' ? 'Storyboard' : 'Web page'}
         </span>
         <span className="font-mono text-micro text-faint">v{a.version}</span>
+        {inProgress && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-warn/10 px-1.5 py-0.5 font-mono text-[10.5px] text-warn">
+            <Loader2 size={9} className="animate-spin" /> Draft · still refining
+          </span>
+        )}
         <span className="ml-auto"><ScoreBadge score={a.score} /></span>
       </div>
       {a.kind !== 'motion' && <div className="mb-1.5 truncate font-display text-[15px] font-medium text-ink">{a.title}</div>}
@@ -317,7 +322,7 @@ export default function AgentRunView({ agent, running, ...open }: Props) {
       </div>
       {agent.artifacts.length > 0 && (
         <div className={`grid gap-3 ${agent.artifacts.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-          {agent.artifacts.map((a) => <ArtifactCard key={a.id} a={a} {...open} />)}
+          {agent.artifacts.map((a) => <ArtifactCard key={a.id} a={a} inProgress={running} {...open} />)}
         </div>
       )}
     </div>

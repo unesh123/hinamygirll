@@ -90,11 +90,11 @@ function seedCalls(goal: string, hasMedia: boolean, editing: boolean, prevEdit?:
   if (editing || (prevEdit && (revealMove(goal) != null || /reveal|beat|cut|clip|shot|edit|hook|trim|faster|slower|song|music/.test(g)))) {
     return [{ tool: 'edit_video' as ToolName, args: { prompt: goal, ...(prevEdit ? { artifact: prevEdit.id } : {}) } }];
   }
-  if (hasMedia || /video|mp4|animat|launch|promo|reel|recreate|commercial|\bad\b|after effects|kinetic/.test(g)) {
+  if (hasMedia || /video|mp4|animat|graphic|motion|effect|vfx|scene|visual|logo|intro|launch|promo|reel|recreate|commercial|\bad\b|after effects|kinetic/.test(g)) {
     return [{ tool: 'motion_video' as ToolName, args: { prompt: goal } }];
   }
   for (const url of goal.match(/https?:\/\/[^\s<>"')]+/g)?.slice(0, 2) ?? []) calls.push({ tool: 'read_url', args: { url } });
-  if (/typograph|title|motion|kinetic|text|logo|intro/.test(g) || !/page|site|web|landing/.test(g)) calls.push({ tool: 'motion_title', args: { prompt: goal } });
+  if (/title card|text only|typography only|caption card/.test(g)) calls.push({ tool: 'motion_title', args: { prompt: goal } });
   if (/cinema|film|video|ad|trailer|scene|shot|story|commercial/.test(g)) calls.push({ tool: 'storyboard', args: { brief: goal } });
   if (/page|site|web|landing|html/.test(g)) calls.push({ tool: 'build_page', args: { instruction: goal } });
   return calls;
