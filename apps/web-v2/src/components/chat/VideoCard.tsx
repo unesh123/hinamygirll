@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Download, Loader2, Pause, Play, Wand2, X } from 'lucide-react';
 import CodeStage, { type StageEvent, type StageHandle, type StageImage } from '@/components/motion/code/CodeStage';
+import { assetFile, getAsset } from '@/lib/assetStore';
 import type { VideoData } from '@/lib/videoTool';
 import { brandFonts, imagesFromData, stageBrand } from '@/motion/code/assets';
 import { canEncodeMp4, downloadBlob, encodeMp4, fileSlug } from '@/motion/encode';
@@ -8,9 +9,35 @@ import { compSize } from '@/motion/model';
 
 const NO_CLIPS: File[] = [];
 
+async function loadAudioSlice(assetId: string, offsetSec: number, durationSec: number): Promise<AudioBuffer | null> {
+  const rec = await getAsset(assetId);
+  if (!rec) return null;
+  const file = assetFile(rec);
+  const rawBytes = await file.arrayBuffer();
+  const ctx = new AudioContext();
+  try {
+    const decoded = await ctx.decodeAudioData(rawBytes);
+    const sr = decoded.sampleRate;
+    const ch = decoded.numberOfChannels;
+    const startSample = Math.max(0, Math.min(decoded.length, Math.floor(Math.max(0, offsetSec) * sr)));
+    const targetLen = Math.max(1, Math.min(decoded.length - startSample, Math.floor(durationSec * sr)));
+    if (targetLen <= 0) return null;
+    const out = ctx.createBuffer(ch, targetLen, sr);
+    for (let c = 0; c < ch; c++) {
+      out.copyToChannel(decoded.getChannelData(c).subarray(startSample, startSample + targetLen), c);
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    await ctx.close().catch(() => undefined);
+  }
+}
+
 export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: () => void }) {
   const stage = useRef<StageHandle>(null);
   const [images, setImages] = useState<StageImage[] | null>(null);
+  const [clips, setClips] = useState<File[] | null>(null);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [error, setError] = useState('');
@@ -34,6 +61,27 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
       live = false;
     };
   }, [data.images]);
+
+  useEffect(() => {
+    const sources = data.edit?.timeline.sources;
+    if (!sources?.length) {
+      setClips(NO_CLIPS);
+      return;
+    }
+    let live = true;
+    Promise.all(
+      sources.map(async (src) => {
+        const rec = await getAsset(src.assetId);
+        return rec ? assetFile(rec) : null;
+      }),
+    ).then(
+      (list) => live && setClips(list.filter((f): f is File => !!f)),
+      () => live && setClips(NO_CLIPS),
+    );
+    return () => {
+      live = false;
+    };
+  }, [data.edit]);
 
   useEffect(() => {
     if (!playing || exporting) return;
@@ -63,18 +111,20 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
     setExporting({ progress: 0, label: 'Preparing the full-resolution render', cancel: () => ac.abort() });
     s.exportMode(true);
     try {
+      const audioRef = data.edit?.timeline.audio;
+      const audioBuf = audioRef ? await loadAudioSlice(audioRef.assetId, audioRef.offset ?? 0, data.duration) : null;
       const blob = await encodeMp4({
         width: W,
         height: H,
         fps: data.fps,
         duration: data.duration,
         frame: (t) => s.renderAt(t),
-        audio: null,
+        audio: audioBuf,
         signal: ac.signal,
         onProgress: (progress, label) => setExporting((x) => x && { ...x, progress, label }),
       });
       downloadBlob(blob, `hina-${fileSlug(data.title, 'video')}.mp4`);
-      setSaved(`Saved ${W}×${H} MP4 · ${(blob.size / 1e6).toFixed(1)} MB`);
+      setSaved(`Saved ${W}×${H} MP4${audioBuf ? ' · with audio' : ' · silent'} · ${(blob.size / 1e6).toFixed(1)} MB`);
     } catch (e) {
       if (!ac.signal.aborted) setError((e as Error).message);
     } finally {
@@ -86,8 +136,8 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
   return (
     <>
       <div className={`relative overflow-hidden rounded-lg bg-black ${data.aspect === '9:16' ? 'mx-auto aspect-[9/16] max-h-[420px]' : data.aspect === '1:1' ? 'mx-auto aspect-square max-h-[420px]' : 'aspect-video'}`}>
-        {images ? (
-          <CodeStage ref={stage} code={data.code} comp={comp} grid={null} clips={NO_CLIPS} images={images} brand={brand} fonts={fonts} time={time} playing={playing} onEvent={onEvent} />
+        {images && clips ? (
+          <CodeStage ref={stage} code={data.code} comp={comp} grid={null} clips={clips} images={images} brand={brand} fonts={fonts} time={time} playing={playing} onEvent={onEvent} />
         ) : (
           <div className="flex h-full items-center justify-center">
             <Loader2 size={16} className="animate-spin text-faint" />
@@ -146,7 +196,7 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
         {canEncodeMp4() ? (
           <button
             onClick={() => void exportMp4()}
-            disabled={!!exporting || !images || !!error}
+            disabled={!!exporting || !images || !clips || !!error}
             className="btn-primary justify-center !py-2 text-[13px]"
           >
             <Download size={13} /> Download MP4

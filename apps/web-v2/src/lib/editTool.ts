@@ -66,6 +66,17 @@ interface Options {
 }
 
 const str = (v: unknown, n = 4000) => (typeof v === 'string' ? v.slice(0, n) : '');
+const INSTRUCTION_LEAK_RE =
+  /\b(create a|build a|replace the|open immediately|at the final|major musical|narrative arc|emotional progression|malformed|placeholder|strongest emotio|instruction|reveal the reunion|emotional resolution|specify|make it)\b/i;
+
+function cleanOnScreenCopy(raw: unknown, maxLen = 28): string {
+  const s = str(raw, 120).trim();
+  if (!s) return '';
+  if (INSTRUCTION_LEAK_RE.test(s)) return '';
+  if (s.includes(':')) return '';
+  if (s.length > maxLen) return '';
+  return s;
+}
 const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, a: 1 };
 const sec = (t: number) => `${t.toFixed(2)}s`;
 
@@ -229,8 +240,8 @@ export async function makeEdit(o: Options): Promise<{ summary: string; data: Vid
   }
   if (ctx.beats.length < 4) throw new Error('The soundtrack has too few beats in this stretch to cut to. Try a longer section or another song.');
 
-  const hook = str(o.args.hook, 40);
-  const revealText = str(o.args.reveal, 40);
+  const hook = cleanOnScreenCopy(o.args.hook, 28);
+  const revealText = cleanOnScreenCopy(o.args.reveal, 28);
   const title = str(o.args.title, 60) || prevData?.title || revealText || 'HINA EDIT';
   const move = prev && !newFootage.length && !songA ? revealMove(`${str(o.args.prompt)} ${o.goal}`) : null;
   let use: ModelUse | null = null;
