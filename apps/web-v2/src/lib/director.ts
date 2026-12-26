@@ -388,7 +388,12 @@ export async function runDirector(
     if (!calls.length && step === 1 && raw.done !== true) calls = seedCalls(goal, freshFiles.length > 0, editing && freshFiles.length > 0, lastEdit(earlier));
     else if (!calls.length && raw.done !== true) calls = artifacts.filter((a) => a.score == null && !earlier.includes(a)).slice(0, 4).map((a) => ({ tool: 'review' as ToolName, args: { artifact: a.id } }));
     const isEdit = (id: unknown) => artifacts.some((a) => a.id === id && isVideoData(a.data) && !!a.data.edit);
-    calls = calls.map((c) => (c.tool === 'motion_video' && ((editing && freshFiles.length > 0) || isEdit(c.args.artifact)) ? { ...c, tool: 'edit_video' as ToolName } : c));
+    const wantsTextOnlyTitle = /title card|text only|typography only|caption card/.test(goal.toLowerCase());
+    calls = calls.map((c) => {
+      if (c.tool === 'motion_title' && !wantsTextOnlyTitle) return { ...c, tool: 'motion_video' as ToolName };
+      if (c.tool === 'motion_video' && ((editing && freshFiles.length > 0) || isEdit(c.args.artifact))) return { ...c, tool: 'edit_video' as ToolName };
+      return c;
+    });
     const thinkMs = Date.now() - t0;
     const trace = { reasoning: reasoning || undefined, thinkMs };
     if (!calls.length && raw.done !== true) {
