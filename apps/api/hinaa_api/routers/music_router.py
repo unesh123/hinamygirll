@@ -21,7 +21,7 @@ from ..music.pipeline import (
 
 router = APIRouter(tags=["music"])
 
-_MAX_UPLOAD_BYTES = 40 * 1024 * 1024
+_MAX_UPLOAD_BYTES = 250 * 1024 * 1024
 _ALLOWED_UPLOAD_EXTS = {".mp3", ".wav", ".ogg", ".flac", ".m4a", ".mp4", ".webm", ".mov"}
 
 

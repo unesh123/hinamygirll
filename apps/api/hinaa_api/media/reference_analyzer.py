@@ -121,8 +121,8 @@ def _sample_frames(
     """Extract evenly spaced JPEG thumbnails for palette, motion, polarity, and typography analysis."""
     if duration <= 0.0:
         return []
-    count = max(4, min(48, sample_count))
-    fps_rate = max(0.2, min(4.0, count / max(0.5, duration)))
+    count = max(4, min(120, sample_count))
+    fps_rate = max(0.2, min(10.0, count / max(0.5, duration)))
     pattern = str(out_dir / "ref_%04d.jpg")
     subprocess.run(
         [

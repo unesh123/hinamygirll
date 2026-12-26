@@ -24,7 +24,7 @@ from .extractors import _get_ffmpeg_bin
 
 logger = logging.getLogger("hinaa.media.video_inspector")
 
-MAX_VIDEO_INSPECT_BYTES = 100 * 1024 * 1024  # 100 MB
+MAX_VIDEO_INSPECT_BYTES = 500 * 1024 * 1024  # 500 MB
 
 # Keep only small references to stored frames, never raw media or data URLs.
 _inspections: OrderedDict[tuple, dict[str, Any]] = OrderedDict()

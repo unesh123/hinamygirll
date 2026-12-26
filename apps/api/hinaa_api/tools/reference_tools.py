@@ -15,7 +15,7 @@ class ReferenceAnalyzeParams(BaseModel):
     asset_id: str | None = Field(None, max_length=120, description="Uploaded video creative asset_id.")
     file_path: str | None = Field(None, max_length=500, description="Optional confined video file path.")
     scene_threshold: float = Field(0.28, ge=0.1, le=0.8, description="FFmpeg scene-cut sensitivity (0.1..0.8).")
-    sample_count: int = Field(24, ge=4, le=48, description="Number of frames sampled for palette, motion, and polarity.")
+    sample_count: int = Field(24, ge=4, le=120, description="Number of frames sampled for palette, motion, and polarity.")
     tenant_id: str = Field("default_tenant", max_length=120)
 
 
