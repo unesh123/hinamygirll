@@ -227,10 +227,22 @@ class ToolSearchEngine:
                 props = schema.get("properties", {}) if isinstance(schema, dict) else {}
                 reqs = schema.get("required", []) if isinstance(schema, dict) else []
 
-                from ..integrations_hub import mcp_service
+                from ..integrations_hub import mcp_agent_tools, mcp_service
 
                 async def _mcp_handler(arguments: dict[str, Any]) -> dict[str, Any]:
-                    return await mcp_service.call_tool(server_name, tool_name, arguments)
+                    approved = mcp_agent_tools._user_approved.get()
+                    outcome = await mcp_service.call_tool(
+                        server_name,
+                        tool_name,
+                        arguments,
+                        confirmed=approved,
+                        approval_source="user" if approved else "none",
+                        store=store,
+                    )
+                    raw = outcome.get("result")
+                    return mcp_agent_tools.wrap_result(
+                        server_name, tool_name, raw if isinstance(raw, dict) else {}
+                    )
 
                 tool_def = ToolDefinition(
                     name=namespaced,

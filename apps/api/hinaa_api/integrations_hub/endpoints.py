@@ -31,6 +31,11 @@ class McpServerPayload(BaseModel):
     trusted: bool = False
 
 
+class McpStatePayload(BaseModel):
+    enabled: bool | None = None
+    trusted: bool | None = None
+
+
 class McpCallPayload(BaseModel):
     server: str | None = None
     tool: str | None = None
@@ -104,6 +109,20 @@ async def mcp_servers_list() -> dict[str, Any]:
     return {"status": "ok", "total": len(servers), "servers": [s.public() for s in servers]}
 
 
+@router.get("/mcp/servers/status")
+async def mcp_servers_status() -> dict[str, Any]:
+    return {"status": "ok", **mcp_service.describe_connections()}
+
+
+@router.post("/mcp/servers/refresh-all")
+async def mcp_servers_refresh_all(request: Request, include_disabled: bool = Query(False)) -> dict[str, Any]:
+    from ..config import get_settings
+
+    allow_stdio = tool_policy.local_effects_permitted(get_settings(), request.headers.get("host"))
+    summary = await mcp_service.refresh_all(only_enabled=not include_disabled, allow_stdio=allow_stdio)
+    return {"status": "ok", **summary}
+
+
 @router.post("/mcp/servers")
 async def mcp_servers_upsert(request: Request, payload: McpServerPayload) -> dict[str, Any]:
     cfg = McpServerConfig(
@@ -123,13 +142,38 @@ async def mcp_servers_upsert(request: Request, payload: McpServerPayload) -> dic
     except ValueError as exc:
         raise HinaaError("MCP_SERVER_INVALID", str(exc), 400, False) from exc
     _guard_local(request, cfg.transport)
-    return {"status": "ok", "server": get_store().upsert(cfg).public()}
+    saved = get_store().upsert(cfg)
+    from .mcp_agent_tools import sync_mcp_tools
+
+    sync_mcp_tools()
+    return {"status": "ok", "server": saved.public()}
+
+
+@router.patch("/mcp/servers/{name}/state")
+async def mcp_servers_update_state(request: Request, name: str, payload: McpStatePayload) -> dict[str, Any]:
+    store = get_store()
+    cfg = store.get(name)
+    if cfg is None:
+        raise HTTPException(status_code=404, detail="MCP server not found")
+    _guard_local(request, cfg.transport)
+    if payload.enabled is not None:
+        cfg.enabled = payload.enabled
+    if payload.trusted is not None:
+        cfg.trusted = payload.trusted
+    saved = store.upsert(cfg)
+    from .mcp_agent_tools import sync_mcp_tools
+
+    sync_mcp_tools()
+    return {"status": "ok", "server": saved.public()}
 
 
 @router.delete("/mcp/servers/{name}")
 async def mcp_servers_delete(name: str) -> dict[str, Any]:
     if not get_store().delete(name):
         raise HTTPException(status_code=404, detail="MCP server not found")
+    from .mcp_agent_tools import sync_mcp_tools
+
+    sync_mcp_tools()
     return {"status": "ok", "deleted": name}
 
 
@@ -140,6 +184,9 @@ async def mcp_servers_refresh(request: Request, name: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="MCP server not found")
     _guard_local(request, cfg.transport)
     updated = await mcp_service.refresh(name)
+    from .mcp_agent_tools import sync_mcp_tools
+
+    sync_mcp_tools()
     return {"status": "ok", "server": updated.public()}
 
 
