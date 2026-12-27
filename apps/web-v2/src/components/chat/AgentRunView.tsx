@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Brain, Check, ChevronDown, Clapperboard, Code2, ExternalLink, Globe, Loader2, Star, Wand2, X } from 'lucide-react';
 import { pageHtml } from '@/lib/director';
+import { isCodingReceipt, type CodingProjectReceipt } from '@/lib/codingTool';
 import { isVideoData } from '@/lib/videoTool';
 import VideoCard from '@/components/chat/VideoCard';
 import { secs as fmt, Shimmer, useNow } from '@/components/chat/AgentTrace';
@@ -222,13 +223,61 @@ function OpenButton({ icon, label, onClick }: { icon: React.ReactNode; label: st
   );
 }
 
+function ProjectCard({ receipt }: { receipt: CodingProjectReceipt }) {
+  const [showDiff, setShowDiff] = useState(false);
+  return (
+    <div className="space-y-2 text-[12.5px]">
+      <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px]">
+        <span className="rounded bg-accent/10 px-1.5 py-0.5 text-accent">{receipt.backendType}</span>
+        <span className={`rounded px-1.5 py-0.5 ${receipt.state === 'COMPLETED' ? 'bg-ok/10 text-ok' : 'bg-err/10 text-err'}`}>{receipt.state}</span>
+        <span className="text-faint">{receipt.filesChanged.length} file{receipt.filesChanged.length === 1 ? '' : 's'} · {receipt.repairIterations} repair{receipt.repairIterations === 1 ? '' : 's'}</span>
+      </div>
+      {!!receipt.filesChanged.length && (
+        <ul className="space-y-0.5 font-mono text-[11px] text-dim">
+          {receipt.filesChanged.slice(0, 8).map((f) => (
+            <li key={f} className="truncate">{f}</li>
+          ))}
+        </ul>
+      )}
+      {!!receipt.verificationEvidence.length && (
+        <div className="rounded-lg border border-ok/25 bg-ok/[0.06] px-2.5 py-1.5 font-mono text-[11px] text-ok">
+          {receipt.verificationEvidence[0]}
+        </div>
+      )}
+      {!!receipt.stepResults.length && (
+        <div className="space-y-1">
+          {receipt.stepResults.map((s) => (
+            <div key={s.step_id} className="flex items-center gap-2 font-mono text-[10.5px] text-dim">
+              <span className={s.exit_code === 0 ? 'text-ok' : 'text-err'}>exit {s.exit_code ?? '?'}</span>
+              <span>{s.action_type}</span>
+              {typeof s.duration_ms === 'number' && <span className="ml-auto text-faint">{s.duration_ms.toFixed(0)}ms</span>}
+            </div>
+          ))}
+        </div>
+      )}
+      {receipt.diffSummary && (
+        <div>
+          <button onClick={() => setShowDiff((v) => !v)} className="text-micro text-dim hover:text-ink">
+            {showDiff ? 'Hide diff' : 'Show diff'}
+          </button>
+          {showDiff && (
+            <pre className="scroll-thin mt-1 max-h-48 overflow-auto rounded-lg bg-bg p-2 font-mono text-[10.5px] text-dim">
+              {receipt.diffSummary}
+            </pre>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ArtifactCard({ a, inProgress, ...p }: { a: Artifact; inProgress?: boolean } & Omit<Props, 'agent' | 'running'>) {
   const [showFixes, setShowFixes] = useState(false);
   return (
     <div className={`hairline animate-rise rounded-xl border bg-surface p-3 ${inProgress ? 'opacity-80' : ''}`}>
       <div className="mb-2 flex items-center gap-2">
         <span className="label-mono text-faint">
-          {a.kind === 'video' ? 'Video' : a.kind === 'motion' ? 'Motion title' : a.kind === 'storyboard' ? 'Storyboard' : 'Web page'}
+          {a.kind === 'video' ? 'Video' : a.kind === 'motion' ? 'Motion title' : a.kind === 'storyboard' ? 'Storyboard' : a.kind === 'project' ? 'Project' : 'Web page'}
         </span>
         <span className="font-mono text-micro text-faint">v{a.version}</span>
         {inProgress && (
@@ -243,6 +292,7 @@ function ArtifactCard({ a, inProgress, ...p }: { a: Artifact; inProgress?: boole
       {a.kind === 'motion' && <MotionCard a={a} onOpen={() => p.onOpenMotion(a.title, a.data)} />}
       {a.kind === 'storyboard' && <StoryCard a={a} onOpen={() => p.onOpenCinema(String((a.data as Raw)?.logline ?? a.title), a.data)} />}
       {a.kind === 'page' && <PageCard a={a} onOpen={() => p.onOpenBuild(pageHtml(a), a.title)} />}
+      {a.kind === 'project' && isCodingReceipt(a.data) && <ProjectCard receipt={a.data} />}
       {!!a.fixes?.length && (
         <div className="mt-2">
           <button onClick={() => setShowFixes((v) => !v)} className="flex items-center gap-1 text-micro text-dim hover:text-ink">

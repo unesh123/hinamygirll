@@ -9,6 +9,7 @@ import {
   webSearch,
   type TaskProgress,
 } from '@/lib/agent';
+import { runCodingProject } from '@/lib/codingTool';
 import { makeEdit, revealMove } from '@/lib/editTool';
 import { isVideoData, loadBrand, makeVideo, prepareMedia, type VideoMedia } from '@/lib/videoTool';
 import { PRESET_BRIEF } from '@/motion/model';
@@ -25,14 +26,15 @@ import {
 } from '@/lib/types';
 
 const MAX_STEPS = 10;
-const TOOLS: ToolName[] = ['edit_video', 'motion_video', 'motion_title', 'storyboard', 'build_page', 'review', 'web_search', 'read_url', 'recall'];
+const TOOLS: ToolName[] = ['edit_video', 'motion_video', 'motion_title', 'storyboard', 'build_page', 'code_project', 'review', 'web_search', 'read_url', 'recall'];
 const WEB_TOOLS: ToolName[] = ['web_search', 'read_url', 'recall'];
-const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page', ArtifactKind> = {
+const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page' | 'code_project', ArtifactKind> = {
   edit_video: 'video',
   motion_video: 'video',
   motion_title: 'motion',
   storyboard: 'storyboard',
   build_page: 'page',
+  code_project: 'project',
 };
 
 type Raw = Record<string, unknown>;
@@ -63,6 +65,7 @@ function normalizeTool(v: unknown): ToolName | null {
   if (/video|mp4|animat|launch|promo|recreate|render/.test(t)) return 'motion_video';
   if (/motion|title|typograph|kinetic/.test(t)) return 'motion_title';
   if (/story|shot|cinema|scene/.test(t)) return 'storyboard';
+  if (/code_project|multi.?file|docker|backend|repository|repo|python.?project|test.?suite|sandbox/.test(t)) return 'code_project';
   if (/page|build|site|html|web/.test(t)) return 'build_page';
   if (/review|critic|score/.test(t)) return 'review';
   return null;
@@ -151,6 +154,7 @@ function labelFor(tool: ToolName, args: Raw, artifacts: Artifact[]) {
   const verb = target ? 'Revising' : 'Creating';
   if (tool === 'motion_video') return `${target ? 'Revising' : 'Making'} the video${target ? ` “${target.title}”` : ''}`;
   if (tool === 'edit_video') return target ? `Revising the edit “${target.title}”` : 'Editing your footage to the music';
+  if (tool === 'code_project') return `${target ? 'Repairing' : 'Building & testing'} project in Docker sandbox`;
   const noun = tool === 'motion_title' ? 'motion title' : tool === 'storyboard' ? 'storyboard' : 'web page';
   return `${verb} ${noun}${target ? ` “${target.title}”` : ''}`;
 }
@@ -235,6 +239,25 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
 
   const kind = KIND_OF[tool as keyof typeof KIND_OF];
   const base = { id: prev?.id ?? ctx.nextId(), kind, version: (prev?.version ?? 0) + 1, score: undefined, fixes: undefined };
+
+  if (tool === 'code_project') {
+    const testCmd = Array.isArray(args.test_command)
+      ? args.test_command.filter((x): x is string => typeof x === 'string' && x.length > 0)
+      : undefined;
+    return runCodingProject({
+      id: base.id,
+      version: base.version,
+      goal: str(args.prompt) || ctx.goal,
+      model: ctx.model,
+      workspacePath: str(args.workspace_path) || undefined,
+      testCommand: testCmd,
+      maxSteps: typeof args.max_steps === 'number' ? args.max_steps : 8,
+      maxRepairIterations: typeof args.max_repair_iterations === 'number' ? args.max_repair_iterations : 2,
+      requireHighSecurity: args.require_high_security !== false,
+      signal: ctx.signal,
+      patch,
+    });
+  }
 
   if (tool === 'edit_video') {
     const r = await makeEdit({

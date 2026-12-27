@@ -191,6 +191,7 @@ export type ToolName =
   | 'motion_title'
   | 'storyboard'
   | 'build_page'
+  | 'code_project'
   | 'review'
   | 'web_search'
   | 'read_url'
@@ -201,7 +202,7 @@ export interface WebSource {
   url: string;
 }
 
-export type ArtifactKind = 'video' | 'motion' | 'storyboard' | 'page';
+export type ArtifactKind = 'video' | 'motion' | 'storyboard' | 'page' | 'project';
 
 export interface ToolLog {
   label: string;
