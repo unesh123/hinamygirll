@@ -26,7 +26,7 @@ STRICT RULES:
 5. REQUIRED DETERMINISTIC CONTRACT:
    - Fill the entire viewport (`100vw x 100vh`, `margin: 0; overflow: hidden; background: #05070d`).
    - Size the `<canvas>` to exact `window.innerWidth` x `window.innerHeight` (no CSS blurriness).
-   - Define `window.__renderFrame = function(t, duration) { ... };` which deterministically renders the complete animated frame at time `t` seconds (pure function of `t`, using seeded pseudo-random values instead of unseeded `Math.random()` inside the frame loop).
+   - Define `window.__renderFrame = function(t, duration) { ... };` which deterministically renders the complete animated frame at time `t` seconds (pure function of `t`, ALWAYS start with `t = Math.max(0, Math.min(duration, Number(t) || 0));` so frame 0 strictly renders Shot 1, and use seeded pseudo-random values instead of unseeded `Math.random()` inside the frame loop).
    - Call `window.__renderFrame(0, DURATION)` once on load so frame 0 is immediately drawn.
 6. Output ONLY raw HTML starting with `<!doctype html>` (no markdown code fences, no explanations).
 """
@@ -120,7 +120,7 @@ async def generate_and_render_custom_film(
     duration_sec: float = 12.0,
     audio_path: str | Path | None = None,
     auto_music: bool = True,
-    music_preset: str = "ambient_cinematic",
+    music_preset: str = "cinematic_strings",
     max_repairs: int = 2,
 ) -> dict[str, Any]:
     """Generate bespoke HTML scene code, render with Playwright -> bt709 MP4, auto-repair JS/blank defects."""
@@ -147,13 +147,15 @@ async def generate_and_render_custom_film(
     music_source = "user_audio" if audio_path else "none"
     if not final_audio and auto_music:
         try:
-            mres = await asyncio.to_thread(
-                generate_music_track,
+            mres = await generate_music_track(
                 duration_seconds=duration_sec,
                 preset=music_preset,
                 prompt=prompt[:240],
+                output_format="mp3",
+                normalize_lufs=True,
+                target_lufs=-14.0,
             )
-            cand = mres.get("wav_path") or mres.get("audio_path") or mres.get("path")
+            cand = mres.get("output_path") or mres.get("mp3_path") or mres.get("wav_path") or mres.get("audio_path") or mres.get("path")
             if cand and Path(cand).exists():
                 final_audio = cand
                 music_source = f"synthesized:{music_preset}"

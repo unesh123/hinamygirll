@@ -19,7 +19,7 @@ class CustomFilmCreateParams(BaseModel):
     duration_sec: float = Field(12.0, ge=3.0, le=60.0)
     audio_path: str | None = Field(None, max_length=500, description="Optional user audio/video source path to mux.")
     auto_music: bool = Field(True, description="Synthesize ambient/cinematic soundtrack when no audio_path is given.")
-    music_preset: str = Field("ambient_cinematic", max_length=48)
+    music_preset: str = Field("cinematic_strings", max_length=48)
 
 
 async def custom_film_create_handler(params: CustomFilmCreateParams) -> dict[str, Any]:
