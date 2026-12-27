@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, BookOpen, Download, FileCode2, FileText, FolderOpen, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { Archive, BookOpen, Download, FileCode2, FileText, FolderOpen, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
 import {
   activateSkill,
   deleteResource,
   disableSkill,
   listResources,
+  proposeSkill,
   readResourceContent,
   resourceDownloadUrl,
   type ResourceRecord,
@@ -38,6 +39,9 @@ export default function ResourceLibraryModal({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [skillScope, setSkillScope] = useState<'library' | 'project' | 'conversation'>('library');
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [draftName, setDraftName] = useState('');
 
   const load = useCallback(async () => {
     setError('');
@@ -75,9 +79,31 @@ export default function ResourceLibraryModal({
     setBusy(true);
     setError('');
     try {
-      const updated = rec.skill_state === 'active' ? await disableSkill(rec.resource_id) : await activateSkill(rec.resource_id, 'library');
+      const updated = rec.skill_state === 'active' ? await disableSkill(rec.resource_id) : await activateSkill(rec.resource_id, skillScope);
       setSelected(updated);
       await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleCheck = (id: string) => {
+    setCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const createDraftSkill = async () => {
+    const name = draftName.trim();
+    if (!name || checkedIds.length === 0) return;
+    setBusy(true);
+    setError('');
+    try {
+      const created = await proposeSkill({ name, resourceIds: checkedIds, scope: skillScope });
+      setCheckedIds([]);
+      setDraftName('');
+      await load();
+      await openResource(created);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -138,6 +164,34 @@ export default function ResourceLibraryModal({
 
         {error && <div className="mx-4 mt-3 rounded-lg border border-err/30 bg-err/10 px-3 py-2 text-xs text-err">{error}</div>}
 
+        {checkedIds.length > 0 && (
+          <div className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2">
+            <span className="font-mono text-[11px] text-ink">{checkedIds.length} selected</span>
+            <input
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              placeholder="New draft skill name…"
+              className="field !py-1 !text-xs min-w-[160px] flex-1"
+            />
+            <select
+              value={skillScope}
+              onChange={(e) => setSkillScope(e.target.value as 'library' | 'project' | 'conversation')}
+              aria-label="Draft skill scope"
+              className="field !py-1 !text-xs"
+            >
+              <option value="library">library</option>
+              <option value="project">project</option>
+              <option value="conversation">conversation</option>
+            </select>
+            <button onClick={() => void createDraftSkill()} disabled={busy || !draftName.trim()} className="btn-primary !px-2.5 !py-1 text-xs">
+              <Plus size={12} /> Create draft skill
+            </button>
+            <button onClick={() => setCheckedIds([])} className="btn-ghost !px-2 !py-1 text-xs">
+              Clear
+            </button>
+          </div>
+        )}
+
         <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[300px_1fr]">
           <div className="hairline scroll-thin overflow-y-auto border-b p-2 md:border-b-0 md:border-r">
             {loading ? (
@@ -148,23 +202,35 @@ export default function ResourceLibraryModal({
               items.map((r) => {
                 const I = IconFor(r.category);
                 const on = selected?.resource_id === r.resource_id;
+                const checked = checkedIds.includes(r.resource_id);
                 return (
-                  <button
+                  <div
                     key={r.resource_id}
-                    onClick={() => void openResource(r)}
-                    className={`mb-1 flex w-full items-start gap-2 rounded-lg p-2 text-left transition-colors ${on ? 'bg-accent/10 text-ink' : 'hover:bg-line/[0.05] text-dim'}`}
+                    className={`mb-1 flex w-full items-start gap-2 rounded-lg p-2 transition-colors ${on ? 'bg-accent/10 text-ink' : 'hover:bg-line/[0.05] text-dim'}`}
                   >
-                    <I size={14} className={`mt-0.5 shrink-0 ${r.skill_state === 'active' ? 'text-ok' : 'text-accent'}`} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-xs font-medium text-ink">{r.original_filename}</div>
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] text-faint">
-                        <span>{fmtSize(r.size_bytes)}</span>
-                        <span>·</span>
-                        <span className={r.status === 'READY' ? 'text-ok' : r.status === 'FAILED' ? 'text-err' : 'text-warn'}>{r.status}</span>
-                        {r.skill_state === 'active' && <span className="rounded bg-ok/15 px-1 text-ok">active</span>}
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleCheck(r.resource_id)}
+                      aria-label={`Select ${r.original_filename} for skill draft`}
+                      className="mt-1 h-3 w-3 shrink-0 accent-violet-500"
+                    />
+                    <button
+                      onClick={() => void openResource(r)}
+                      className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                    >
+                      <I size={14} className={`mt-0.5 shrink-0 ${r.skill_state === 'active' ? 'text-ok' : 'text-accent'}`} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-medium text-ink">{r.original_filename}</div>
+                        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-faint">
+                          <span>{fmtSize(r.size_bytes)}</span>
+                          <span>·</span>
+                          <span className={r.status === 'READY' ? 'text-ok' : r.status === 'FAILED' ? 'text-err' : 'text-warn'}>{r.status}</span>
+                          {r.skill_state === 'active' && <span className="rounded bg-ok/15 px-1 text-ok">active ({r.skill_scope || 'library'})</span>}
+                        </div>
                       </div>
-                    </div>
-                  </button>
+                    </button>
+                  </div>
                 );
               })
             )}
@@ -186,14 +252,28 @@ export default function ResourceLibraryModal({
                   </div>
                   <div className="ml-auto flex flex-wrap items-center gap-1.5">
                     {(selected.category === 'skill' || selected.has_skill_md) && (
-                      <button
-                        onClick={() => void toggleSkill(selected)}
-                        disabled={busy}
-                        className={`btn-ghost !px-2.5 !py-1 text-xs ${selected.skill_state === 'active' ? '!text-ok' : '!text-accent'}`}
-                      >
-                        <Sparkles size={12} />
-                        {selected.skill_state === 'active' ? 'Disable skill' : 'Activate skill'}
-                      </button>
+                      <>
+                        {selected.skill_state !== 'active' && (
+                          <select
+                            value={skillScope}
+                            onChange={(e) => setSkillScope(e.target.value as 'library' | 'project' | 'conversation')}
+                            aria-label="Skill activation scope"
+                            className="field !py-1 !text-[11px]"
+                          >
+                            <option value="library">library</option>
+                            <option value="project">project</option>
+                            <option value="conversation">conversation</option>
+                          </select>
+                        )}
+                        <button
+                          onClick={() => void toggleSkill(selected)}
+                          disabled={busy}
+                          className={`btn-ghost !px-2.5 !py-1 text-xs ${selected.skill_state === 'active' ? '!text-ok' : '!text-accent'}`}
+                        >
+                          <Sparkles size={12} />
+                          {selected.skill_state === 'active' ? `Disable skill (${selected.skill_scope || 'library'})` : 'Activate skill'}
+                        </button>
+                      </>
                     )}
                     {onInsertReference && (
                       <button

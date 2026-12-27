@@ -276,3 +276,37 @@ def test_scoped_active_skill_discovery_and_local_runtimes(tmp_path: Path) -> Non
     names = {r["name"]: r for r in rt.json()["runtimes"]}
     assert {"python", "node", "git", "ffmpeg", "docker", "blender"}.issubset(names.keys())
     assert names["python"]["installed"] is True
+
+
+def test_activate_skill_persists_scope_ids(tmp_path: Path) -> None:
+    client, _ = _make_client(tmp_path)
+    r = client.post(
+        "/v1/resources/upload",
+        files={"file": ("SKILL.md", b"---\nname: scoped-post-activate\ndescription: Scoped\n---\nBody.\n", "text/markdown")},
+    )
+    rid = r.json()["resource_id"]
+    act = client.post(
+        f"/v1/resources/{rid}/skill/activate",
+        json={"scope": "project", "project_id": "proj-Z"},
+    )
+    assert act.status_code == 200
+    assert client.get("/v1/resources/skills/active", params={"project_id": "proj-Z"}).json()["count"] == 1
+    assert client.get("/v1/resources/skills/active", params={"project_id": "proj-OTHER"}).json()["count"] == 0
+
+
+def test_edge_request_fails_closed_without_verified_auth(tmp_path: Path) -> None:
+    client, _ = _make_client(tmp_path)
+    # Seed a resource on loopback
+    up = client.post(
+        "/v1/resources/upload",
+        headers={"X-Tenant-ID": "alice_org", "X-User-ID": "alice"},
+        files={"file": ("secret.md", b"private data", "text/markdown")},
+    )
+    assert up.status_code == 200
+    rid = up.json()["resource_id"]
+
+    # Spoofed X-Tenant-ID / X-User-ID over a public edge header MUST fail closed with 401
+    edge_headers = {"cf-connecting-ip": "203.0.113.10", "X-Tenant-ID": "alice_org", "X-User-ID": "alice"}
+    assert client.get("/v1/resources", headers=edge_headers).status_code == 401
+    assert client.get(f"/v1/resources/{rid}/content", headers=edge_headers).status_code == 401
+    assert client.delete(f"/v1/resources/{rid}", headers=edge_headers).status_code == 401

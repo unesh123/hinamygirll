@@ -85,16 +85,71 @@ export async function readResourceContent(
   );
 }
 
-export async function activateSkill(resourceId: string, scope: 'conversation' | 'project' | 'library' = 'library'): Promise<ResourceRecord> {
+export interface ActiveSkillRecord {
+  resource_id: string;
+  filename: string;
+  skill_meta: Record<string, unknown>;
+  skill_scope: string;
+  project_id?: string | null;
+  conversation_id?: string | null;
+  relevance_score: number;
+  instructions: string;
+  untrusted: boolean;
+}
+
+export interface LocalRuntimeInfo {
+  name: string;
+  installed: boolean;
+  version: string | null;
+  status: string;
+}
+
+export async function activateSkill(
+  resourceId: string,
+  scope: 'conversation' | 'project' | 'library' = 'library',
+  ctx?: { projectId?: string; conversationId?: string },
+): Promise<ResourceRecord> {
   const data = await jsonOrThrow<{ resource: ResourceRecord }>(
     await fetch(api(`/v1/resources/${encodeURIComponent(resourceId)}/skill/activate`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify({ scope }),
+      body: JSON.stringify({
+        scope,
+        ...(ctx?.projectId ? { project_id: ctx.projectId } : {}),
+        ...(ctx?.conversationId ? { conversation_id: ctx.conversationId } : {}),
+      }),
     }),
     'Activate skill',
   );
   return data.resource;
+}
+
+export async function listActiveSkills(opts?: {
+  conversationId?: string;
+  projectId?: string;
+  query?: string;
+  signal?: AbortSignal;
+}): Promise<ActiveSkillRecord[]> {
+  const qs = new URLSearchParams();
+  if (opts?.conversationId) qs.set('conversation_id', opts.conversationId);
+  if (opts?.projectId) qs.set('project_id', opts.projectId);
+  if (opts?.query) qs.set('query', opts.query);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const data = await jsonOrThrow<{ skills: ActiveSkillRecord[] }>(
+    await fetch(api(`/v1/resources/skills/active${suffix}`), {
+      headers: authHeaders(),
+      signal: opts?.signal,
+    }),
+    'List active skills',
+  );
+  return data.skills ?? [];
+}
+
+export async function getLocalRuntimes(signal?: AbortSignal): Promise<{ installed_count: number; total: number; runtimes: LocalRuntimeInfo[] }> {
+  return jsonOrThrow<{ installed_count: number; total: number; runtimes: LocalRuntimeInfo[] }>(
+    await fetch(api('/v1/computer/runtimes'), { headers: authHeaders(), signal }),
+    'Probe local runtimes',
+  );
 }
 
 export async function disableSkill(resourceId: string): Promise<ResourceRecord> {
@@ -108,7 +163,14 @@ export async function disableSkill(resourceId: string): Promise<ResourceRecord> 
   return data.resource;
 }
 
-export async function proposeSkill(payload: { name: string; description?: string; resourceIds: string[]; scope?: string }): Promise<ResourceRecord> {
+export async function proposeSkill(payload: {
+  name: string;
+  description?: string;
+  resourceIds: string[];
+  scope?: 'conversation' | 'project' | 'library';
+  projectId?: string;
+  conversationId?: string;
+}): Promise<ResourceRecord> {
   const data = await jsonOrThrow<{ resource: ResourceRecord }>(
     await fetch(api('/v1/resources/skills/propose'), {
       method: 'POST',
@@ -118,6 +180,8 @@ export async function proposeSkill(payload: { name: string; description?: string
         description: payload.description || '',
         resource_ids: payload.resourceIds,
         scope: payload.scope || 'library',
+        ...(payload.projectId ? { project_id: payload.projectId } : {}),
+        ...(payload.conversationId ? { conversation_id: payload.conversationId } : {}),
       }),
     }),
     'Propose skill',

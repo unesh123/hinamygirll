@@ -14,6 +14,8 @@ router = APIRouter(tags=["Universal Resources"])
 
 class SkillActivatePayload(BaseModel):
     scope: str = "library"  # "conversation" | "project" | "library"
+    project_id: Optional[str] = None
+    conversation_id: Optional[str] = None
 
 
 class SkillProposePayload(BaseModel):
@@ -21,9 +23,50 @@ class SkillProposePayload(BaseModel):
     description: str = ""
     resource_ids: list[str]
     scope: str = "library"
+    project_id: Optional[str] = None
+    conversation_id: Optional[str] = None
 
 
 def _identity(request: Request) -> tuple[str, str]:
+    """Derive resource ownership from server-verified identity; fail closed on edge traffic.
+
+    When the request came through a public edge proxy (cf-connecting-ip, cf-ray,
+    non-local Host), client-supplied X-Tenant-ID / X-User-ID headers are NEVER
+    trusted and must be backed by server-verified AuthContext.
+    """
+    from ..persistence.auth import reached_through_edge, resolve_auth
+
+    cached = getattr(getattr(request, "state", None), "hinaa_auth", None)
+    if cached is not None and getattr(cached, "user_id", None):
+        return (getattr(cached, "tenant_id", None) or cached.user_id), cached.user_id
+
+    app_state = getattr(getattr(request, "app", None), "state", None)
+    settings = getattr(app_state, "settings", None) if app_state is not None else None
+    memory = getattr(app_state, "memory", None) if app_state is not None else None
+
+    if reached_through_edge(request):
+        if settings is None or memory is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Verified authentication is required for edge-routed resource access.",
+            )
+        try:
+            ctx = resolve_auth(request, settings, memory, allow_default_subject=False)
+            return ctx.tenant_id, ctx.user_id
+        except Exception as exc:
+            status_code = getattr(exc, "status_code", 401)
+            raise HTTPException(status_code=status_code, detail="Authentication required.") from exc
+
+    # On loopback/local dev, still prefer verified auth when configured in clerk/oidc mode.
+    if settings is not None and memory is not None and getattr(settings, "auth_mode", "dev") in {"clerk", "oidc"}:
+        try:
+            ctx = resolve_auth(request, settings, memory, allow_default_subject=True)
+            return ctx.tenant_id, ctx.user_id
+        except Exception as exc:
+            status_code = getattr(exc, "status_code", 401)
+            raise HTTPException(status_code=status_code, detail="Authentication required.") from exc
+
+    # Local loopback dev / isolated test fixture fallback.
     tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
     user_id = request.headers.get("X-User-ID", "default_user")
     return tenant_id, user_id
@@ -176,6 +219,10 @@ async def propose_skill_from_resources(request: Request, payload: SkillProposePa
     )
     rec.skill_meta["source_resources"] = sources
     rec.skill_scope = payload.scope if payload.scope in {"conversation", "project", "library"} else "library"
+    if payload.project_id:
+        rec.project_id = payload.project_id
+    if payload.conversation_id:
+        rec.conversation_id = payload.conversation_id
     with lib._lock:
         lib._save_meta(rec)
     return {"status": "ok", "resource": rec.summary_dict(), "sources": sources}
@@ -285,9 +332,17 @@ async def get_local_runtimes() -> dict[str, Any]:
 async def activate_skill(resource_id: str, request: Request, payload: SkillActivatePayload) -> dict[str, Any]:
     tenant_id, user_id = _identity(request)
     try:
-        rec = _lib(request).set_skill_state(
+        lib = _lib(request)
+        rec = lib.set_skill_state(
             resource_id, tenant_id=tenant_id, user_id=user_id, state=SkillActivationState.ACTIVE, scope=payload.scope
         )
+        if payload.project_id:
+            rec.project_id = payload.project_id
+        if payload.conversation_id:
+            rec.conversation_id = payload.conversation_id
+        if payload.project_id or payload.conversation_id:
+            with lib._lock:
+                lib._save_meta(rec)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PermissionError as exc:
