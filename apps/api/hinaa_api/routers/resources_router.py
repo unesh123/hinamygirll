@@ -16,6 +16,13 @@ class SkillActivatePayload(BaseModel):
     scope: str = "library"  # "conversation" | "project" | "library"
 
 
+class SkillProposePayload(BaseModel):
+    name: str
+    description: str = ""
+    resource_ids: list[str]
+    scope: str = "library"
+
+
 def _identity(request: Request) -> tuple[str, str]:
     tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
     user_id = request.headers.get("X-User-ID", "default_user")
@@ -92,21 +99,86 @@ async def get_resource_content(
     resource_id: str,
     request: Request,
     path: Optional[str] = Query(None, description="Optional file path inside a ZIP resource"),
+    offset: int = Query(0, ge=0, description="Character offset for bounded section reads"),
+    limit: int = Query(16_000, ge=100, le=100_000, description="Maximum characters to return"),
 ) -> dict[str, Any]:
     tenant_id, user_id = _identity(request)
     lib = _lib(request)
     try:
-        if path:
-            content = lib.read_archive_file(resource_id, path, tenant_id=tenant_id, user_id=user_id)
-            return {"resource_id": resource_id, "path": path, "content": content, "untrusted": True}
-        content = lib.read_content(resource_id, tenant_id=tenant_id, user_id=user_id)
-        return {"resource_id": resource_id, "content": content, "untrusted": True}
+        full = (
+            lib.read_archive_file(resource_id, path, tenant_id=tenant_id, user_id=user_id)
+            if path
+            else lib.read_content(resource_id, tenant_id=tenant_id, user_id=user_id)
+        )
+        total = len(full)
+        sliced = full[offset : offset + limit]
+        return {
+            "resource_id": resource_id,
+            "path": path,
+            "content": sliced,
+            "offset": offset,
+            "limit": limit,
+            "total_length": total,
+            "has_more": (offset + len(sliced)) < total,
+            "untrusted": True,
+        }
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/resources/skills/propose")
+@router.post("/v1/resources/skills/propose")
+async def propose_skill_from_resources(request: Request, payload: SkillProposePayload) -> dict[str, Any]:
+    """Bundle related authorized Markdown/instruction files into a draft SKILL.md package for user review."""
+    tenant_id, user_id = _identity(request)
+    lib = _lib(request)
+    if not payload.resource_ids:
+        raise HTTPException(status_code=422, detail="Provide at least one resource_id.")
+    clean_name = payload.name.strip()[:80]
+    if not clean_name:
+        raise HTTPException(status_code=422, detail="Skill name is required.")
+
+    sections: list[str] = [
+        "---",
+        f"name: {clean_name}",
+        f"description: {payload.description.strip()[:240] or 'Draft skill composed from uploaded resources.'}",
+        "version: 0.1.0",
+        "---",
+        "",
+        f"# {clean_name}",
+        "",
+        "> Draft skill compiled from authorized library resources. Review before activating.",
+        "",
+    ]
+    sources: list[str] = []
+    for rid in payload.resource_ids[:20]:
+        try:
+            rec = lib.get(rid, tenant_id=tenant_id, user_id=user_id)
+            body = lib.read_content(rid, tenant_id=tenant_id, user_id=user_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        sources.append(f"{rec.original_filename} ({rec.resource_id})")
+        sections.append(f"## Source: {rec.original_filename}\n\n{body[:20_000]}\n")
+
+    draft_md = "\n".join(sections).encode("utf-8")
+    rec = lib.ingest(
+        data=draft_md,
+        filename="SKILL.md",
+        media_type="text/markdown",
+        tenant_id=tenant_id,
+        user_id=user_id,
+    )
+    rec.skill_meta["source_resources"] = sources
+    rec.skill_scope = payload.scope if payload.scope in {"conversation", "project", "library"} else "library"
+    with lib._lock:
+        lib._save_meta(rec)
+    return {"status": "ok", "resource": rec.summary_dict(), "sources": sources}
 
 
 @router.get("/api/resources/{resource_id}/download")

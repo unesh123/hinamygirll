@@ -10,6 +10,7 @@ import {
   type TaskProgress,
 } from '@/lib/agent';
 import { runCodingProject } from '@/lib/codingTool';
+import { activateSkill, listResources, readResourceContent } from '@/lib/resourceClient';
 import { makeEdit, revealMove } from '@/lib/editTool';
 import { isVideoData, loadBrand, makeVideo, prepareMedia, type VideoMedia } from '@/lib/videoTool';
 import { PRESET_BRIEF } from '@/motion/model';
@@ -26,7 +27,12 @@ import {
 } from '@/lib/types';
 
 const MAX_STEPS = 10;
-const TOOLS: ToolName[] = ['edit_video', 'motion_video', 'motion_title', 'storyboard', 'build_page', 'code_project', 'review', 'web_search', 'read_url', 'recall'];
+const TOOLS: ToolName[] = [
+  'edit_video', 'motion_video', 'motion_title', 'storyboard', 'build_page', 'code_project',
+  'list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill',
+  'review', 'web_search', 'read_url', 'recall',
+];
+const RESOURCE_TOOLS: ToolName[] = ['list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill'];
 const WEB_TOOLS: ToolName[] = ['web_search', 'read_url', 'recall'];
 const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page' | 'code_project', ArtifactKind> = {
   edit_video: 'video',
@@ -155,6 +161,11 @@ function labelFor(tool: ToolName, args: Raw, artifacts: Artifact[]) {
   if (tool === 'motion_video') return `${target ? 'Revising' : 'Making'} the video${target ? ` “${target.title}”` : ''}`;
   if (tool === 'edit_video') return target ? `Revising the edit “${target.title}”` : 'Editing your footage to the music';
   if (tool === 'code_project') return `${target ? 'Repairing' : 'Building & testing'} project in Docker sandbox`;
+  if (tool === 'list_resources') return 'Checking saved resources in Library';
+  if (tool === 'read_resource') return `Reading resource ${str(args.resource_id, 40) || str(args.id, 40)}`;
+  if (tool === 'read_archive_file') return `Reading ${str(args.path, 60)} from ZIP`;
+  if (tool === 'list_skills') return 'Checking installed skills';
+  if (tool === 'activate_skill') return `Activating skill ${str(args.resource_id, 40) || str(args.id, 40)}`;
   const noun = tool === 'motion_title' ? 'motion title' : tool === 'storyboard' ? 'storyboard' : 'web page';
   return `${verb} ${noun}${target ? ` “${target.title}”` : ''}`;
 }
@@ -216,8 +227,41 @@ async function runWebTool(tool: ToolName, args: Raw, ctx: Ctx): Promise<ToolResu
   };
 }
 
+async function runResourceTool(tool: ToolName, args: Raw, ctx: Ctx): Promise<ToolResult> {
+  if (tool === 'list_resources' || tool === 'list_skills') {
+    const items = await listResources({
+      skillOnly: tool === 'list_skills',
+      q: str(args.query, 120) || undefined,
+      category: str(args.category, 40) || undefined,
+    });
+    if (!items.length) return { summary: tool === 'list_skills' ? 'No skills installed' : 'No saved resources found' };
+    const lines = items.slice(0, 20).map((r) => `- ${r.resource_id} | ${r.original_filename} | ${r.category} | ${r.status}${r.skill_state !== 'none' ? ` | skill=${r.skill_state}` : ''} | ${r.extracted_length} chars`);
+    return {
+      summary: `${items.length} ${tool === 'list_skills' ? 'skill' : 'resource'}${items.length === 1 ? '' : 's'}`,
+      notes: `${tool}:\n${untrusted(lines.join('\n'))}`,
+    };
+  }
+  const rid = str(args.resource_id || args.id, 80).trim();
+  if (!rid) throw new Error(`${tool} requires resource_id.`);
+  if (tool === 'activate_skill') {
+    const scope = (['conversation', 'project', 'library'].includes(String(args.scope)) ? args.scope : 'library') as 'conversation' | 'project' | 'library';
+    const rec = await activateSkill(rid, scope);
+    return { summary: `Activated ${rec.original_filename} (${scope})`, notes: `activate_skill ${rid}: state=${rec.skill_state}, scope=${rec.skill_scope}` };
+  }
+  const path = tool === 'read_archive_file' ? str(args.path, 300).trim() : undefined;
+  if (tool === 'read_archive_file' && !path) throw new Error('read_archive_file requires path inside the ZIP.');
+  const offset = typeof args.offset === 'number' && args.offset >= 0 ? Math.floor(args.offset) : 0;
+  const limit = typeof args.limit === 'number' && args.limit >= 100 ? Math.min(32_000, Math.floor(args.limit)) : 16_000;
+  const data = await readResourceContent(rid, { path, offset, limit, signal: ctx.signal });
+  return {
+    summary: `Read ${data.content.length}/${data.total_length} chars${data.has_more ? ' (more available)' : ''}`,
+    notes: `${tool} ${rid}${path ? `:${path}` : ''} [offset=${data.offset}, total=${data.total_length}, has_more=${data.has_more}]:\n${untrusted(data.content)}`,
+  };
+}
+
 async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<ToolCall>) => void): Promise<ToolResult> {
   if (WEB_TOOLS.includes(tool)) return runWebTool(tool, args, ctx);
+  if (RESOURCE_TOOLS.includes(tool)) return runResourceTool(tool, args, ctx);
   const prev = ctx.artifacts.find((a) => a.id === args.artifact) ?? (tool === 'edit_video' ? lastEdit(ctx.artifacts) : undefined);
   const onChars = (chars: number) => patch({ chars });
   const progress = (p: TaskProgress) => p.chars && onChars(p.chars);

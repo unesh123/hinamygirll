@@ -171,3 +171,51 @@ def test_10_11_13_duplicate_filenames_isolation_and_delete(tmp_path: Path) -> No
     assert client.delete(f"/v1/resources/{id1}", headers=h_a).status_code == 200
     assert client.get(f"/v1/resources/{id1}", headers=h_a).status_code == 404
     assert "Version Beta" in client.get(f"/v1/resources/{id2}/content", headers=h_a).json()["content"]
+
+
+def test_full_content_and_offset_section_read_beyond_preview(tmp_path: Path) -> None:
+    client, _ = _make_client(tmp_path)
+    long_doc = ("Line of filler text for pagination check.\n" * 250) + "TAIL-SENTINEL-9941\n"
+    assert len(long_doc) > 9000
+    r = client.post("/v1/resources/upload", files={"file": ("big_spec.md", long_doc.encode("utf-8"), "text/markdown")})
+    assert r.status_code == 200
+    d = r.json()
+    assert "TAIL-SENTINEL-9941" not in d["extracted_preview"]
+    assert d["extracted_length"] == len(long_doc)
+
+    # First slice reports has_more=True
+    p1 = client.get(f"/v1/resources/{d['resource_id']}/content", params={"offset": 0, "limit": 2000})
+    assert p1.status_code == 200
+    assert p1.json()["has_more"] is True
+
+    # Tail slice retrieves the sentinel past extracted_preview
+    tail_offset = len(long_doc) - 500
+    p2 = client.get(f"/v1/resources/{d['resource_id']}/content", params={"offset": tail_offset, "limit": 1000})
+    assert p2.status_code == 200
+    assert p2.json()["has_more"] is False
+    assert "TAIL-SENTINEL-9941" in p2.json()["content"]
+
+
+def test_propose_skill_from_non_skill_markdown_files(tmp_path: Path) -> None:
+    client, _ = _make_client(tmp_path)
+    r1 = client.post("/v1/resources/upload", files={"file": ("hina_live_voice_prompt.md", b"# Voice\nLow latency.\n", "text/markdown")})
+    r2 = client.post("/v1/resources/upload", files={"file": ("INTEGRATION_PROMPT.md", b"# Integration\nSafe bridge.\n", "text/markdown")})
+    r3 = client.post("/v1/resources/upload", files={"file": ("README.md", b"# Overview\nBundle docs.\n", "text/markdown")})
+    ids = [r.json()["resource_id"] for r in (r1, r2, r3)]
+
+    prop = client.post(
+        "/v1/resources/skills/propose",
+        json={"name": "hina-voice-bundle", "description": "Voice prompt pack", "resource_ids": ids, "scope": "project"},
+    )
+    assert prop.status_code == 200, prop.text
+    res = prop.json()["resource"]
+    assert res["category"] == "skill"
+    assert res["has_skill_md"] is True
+    assert res["skill_state"] == "imported"
+    assert res["skill_meta"]["scripts_executed"] is False
+    assert len(res["skill_meta"]["source_resources"]) == 3
+
+    act = client.post(f"/v1/resources/{res['resource_id']}/skill/activate", json={"scope": "project"})
+    assert act.status_code == 200
+    assert act.json()["resource"]["skill_state"] == "active"
+    assert act.json()["resource"]["skill_scope"] == "project"

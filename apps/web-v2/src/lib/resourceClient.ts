@@ -1,0 +1,136 @@
+/** Typed client for HINA's Universal Resource Library & Skill Registry (`/v1/resources*`). */
+import { authHeaders, getBackendUrl } from '@/lib/backend';
+
+export type ResourceCategory = 'skill' | 'document' | 'archive' | 'code' | 'data' | 'media' | 'other';
+export type ResourceStatus = 'UPLOADED' | 'PROCESSING' | 'READY' | 'PARTIALLY_SUPPORTED' | 'FAILED';
+export type SkillActivationState = 'none' | 'imported' | 'active' | 'disabled';
+
+export interface ResourceRecord {
+  resource_id: string;
+  original_filename: string;
+  display_name: string;
+  media_type: string;
+  extension: string;
+  size_bytes: number;
+  sha256: string;
+  category: ResourceCategory;
+  status: ResourceStatus;
+  extraction_note?: string | null;
+  extracted_preview: string;
+  extracted_length: number;
+  truncated: boolean;
+  headings: string[];
+  archive_files: string[];
+  archive_manifests: string[];
+  archive_languages: string[];
+  has_readme: boolean;
+  has_skill_md: boolean;
+  skill_meta: Record<string, unknown>;
+  skill_state: SkillActivationState;
+  skill_scope?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResourceContentResponse {
+  resource_id: string;
+  path?: string | null;
+  content: string;
+  offset: number;
+  limit: number;
+  total_length: number;
+  has_more: boolean;
+  untrusted: boolean;
+}
+
+const api = (path: string) => `${getBackendUrl()}${path}`;
+
+async function jsonOrThrow<T>(res: Response, label: string): Promise<T> {
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`${label} failed (HTTP ${res.status}): ${text.slice(0, 200)}`);
+  }
+  return (await res.json()) as T;
+}
+
+export async function listResources(opts?: { category?: string; q?: string; skillOnly?: boolean; limit?: number }): Promise<ResourceRecord[]> {
+  const qs = new URLSearchParams();
+  if (opts?.category) qs.set('category', opts.category);
+  if (opts?.q) qs.set('q', opts.q);
+  if (opts?.skillOnly) qs.set('skill_only', 'true');
+  if (opts?.limit) qs.set('limit', String(opts.limit));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const data = await jsonOrThrow<{ resources: ResourceRecord[] }>(
+    await fetch(api(`/v1/resources${suffix}`), { headers: authHeaders() }),
+    'List resources',
+  );
+  return data.resources ?? [];
+}
+
+export async function readResourceContent(
+  resourceId: string,
+  opts?: { path?: string; offset?: number; limit?: number; signal?: AbortSignal },
+): Promise<ResourceContentResponse> {
+  const qs = new URLSearchParams();
+  if (opts?.path) qs.set('path', opts.path);
+  if (typeof opts?.offset === 'number') qs.set('offset', String(opts.offset));
+  if (typeof opts?.limit === 'number') qs.set('limit', String(opts.limit));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return jsonOrThrow<ResourceContentResponse>(
+    await fetch(api(`/v1/resources/${encodeURIComponent(resourceId)}/content${suffix}`), {
+      headers: authHeaders(),
+      signal: opts?.signal,
+    }),
+    'Read resource',
+  );
+}
+
+export async function activateSkill(resourceId: string, scope: 'conversation' | 'project' | 'library' = 'library'): Promise<ResourceRecord> {
+  const data = await jsonOrThrow<{ resource: ResourceRecord }>(
+    await fetch(api(`/v1/resources/${encodeURIComponent(resourceId)}/skill/activate`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ scope }),
+    }),
+    'Activate skill',
+  );
+  return data.resource;
+}
+
+export async function disableSkill(resourceId: string): Promise<ResourceRecord> {
+  const data = await jsonOrThrow<{ resource: ResourceRecord }>(
+    await fetch(api(`/v1/resources/${encodeURIComponent(resourceId)}/skill/disable`), {
+      method: 'POST',
+      headers: authHeaders(),
+    }),
+    'Disable skill',
+  );
+  return data.resource;
+}
+
+export async function proposeSkill(payload: { name: string; description?: string; resourceIds: string[]; scope?: string }): Promise<ResourceRecord> {
+  const data = await jsonOrThrow<{ resource: ResourceRecord }>(
+    await fetch(api('/v1/resources/skills/propose'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        name: payload.name,
+        description: payload.description || '',
+        resource_ids: payload.resourceIds,
+        scope: payload.scope || 'library',
+      }),
+    }),
+    'Propose skill',
+  );
+  return data.resource;
+}
+
+export async function deleteResource(resourceId: string): Promise<void> {
+  const res = await fetch(api(`/v1/resources/${encodeURIComponent(resourceId)}`), {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  await jsonOrThrow(res, 'Delete resource');
+}
+
+export const resourceDownloadUrl = (resourceId: string) => api(`/v1/resources/${encodeURIComponent(resourceId)}/download`);

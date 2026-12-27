@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, PanelRight, Plug } from 'lucide-react';
+import { AlertTriangle, FolderOpen, PanelRight, Plug } from 'lucide-react';
 import Composer from '@/components/chat/Composer';
 import Inspector, { type InspectorTab } from '@/components/chat/Inspector';
 import McpManagerModal from '@/components/chat/McpManagerModal';
+import ResourceLibraryModal from '@/components/chat/ResourceLibraryModal';
 import MessageItem from '@/components/chat/MessageItem';
 import { extractCodeBlocks } from '@/components/chat/Markdown';
 import type { ConversationsApi } from '@/hooks/useConversations';
@@ -40,6 +41,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
   const [agent, setAgent] = useState(() => load('hina.agentMode', true));
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [tab, setTab] = useState<InspectorTab>('run');
   const [runId, setRunId] = useState<string | null>(null);
   const [width, setWidth] = useState(() => load('hina.inspectorWidth', 400));
@@ -184,10 +186,16 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
       <div className="relative flex min-w-0 flex-1 flex-col">
         <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
           {provider.provider !== 'offline-film' && (
-            <button className="btn-ghost text-xs" onClick={() => setMcpOpen(true)} aria-label="Manage MCP connections">
-              <Plug size={14} />
-              <span className="hidden md:inline">MCP</span>
-            </button>
+            <>
+              <button className="btn-ghost text-xs" onClick={() => setLibraryOpen(true)} aria-label="Open resource library and skills">
+                <FolderOpen size={14} />
+                <span className="hidden md:inline">Library</span>
+              </button>
+              <button className="btn-ghost text-xs" onClick={() => setMcpOpen(true)} aria-label="Manage MCP connections">
+                <Plug size={14} />
+                <span className="hidden md:inline">MCP</span>
+              </button>
+            </>
           )}
           {!inspectorOpen && messages.length > 0 && (
             <button className="btn-ghost text-xs" onClick={() => setInspectorOpen(true)} aria-label="Open inspector">
@@ -197,6 +205,12 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
           )}
         </div>
         {mcpOpen && <McpManagerModal onClose={() => setMcpOpen(false)} />}
+        {libraryOpen && (
+          <ResourceLibraryModal
+            onClose={() => setLibraryOpen(false)}
+            onInsertReference={(refText) => setSeed({ text: `${refText} `, n: Date.now() })}
+          />
+        )}
 
         {messages.length === 0 ? (
           <div className="scroll-thin flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10 sm:px-6">

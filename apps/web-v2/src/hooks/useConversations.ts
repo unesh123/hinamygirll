@@ -413,7 +413,11 @@ export function useConversations() {
         return;
       }
 
-      const finalUser: Message = { ...user, attachments: resolvedAttachments };
+      const partialWarning =
+        failedAtts.length > 0 && usableAtts.length > 0
+          ? `\n\n[ATTACHMENT WARNING — some files failed to upload and are NOT available]\n${failedAtts.map((f) => `- ${f.name}: ${f.uploadError || 'upload failed'}`).join('\n')}`
+          : '';
+      const finalUser: Message = { ...user, content: `${user.content}${partialWarning}`, attachments: resolvedAttachments };
       const finalHistory = [...baseMessages.slice(0, -1), finalUser];
       void run(convId!, finalHistory, model, depth, approvedModels, agentMode, visionModel);
     },
