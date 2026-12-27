@@ -155,7 +155,7 @@ async def generate_and_render_custom_film(
                 normalize_lufs=True,
                 target_lufs=-14.0,
             )
-            cand = mres.get("output_path") or mres.get("mp3_path") or mres.get("wav_path") or mres.get("audio_path") or mres.get("path")
+            cand = mres.get("source_path") or mres.get("output_path") or mres.get("mp3_path") or mres.get("wav_path") or mres.get("audio_path") or mres.get("path")
             if cand and Path(cand).exists():
                 final_audio = cand
                 music_source = f"synthesized:{music_preset}"
