@@ -16,11 +16,13 @@ Your job is to write ONE complete, self-contained HTML file that renders a richl
 
 STRICT RULES:
 1. NO text-only slides! Do NOT make giant words sliced in half, do NOT imitate KatanaSlice/AuraTitle/SpeedLinesHit templates.
-2. Draw ACTUAL VISUAL SCENES using HTML5 Canvas 2D and/or layered SVG:
-   - Rich multi-stop sky/atmosphere gradients, sun/moon/clouds, distant mountains/architecture/trees with depth parallax
-   - Foreground elements, props, water/ground reflections, swaying foliage/petals/rain/fireflies/lanterns/birds/characters/silhouettes
-   - Volumetric light rays, soft glowing bloom, atmospheric haze, vignette, subtle film grain
-   - Continuous smooth camera motion (pan, push-in, drift) and multi-beat scene progression across the full duration (at least 3 distinct visual beats/shots with smooth crossfades or camera transitions).
+2. Draw ACTUAL VISUAL SCENES using HTML5 Canvas 2D and/or layered SVG at cinematic Claude-level art direction:
+   - Rich multi-stop sky/atmosphere gradients, sun/moon/clouds, distant mountains/architecture/trees with 3+ parallax depth layers
+   - Textured surfaces (subtle procedural grain, bevel/highlights, shadows, contact shadows under feet/objects — NEVER flat solid rectangles)
+   - Warm/cool rim lighting on characters and props, volumetric light cones/god rays, soft glowing bloom, atmospheric haze, vignette
+   - Expressive character animation with anticipation, squash-and-stretch, arm/leg swing cycles, head bob, blinking, and smooth follow-through
+   - Foreground framing elements, props, water/puddle reflections, swaying foliage/petals/rain/fireflies/sparks/smoke/steam
+   - Continuous smooth camera motion (pan, push-in, handheld micro-drift, impact shake) and at least 3 distinct visual beats with smooth ease-in-out crossfades (never jarring hard snaps or frame-0 wrap bugs).
 3. Typography is OPTIONAL and minimal: if the prompt asks for a title or story caption, place it delicately at the top/bottom safe area — never let giant text dominate or replace the illustrated scene.
 4. ZERO external network requests, CDNs, Google Fonts, or external images. Everything must be 100% self-contained inline HTML/CSS/JS.
 5. REQUIRED DETERMINISTIC CONTRACT:
