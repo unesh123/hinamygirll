@@ -472,6 +472,15 @@ async def anime_providers_probe() -> dict[str, Any]:
     return await asyncio.to_thread(probe_media_providers)
 
 
+@router.post("/api/v1/film/custom/render")
+@router.post("/v1/film/custom/render")
+async def custom_film_render_endpoint(body: dict[str, Any]) -> dict[str, Any]:
+    from ..tools.custom_film_tools import CustomFilmCreateParams, custom_film_create_handler
+
+    params = CustomFilmCreateParams.model_validate(body)
+    return await custom_film_create_handler(params)
+
+
 @router.post("/api/v1/audio/extract")
 @router.post("/v1/audio/extract")
 async def audio_extract_endpoint(body: AudioExtractBody) -> dict[str, Any]:
