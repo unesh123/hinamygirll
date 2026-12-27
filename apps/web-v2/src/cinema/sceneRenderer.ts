@@ -28,10 +28,12 @@ const CITY_RE = /\b(city|cities|skyline|street|alley|building|tower|skyscraper|r
 const FOREST_RE = /\b(forest|woods?|jungle|trees?|pine|grove|meadow|garden|foliage|blossom|petal|canopy)\b/i;
 const DESERT_RE = /\b(desert|dunes?|sand|sahara|canyon|mesa|arid)\b/i;
 const SPACE_RE = /\b(space|galaxy|nebula|cosmos|planet|asteroid|orbit|stars?|starfield|milky way)\b/i;
+const CELESTIAL_OBJECT_RE = /\b(sun|solar|sunlight|sunbeams?|rays?|moon|lunar|moonlight|sky|clouds?|flare|glow|horizon|candle|lamp|lantern|fire|flame|sparks?|flower|lotus|petal|blossom|sword|katana|blade|car|wheel|watch|clock|book|cup|glass|ring|gem|crown|door|window)\b/i;
 
 /** Deterministic scene classifier from a Cinema shot's real brief text (zero network, zero API keys). */
 export function classifyCinemaScene(shot: Pick<Shot, 'title' | 'action' | 'lighting' | 'framing'>, projectLook = ''): SceneDescriptor {
   const txt = `${shot.title} ${shot.action} ${shot.lighting} ${projectLook}`.toLowerCase();
+  const shotTxt = `${shot.title} ${shot.action} ${shot.lighting}`.toLowerCase();
 
   let mood: SceneDescriptor['mood'] = 'day';
   if (/sunrise|first light|morning break|breaking dawn/.test(txt)) mood = 'sunrise';
@@ -42,15 +44,35 @@ export function classifyCinemaScene(shot: Pick<Shot, 'title' | 'action' | 'light
   else if (/night|moon|midnight|stars?|dark|nocturnal/.test(txt)) mood = 'night';
   else if (/overcast|storm|fog|mist|cloud|rain|grey|gray/.test(txt)) mood = 'overcast';
 
-  const hasPersonCue = PERSON_RE.test(txt) || shot.framing === 'CU' || shot.framing === 'ECU' || shot.framing === 'MCU' || shot.framing === 'OTS';
+  const explicitPerson = PERSON_RE.test(shotTxt) || shot.framing === 'OTS';
+  const hasNatureOrObjectCue =
+    MOUNTAIN_RE.test(shotTxt) ||
+    WATER_RE.test(shotTxt) ||
+    CITY_RE.test(shotTxt) ||
+    FOREST_RE.test(shotTxt) ||
+    DESERT_RE.test(shotTxt) ||
+    SPACE_RE.test(shotTxt) ||
+    CELESTIAL_OBJECT_RE.test(shotTxt);
+  const hasProjectEnvCue =
+    MOUNTAIN_RE.test(txt) ||
+    WATER_RE.test(txt) ||
+    CITY_RE.test(txt) ||
+    FOREST_RE.test(txt) ||
+    DESERT_RE.test(txt) ||
+    SPACE_RE.test(txt);
+  const hasPersonCue =
+    explicitPerson ||
+    shot.framing === 'OTS' ||
+    ((shot.framing === 'CU' || shot.framing === 'ECU' || shot.framing === 'MCU') && !hasNatureOrObjectCue && !hasProjectEnvCue);
   let kind: SceneKind = 'mountains_sunrise';
 
-  if (MOUNTAIN_RE.test(txt) && !hasPersonCue) kind = 'mountains_sunrise';
-  else if (WATER_RE.test(txt) && !hasPersonCue) kind = 'water_horizon';
-  else if (CITY_RE.test(txt) && !hasPersonCue) kind = 'city_skyline';
-  else if (DESERT_RE.test(txt) && !hasPersonCue) kind = 'desert_dunes';
-  else if (FOREST_RE.test(txt) && !hasPersonCue) kind = 'forest_mist';
-  else if (SPACE_RE.test(txt) && !hasPersonCue) kind = 'space_cosmos';
+  if (MOUNTAIN_RE.test(txt) && !explicitPerson) kind = 'mountains_sunrise';
+  else if (WATER_RE.test(txt) && !explicitPerson) kind = 'water_horizon';
+  else if (CITY_RE.test(txt) && !explicitPerson) kind = 'city_skyline';
+  else if (DESERT_RE.test(txt) && !explicitPerson) kind = 'desert_dunes';
+  else if (FOREST_RE.test(txt) && !explicitPerson) kind = 'forest_mist';
+  else if (SPACE_RE.test(txt) && !explicitPerson) kind = 'space_cosmos';
+  else if (CELESTIAL_OBJECT_RE.test(shotTxt) && !explicitPerson) kind = 'mountains_sunrise';
   else if (hasPersonCue) kind = 'character_guide';
   else if (MOUNTAIN_RE.test(txt)) kind = 'mountains_sunrise';
   else if (WATER_RE.test(txt)) kind = 'water_horizon';

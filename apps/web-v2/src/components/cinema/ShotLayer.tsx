@@ -43,14 +43,16 @@ interface Props {
   guides?: boolean;
   /** Override the title entrance amount (1 = fully shown). */
   titleK?: number;
+  /** Shared project look string so grid/player classification matches MP4 export. */
+  projectLook?: string;
 }
 
 /** A shot's picture: backdrop or brief-grounded procedural scene, grade, effect stack and title. */
-function ShotLayer({ shot, aspect, progress = 0, guides = false, titleK }: Props) {
+function ShotLayer({ shot, aspect, progress = 0, guides = false, titleK, projectLook = '' }: Props) {
   const fx = shot.fx ?? {};
   const t = progress * shot.duration;
   const plate = getStock(fx.plate);
-  const scene = plate ? null : classifyCinemaScene(shot);
+  const scene = plate ? null : classifyCinemaScene(shot, projectLook);
   const look = lookStyles(fx.look, fx.lookAmount ?? 1);
   const eff = renderEffects(fx.effects, t);
   const filter = [look.filter, ...eff.frame.filter].filter(Boolean).join(' ') || undefined;
@@ -64,7 +66,7 @@ function ShotLayer({ shot, aspect, progress = 0, guides = false, titleK }: Props
         </div>
       ) : scene && scene.kind !== 'character_guide' ? (
         <div className="absolute inset-0" style={{ filter, transform }}>
-          <SceneCanvas shot={shot} aspect={aspect} progress={progress} />
+          <SceneCanvas shot={shot} aspect={aspect} progress={progress} projectLook={projectLook} />
         </div>
       ) : (
         <div className="absolute inset-0" style={{ filter, transform }}>

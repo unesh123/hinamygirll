@@ -6,6 +6,7 @@ interface Props {
   shot: Shot;
   index: number;
   aspect: CinemaAspect;
+  projectLook?: string;
   selected: boolean;
   dropTarget: boolean;
   onSelect: () => void;
@@ -15,7 +16,7 @@ interface Props {
   onDragEnd: () => void;
 }
 
-export default function ShotCard({ shot, index, aspect, selected, dropTarget, onSelect, onDragStart, onDragOver, onDrop, onDragEnd }: Props) {
+export default function ShotCard({ shot, index, aspect, projectLook = '', selected, dropTarget, onSelect, onDragStart, onDragOver, onDrop, onDragEnd }: Props) {
   const trans = transitionLabel(shot);
   return (
     <div
@@ -40,7 +41,7 @@ export default function ShotCard({ shot, index, aspect, selected, dropTarget, on
     >
       <button onClick={onSelect} className="block w-full text-left" aria-pressed={selected} aria-label={`Shot ${index + 1}: ${shot.title}`}>
         <div className="relative overflow-hidden rounded-t-xl">
-          <ShotLayer shot={shot} aspect={aspect} progress={0.5} guides titleK={1} />
+          <ShotLayer shot={shot} aspect={aspect} progress={0.5} guides titleK={1} projectLook={projectLook} />
           <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white/85 backdrop-blur">{String(index + 1).padStart(2, '0')}</span>
           <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white/85 backdrop-blur">{shot.duration.toFixed(1)}s</span>
         </div>

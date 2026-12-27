@@ -86,7 +86,7 @@ export default function ShotEditor({ project, shot, index, onChange, onDuplicate
 
       <div className="scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
         <div className="relative overflow-hidden rounded-lg" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-          <ShotLayer shot={shot} aspect={project.aspect} progress={progress} guides={!hover} titleK={hover ? undefined : 1} />
+          <ShotLayer shot={shot} aspect={project.aspect} progress={progress} guides={!hover} titleK={hover ? undefined : 1} projectLook={project.look} />
           {!hover && (
             <span className="pointer-events-none absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[9px] text-white/80">
               <Play size={8} /> Hover to preview

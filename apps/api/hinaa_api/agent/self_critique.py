@@ -64,10 +64,18 @@ class SelfCritiqueEngine:
                 persona_penalties += 0.35
                 feedback.append("Avoid robotic disclaimer / hedge; speak naturally as Hinaa.")
 
-        for pattern in UNNECESSARY_REFUSALS:
-            if pattern.search(text):
-                persona_penalties += 0.25
-                feedback.append("Softened refusal: provide helpful alternative instead of flat rejection.")
+        honest_limitation_explained = bool(
+            re.search(
+                r"\b(missing|not configured|api key|no key|unavailable|unsupported|instead|alternative|workaround|you can)\b",
+                text,
+                re.I,
+            )
+        )
+        if not honest_limitation_explained:
+            for pattern in UNNECESSARY_REFUSALS:
+                if pattern.search(text):
+                    persona_penalties += 0.25
+                    feedback.append("Softened refusal: provide helpful alternative instead of flat rejection.")
 
         persona_score = max(0.0, 1.0 - persona_penalties)
 
@@ -86,7 +94,7 @@ class SelfCritiqueEngine:
         # 3. Grounding / Hallucination Check
         grounding_score = 1.0
         facts_blob = "\n".join(str(f) for f in (context_facts or [])).lower()
-        # Catch fabricated render/audio telemetry when context_facts was explicitly supplied
+        # Catch fabricated render/audio/test receipts when context_facts was explicitly supplied
         if context_facts is not None:
             lufs_claims = re.findall(r"(-?\d+(?:\.\d+)?)\s*lufs\b", text, flags=re.I)
             for claim in lufs_claims:
@@ -101,13 +109,30 @@ class SelfCritiqueEngine:
             if re.search(r"\b(?:aac\s+\d+ch|h264\s+mp4)\b", text, flags=re.I) and "aac" not in facts_blob and "h264" not in facts_blob:
                 grounding_score -= 0.35
                 feedback.append("Unverified codec metadata cited without matching receipt.")
+            if re.search(r"\b(?:exit\s+code\s*0|exited\s+with\s+code\s*0|exit\s*0)\b", text, flags=re.I):
+                if "exit" not in facts_blob and "code 0" not in facts_blob and "returncode=0" not in facts_blob:
+                    grounding_score -= 0.40
+                    feedback.append("Unverified exit-code claim cited without matching command observation.")
+            if re.search(r"\baudio_md5_match\b|\bmd5\s+match(?:ed)?\b", text, flags=re.I):
+                if "audio_md5_match" not in facts_blob and "md5" not in facts_blob:
+                    grounding_score -= 0.40
+                    feedback.append("Unverified audio MD5 match claim cited without matching receipt.")
+            if re.search(r"\ball\s+tests\s+passed\b|\b\d+\s+passed\b", text, flags=re.I):
+                if "passed" not in facts_blob:
+                    grounding_score -= 0.40
+                    feedback.append("Unverified test-pass claim cited without matching test output.")
+            sha_claims = re.findall(r"\bsha256[:\s=]+([0-9a-f]{12,64})\b", text, flags=re.I)
+            for digest in sha_claims:
+                if digest.lower() not in facts_blob:
+                    grounding_score -= 0.40
+                    feedback.append(f"Unverified SHA-256 digest {digest[:12]}... not found in observations.")
         grounding_score = max(0.0, grounding_score)
 
-        # Overall composite score
+        # Overall composite score (grounding prioritized for Claude-level reliability)
         overall_score = (
-            persona_score * 0.40 +
-            helpfulness_score * 0.40 +
-            grounding_score * 0.20
+            persona_score * 0.25 +
+            helpfulness_score * 0.35 +
+            grounding_score * 0.40
         )
         passed = overall_score >= self.pass_threshold and grounding_score >= 0.65
 

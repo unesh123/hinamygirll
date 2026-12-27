@@ -346,6 +346,7 @@ export default function CinemaStudio({ provider, model, incoming }: { provider: 
                   shot={s}
                   index={i}
                   aspect={p.aspect}
+                  projectLook={p.look}
                   selected={s.id === selId}
                   dropTarget={drag != null && drag.over === i && drag.from !== i}
                   onSelect={() => setSelId(s.id === selId ? null : s.id)}

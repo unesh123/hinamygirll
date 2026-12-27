@@ -95,10 +95,10 @@ export default function Animatic({ project, start, onClose }: { project: CinemaP
             {tid && tp >= 0 && next ? (
               <>
                 <div style={{ aspectRatio: `${aspectRatio(project.aspect)}` }} />
-                <TransitionStage className="bg-black" frame={transitionFrame(tid, tp)} a={<ShotLayer shot={shot} aspect={project.aspect} progress={p} />} b={<ShotLayer shot={next} aspect={project.aspect} progress={0} />} />
+                <TransitionStage className="bg-black" frame={transitionFrame(tid, tp)} a={<ShotLayer shot={shot} aspect={project.aspect} progress={p} projectLook={project.look} />} b={<ShotLayer shot={next} aspect={project.aspect} progress={0} projectLook={project.look} />} />
               </>
             ) : (
-              <ShotLayer shot={shot} aspect={project.aspect} progress={p} />
+              <ShotLayer shot={shot} aspect={project.aspect} progress={p} projectLook={project.look} />
             )}
             {endFade > 0 && <div className="absolute inset-0 z-[5] bg-black" style={{ opacity: endFade }} />}
             {notes && (
