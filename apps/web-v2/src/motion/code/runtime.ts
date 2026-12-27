@@ -232,11 +232,21 @@ export function hinaRuntime() {
   const words = (str: string, tt: number, o: any = {}) => {
     const list = String(str).split(/\s+/).filter(Boolean);
     const start = o.start ?? 0, stagger = o.stagger ?? 0.08, dur = o.dur ?? 0.5, style = o.style ?? 'rise';
-    const size = o.size ?? fit(str, W * 0.84, o.weight ?? 700, o.family, o.tracking ?? 0);
-    const gap = size * 0.28;
+    const tracking = o.tracking ?? 0;
+    const safeMaxW = W * (H > W ? 0.8 : 0.88);
+    let size = o.size ?? fit(str, safeMaxW, o.weight ?? 700, o.family, tracking);
+    const gapFor = (sz: number) => Math.max(sz * 0.36, sz * (0.28 + tracking * 1.4));
+    let gap = gapFor(size);
     font(size, o.weight ?? 700, o.family);
-    const ws = list.map((w) => measure(w, size, o.weight ?? 700, o.family, o.tracking ?? 0));
-    const total = ws.reduce((a, b) => a + b, 0) + gap * (list.length - 1);
+    let ws = list.map((w) => measure(w, size, o.weight ?? 700, o.family, tracking));
+    let total = ws.reduce((a, b) => a + b, 0) + gap * Math.max(0, list.length - 1);
+    if (total > safeMaxW && total > 0) {
+      size = size * (safeMaxW / total);
+      gap = gapFor(size);
+      font(size, o.weight ?? 700, o.family);
+      ws = list.map((w) => measure(w, size, o.weight ?? 700, o.family, tracking));
+      total = ws.reduce((a, b) => a + b, 0) + gap * Math.max(0, list.length - 1);
+    }
     let x = (o.x ?? W / 2) - total / 2;
     const y = o.y ?? H / 2;
     list.forEach((w, i) => {
@@ -290,11 +300,16 @@ export function hinaRuntime() {
   const katana = (str: string, tt: number, o: any = {}) => {
     const start = o.start ?? 0.2, dur = o.dur ?? 0.9;
     const p = progress(tt, start, dur, 'outExpo');
-    const size = o.size ?? fit(str, W * 0.84, o.weight ?? 800, o.family, o.tracking ?? -0.02);
-    const x = o.x ?? W / 2, y = o.y ?? H / 2;
     const a = ((o.angle ?? -18) * Math.PI) / 180;
     const dir = [Math.cos(a), Math.sin(a)], n = [-dir[1], dir[0]];
-    const gap = (o.gap ?? size * 0.9) * p;
+    const isPortrait = H > W;
+    const safeFrac = isPortrait ? 0.72 : 0.82;
+    const baseFit = o.size ?? fit(str, W * safeFrac, o.weight ?? 800, o.family, o.tracking ?? -0.02);
+    const maxGap = Math.min(o.gap ?? baseFit * 0.45, W * (isPortrait ? 0.12 : 0.18));
+    const gapReserve = Math.abs(dir[0]) * maxGap + Math.abs(n[0]) * maxGap * 0.05;
+    const size = o.size ?? fit(str, Math.max(W * 0.3, W * safeFrac - gapReserve), o.weight ?? 800, o.family, o.tracking ?? -0.02);
+    const x = o.x ?? W / 2, y = o.y ?? H / 2;
+    const gap = Math.min(o.gap ?? size * 0.45, maxGap) * p;
     const R = Math.hypot(W, H) * 2;
     const appear = progress(tt, start - 0.35, 0.3, 'outCubic');
     for (const side of [1, -1]) {

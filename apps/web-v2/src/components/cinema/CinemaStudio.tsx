@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Clapperboard, Copy, Download, FileJson, Library, Loader2, Play, Plus, Redo2, Trash2, Undo2, Wand2, X } from 'lucide-react';
+import { Check, Clapperboard, Copy, Download, FileJson, Film, Library, Loader2, Play, Plus, Redo2, Trash2, Undo2, Wand2, X } from 'lucide-react';
 import Animatic from '@/components/cinema/Animatic';
 import ResourceLibrary, { type LibraryTab } from '@/components/cinema/library/ResourceLibrary';
 import ShotCard from '@/components/cinema/ShotCard';
 import ShotEditor from '@/components/cinema/ShotEditor';
 import { useCinema } from '@/hooks/useCinema';
 import { useCinemaLibrary } from '@/hooks/useCinemaLibrary';
+import { canExportAnimaticMp4, exportCinemaAnimaticMp4 } from '@/cinema/exportAnimatic';
 import { applyPick, type LibraryPick, type PickScope } from '@/cinema/fx/apply';
 import { applyStoryboard, ASPECTS, runtime, timecode, toMarkdown, type CinemaProject } from '@/cinema/model';
 import { draftStoryboard, type ProviderStatus } from '@/lib/agent';
@@ -60,6 +61,8 @@ export default function CinemaStudio({ provider, model, incoming }: { provider: 
   const [draftError, setDraftError] = useState('');
   const [playFrom, setPlayFrom] = useState<number | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exporting, setExporting] = useState<{ progress: number; stage: string; cancel: () => void } | null>(null);
+  const [exportNote, setExportNote] = useState('');
   const [copied, setCopied] = useState(false);
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const [libTab, setLibTab] = useState<LibraryTab | null>(null);
@@ -124,6 +127,29 @@ export default function CinemaStudio({ provider, model, incoming }: { provider: 
       setTimeout(() => setCopied(false), 1500);
     } catch {
       download(`${slug(p.title)}-shotlist.md`, toMarkdown(p), 'text/markdown');
+    }
+  };
+
+  const runVideoExport = async () => {
+    if (!p.shots.length || exporting) return;
+    setExportOpen(false);
+    setExportNote('');
+    const ac = new AbortController();
+    setExporting({ progress: 0, stage: 'Preparing procedural animatic MP4', cancel: () => ac.abort() });
+    try {
+      const res = await exportCinemaAnimaticMp4({
+        project: p,
+        fps: 24,
+        maxSide: 1280,
+        includeTitles: true,
+        signal: ac.signal,
+        onProgress: (progress, stage) => setExporting((x) => (x ? { ...x, progress, stage } : null)),
+      });
+      setExportNote(`Saved ${res.filename} (${res.width}×${res.height}, ${(res.bytes / 1e6).toFixed(2)} MB, silent procedural animatic)`);
+    } catch (e) {
+      if (!ac.signal.aborted) setExportNote(`Export failed: ${(e as Error).message}`);
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -218,7 +244,15 @@ export default function CinemaStudio({ provider, model, incoming }: { provider: 
                   <span className="hidden sm:inline">Export</span>
                 </button>
                 {exportOpen && (
-                  <div className="hairline absolute right-0 top-full z-20 mt-1 w-52 animate-pop rounded-lg border bg-raised p-1 shadow-xl" onMouseLeave={() => setExportOpen(false)}>
+                  <div className="hairline absolute right-0 top-full z-20 mt-1 w-56 animate-pop rounded-lg border bg-raised p-1 shadow-xl" onMouseLeave={() => setExportOpen(false)}>
+                    <button
+                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-ink hover:bg-line/[0.08] disabled:opacity-45"
+                      disabled={!p.shots.length || !canExportAnimaticMp4() || !!exporting}
+                      onClick={() => void runVideoExport()}
+                      title={canExportAnimaticMp4() ? 'Export playable H.264 MP4 animatic (silent)' : 'WebCodecs MP4 export requires Chrome, Edge, or Safari'}
+                    >
+                      <Film size={13} className="text-accent" /> Export animatic MP4
+                    </button>
                     <button className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-dim hover:bg-line/[0.06] hover:text-ink" onClick={copyMarkdown}>
                       {copied ? <Check size={13} className="text-ok" /> : <Copy size={13} />} {copied ? 'Copied shot list' : 'Copy shot list'}
                     </button>
@@ -278,6 +312,19 @@ export default function CinemaStudio({ provider, model, incoming }: { provider: 
                 />
               ))}
             </div>
+          )}
+          {exporting && (
+            <div className="mt-2.5 flex items-center gap-3 rounded-lg bg-line/[0.05] px-3 py-2 text-xs">
+              <Loader2 size={13} className="animate-spin text-accent" />
+              <span className="min-w-0 flex-1 truncate text-ink">{exporting.stage}</span>
+              <span className="font-mono text-[11px] text-faint">{Math.round(exporting.progress * 100)}%</span>
+              <button className="text-faint hover:text-err" onClick={exporting.cancel} aria-label="Cancel MP4 export">
+                <X size={13} />
+              </button>
+            </div>
+          )}
+          {!exporting && exportNote && (
+            <p className="mt-2 text-[11.5px] text-dim">{exportNote}</p>
           )}
         </div>
 

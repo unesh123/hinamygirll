@@ -1,7 +1,9 @@
 import { memo } from 'react';
 import FrameGuide from '@/components/cinema/FrameGuide';
+import SceneCanvas from '@/components/cinema/SceneCanvas';
 import TitleLayer from '@/components/cinema/TitleLayer';
 import { aspectRatio, type CinemaAspect, type Shot } from '@/cinema/model';
+import { classifyCinemaScene } from '@/cinema/sceneRenderer';
 import { lookStyles, renderEffects } from '@/cinema/fx/looks';
 import { getStock } from '@/cinema/fx/stock';
 import { titleProgress } from '@/cinema/fx/titles';
@@ -43,11 +45,12 @@ interface Props {
   titleK?: number;
 }
 
-/** A shot's picture: backdrop or schematic frame, grade, effect stack and title. */
+/** A shot's picture: backdrop or brief-grounded procedural scene, grade, effect stack and title. */
 function ShotLayer({ shot, aspect, progress = 0, guides = false, titleK }: Props) {
   const fx = shot.fx ?? {};
   const t = progress * shot.duration;
   const plate = getStock(fx.plate);
+  const scene = plate ? null : classifyCinemaScene(shot);
   const look = lookStyles(fx.look, fx.lookAmount ?? 1);
   const eff = renderEffects(fx.effects, t);
   const filter = [look.filter, ...eff.frame.filter].filter(Boolean).join(' ') || undefined;
@@ -58,6 +61,10 @@ function ShotLayer({ shot, aspect, progress = 0, guides = false, titleK }: Props
       {plate ? (
         <div className="absolute inset-0" style={{ transform: [transform, kenBurns(shot.move, progress)].filter(Boolean).join(' '), willChange: 'transform' }}>
           <div className="absolute inset-0" style={{ background: plate.background, backgroundSize: plate.size ?? 'cover', filter }} />
+        </div>
+      ) : scene && scene.kind !== 'character_guide' ? (
+        <div className="absolute inset-0" style={{ filter, transform }}>
+          <SceneCanvas shot={shot} aspect={aspect} progress={progress} />
         </div>
       ) : (
         <div className="absolute inset-0" style={{ filter, transform }}>

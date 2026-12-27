@@ -28,11 +28,12 @@ function drawTitle(c: Ctx, comp: Comp, t: number, W: number, H: number, s: numbe
 
   switch (comp.preset) {
     case 'katana': {
-      const L = layoutLine(c, text, v.weight, v.scale, v.tracking, W, H, v.x, v.y);
       const a = p.angle * deg;
       const dir = [Math.cos(a), Math.sin(a)];
       const n = [-dir[1], dir[0]];
       const d = p.gap * v.fx;
+      const splitReserve = Math.abs(dir[0]) * p.gap + Math.abs(n[0]) * p.gap * 0.06 + (H > W ? W * 0.08 : 0);
+      const L = layoutLine(c, text, v.weight, v.scale, v.tracking, W, H, v.x, v.y, H > W ? 0.78 : 0.84, splitReserve);
       const R = Math.hypot(W, H) * 2;
       withLayerTransform(c, L, v, () => {
         for (const side of [1, -1]) {
@@ -108,13 +109,14 @@ function drawTitle(c: Ctx, comp: Comp, t: number, W: number, H: number, s: numbe
       const shake = dt >= 0 ? p.shake * Math.exp(-8 * dt) : 0;
       const sx = shake * Math.sin(2 * Math.PI * 18 * dt);
       const sy = shake * 0.6 * Math.cos(2 * Math.PI * 14 * dt);
-      const L = layoutLine(c, text, v.weight, v.scale, v.tracking, W, H, v.x + sx, v.y + sy);
+      const trailStep = 60 * Math.min(1, W / 1920);
+      const L = layoutLine(c, text, v.weight, v.scale, v.tracking, W, H, v.x + sx, v.y + sy, H > W ? 0.78 : 0.84, p.shake * 2);
       withLayerTransform(c, L, v, () => {
         if (dt < 0) {
           for (let k = 4; k >= 1; k--) {
             c.save();
             c.globalAlpha *= 0.12 * (5 - k) * v.fx;
-            c.translate(-k * 60 * v.fx, 0);
+            c.translate(-k * trailStep * v.fx, 0);
             drawGlyphs(c, L, accent);
             c.restore();
           }

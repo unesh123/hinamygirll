@@ -10,24 +10,51 @@ export const DISPLAY = '"Space Grotesk", Inter, sans-serif';
 export const MONO = '"JetBrains Mono", ui-monospace, monospace';
 export const deg = Math.PI / 180;
 
-export function layoutLine(c: Ctx, text: string, weight: number, scale: number, tracking: number, W: number, H: number, x = 0, y = 0): Layout {
-  c.font = `700 100px ${DISPLAY}`;
+export function layoutLine(
+  c: Ctx,
+  text: string,
+  weight: number,
+  scale: number,
+  tracking: number,
+  W: number,
+  H: number,
+  x = 0,
+  y = 0,
+  maxWidthFraction?: number,
+  extraHorizontalMarginPx = 0,
+): Layout {
+  const safeFrac = maxWidthFraction ?? (H > W ? 0.78 : 0.84);
+  const maxWidth = Math.max(W * 0.25, W * safeFrac - Math.max(0, extraHorizontalMarginPx));
+  c.font = `${Math.round(weight)} 100px ${DISPLAY}`;
   const w100 = c.measureText(text).width + tracking * 100 * Math.max(0, text.length - 1);
-  const size = Math.min(H * 0.3, (W * 0.84) / Math.max(0.3, w100 / 100)) * scale;
-  const font = `${Math.round(weight)} ${size}px ${DISPLAY}`;
+  let size = Math.min(H * 0.26, maxWidth / Math.max(0.3, w100 / 100)) * scale;
+  let font = `${Math.round(weight)} ${size}px ${DISPLAY}`;
   c.font = font;
-  const glyphs: Glyph[] = [];
-  let cursor = 0;
-  for (const ch of text) {
-    const w = c.measureText(ch).width;
-    glyphs.push({ ch, x: cursor, w });
-    cursor += w + tracking * size;
+
+  const measureGlyphs = (sz: number) => {
+    const out: Glyph[] = [];
+    let cursor = 0;
+    for (const ch of text) {
+      const w = c.measureText(ch).width;
+      out.push({ ch, x: cursor, w });
+      cursor += w + tracking * sz;
+    }
+    return { glyphs: out, total: Math.max(0, cursor - tracking * sz) };
+  };
+
+  let measured = measureGlyphs(size);
+  // Guarantee safe-area fit even after kerning/font rounding, preserving explicit scale <= 1
+  if (measured.total > maxWidth && measured.total > 0) {
+    size = size * (maxWidth / measured.total);
+    font = `${Math.round(weight)} ${size}px ${DISPLAY}`;
+    c.font = font;
+    measured = measureGlyphs(size);
   }
-  const total = cursor - tracking * size;
+
   const cx = W / 2 + x;
   const cy = H / 2 + y;
-  for (const g of glyphs) g.x += cx - total / 2;
-  return { size, font, glyphs, y: cy + size * 0.35, cx, cy, total };
+  for (const g of measured.glyphs) g.x += cx - measured.total / 2;
+  return { size, font, glyphs: measured.glyphs, y: cy + size * 0.35, cx, cy, total: measured.total };
 }
 
 export function drawGlyphs(c: Ctx, L: Layout, color: string, per?: (i: number, g: Glyph) => GlyphFx | null, mode: 'fill' | 'stroke' = 'fill') {
