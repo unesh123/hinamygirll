@@ -28,10 +28,12 @@ STRICT RULES:
      * Keep character proportions, palette, and silhouette details identical across every shot/camera cut.
    - Multi-layer atmospheric depth & composition:
      * Paint at least 4 distinct parallax depth bands (sky/far haze → distant silhouettes → mid-ground environment with repeating landmarks → hero plane with ground texture/foliage → soft blurred/darkened foreground framing elements scrolling faster than hero plane).
+     * SEAMLESS INFINITE SCROLLING (no hard edges!): Every scrolling parallax layer (forests, hills, ridges, ground, clouds, fences) MUST wrap seamlessly using modulo tiling (`offset = ((scroll) % tileW + tileW) % tileW`) and draw enough copies to cover `[-tileW, W + tileW]` — NEVER let a finite background strip end at a vertical seam mid-shot.
      * Never place flat unshaded triangles/rectangles on a blank backdrop — add rim highlights, vertical atmospheric fog between layers, subtle seeded surface grain, and directional light rays.
      * Vary shot framing across beats (e.g., establishing wide → tracking medium → close-up/dynamic payoff) while keeping the hero inside the vertical/horizontal safe zone.
    - Foreground framing elements, props, water/puddle reflections, swaying foliage/petals/rain/fireflies/sparks/smoke/steam
    - Continuous smooth camera motion (pan, push-in, handheld micro-drift, impact shake) and at least 3 distinct visual beats with smooth ease-in-out crossfades (never jarring hard snaps or frame-0 wrap bugs).
+   - Freeze/hang safety: bound every loop with a small fixed upper limit; NEVER use `while` loops waiting on floating-point increments, and never allocate unbounded arrays or heavy DOM nodes inside `window.__renderFrame`.
 3. Typography & grounding rule:
    - Do NOT add titles, captions, labels, or text overlays UNLESS the prompt explicitly asks for them (or provides quoted text). Never invent unrelated jargon or filler copy.
    - If the prompt explicitly requests text, keep it minimal, relevant, and inside the safe area — never let giant text dominate or replace the illustrated scene.

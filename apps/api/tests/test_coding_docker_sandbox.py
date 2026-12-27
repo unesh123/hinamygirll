@@ -172,3 +172,83 @@ def test_resume_task_fails_closed_without_docker(tmp_path: Path, monkeypatch: py
     monkeypatch.setattr(svc2, "get_sandbox_status", lambda: no_docker_report)
     with pytest.raises(PermissionError, match="Refusing silent host-process fallback"):
         svc2.resume_task("resume-hi-01")
+
+
+@pytest.mark.asyncio
+async def test_multifile_project_fail_repair_pass_in_docker(tmp_path: Path) -> None:
+    """End-to-end nontrivial multi-file project: snapshot -> buggy patch -> failing Docker test -> repair -> pass."""
+    if not _docker_local_ready():
+        pytest.skip("Docker daemon or local python:3.11-slim image not available")
+
+    ws = tmp_path / "ledger_app"
+    (ws / "src").mkdir(parents=True)
+    (ws / "tests").mkdir(parents=True)
+    (ws / "src" / "__init__.py").write_text("", encoding="utf-8")
+    (ws / "src" / "money.py").write_text(
+        "def format_cents(cents: int) -> str:\n"
+        "    return f'${cents / 100:.2f}'\n",
+        encoding="utf-8",
+    )
+    (ws / "src" / "cart.py").write_text(
+        "from src.money import format_cents\n\n"
+        "def total_cents(items: list[dict]) -> int:\n"
+        "    return sum(i['price_cents'] * i.get('qty', 1) for i in items)\n\n"
+        "def summary(items: list[dict]) -> str:\n"
+        "    return format_cents(total_cents(items))\n",
+        encoding="utf-8",
+    )
+    (ws / "tests" / "test_cart.py").write_text(
+        "import unittest\n"
+        "from src.cart import total_cents, summary\n\n"
+        "class TestCart(unittest.TestCase):\n"
+        "    def test_total_with_qty(self):\n"
+        "        items = [{'price_cents': 500, 'qty': 2}, {'price_cents': 250, 'qty': 1}]\n"
+        "        self.assertEqual(total_cents(items), 1250)\n"
+        "        self.assertEqual(summary(items), '$12.50')\n\n"
+        "    def test_discount_floors_at_zero(self):\n"
+        "        items = [{'price_cents': 500, 'qty': 1}, {'price_cents': -900, 'qty': 1}]\n"
+        "        self.assertEqual(total_cents(items), 0)\n\n"
+        "if __name__ == '__main__':\n"
+        "    unittest.main()\n",
+        encoding="utf-8",
+    )
+
+    store_dir = tmp_path / "tasks"
+    svc = CodingService(storage_dir=store_dir)
+    spec = CodingTaskSpec(
+        task_id="multifile-repair-01",
+        objective="Floor cart total at zero while preserving qty math",
+        workspace_path=str(ws),
+        require_high_security=True,
+        max_repair_iterations=2,
+    )
+    loop = svc.create_task(spec)
+    assert isinstance(loop.sandbox, DockerContainerAdapter)
+    assert loop.status.backend_type == IsolationBackendType.DOCKER_CONTAINER
+
+    status = await loop.execute_task(
+        target_file="src/cart.py",
+        target_content="    return sum(i['price_cents'] * i.get('qty', 1) for i in items)",
+        # Induced bug: drops qty multiplier -> fails test_total_with_qty in Docker!
+        replacement_content="    return max(0, sum(i['price_cents'] for i in items))",
+        test_command=["python3", "-m", "unittest", "discover", "-s", "tests", "-v"],
+        repair_patches=[
+            {
+                "target_file": "src/cart.py",
+                "target_content": "    return max(0, sum(i['price_cents'] for i in items))",
+                "replacement_content": "    return max(0, sum(i['price_cents'] * i.get('qty', 1) for i in items))",
+            }
+        ],
+    )
+    assert status.backend_type == IsolationBackendType.DOCKER_CONTAINER
+    assert status.state.value == "COMPLETED", f"state={status.state} err={status.error}"
+    assert len(status.step_results) == 2
+    assert status.step_results[0].exit_code == 1
+    assert status.step_results[1].exit_code == 0
+    assert any("exit code 0" in ev for ev in status.verification_evidence)
+    events = svc.get_events("multifile-repair-01")
+    event_types = [e.type for e in events]
+    assert "run.started" in event_types
+    assert "run.completed" in event_types
+    assert "max(0, sum(i['price_cents'] * i.get('qty', 1) for i in items))" in (ws / "src" / "cart.py").read_text(encoding="utf-8")
+
