@@ -20,6 +20,7 @@ from hinaa_api.coding.models import (
 )
 from hinaa_api.coding.policy import CodingSecurityPolicy
 from hinaa_api.runtime_paths import project_root
+from hinaa_api.sandbox.docker_adapter import DockerContainerAdapter
 from hinaa_api.sandbox.isolation_base import IsolationBackendType, SandboxAdapter
 from hinaa_api.sandbox.process_adapter import RestrictedProcessAdapter
 from hinaa_api.sandbox.runtime_discovery import IsolationHealthReport, RuntimeDiscovery
@@ -106,9 +107,36 @@ class CodingService:
         """Returns the current host isolation health report."""
         return RuntimeDiscovery.get_health_report()
 
-    def _build_sandbox(self, workspace: Path, report: IsolationHealthReport) -> SandboxAdapter:
-        # Keep RestrictedProcessAdapter as default on host/Windows; use Docker only when explicitly healthy
-        return RestrictedProcessAdapter(workspace_root=workspace)
+    def _adapter_backend_type(self, sandbox: SandboxAdapter) -> IsolationBackendType:
+        if isinstance(sandbox, DockerContainerAdapter):
+            return IsolationBackendType.DOCKER_CONTAINER
+        return IsolationBackendType.RESTRICTED_HOST_PROCESS
+
+    def _build_sandbox(
+        self,
+        workspace: Path,
+        report: IsolationHealthReport,
+        *,
+        require_high_security: bool = False,
+        docker_image: str = "python:3.11-slim",
+    ) -> SandboxAdapter:
+        docker_ready = (
+            IsolationBackendType.DOCKER_CONTAINER in report.available_backends
+            and RuntimeDiscovery.probe_docker_image(docker_image)
+        )
+        if docker_ready:
+            return DockerContainerAdapter(workspace_root=workspace, image=docker_image)
+
+        if require_high_security:
+            raise PermissionError(
+                f"High-security container isolation requested, but Docker daemon or local image '{docker_image}' "
+                "is unavailable. Refusing silent host-process fallback."
+            )
+
+        if IsolationBackendType.RESTRICTED_HOST_PROCESS in report.available_backends:
+            return RestrictedProcessAdapter(workspace_root=workspace)
+
+        raise PermissionError("No sandbox execution backend is available on this host.")
 
     def _wire_loop(self, spec: CodingTaskSpec, sandbox: SandboxAdapter, initial_status: Optional[CodingTaskStatus] = None) -> AutonomousCodingLoop:
         def event_dispatcher(evt: CodingTaskEvent) -> None:
@@ -135,21 +163,17 @@ class CodingService:
         return loop
 
     def create_task(self, spec: CodingTaskSpec) -> AutonomousCodingLoop:
-        """Initializes a new durable coding task with appropriate sandbox adapter."""
+        """Initializes a new durable coding task with truthful, fail-closed sandbox selection."""
         workspace = Path(spec.workspace_path).resolve()
         report = self.get_sandbox_status()
 
-        if spec.require_high_security and report.primary_backend not in {
-            IsolationBackendType.DOCKER_CONTAINER,
-            IsolationBackendType.WSL2_MICROVM,
-        }:
-            raise PermissionError(
-                "High-security container isolation requested, but host currently only supports RESTRICTED_HOST_PROCESS."
-            )
-
-        sandbox = self._build_sandbox(workspace, report)
+        sandbox = self._build_sandbox(
+            workspace,
+            report,
+            require_high_security=bool(spec.require_high_security),
+        )
         loop = self._wire_loop(spec, sandbox)
-        loop.status.backend_type = report.primary_backend
+        loop.status.backend_type = self._adapter_backend_type(sandbox)
         self._persist_task_record(spec.task_id, spec, loop.status)
         return loop
 
@@ -254,8 +278,13 @@ class CodingService:
         if not workspace.exists():
             return None
         report = self.get_sandbox_status()
-        sandbox = self._build_sandbox(workspace, report)
+        sandbox = self._build_sandbox(
+            workspace,
+            report,
+            require_high_security=bool(spec.require_high_security),
+        )
         loop = self._wire_loop(spec, sandbox, initial_status=status)
+        loop.status.backend_type = self._adapter_backend_type(sandbox)
         if isinstance(rec.get("artifacts"), list):
             for art in rec["artifacts"]:
                 self.register_artifact(task_id, art)

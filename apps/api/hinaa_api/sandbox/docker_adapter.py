@@ -69,18 +69,36 @@ class DockerContainerAdapter(SandboxAdapter):
                 security_violations=violations,
             )
 
-        container_name = f"hinaa_box_{int(time.time()*1000)}"
+        container_name = f"hinaa_box_{int(time.time()*1000)}_{os.getpid()}"
 
-        # Build hardened docker run arguments
+        # Enforce workspace boundary for cwd inside the container
+        try:
+            resolved_cwd = cwd.resolve()
+            rel_cwd = resolved_cwd.relative_to(self.workspace_root)
+            container_cwd = "/workspace" if str(rel_cwd) == "." else f"/workspace/{rel_cwd.as_posix()}"
+        except ValueError:
+            return ExecutionResult(
+                command=cmd_args,
+                exit_code=126,
+                stdout="",
+                stderr="Security Policy Violation: WORKSPACE_ESCAPE_REJECTED",
+                duration_ms=0.0,
+                backend_type=IsolationBackendType.DOCKER_CONTAINER,
+                security_violations=["WORKSPACE_ESCAPE_REJECTED"],
+            )
+
+        # Build hardened docker run arguments (never pulls images; non-root; capability-dropped)
         docker_cmd = [
             "docker", "run", "--rm",
+            "--pull=never",
             f"--name={container_name}",
             f"--memory={lim.memory_mb_limit}m",
             f"--pids-limit={lim.max_pids}",
             "--security-opt=no-new-privileges",
             "--cap-drop=ALL",
+            "--tmpfs", "/tmp:rw,nosuid,size=64m",
             "-v", f"{self.workspace_root}:/workspace:rw",
-            "-w", "/workspace",
+            "-w", container_cwd,
             "-u", "1000:1000",
         ]
 

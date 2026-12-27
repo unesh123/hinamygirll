@@ -57,6 +57,22 @@ class RuntimeDiscovery:
             return False
 
     @classmethod
+    def probe_docker_image(cls, image: str = "python:3.11-slim") -> bool:
+        """Checks whether the required container image is already present locally (never pulls)."""
+        if not shutil.which("docker"):
+            return False
+        try:
+            res = subprocess.run(
+                ["docker", "image", "inspect", image],
+                capture_output=True,
+                timeout=5,
+                check=False,
+            )
+            return res.returncode == 0
+        except Exception:
+            return False
+
+    @classmethod
     def probe_wsl2(cls) -> bool:
         """Checks if WSL2 is installed and responsive on Windows."""
         if platform.system().lower() != "windows":
