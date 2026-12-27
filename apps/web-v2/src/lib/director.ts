@@ -421,17 +421,20 @@ export async function runDirector(
 
     const patchCall = (id: string, patch: Partial<ToolCall>) =>
       update((a) => ({ ...a, steps: a.steps.map((s) => (s.id === stepId ? { ...s, calls: s.calls.map((c) => (c.id === id ? { ...c, ...patch } : c)) } : s)) }));
-    const ctx: Ctx = { goal, model, visionModel, signal, artifacts, files: freshFiles, nextId, media, brand };
-    const results = await Promise.allSettled(calls.map((c, i) => runTool(c.tool, c.args, ctx, (p) => patchCall(traced[i].id, p))));
-    if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
 
-    results.forEach((res, i) => {
+    type ToolOut = Awaited<ReturnType<typeof runTool>>;
+    const results: PromiseSettledResult<ToolOut>[] = new Array(calls.length);
+    const createdInStep: string[] = [];
+    const applyOutcome = (i: number, res: PromiseSettledResult<ToolOut>) => {
+      results[i] = res;
       const call = traced[i];
       const tool = calls[i].tool;
       if (res.status === 'fulfilled') {
         const art = res.value.artifact;
         if (art) {
-          artifacts = artifacts.some((x) => x.id === art.id) ? artifacts.map((x) => (x.id === art.id ? art : x)) : [...artifacts, art];
+          const existed = artifacts.some((x) => x.id === art.id);
+          artifacts = existed ? artifacts.map((x) => (x.id === art.id ? art : x)) : [...artifacts, art];
+          if (!existed && tool !== 'review') createdInStep.push(art.id);
           call.artifactId = art.id;
           touched.add(art.id);
         }
@@ -446,7 +449,36 @@ export async function runDirector(
         log.push(`${tool} FAILED: ${call.summary}`);
       }
       call.endedAt = Date.now();
-    });
+    };
+
+    // Wave 1: creators / editors / lookups run first so same-step reviews can see newly produced artifacts.
+    const workIdx = calls.map((c, i) => (c.tool === 'review' ? -1 : i)).filter((i) => i >= 0);
+    const reviewIdx = calls.map((c, i) => (c.tool === 'review' ? i : -1)).filter((i) => i >= 0);
+
+    if (workIdx.length) {
+      const ctx1: Ctx = { goal, model, visionModel, signal, artifacts, files: freshFiles, nextId, media, brand };
+      const settled1 = await Promise.allSettled(workIdx.map((i) => runTool(calls[i].tool, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p))));
+      if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
+      settled1.forEach((res, k) => applyOutcome(workIdx[k], res));
+    }
+
+    // Wave 2: reviews execute against the freshly updated artifact list.
+    if (reviewIdx.length) {
+      const ctx2: Ctx = { goal, model, visionModel, signal, artifacts, files: freshFiles, nextId, media, brand };
+      const settled2 = await Promise.allSettled(
+        reviewIdx.map((i) => {
+          const origArgs = calls[i].args;
+          const targetId = typeof origArgs.artifact === 'string' ? origArgs.artifact : '';
+          const exists = targetId && artifacts.some((a) => a.id === targetId);
+          // If the model referenced an unallocated/guessed id while Wave 1 created exactly one artifact, bind to it.
+          const resolvedArgs = !exists && createdInStep.length === 1 ? { ...origArgs, artifact: createdInStep[0] } : origArgs;
+          return runTool('review', resolvedArgs, ctx2, (p) => patchCall(traced[i].id, p));
+        }),
+      );
+      if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
+      settled2.forEach((res, k) => applyOutcome(reviewIdx[k], res));
+    }
+
     const doneSteps = traced.map((c) => ({ ...c }));
     const snapshot = artifacts.filter((a) => touched.has(a.id));
     update((a) => ({

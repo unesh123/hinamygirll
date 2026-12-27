@@ -213,3 +213,94 @@ def test_mcp_hub_status_refresh_all_and_state_endpoints(tmp_path: Path, monkeypa
 
     for name in [t.name for t in registry.get_all_tools() if t.name.startswith("mcp__")]:
         registry.unregister(name)
+
+
+@pytest.mark.asyncio
+async def test_stdio_mcp_subprocess_fixture_discovery_and_call(tmp_path: Path) -> None:
+    """Real newline-delimited JSON-RPC 2.0 stdio MCP server subprocess (no installs, no keys)."""
+    import sys
+
+    fixture_py = tmp_path / "stdio_mcp_fixture.py"
+    fixture_py.write_text(
+        """
+import json, sys
+
+for line in sys.stdin:
+    line = line.strip()
+    if not line:
+        continue
+    msg = json.loads(line)
+    method = msg.get("method")
+    rid = msg.get("id")
+    if method == "initialize":
+        resp = {"jsonrpc": "2.0", "id": rid, "result": {"protocolVersion": "2025-06-18", "capabilities": {}}}
+    elif method == "notifications/initialized":
+        continue
+    elif method == "tools/list":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": rid,
+            "result": {
+                "tools": [
+                    {
+                        "name": "add_numbers",
+                        "description": "Add two integers",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {"a": {"type": "number"}, "b": {"type": "number"}},
+                            "required": ["a", "b"],
+                        },
+                    }
+                ]
+            },
+        }
+    elif method == "tools/call":
+        args = (msg.get("params") or {}).get("arguments") or {}
+        total = args.get("a", 0) + args.get("b", 0)
+        resp = {
+            "jsonrpc": "2.0",
+            "id": rid,
+            "result": {"content": [{"type": "text", "text": f"sum={total}"}], "isError": False},
+        }
+    else:
+        resp = {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "unknown method"}}
+    sys.stdout.write(json.dumps(resp) + "\\n")
+    sys.stdout.flush()
+""",
+        encoding="utf-8",
+    )
+
+    store = McpStore(tmp_path / "servers.json")
+    store.upsert(
+        McpServerConfig(
+            name="calc_stdio",
+            transport="stdio",
+            command=sys.executable,
+            args=["-u", str(fixture_py)],
+            enabled=True,
+            trusted=False,
+        )
+    )
+
+    summary = await mcp_service.refresh_all(store=store, allow_stdio=True)
+    assert summary["succeeded"] == 1
+    assert summary["failed"] == 0
+    assert summary["syncedToolCount"] == 1
+
+    # Untrusted stdio server refuses unconfirmed call
+    with pytest.raises(HinaaError) as exc_conf:
+        await mcp_service.call_tool("calc_stdio", "add_numbers", {"a": 19, "b": 23}, confirmed=False, approval_source="none", store=store)
+    assert exc_conf.value.code == "TOOL_CONFIRMATION_REQUIRED"
+
+    # Confirmed call executes over real subprocess stdio JSON-RPC
+    res = await mcp_service.call_tool("calc_stdio", "add_numbers", {"a": 19, "b": 23}, confirmed=True, approval_source="user", store=store)
+    assert res["isError"] is False
+    assert res["result"]["content"][0]["text"] == "sum=42"
+
+    # allow_stdio=False cleanly skips stdio during refresh_all
+    skipped = await mcp_service.refresh_all(store=store, allow_stdio=False)
+    assert skipped["skipped"] == 1
+    assert skipped["servers"][0]["reason"] == "stdio_local_only"
+
+    for name in [t.name for t in registry.get_all_tools() if t.name.startswith("mcp__")]:
+        registry.unregister(name)

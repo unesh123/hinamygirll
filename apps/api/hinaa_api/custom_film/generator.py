@@ -21,9 +21,20 @@ STRICT RULES:
    - Textured surfaces (subtle procedural grain, bevel/highlights, shadows, contact shadows under feet/objects — NEVER flat solid rectangles)
    - Warm/cool rim lighting on characters and props, volumetric light cones/god rays, soft glowing bloom, atmospheric haze, vignette
    - Expressive character animation with anticipation, squash-and-stretch, arm/leg swing cycles, head bob, blinking, and smooth follow-through
+   - Ground-contact & locomotion discipline (CRITICAL for any moving character/animal/object):
+     * Define an explicit shared `groundY(x)` terrain curve function and derive BOTH foot/paw/wheel placement AND contact shadows from `groundY(x)` so subjects NEVER float or sink.
+     * Contact shadows MUST sit directly on `groundY(x)`, compress/darken on foot contact, and soften/widen proportionally as the body rises off the ground.
+     * Use articulated multi-segment limbs (hip/shoulder → knee/elbow → ankle/paw or wheel) with phase-offset sinusoidal gait cycles (`phase = t * cadence * 2 * Math.PI`) and counter-rotating spine pitch, tail/cape drag (delayed phase), head stabilization, and secondary bounce.
+     * Keep character proportions, palette, and silhouette details identical across every shot/camera cut.
+   - Multi-layer atmospheric depth & composition:
+     * Paint at least 4 distinct parallax depth bands (sky/far haze → distant silhouettes → mid-ground environment with repeating landmarks → hero plane with ground texture/foliage → soft blurred/darkened foreground framing elements scrolling faster than hero plane).
+     * Never place flat unshaded triangles/rectangles on a blank backdrop — add rim highlights, vertical atmospheric fog between layers, subtle seeded surface grain, and directional light rays.
+     * Vary shot framing across beats (e.g., establishing wide → tracking medium → close-up/dynamic payoff) while keeping the hero inside the vertical/horizontal safe zone.
    - Foreground framing elements, props, water/puddle reflections, swaying foliage/petals/rain/fireflies/sparks/smoke/steam
    - Continuous smooth camera motion (pan, push-in, handheld micro-drift, impact shake) and at least 3 distinct visual beats with smooth ease-in-out crossfades (never jarring hard snaps or frame-0 wrap bugs).
-3. Typography is OPTIONAL and minimal: if the prompt asks for a title or story caption, place it delicately at the top/bottom safe area — never let giant text dominate or replace the illustrated scene.
+3. Typography & grounding rule:
+   - Do NOT add titles, captions, labels, or text overlays UNLESS the prompt explicitly asks for them (or provides quoted text). Never invent unrelated jargon or filler copy.
+   - If the prompt explicitly requests text, keep it minimal, relevant, and inside the safe area — never let giant text dominate or replace the illustrated scene.
 4. ZERO external network requests, CDNs, Google Fonts, or external images. Everything must be 100% self-contained inline HTML/CSS/JS.
 5. REQUIRED DETERMINISTIC CONTRACT:
    - Fill the entire viewport (`100vw x 100vh`, `margin: 0; overflow: hidden; background: #05070d`).
