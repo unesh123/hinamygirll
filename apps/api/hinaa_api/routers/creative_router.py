@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from ..creative.registry import CreativeModelRegistry
+from ..persistence.resource_auth import resolve_verified_owner
 
 
 class CreativeJobBody(BaseModel):
@@ -52,8 +53,11 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
                 spec = CreativeJobSpec.model_validate(spec)
             except ValidationError as exc:
                 raise HTTPException(status_code=422, detail=jsonable_encoder(exc.errors(include_url=False, include_context=False))) from exc
-        tenant_id = request.headers.get("X-Tenant-ID", spec.tenant_id or "default_tenant") if request else spec.tenant_id
-        user_id = request.headers.get("X-User-ID", spec.user_id or "default_user") if request else spec.user_id
+        tenant_id, user_id = resolve_verified_owner(
+            request,
+            default_tenant=spec.tenant_id or "default_tenant",
+            default_user=spec.user_id or "default_user",
+        )
         spec.tenant_id = tenant_id
         spec.user_id = user_id
         job = await creative_service.submit_job(spec)
@@ -64,10 +68,10 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
     async def get_creative_job(job_id: str, request: Request) -> dict[str, Any]:
         """Returns current status and telemetry for a creative job."""
         from ..creative import CreativeSecurityPolicy, creative_service
+        tenant_id, _ = resolve_verified_owner(request)
         job = await creative_service.store.get_job(job_id)
         if not job:
             raise HTTPException(status_code=404, detail=f"Creative job '{job_id}' not found.")
-        tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
         CreativeSecurityPolicy.verify_tenant_access(tenant_id, job.tenant_id)
         return job.model_dump()
 
@@ -76,10 +80,10 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
     async def stream_creative_job_events(job_id: str, request: Request) -> StreamingResponse:
         """SSE stream for real-time progress and telemetry with reconnect support."""
         from ..creative import CreativeSecurityPolicy, creative_service
+        tenant_id, _ = resolve_verified_owner(request)
         job = await creative_service.store.get_job(job_id)
         if not job:
             raise HTTPException(status_code=404, detail=f"Creative job '{job_id}' not found.")
-        tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
         CreativeSecurityPolicy.verify_tenant_access(tenant_id, job.tenant_id)
         return StreamingResponse(
             creative_service.stream_events(job_id, tenant_id),
@@ -92,7 +96,7 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
     async def cancel_creative_job(job_id: str, request: Request) -> dict[str, Any]:
         """Cancels an active or queued creative job."""
         from ..creative import creative_service
-        tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
+        tenant_id, _ = resolve_verified_owner(request)
         job = await creative_service.cancel_job(job_id, tenant_id)
         return {"jobId": job.job_id, "status": job.state.value}
 
@@ -102,14 +106,15 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
         """Starts a deterministic motion-graphics lyric-video render (async job)."""
         from ..creative.lyric_video import LyricVideoSpec
         from ..creative.lyric_video.jobs import lyric_video_service
+        tenant_id, user_id = resolve_verified_owner(request)
         try:
             parsed = LyricVideoSpec.model_validate(spec)
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=jsonable_encoder(exc.errors(include_url=False, include_context=False))) from exc
         job = await lyric_video_service.submit(
             parsed,
-            tenant_id=request.headers.get("X-Tenant-ID", "default_tenant") if request else "default_tenant",
-            user_id=request.headers.get("X-User-ID", "default_user") if request else "default_user",
+            tenant_id=tenant_id,
+            user_id=user_id,
         )
         return JSONResponse(status_code=202, content=job.to_dict())
 
@@ -117,20 +122,22 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
     @router.get("/v1/creative/lyric-video/{job_id}")
     async def get_lyric_video(job_id: str, request: Request) -> dict[str, Any]:
         from ..creative.lyric_video.jobs import lyric_video_service
-        return lyric_video_service.get(job_id, request.headers.get("X-Tenant-ID", "default_tenant")).to_dict()
+        tenant_id, _ = resolve_verified_owner(request)
+        return lyric_video_service.get(job_id, tenant_id).to_dict()
 
     @router.post("/api/creative/lyric-video/{job_id}/cancel")
     @router.post("/v1/creative/lyric-video/{job_id}/cancel")
     async def cancel_lyric_video(job_id: str, request: Request) -> dict[str, Any]:
         from ..creative.lyric_video.jobs import lyric_video_service
-        return (await lyric_video_service.cancel(job_id, request.headers.get("X-Tenant-ID", "default_tenant"))).to_dict()
+        tenant_id, _ = resolve_verified_owner(request)
+        return (await lyric_video_service.cancel(job_id, tenant_id)).to_dict()
 
     @router.post("/api/creative/jobs/{job_id}/retry")
     @router.post("/v1/creative/jobs/{job_id}/retry")
     async def retry_creative_job(job_id: str, request: Request) -> dict[str, Any]:
         """Retries a failed creative job within retry bounds."""
         from ..creative import creative_service
-        tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
+        tenant_id, _ = resolve_verified_owner(request)
         new_job = await creative_service.retry_job(job_id, tenant_id)
         return new_job.model_dump()
 
@@ -143,8 +150,7 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
     ) -> dict[str, Any]:
         """Uploads source image or mask asset with MIME validation."""
         from ..creative import CreativeOperation, creative_asset_manager
-        tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
-        user_id = request.headers.get("X-User-ID", "default_user")
+        tenant_id, user_id = resolve_verified_owner(request)
         data = await file.read()
         op = CreativeOperation.IMAGE_TO_IMAGE
         try:
@@ -198,7 +204,7 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
     async def get_creative_asset(asset_id: str, request: Request) -> dict[str, Any]:
         """Returns asset metadata and provenance."""
         from ..creative import creative_asset_manager
-        tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
+        tenant_id, _ = resolve_verified_owner(request)
         meta = creative_asset_manager.get_asset_metadata(asset_id, tenant_id)
         if not meta:
             raise HTTPException(status_code=404, detail=f"Asset '{asset_id}' not found.")
@@ -209,7 +215,7 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
     async def download_creative_asset(asset_id: str, request: Request) -> Response:
         """Streams verified asset media bytes with inline playback and HTTP Range support."""
         from ..creative import creative_asset_manager
-        tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
+        tenant_id, _ = resolve_verified_owner(request)
         p = creative_asset_manager.get_asset_path(asset_id, tenant_id)
         meta = creative_asset_manager.get_asset_metadata(asset_id, tenant_id)
         if not p or not meta:
@@ -264,8 +270,7 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
     async def list_creative_assets(request: Request, limit: int = 50) -> dict[str, Any]:
         """Lists tenant-owned creative assets."""
         from ..creative import creative_asset_manager
-        tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
-        user_id = request.headers.get("X-User-ID", None)
+        tenant_id, user_id = resolve_verified_owner(request)
         assets = creative_asset_manager.list_assets(tenant_id, user_id, limit=limit)
         return {"tenant_id": tenant_id, "assets": [a.model_dump() for a in assets], "count": len(assets)}
 

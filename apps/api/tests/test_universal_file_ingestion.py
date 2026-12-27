@@ -310,3 +310,173 @@ def test_edge_request_fails_closed_without_verified_auth(tmp_path: Path) -> None
     assert client.get("/v1/resources", headers=edge_headers).status_code == 401
     assert client.get(f"/v1/resources/{rid}/content", headers=edge_headers).status_code == 401
     assert client.delete(f"/v1/resources/{rid}", headers=edge_headers).status_code == 401
+
+
+def test_verified_auth_overrides_spoofed_headers_across_resources_and_creative(tmp_path: Path) -> None:
+    from fastapi import FastAPI, Request
+    from fastapi.testclient import TestClient
+
+    from hinaa_api.persistence.auth import AuthContext
+    from hinaa_api.resources import UniversalResourceLibrary
+    from hinaa_api.routers.creative_router import build_creative_router
+    from hinaa_api.routers.resources_router import router as resources_router
+
+    app = FastAPI()
+    app.state.resource_library = UniversalResourceLibrary(storage_root=tmp_path / "lib")
+
+    @app.middleware("http")
+    async def attach_verified_session(request: Request, call_next):
+        tok = request.headers.get("X-Test-Session")
+        if tok == "session-alice":
+            request.state.hinaa_auth = AuthContext(user_id="alice", auth_subject="alice", mode="clerk", org_id="org_alice")
+        elif tok == "session-bob":
+            request.state.hinaa_auth = AuthContext(user_id="bob", auth_subject="bob", mode="clerk", org_id="org_bob")
+        return await call_next(request)
+
+    app.include_router(resources_router)
+    app.include_router(build_creative_router(creative_jobs=None))
+    c = TestClient(app)
+
+    # Alice uploads a confidential resource under her verified session
+    up = c.post(
+        "/v1/resources/upload",
+        headers={"X-Test-Session": "session-alice"},
+        files={"file": ("vault.md", b"ALICE-ONLY-SECRET", "text/markdown")},
+    )
+    assert up.status_code == 200
+    rid = up.json()["resource_id"]
+
+    # Bob spoofs X-Tenant-ID=org_alice and X-User-ID=alice while authenticated as Bob -> MUST get 403!
+    spoof = {
+        "X-Test-Session": "session-bob",
+        "X-Tenant-ID": "org_alice",
+        "X-User-ID": "alice",
+    }
+    assert c.get(f"/v1/resources/{rid}", headers=spoof).status_code == 403
+    assert c.get(f"/v1/resources/{rid}/content", headers=spoof).status_code == 403
+    assert c.delete(f"/v1/resources/{rid}", headers=spoof).status_code == 403
+    assert c.get("/v1/resources", headers=spoof).json()["count"] == 0
+
+    # Creative router also rejects edge traffic without verified auth and malformed local headers
+    assert c.get("/v1/creative/assets", headers={"cf-connecting-ip": "198.51.100.7", "X-Tenant-ID": "org_alice"}).status_code == 401
+    assert c.get("/v1/resources", headers={"X-User-ID": "../bad/id"}).status_code == 401
+
+
+def test_skill_version_edit_rollback_and_supporting_resources(tmp_path: Path) -> None:
+    client, _ = _make_client(tmp_path)
+    doc = client.post(
+        "/v1/resources/upload",
+        files={"file": ("voice_guide.md", b"# Voice Guide\nSUPPORTING-SENTINEL-8812\n", "text/markdown")},
+    ).json()
+    prop = client.post(
+        "/v1/resources/skills/propose",
+        json={
+            "name": "voice-pro",
+            "description": "Voice style skill",
+            "resource_ids": [doc["resource_id"]],
+            "scope": "project",
+            "project_id": "proj-voice",
+        },
+    ).json()["resource"]
+    sid = prop["resource_id"]
+    assert prop["version"] == 1
+
+    # Edit skill instructions -> version increments to 2
+    upd = client.patch(
+        f"/v1/resources/{sid}/skill",
+        json={"content": "---\nname: voice-pro\ndescription: Updated v2\n---\nRULE-V2-SENTINEL\n"},
+    )
+    assert upd.status_code == 200
+    assert upd.json()["resource"]["version"] == 2
+
+    # Activate and verify active discovery returns v2 + supporting resource preview
+    client.post(f"/v1/resources/{sid}/skill/activate", json={"scope": "project", "project_id": "proj-voice"})
+    act = client.get("/v1/resources/skills/active", params={"project_id": "proj-voice"}).json()
+    assert act["count"] == 1
+    sk = act["skills"][0]
+    assert sk["version"] == 2
+    assert "RULE-V2-SENTINEL" in sk["instructions"]
+    assert any("SUPPORTING-SENTINEL-8812" in sr["preview"] for sr in sk["supporting_resources"])
+
+    # Rollback restores v1 content while incrementing monotonic audit version to 3
+    rb = client.post(f"/v1/resources/{sid}/skill/rollback", json={})
+    assert rb.status_code == 200
+    assert rb.json()["resource"]["version"] == 3
+    restored = client.get(f"/v1/resources/{sid}/content").json()["content"]
+    assert "RULE-V2-SENTINEL" not in restored
+    assert "voice_guide.md" in restored
+
+
+def test_director_step_receives_scoped_skills_and_untruncated_instructions(tmp_path: Path, monkeypatch) -> None:
+    import json as _json
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hinaa_api.config import get_settings
+    from hinaa_api.resources import UniversalResourceLibrary
+    from hinaa_api.routers import motion_code_router as mcr
+    from hinaa_api.routers.resources_router import router as resources_router
+
+    captured: dict[str, str] = {}
+
+    class _FakeLLM:
+        model = "gpt-6.2-sol"
+
+        async def complete_raw_agentic(self, *, system_prompt: str, user_prompt: str, **kwargs):
+            captured["system_prompt"] = system_prompt
+            captured["user_prompt"] = user_prompt
+            return _json.dumps({"thought": "Applying scoped skill.", "plan": [], "calls": [], "done": True, "final": "OK"})
+
+    monkeypatch.setattr(mcr, "_resolve_locked_llm", lambda settings, req_model: (_FakeLLM(), "openai-responses", "gpt-6.2-sol"))
+    monkeypatch.setattr(mcr, "_record_live_outcome", lambda *a, **kw: None)
+
+    app = FastAPI()
+    app.state.resource_library = UniversalResourceLibrary(storage_root=tmp_path / "lib")
+    app.include_router(resources_router)
+    app.include_router(mcr.create_motion_code_router(get_settings()))
+    c = TestClient(app)
+
+    # Create a long (>600 char) project-A skill so any 300-char log truncation bug would cut off TAIL-SKILL-MARKER-991
+    long_instr = "---\nname: alpha-arch\ndescription: Architecture rules\n---\n" + ("Architecture guideline line.\n" * 30) + "TAIL-SKILL-MARKER-991\n"
+    s_alpha = c.post("/v1/resources/upload", files={"file": ("SKILL.md", long_instr.encode(), "text/markdown")}).json()["resource_id"]
+    c.post(f"/v1/resources/{s_alpha}/skill/activate", json={"scope": "project", "project_id": "proj-ALPHA"})
+
+    # Create an unrelated project-BETA skill (MUST NOT leak into proj-ALPHA)
+    s_beta = c.post(
+        "/v1/resources/upload",
+        files={"file": ("SKILL.md", b"---\nname: beta-secret\ndescription: Beta\n---\nBETA-LEAK-FORBIDDEN\n", "text/markdown")},
+    ).json()["resource_id"]
+    c.post(f"/v1/resources/{s_beta}/skill/activate", json={"scope": "project", "project_id": "proj-BETA"})
+
+    # Create a disabled library skill (MUST NOT leak)
+    s_dis = c.post(
+        "/v1/resources/upload",
+        files={"file": ("SKILL.md", b"---\nname: old-lib\ndescription: Disabled\n---\nDISABLED-SKILL-FORBIDDEN\n", "text/markdown")},
+    ).json()["resource_id"]
+    c.post(f"/v1/resources/{s_dis}/skill/activate", json={"scope": "library"})
+    c.post(f"/v1/resources/{s_dis}/skill/disable")
+
+    resp = c.post(
+        "/api/v1/director/step",
+        json={
+            "conversation": [
+                {
+                    "role": "user",
+                    "content": "Review architecture guidelines\n[Attached: README.md (res-111, text/markdown; ready) — Preview: PAPERCLIP-7721]",
+                }
+            ],
+            "conversationId": "conv-42",
+            "projectId": "proj-ALPHA",
+            "step": 1,
+            "maxSteps": 6,
+        },
+    )
+    assert resp.status_code == 200
+    body_txt = resp.text
+    assert '"skillsUsed": [{"id": "' + s_alpha in body_txt
+    assert "TAIL-SKILL-MARKER-991" in captured["user_prompt"]
+    assert "PAPERCLIP-7721" in captured["user_prompt"]
+    assert "BETA-LEAK-FORBIDDEN" not in captured["user_prompt"]
+    assert "DISABLED-SKILL-FORBIDDEN" not in captured["user_prompt"]
+    assert "read_resource" in captured["system_prompt"]
+    assert "code_project" in captured["system_prompt"]

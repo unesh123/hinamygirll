@@ -347,6 +347,16 @@ export default function AgentRunView({ agent, running, ...open }: Props) {
         )}
         {expanded && (
           <div className="border-t border-line/[0.06] px-3.5 pb-3 pt-2.5">
+            {!!agent.skillsUsed?.length && (
+              <div className="mb-2.5 flex flex-wrap items-center gap-1.5" data-testid="skills-used-receipt">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-faint">Skills applied:</span>
+                {agent.skillsUsed.map((sk) => (
+                  <span key={sk.id} className="rounded-md border border-ok/30 bg-ok/10 px-2 py-0.5 font-mono text-[10.5px] text-ok">
+                    {sk.name} ({sk.scope}{sk.version ? ` · v${sk.version}` : ''})
+                  </span>
+                ))}
+              </div>
+            )}
             {agent.plan.length > 0 && (
               <ul className="mb-3 space-y-1">
                 {agent.plan.map((p, i) => (

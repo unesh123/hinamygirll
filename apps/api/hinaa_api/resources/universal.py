@@ -569,6 +569,100 @@ class UniversalResourceLibrary:
             self._save_meta(rec)
         return rec
 
+    def update_skill(
+        self,
+        resource_id: str,
+        *,
+        tenant_id: str,
+        user_id: str,
+        name: Optional[str] = None,
+        description: Optional[str] = None,
+        content: Optional[str] = None,
+    ) -> ResourceRecord:
+        rec = self.get(resource_id, tenant_id=tenant_id, user_id=user_id)
+        if rec.category != ResourceCategory.SKILL and not rec.has_skill_md:
+            raise ValueError("Resource is not a recognized skill package.")
+        prev_content = self.read_content(resource_id, tenant_id=tenant_id, user_id=user_id)
+        history = list(rec.skill_meta.get("history") or [])
+        history.append({
+            "version": rec.version,
+            "name": rec.skill_meta.get("name", rec.display_name),
+            "description": rec.skill_meta.get("description", ""),
+            "content": prev_content[:MAX_EXTRACTED_CHARS],
+            "saved_at": rec.updated_at,
+        })
+        history = history[-10:]
+        next_content = content if content is not None else prev_content
+        if content is not None:
+            stored = next_content[:MAX_EXTRACTED_CHARS]
+            d = self._safe_tenant_dir(tenant_id)
+            (d / f"{rec.resource_id}.extracted.txt").write_text(stored, encoding="utf-8")
+            if rec.extension in {".md", ".mdx", ".txt"}:
+                blob = self.read_blob_path(resource_id, tenant_id=tenant_id, user_id=user_id)
+                raw = next_content.encode("utf-8")
+                blob.write_bytes(raw)
+                rec.size_bytes = len(raw)
+                rec.sha256 = hashlib.sha256(raw).hexdigest()
+            rec.extracted_preview = stored[:2000]
+            rec.extracted_length = len(next_content)
+            rec.headings = _extract_markdown_headings(stored)
+            parsed = _parse_skill_metadata(rec.original_filename, stored)
+            rec.skill_meta.update({k: v for k, v in parsed.items() if v})
+        if name is not None and name.strip():
+            rec.skill_meta["name"] = name.strip()[:120]
+            rec.display_name = name.strip()[:120]
+        if description is not None:
+            rec.skill_meta["description"] = description.strip()[:400]
+        rec.skill_meta["history"] = history
+        rec.version += 1
+        with self._lock:
+            self._save_meta(rec)
+        return rec
+
+    def rollback_skill(
+        self,
+        resource_id: str,
+        *,
+        tenant_id: str,
+        user_id: str,
+        target_version: Optional[int] = None,
+    ) -> ResourceRecord:
+        rec = self.get(resource_id, tenant_id=tenant_id, user_id=user_id)
+        history = list(rec.skill_meta.get("history") or [])
+        if not history:
+            raise ValueError("No previous skill versions available to roll back.")
+        snap = None
+        if target_version is not None:
+            for idx in range(len(history) - 1, -1, -1):
+                if int(history[idx].get("version", -1)) == int(target_version):
+                    snap = history.pop(idx)
+                    break
+            if snap is None:
+                raise ValueError(f"Skill version {target_version} not found in history.")
+        else:
+            snap = history.pop()
+        restored = str(snap.get("content") or "")
+        d = self._safe_tenant_dir(tenant_id)
+        (d / f"{rec.resource_id}.extracted.txt").write_text(restored[:MAX_EXTRACTED_CHARS], encoding="utf-8")
+        if rec.extension in {".md", ".mdx", ".txt"}:
+            blob = self.read_blob_path(resource_id, tenant_id=tenant_id, user_id=user_id)
+            raw = restored.encode("utf-8")
+            blob.write_bytes(raw)
+            rec.size_bytes = len(raw)
+            rec.sha256 = hashlib.sha256(raw).hexdigest()
+        rec.extracted_preview = restored[:2000]
+        rec.extracted_length = len(restored)
+        rec.headings = _extract_markdown_headings(restored)
+        if snap.get("name"):
+            rec.skill_meta["name"] = snap["name"]
+            rec.display_name = snap["name"]
+        rec.skill_meta["description"] = snap.get("description", "")
+        rec.skill_meta["history"] = history
+        rec.version += 1
+        with self._lock:
+            self._save_meta(rec)
+        return rec
+
     def delete(self, resource_id: str, *, tenant_id: str, user_id: str) -> bool:
         rec = self.get(resource_id, tenant_id=tenant_id, user_id=user_id)
         d = self._safe_tenant_dir(tenant_id)

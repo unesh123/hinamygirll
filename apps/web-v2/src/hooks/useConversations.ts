@@ -178,12 +178,14 @@ export function useConversations() {
         }
         if (agentMode) {
           pushEvent({ kind: 'stage', stage: 'understanding', detail: 'Studio Director · planning with tools', at: Date.now() });
+          const projectId = load<string>('hina.activeProjectId', 'default');
           const final = await runDirector(
             history,
             model,
             ctrl.signal,
             (fn) => patchMessage(convId, assistantId, (m) => (m.agent ? { ...m, agent: fn(m.agent) } : m)),
             visionModel,
+            { conversationId: convId, projectId },
           );
           pushEvent({ kind: 'stage', stage: 'completed', at: Date.now() });
           patchMessage(convId, assistantId, (m) => ({
@@ -367,7 +369,13 @@ export function useConversations() {
 
         updateAtt({ uploadStatus: 'uploading', uploadProgress: 0 });
         try {
-          const uploaded = await uploadAttachment(raw, att.kind, (pct) => updateAtt({ uploadProgress: pct }));
+          const projectId = load<string>('hina.activeProjectId', 'default');
+          const uploaded = await uploadAttachment(
+            raw,
+            att.kind,
+            (pct) => updateAtt({ uploadProgress: pct }),
+            { conversationId: convId ?? undefined, projectId },
+          );
           clearPendingFile(att.id);
           updateAtt({
             backendAssetId: uploaded.assetId,

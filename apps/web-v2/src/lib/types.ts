@@ -249,10 +249,18 @@ export interface Artifact {
   fixes?: string[];
 }
 
+export interface SkillUseReceipt {
+  id: string;
+  name: string;
+  scope: string;
+  version?: number;
+}
+
 export interface AgentRun {
   plan: { title: string; done: boolean }[];
   steps: AgentStep[];
   artifacts: Artifact[];
+  skillsUsed?: SkillUseReceipt[];
   thinking: boolean;
   live?: { reasoning: string; narration: string; startedAt: number; chars: number };
   startedAt?: number;
@@ -272,6 +280,7 @@ export interface Message {
 export interface Conversation {
   id: string;
   title: string;
+  projectId?: string;
   messages: Message[];
   updatedAt: number;
   pinned?: boolean;

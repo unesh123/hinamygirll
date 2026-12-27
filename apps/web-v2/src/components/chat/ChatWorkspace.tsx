@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, FolderOpen, PanelRight, Plug, Terminal } from 'lucide-react';
+import { AlertTriangle, FolderOpen, PanelRight, Plug, Terminal, Users } from 'lucide-react';
 import Composer from '@/components/chat/Composer';
 import ComputerModal from '@/components/chat/ComputerModal';
 import Inspector, { type InspectorTab } from '@/components/chat/Inspector';
 import McpManagerModal from '@/components/chat/McpManagerModal';
 import ResourceLibraryModal from '@/components/chat/ResourceLibraryModal';
+import WorkersModal from '@/components/chat/WorkersModal';
 import MessageItem from '@/components/chat/MessageItem';
 import { extractCodeBlocks } from '@/components/chat/Markdown';
 import type { ConversationsApi } from '@/hooks/useConversations';
@@ -44,6 +45,8 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
   const [mcpOpen, setMcpOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [computerOpen, setComputerOpen] = useState(false);
+  const [workersOpen, setWorkersOpen] = useState(false);
+  const [projectId, setProjectId] = useState(() => load('hina.activeProjectId', 'default'));
   const [tab, setTab] = useState<InspectorTab>('run');
   const [runId, setRunId] = useState<string | null>(null);
   const [width, setWidth] = useState(() => load('hina.inspectorWidth', 400));
@@ -63,6 +66,10 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
   useEffect(() => {
     save('hina.depth', depth);
   }, [depth]);
+
+  useEffect(() => {
+    save('hina.activeProjectId', projectId);
+  }, [projectId]);
 
   useEffect(() => {
     save('hina.agentMode', agent);
@@ -193,9 +200,13 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
                 <FolderOpen size={14} />
                 <span className="hidden md:inline">Library</span>
               </button>
-              <button className="btn-ghost text-xs" onClick={() => setComputerOpen(true)} aria-label="Open local computer runtimes">
+              <button className="btn-ghost text-xs" onClick={() => setComputerOpen(true)} aria-label="Open persistent computer workspace">
                 <Terminal size={14} />
                 <span className="hidden md:inline">Computer</span>
+              </button>
+              <button className="btn-ghost text-xs" onClick={() => setWorkersOpen(true)} aria-label="Open parallel workers workspace">
+                <Users size={14} />
+                <span className="hidden md:inline">Workers</span>
               </button>
               <button className="btn-ghost text-xs" onClick={() => setMcpOpen(true)} aria-label="Manage MCP connections">
                 <Plug size={14} />
@@ -211,11 +222,27 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
           )}
         </div>
         {mcpOpen && <McpManagerModal onClose={() => setMcpOpen(false)} />}
-        {computerOpen && <ComputerModal onClose={() => setComputerOpen(false)} />}
+        {computerOpen && (
+          <ComputerModal
+            onClose={() => setComputerOpen(false)}
+            projectId={projectId}
+            onSelectProject={setProjectId}
+            conversationId={api.active?.id}
+          />
+        )}
+        {workersOpen && (
+          <WorkersModal
+            onClose={() => setWorkersOpen(false)}
+            projectId={projectId}
+            conversationId={api.active?.id}
+          />
+        )}
         {libraryOpen && (
           <ResourceLibraryModal
             onClose={() => setLibraryOpen(false)}
             onInsertReference={(refText) => setSeed({ text: `${refText} `, n: Date.now() })}
+            conversationId={api.active?.id}
+            projectId={projectId}
           />
         )}
 

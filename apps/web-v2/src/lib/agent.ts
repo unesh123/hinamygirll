@@ -271,6 +271,7 @@ export function uploadAttachment(
   file: File,
   kindHint?: AttachmentKind,
   onProgress?: (pct: number) => void,
+  ctx?: { conversationId?: string; projectId?: string },
 ): Promise<UploadedAssetResult> {
   return new Promise((resolve, reject) => {
     const kind = kindHint ?? (file.type.startsWith('audio/') ? 'audio' : file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type === 'application/pdf' ? 'pdf' : 'file');
@@ -278,7 +279,12 @@ export function uploadAttachment(
     const operation = kind === 'audio' ? 'AUDIO_TRACK' : 'CHAT_ATTACHMENT';
     const form = new FormData();
     form.append('file', file);
-    if (isMedia) form.append('operation', operation);
+    if (isMedia) {
+      form.append('operation', operation);
+    } else {
+      if (ctx?.conversationId) form.append('conversation_id', ctx.conversationId);
+      if (ctx?.projectId) form.append('project_id', ctx.projectId);
+    }
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${apiBase()}${isMedia ? '/api/creative/assets/upload' : '/api/resources/upload'}`);
@@ -1028,6 +1034,9 @@ export interface DirectorInput {
   plan: { title: string; done: boolean }[];
   log: string[];
   artifacts: unknown[];
+  activeSkills?: unknown[];
+  conversationId?: string;
+  projectId?: string;
   step: number;
   maxSteps: number;
   model: string;

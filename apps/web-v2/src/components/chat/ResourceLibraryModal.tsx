@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, BookOpen, Download, FileCode2, FileText, FolderOpen, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { Archive, BookOpen, Download, Edit3, FileCode2, FileText, FolderOpen, Plus, RotateCcw, Save, Search, Sparkles, Trash2, X } from 'lucide-react';
 import {
   activateSkill,
   deleteResource,
@@ -8,6 +8,8 @@ import {
   proposeSkill,
   readResourceContent,
   resourceDownloadUrl,
+  rollbackSkill,
+  updateSkill,
   type ResourceRecord,
 } from '@/lib/resourceClient';
 
@@ -26,9 +28,13 @@ const fmtSize = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math
 export default function ResourceLibraryModal({
   onClose,
   onInsertReference,
+  conversationId,
+  projectId = 'default',
 }: {
   onClose: () => void;
   onInsertReference?: (refText: string) => void;
+  conversationId?: string | null;
+  projectId?: string;
 }) {
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
@@ -42,6 +48,8 @@ export default function ResourceLibraryModal({
   const [skillScope, setSkillScope] = useState<'library' | 'project' | 'conversation'>('library');
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [draftName, setDraftName] = useState('');
+  const [editingSkill, setEditingSkill] = useState(false);
+  const [editBody, setEditBody] = useState('');
 
   const load = useCallback(async () => {
     setError('');
@@ -79,7 +87,13 @@ export default function ResourceLibraryModal({
     setBusy(true);
     setError('');
     try {
-      const updated = rec.skill_state === 'active' ? await disableSkill(rec.resource_id) : await activateSkill(rec.resource_id, skillScope);
+      const updated =
+        rec.skill_state === 'active'
+          ? await disableSkill(rec.resource_id)
+          : await activateSkill(rec.resource_id, skillScope, {
+              projectId,
+              conversationId: conversationId ?? undefined,
+            });
       setSelected(updated);
       await load();
     } catch (e) {
@@ -99,11 +113,49 @@ export default function ResourceLibraryModal({
     setBusy(true);
     setError('');
     try {
-      const created = await proposeSkill({ name, resourceIds: checkedIds, scope: skillScope });
+      const created = await proposeSkill({
+        name,
+        resourceIds: checkedIds,
+        scope: skillScope,
+        projectId,
+        conversationId: conversationId ?? undefined,
+      });
       setCheckedIds([]);
       setDraftName('');
       await load();
       await openResource(created);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveSkillEdit = async () => {
+    if (!selected) return;
+    setBusy(true);
+    setError('');
+    try {
+      const updated = await updateSkill(selected.resource_id, { content: editBody });
+      setEditingSkill(false);
+      await load();
+      await openResource(updated);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doRollbackSkill = async () => {
+    if (!selected) return;
+    setBusy(true);
+    setError('');
+    try {
+      const updated = await rollbackSkill(selected.resource_id);
+      setEditingSkill(false);
+      await load();
+      await openResource(updated);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -247,7 +299,8 @@ export default function ResourceLibraryModal({
                   <div className="min-w-0">
                     <div className="truncate font-display text-sm font-semibold text-ink">{selected.original_filename}</div>
                     <div className="font-mono text-[10.5px] text-faint">
-                      {selected.resource_id} · {selected.category} · {selected.extracted_length} chars
+                      {selected.resource_id} · {selected.category} · v{selected.version ?? 1} · {selected.extracted_length} chars
+                      {selected.skill_scope ? ` · scope=${selected.skill_scope}` : ''}
                     </div>
                   </div>
                   <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -261,7 +314,7 @@ export default function ResourceLibraryModal({
                             className="field !py-1 !text-[11px]"
                           >
                             <option value="library">library</option>
-                            <option value="project">project</option>
+                            <option value="project">project ({projectId})</option>
                             <option value="conversation">conversation</option>
                           </select>
                         )}
@@ -273,6 +326,21 @@ export default function ResourceLibraryModal({
                           <Sparkles size={12} />
                           {selected.skill_state === 'active' ? `Disable skill (${selected.skill_scope || 'library'})` : 'Activate skill'}
                         </button>
+                        <button
+                          onClick={() => {
+                            setEditBody(viewerText);
+                            setEditingSkill((v) => !v);
+                          }}
+                          disabled={busy}
+                          className="btn-ghost !px-2 !py-1 text-xs"
+                        >
+                          <Edit3 size={12} /> {editingSkill ? 'Cancel edit' : 'Edit skill'}
+                        </button>
+                        {Array.isArray(selected.skill_meta?.history) && (selected.skill_meta.history as unknown[]).length > 0 && (
+                          <button onClick={() => void doRollbackSkill()} disabled={busy} className="btn-ghost !px-2 !py-1 text-xs">
+                            <RotateCcw size={12} /> Rollback
+                          </button>
+                        )}
                       </>
                     )}
                     {onInsertReference && (
@@ -319,12 +387,27 @@ export default function ResourceLibraryModal({
                 )}
 
                 <div>
-                  <div className="mb-1 font-mono text-[10.5px] text-faint">
-                    {viewerPath ? `File inside ZIP: ${viewerPath}` : 'Extracted content (untrusted data)'}
+                  <div className="mb-1 flex items-center justify-between font-mono text-[10.5px] text-faint">
+                    <span>{viewerPath ? `File inside ZIP: ${viewerPath}` : 'Extracted content (untrusted data)'}</span>
+                    {editingSkill && (
+                      <button onClick={() => void saveSkillEdit()} disabled={busy} className="btn-primary !px-2.5 !py-1 text-xs">
+                        <Save size={12} /> Save skill version
+                      </button>
+                    )}
                   </div>
-                  <pre className="scroll-thin max-h-[45vh] overflow-auto rounded-xl border border-line/10 bg-bg p-3 font-mono text-[11.5px] leading-relaxed text-ink whitespace-pre-wrap break-words">
-                    {viewerText || '(no extracted text)'}
-                  </pre>
+                  {editingSkill ? (
+                    <textarea
+                      value={editBody}
+                      onChange={(e) => setEditBody(e.target.value)}
+                      rows={14}
+                      aria-label="Skill markdown editor"
+                      className="field w-full font-mono !text-[11.5px] leading-relaxed"
+                    />
+                  ) : (
+                    <pre className="scroll-thin max-h-[45vh] overflow-auto rounded-xl border border-line/10 bg-bg p-3 font-mono text-[11.5px] leading-relaxed text-ink whitespace-pre-wrap break-words">
+                      {viewerText || '(no extracted text)'}
+                    </pre>
+                  )}
                 </div>
               </div>
             )}

@@ -7,6 +7,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Upload
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from ..persistence.resource_auth import resolve_verified_owner
 from ..resources import SkillActivationState, get_resource_library
 
 router = APIRouter(tags=["Universal Resources"])
@@ -27,49 +28,18 @@ class SkillProposePayload(BaseModel):
     conversation_id: Optional[str] = None
 
 
+class SkillUpdatePayload(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    content: Optional[str] = None
+
+
+class SkillRollbackPayload(BaseModel):
+    target_version: Optional[int] = None
+
+
 def _identity(request: Request) -> tuple[str, str]:
-    """Derive resource ownership from server-verified identity; fail closed on edge traffic.
-
-    When the request came through a public edge proxy (cf-connecting-ip, cf-ray,
-    non-local Host), client-supplied X-Tenant-ID / X-User-ID headers are NEVER
-    trusted and must be backed by server-verified AuthContext.
-    """
-    from ..persistence.auth import reached_through_edge, resolve_auth
-
-    cached = getattr(getattr(request, "state", None), "hinaa_auth", None)
-    if cached is not None and getattr(cached, "user_id", None):
-        return (getattr(cached, "tenant_id", None) or cached.user_id), cached.user_id
-
-    app_state = getattr(getattr(request, "app", None), "state", None)
-    settings = getattr(app_state, "settings", None) if app_state is not None else None
-    memory = getattr(app_state, "memory", None) if app_state is not None else None
-
-    if reached_through_edge(request):
-        if settings is None or memory is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Verified authentication is required for edge-routed resource access.",
-            )
-        try:
-            ctx = resolve_auth(request, settings, memory, allow_default_subject=False)
-            return ctx.tenant_id, ctx.user_id
-        except Exception as exc:
-            status_code = getattr(exc, "status_code", 401)
-            raise HTTPException(status_code=status_code, detail="Authentication required.") from exc
-
-    # On loopback/local dev, still prefer verified auth when configured in clerk/oidc mode.
-    if settings is not None and memory is not None and getattr(settings, "auth_mode", "dev") in {"clerk", "oidc"}:
-        try:
-            ctx = resolve_auth(request, settings, memory, allow_default_subject=True)
-            return ctx.tenant_id, ctx.user_id
-        except Exception as exc:
-            status_code = getattr(exc, "status_code", 401)
-            raise HTTPException(status_code=status_code, detail="Authentication required.") from exc
-
-    # Local loopback dev / isolated test fixture fallback.
-    tenant_id = request.headers.get("X-Tenant-ID", "default_tenant")
-    user_id = request.headers.get("X-User-ID", "default_user")
-    return tenant_id, user_id
+    return resolve_verified_owner(request)
 
 
 def _lib(request: Request):
@@ -251,11 +221,14 @@ async def list_active_skills(
     project_id: Optional[str] = Query(None),
     query: Optional[str] = Query(None),
 ) -> dict[str, Any]:
-    """Return ONLY active, authorized skills matching the caller's scope (library | project | conversation)."""
+    """Return ONLY active, authorized skills matching the caller's scope (conversation > project > library)."""
+    import re as _re
+
     tenant_id, user_id = _identity(request)
     lib = _lib(request)
     all_skills = lib.list_resources(tenant_id=tenant_id, user_id=user_id, skill_only=True, limit=200)
     q_tokens = [t for t in (query or "").lower().split() if len(t) >= 3]
+    scope_rank = {"conversation": 3, "project": 2, "library": 1}
     matched: list[dict[str, Any]] = []
     for rec in all_skills:
         if rec.skill_state != SkillActivationState.ACTIVE:
@@ -270,19 +243,48 @@ async def list_active_skills(
         score = sum(1 for tok in q_tokens if tok in hay) if q_tokens else 1
         if q_tokens and score == 0:
             continue
+        supporting: list[dict[str, str]] = []
+        for src in (rec.skill_meta.get("source_resources") or [])[:10]:
+            m = _re.search(r"\b(res-[a-f0-9]+)\b", str(src))
+            if not m:
+                continue
+            src_id = m.group(1)
+            try:
+                src_rec = lib.get(src_id, tenant_id=tenant_id, user_id=user_id)
+                src_body = lib.read_content(src_id, tenant_id=tenant_id, user_id=user_id)
+                supporting.append({
+                    "resource_id": src_id,
+                    "filename": src_rec.original_filename,
+                    "preview": src_body[:1000],
+                })
+            except Exception:
+                continue
         matched.append({
             "resource_id": rec.resource_id,
             "filename": rec.original_filename,
+            "version": rec.version,
             "skill_meta": rec.skill_meta,
             "skill_scope": scope,
+            "scope_specificity": scope_rank.get(scope, 1),
             "project_id": rec.project_id,
             "conversation_id": rec.conversation_id,
             "relevance_score": score,
             "instructions": content[:8000],
+            "supporting_resources": supporting,
             "untrusted": True,
         })
-    matched.sort(key=lambda x: x["relevance_score"], reverse=True)
-    return {"status": "ok", "count": len(matched), "skills": matched}
+    matched.sort(key=lambda x: (x["scope_specificity"], x["relevance_score"], x["version"]), reverse=True)
+    precedence_note = (
+        "Multiple active skills matched; apply in specificity order (conversation > project > library) and never override safety/sandbox rules."
+        if len(matched) > 1
+        else None
+    )
+    return {
+        "status": "ok",
+        "count": len(matched),
+        "precedence_note": precedence_note,
+        "skills": matched,
+    }
 
 
 @router.get("/api/computer/runtimes")
@@ -359,6 +361,48 @@ async def disable_skill(resource_id: str, request: Request) -> dict[str, Any]:
     try:
         rec = _lib(request).set_skill_state(
             resource_id, tenant_id=tenant_id, user_id=user_id, state=SkillActivationState.DISABLED
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "ok", "resource": rec.summary_dict()}
+
+
+@router.patch("/api/resources/{resource_id}/skill")
+@router.patch("/v1/resources/{resource_id}/skill")
+async def update_skill(resource_id: str, request: Request, payload: SkillUpdatePayload) -> dict[str, Any]:
+    tenant_id, user_id = _identity(request)
+    try:
+        rec = _lib(request).update_skill(
+            resource_id,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            name=payload.name,
+            description=payload.description,
+            content=payload.content,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "ok", "resource": rec.summary_dict()}
+
+
+@router.post("/api/resources/{resource_id}/skill/rollback")
+@router.post("/v1/resources/{resource_id}/skill/rollback")
+async def rollback_skill(resource_id: str, request: Request, payload: SkillRollbackPayload) -> dict[str, Any]:
+    tenant_id, user_id = _identity(request)
+    try:
+        rec = _lib(request).rollback_skill(
+            resource_id,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            target_version=payload.target_version,
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

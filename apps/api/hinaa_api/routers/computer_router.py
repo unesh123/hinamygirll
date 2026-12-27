@@ -1,0 +1,302 @@
+"""FastAPI routes for HINA's Persistent Personal Computer (`/v1/computer/*`)."""
+from __future__ import annotations
+
+import shlex
+from typing import Any, Optional
+
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
+from pydantic import BaseModel, Field
+
+from ..computer import PersistentComputerService, get_computer_service
+from ..persistence.resource_auth import resolve_verified_owner
+from ..resources import get_resource_library
+
+router = APIRouter(tags=["Persistent Computer"])
+
+
+def _svc(request: Request) -> PersistentComputerService:
+    return getattr(request.app.state, "computer_service", None) or get_computer_service()
+
+
+def _lib(request: Request):
+    return getattr(request.app.state, "resource_library", None) or get_resource_library()
+
+
+class ProjectCreatePayload(BaseModel):
+    project_id: str
+    title: Optional[str] = None
+    conversation_id: Optional[str] = None
+
+
+class FileWritePayload(BaseModel):
+    path: str
+    content: str = ""
+    conversation_id: Optional[str] = None
+
+
+class MkdirPayload(BaseModel):
+    path: str
+
+
+class ExecPayload(BaseModel):
+    command: list[str] | str
+    cwd: str = "."
+    require_high_security: bool = True
+    docker_image: str = "python:3.11-slim"
+    timeout_seconds: int = Field(default=30, ge=2, le=300)
+
+
+class SnapshotCreatePayload(BaseModel):
+    label: str = ""
+
+
+class LibraryImportPayload(BaseModel):
+    resource_id: str
+    target_subdir: str = ""
+
+
+class LibraryPublishPayload(BaseModel):
+    path: str
+    conversation_id: Optional[str] = None
+
+
+@router.get("/api/computer/projects")
+@router.get("/v1/computer/projects")
+async def list_computer_projects(request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    projects = _svc(request).list_projects(tenant_id=tenant_id, user_id=user_id)
+    return {"status": "ok", "count": len(projects), "projects": projects}
+
+
+@router.post("/api/computer/projects")
+@router.post("/v1/computer/projects")
+async def create_computer_project(request: Request, payload: ProjectCreatePayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    meta = _svc(request).ensure_project(
+        tenant_id=tenant_id,
+        user_id=user_id,
+        project_id=payload.project_id,
+        title=payload.title,
+        conversation_id=payload.conversation_id,
+    )
+    return {"status": "ok", "project": meta}
+
+
+@router.get("/api/computer/projects/{project_id}/files")
+@router.get("/v1/computer/projects/{project_id}/files")
+async def list_project_files(project_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    return {"status": "ok", **_svc(request).list_files(tenant_id=tenant_id, user_id=user_id, project_id=project_id)}
+
+
+@router.get("/api/computer/projects/{project_id}/file")
+@router.get("/v1/computer/projects/{project_id}/file")
+async def read_project_file(project_id: str, request: Request, path: str = Query(...)) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        return {"status": "ok", **_svc(request).read_file(tenant_id=tenant_id, user_id=user_id, project_id=project_id, rel_path=path)}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.put("/api/computer/projects/{project_id}/file")
+@router.put("/v1/computer/projects/{project_id}/file")
+async def write_project_file(project_id: str, request: Request, payload: FileWritePayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        saved = _svc(request).write_file(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            rel_path=payload.path,
+            content=payload.content,
+            conversation_id=payload.conversation_id,
+        )
+        return {"status": "ok", "file": saved}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/computer/projects/{project_id}/upload")
+@router.post("/v1/computer/projects/{project_id}/upload")
+async def upload_project_file(
+    project_id: str,
+    request: Request,
+    file: UploadFile = File(...),
+    target_path: Optional[str] = Form(None),
+) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    data = await file.read()
+    rel = (target_path or file.filename or "upload.bin").strip()
+    try:
+        saved = _svc(request).write_file(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            rel_path=rel,
+            content=data,
+        )
+        return {"status": "ok", "file": saved}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/computer/projects/{project_id}/mkdir")
+@router.post("/v1/computer/projects/{project_id}/mkdir")
+async def mkdir_project(project_id: str, request: Request, payload: MkdirPayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        return {"status": "ok", **_svc(request).mkdir(tenant_id=tenant_id, user_id=user_id, project_id=project_id, rel_path=payload.path)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/api/computer/projects/{project_id}/file")
+@router.delete("/v1/computer/projects/{project_id}/file")
+async def delete_project_path(project_id: str, request: Request, path: str = Query(...)) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        return {"status": "ok", **_svc(request).delete_path(tenant_id=tenant_id, user_id=user_id, project_id=project_id, rel_path=path)}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/computer/projects/{project_id}/export.zip")
+@router.get("/v1/computer/projects/{project_id}/export.zip")
+async def export_project_zip(project_id: str, request: Request) -> Response:
+    tenant_id, user_id = resolve_verified_owner(request)
+    zip_bytes = _svc(request).export_zip(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{project_id}.zip"'},
+    )
+
+
+@router.post("/api/computer/projects/{project_id}/import-library")
+@router.post("/v1/computer/projects/{project_id}/import-library")
+async def import_library_resource_to_project(project_id: str, request: Request, payload: LibraryImportPayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        res = _svc(request).import_from_library(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            resource_id=payload.resource_id,
+            target_subdir=payload.target_subdir,
+            library=_lib(request),
+        )
+        return {"status": "ok", **res}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/computer/projects/{project_id}/publish-library")
+@router.post("/v1/computer/projects/{project_id}/publish-library")
+async def publish_project_file_to_library(project_id: str, request: Request, payload: LibraryPublishPayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        rec = _svc(request).publish_to_library(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            rel_path=payload.path,
+            conversation_id=payload.conversation_id,
+            library=_lib(request),
+        )
+        return {"status": "ok", "resource": rec}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/computer/projects/{project_id}/exec")
+@router.post("/v1/computer/projects/{project_id}/exec")
+async def execute_in_project_sandbox(project_id: str, request: Request, payload: ExecPayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    cmd = shlex.split(payload.command) if isinstance(payload.command, str) else list(payload.command)
+    try:
+        receipt = await _svc(request).execute_command(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            command=cmd,
+            cwd_rel=payload.cwd,
+            require_high_security=payload.require_high_security,
+            docker_image=payload.docker_image,
+            timeout_seconds=payload.timeout_seconds,
+        )
+        return {"status": "ok", "receipt": receipt}
+    except PermissionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/computer/projects/{project_id}/history")
+@router.get("/v1/computer/projects/{project_id}/history")
+async def get_project_exec_history(project_id: str, request: Request, limit: int = Query(50, ge=1, le=200)) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    rows = _svc(request).list_history(tenant_id=tenant_id, user_id=user_id, project_id=project_id, limit=limit)
+    return {"status": "ok", "count": len(rows), "history": rows}
+
+
+@router.get("/api/computer/processes")
+@router.get("/v1/computer/processes")
+async def list_running_processes(request: Request, project_id: Optional[str] = Query(None)) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    procs = _svc(request).list_processes(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+    return {"status": "ok", "count": len(procs), "processes": procs}
+
+
+@router.post("/api/computer/processes/{exec_id}/stop")
+@router.post("/v1/computer/processes/{exec_id}/stop")
+async def stop_running_process(exec_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        return {"status": "ok", **_svc(request).stop_process(tenant_id=tenant_id, user_id=user_id, exec_id=exec_id)}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.get("/api/computer/projects/{project_id}/snapshots")
+@router.get("/v1/computer/projects/{project_id}/snapshots")
+async def list_project_snapshots(project_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    snaps = _svc(request).list_snapshots(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+    return {"status": "ok", "count": len(snaps), "snapshots": snaps}
+
+
+@router.post("/api/computer/projects/{project_id}/snapshots")
+@router.post("/v1/computer/projects/{project_id}/snapshots")
+async def create_project_snapshot(project_id: str, request: Request, payload: SnapshotCreatePayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    snap = _svc(request).create_snapshot(tenant_id=tenant_id, user_id=user_id, project_id=project_id, label=payload.label)
+    return {"status": "ok", "snapshot": snap}
+
+
+@router.post("/api/computer/projects/{project_id}/snapshots/{snapshot_id}/restore")
+@router.post("/v1/computer/projects/{project_id}/snapshots/{snapshot_id}/restore")
+async def restore_project_snapshot(project_id: str, snapshot_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        res = _svc(request).restore_snapshot(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            snapshot_id=snapshot_id,
+        )
+        return {"status": "ok", **res}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

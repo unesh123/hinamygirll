@@ -28,6 +28,9 @@ export interface ResourceRecord {
   skill_meta: Record<string, unknown>;
   skill_state: SkillActivationState;
   skill_scope?: string | null;
+  project_id?: string | null;
+  conversation_id?: string | null;
+  version?: number;
   created_at: string;
   updated_at: string;
 }
@@ -88,12 +91,15 @@ export async function readResourceContent(
 export interface ActiveSkillRecord {
   resource_id: string;
   filename: string;
+  version?: number;
   skill_meta: Record<string, unknown>;
   skill_scope: string;
+  scope_specificity?: number;
   project_id?: string | null;
   conversation_id?: string | null;
   relevance_score: number;
   instructions: string;
+  supporting_resources?: { resource_id: string; filename: string; preview: string }[];
   untrusted: boolean;
 }
 
@@ -185,6 +191,33 @@ export async function proposeSkill(payload: {
       }),
     }),
     'Propose skill',
+  );
+  return data.resource;
+}
+
+export async function updateSkill(
+  resourceId: string,
+  payload: { name?: string; description?: string; content?: string },
+): Promise<ResourceRecord> {
+  const data = await jsonOrThrow<{ resource: ResourceRecord }>(
+    await fetch(api(`/v1/resources/${encodeURIComponent(resourceId)}/skill`), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload),
+    }),
+    'Update skill',
+  );
+  return data.resource;
+}
+
+export async function rollbackSkill(resourceId: string, targetVersion?: number): Promise<ResourceRecord> {
+  const data = await jsonOrThrow<{ resource: ResourceRecord }>(
+    await fetch(api(`/v1/resources/${encodeURIComponent(resourceId)}/skill/rollback`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(targetVersion != null ? { target_version: targetVersion } : {}),
+    }),
+    'Rollback skill',
   );
   return data.resource;
 }
