@@ -47,11 +47,24 @@ async def list_coding_tasks(request: Request, limit: int = 50) -> Dict[str, Any]
 @router.post("/v1/coding/tasks")
 async def create_coding_task(request: Request, spec_data: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
     """Creates and initiates a durable bounded coding or studio task."""
+    from pathlib import Path
+    import re
     from ..coding import CodingTaskSpec
 
     service = _get_coding_service(request)
-    spec = CodingTaskSpec.model_validate(spec_data)
-    loop = service.create_task(spec)
+    normalized = dict(spec_data)
+    raw_ws = str(normalized.get("workspace_path") or "").strip()
+    if not raw_ws or raw_ws.lower() == "auto":
+        # Allocate an isolated per-task directory so generated multi-file projects never pollute the repo root.
+        safe_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(normalized.get("task_id") or "task"))[:64]
+        ws_dir = (Path(".runtime/coding/workspaces") / safe_id).resolve()
+        ws_dir.mkdir(parents=True, exist_ok=True)
+        normalized["workspace_path"] = str(ws_dir)
+    spec = CodingTaskSpec.model_validate(normalized)
+    try:
+        loop = service.create_task(spec)
+    except PermissionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     target_file = spec_data.get("target_file", "")
     target_content = spec_data.get("target_content", "")
     replacement_content = spec_data.get("replacement_content", "")

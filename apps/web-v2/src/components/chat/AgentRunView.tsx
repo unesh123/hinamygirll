@@ -247,12 +247,24 @@ function ProjectCard({ receipt }: { receipt: CodingProjectReceipt }) {
       {!!receipt.stepResults.length && (
         <div className="space-y-1">
           {receipt.stepResults.map((s) => (
-            <div key={s.step_id} className="flex items-center gap-2 font-mono text-[10.5px] text-dim">
-              <span className={s.exit_code === 0 ? 'text-ok' : 'text-err'}>exit {s.exit_code ?? '?'}</span>
-              <span>{s.action_type}</span>
-              {typeof s.duration_ms === 'number' && <span className="ml-auto text-faint">{s.duration_ms.toFixed(0)}ms</span>}
+            <div key={s.step_id} className="space-y-0.5">
+              <div className="flex items-center gap-2 font-mono text-[10.5px] text-dim">
+                <span className={s.exit_code === 0 ? 'text-ok' : 'text-err'}>exit {s.exit_code ?? '?'}</span>
+                <span>{s.action_type}</span>
+                {typeof s.duration_ms === 'number' && <span className="ml-auto text-faint">{s.duration_ms.toFixed(0)}ms</span>}
+              </div>
+              {s.exit_code !== 0 && (s.stderr || s.stdout) && (
+                <pre className="scroll-thin max-h-24 overflow-auto rounded bg-err/[0.06] px-2 py-1 font-mono text-[10px] text-err">
+                  {(s.stderr || s.stdout || '').slice(0, 600)}
+                </pre>
+              )}
             </div>
           ))}
+        </div>
+      )}
+      {receipt.error && (
+        <div className="rounded-lg border border-err/25 bg-err/[0.06] px-2.5 py-1.5 font-mono text-[11px] text-err">
+          {receipt.error}
         </div>
       )}
       {receipt.diffSummary && (

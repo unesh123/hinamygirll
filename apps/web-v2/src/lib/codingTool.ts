@@ -129,9 +129,9 @@ export async function runCodingProject(opts: RunCodingProjectOpts): Promise<{ su
   const body: Record<string, unknown> = {
     task_id: taskId,
     objective: opts.goal,
-    workspace_path: opts.workspacePath || '.',
+    workspace_path: opts.workspacePath || 'auto',
     require_high_security: requireHigh,
-    max_repair_iterations: Math.min(3, Math.max(0, opts.maxRepairIterations ?? 2)),
+    max_repair_iterations: Math.min(10, Math.max(1, opts.maxRepairIterations ?? 2)),
     max_steps: Math.min(12, Math.max(2, opts.maxSteps ?? 8)),
     run_goal: true,
     brainModel: opts.model,
@@ -157,8 +157,9 @@ export async function runCodingProject(opts: RunCodingProjectOpts): Promise<{ su
   };
   opts.signal.addEventListener('abort', onAbort, { once: true });
 
+  const seenEventIds = new Set<string>();
   try {
-    // Stream real SSE progress events from /v1/coding/tasks/{id}/events
+    // Stream real SSE progress events from /v1/coding/tasks/{id}/events (deduped by event_id)
     const sseRes = await fetch(apiUrl(`/v1/coding/tasks/${encodeURIComponent(taskId)}/events`), {
       headers: { Accept: 'text/event-stream', ...authHeaders() },
       signal: opts.signal,
@@ -170,7 +171,7 @@ export async function runCodingProject(opts: RunCodingProjectOpts): Promise<{ su
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        buf += dec.decode(value, { stream: true });
+        buf += dec.decode(value, { stream: true }).replace(/\r\n/g, '\n');
         const chunks = buf.split('\n\n');
         buf = chunks.pop() ?? '';
         for (const chunk of chunks) {
@@ -178,10 +179,15 @@ export async function runCodingProject(opts: RunCodingProjectOpts): Promise<{ su
           if (!dataLine) continue;
           try {
             const evt = JSON.parse(dataLine.slice(5).trim()) as {
+              event_id?: string;
               type?: string;
               label?: string;
               extra?: Record<string, unknown>;
             };
+            if (evt.event_id) {
+              if (seenEventIds.has(evt.event_id)) continue;
+              seenEventIds.add(evt.event_id);
+            }
             const extra = evt.extra ?? {};
             const detailBits: string[] = [];
             if (typeof extra.backend_type === 'string') detailBits.push(extra.backend_type);
@@ -239,12 +245,12 @@ export async function runCodingProject(opts: RunCodingProjectOpts): Promise<{ su
       `evidence=${receipt.verificationEvidence.join(' | ') || 'none'}` +
       (receipt.error ? ` error=${receipt.error}` : '');
 
-    if (!ok) {
-      pushLog({ label: 'Coding task failed', status: 'error', detail: receipt.error || receipt.state });
-      throw new Error(summary);
-    }
-
-    pushLog({ label: 'Verified delivery receipt', status: 'done', detail: summary });
+    // Return the receipt artifact even on FAILED/CANCELLED so Chat shows real exit codes & stderr honestly.
+    pushLog({
+      label: ok ? 'Verified delivery receipt' : `Task ended: ${receipt.state}`,
+      status: ok ? 'done' : 'error',
+      detail: summary,
+    });
     return { summary, artifact, notes };
   } finally {
     opts.signal.removeEventListener('abort', onAbort);
