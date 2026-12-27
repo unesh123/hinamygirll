@@ -5,6 +5,7 @@ const KEY = 'hina.backendUrl';
 const normalize = (u: string) => u.trim().replace(/\/+$/, '');
 
 export function getBackendUrl(): string {
+  if (import.meta.env.VITE_OFFLINE_FILM === '1') return '';
   return normalize(load<string>(KEY, '') || (import.meta.env.VITE_HINA_API_URL as string | undefined) || '');
 }
 

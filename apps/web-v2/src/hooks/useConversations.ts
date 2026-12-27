@@ -15,6 +15,7 @@ import {
   uploadAttachment,
 } from '@/lib/agent';
 import { runDirector } from '@/lib/director';
+import { filmModel, localFilm } from '@/lib/localFilm';
 import { isVideoData } from '@/lib/videoTool';
 import { load, save } from '@/lib/storage';
 import {
@@ -114,7 +115,7 @@ export function useConversations() {
     async (convId: string, history: Message[], model: string, depth: Depth, approvedModels?: string[], agentMode = false, visionModel: string | null = null) => {
       const assistantId = uid();
       const r: Run = { id: uid(), model, depth, startedAt: Date.now(), status: 'running', events: [], chunks: 0 };
-      const agent: AgentRun | undefined = agentMode ? { plan: [], steps: [], artifacts: [], thinking: true } : undefined;
+      const agent: AgentRun | undefined = agentMode && model !== filmModel ? { plan: [], steps: [], artifacts: [], thinking: true } : undefined;
       const assistant: Message = { id: assistantId, role: 'assistant', content: '', run: r, agent, createdAt: Date.now() };
       setConversations((cs) =>
         cs.map((c) => (c.id === convId ? { ...c, messages: [...history, assistant], updatedAt: Date.now() } : c)),
@@ -165,6 +166,16 @@ export function useConversations() {
         }));
 
       try {
+        if (model === filmModel || import.meta.env.VITE_OFFLINE_FILM === '1') {
+          if(model !== filmModel) throw new Error('Local Spark is not available. No remote request was sent.');
+          const last = history[history.length - 1];
+          const result = await localFilm(last.content, last.attachments ?? [], ctrl.signal, content =>
+            patchMessage(convId, assistantId, m => ({...m, content})));
+          if (ctrl.signal.aborted) throw new Error('Stopped');
+          patchMessage(convId, assistantId, m => ({...m,content:result.content,
+            run:m.run && {...m.run,status:'completed',artifacts:result.artifacts,endedAt:Date.now()}}));
+          return;
+        }
         if (agentMode) {
           pushEvent({ kind: 'stage', stage: 'understanding', detail: 'Studio Director · planning with tools', at: Date.now() });
           const final = await runDirector(
@@ -288,6 +299,7 @@ export function useConversations() {
         const cancelled = ctrl.signal.aborted;
         patchMessage(convId, assistantId, (m) => ({
           ...m,
+          content: model === filmModel ? (cancelled ? 'Stop requested. No video attached.' : 'Local film failed.') : m.content,
           agent: m.agent && { ...m.agent, thinking: false, live: undefined, endedAt: m.agent.endedAt ?? Date.now() },
           run: m.run && {
             ...m.run,
@@ -333,6 +345,11 @@ export function useConversations() {
         setConversations((cs) => cs.map((c) => (c.id === convId ? { ...c, messages: baseMessages, updatedAt: Date.now() } : c)));
       }
 
+      if (model === filmModel || import.meta.env.VITE_OFFLINE_FILM === '1') {
+        await run(convId!, baseMessages, model, depth, approvedModels);
+        attachments.forEach(a => clearPendingFile(a.id));
+        return;
+      }
       // Upload pending attachments to /api/creative/assets/upload before turning the agent loose.
       const resolvedAttachments: Attachment[] = [...attachments];
       for (let i = 0; i < resolvedAttachments.length; i++) {

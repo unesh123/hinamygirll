@@ -95,7 +95,7 @@ function MessageItem({ message: m, prev, streaming, viaProxy, approvedModels, on
         {m.agent ? (
           <AgentRunView agent={m.agent} running={running} onOpenMotion={onOpenMotion} onOpenCinema={onOpenCinema} onOpenBuild={onOpenBuild} />
         ) : (
-          m.run && <AgentTrace message={m} prev={prev} />
+          m.run && m.run.model !== 'Spark-X2.5-1.7B' && <AgentTrace message={m} prev={prev} />
         )}
         {m.run?.fallbackUsed && (
           <div role="status" className="mb-3 flex items-center gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn">
@@ -175,6 +175,7 @@ function MessageItem({ message: m, prev, streaming, viaProxy, approvedModels, on
                       {href && (
                         <a
                           href={href}
+                          download={href.startsWith('/api/local-film/') ? String(art.meta?.filename ?? '') : undefined}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 rounded-md border border-line/20 px-2 py-1 font-mono text-[11px] text-ink hover:border-accent/50"

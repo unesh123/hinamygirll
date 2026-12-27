@@ -43,6 +43,7 @@ export function useWorkflowRunner(model: string, aiReady: boolean) {
   }, []);
 
   useEffect(() => {
+    if (import.meta.env.VITE_OFFLINE_FILM === '1') return;
     refresh();
   }, [refresh]);
 
@@ -131,6 +132,7 @@ export function useWorkflowRunner(model: string, aiReady: boolean) {
   );
 
   useEffect(() => {
+    if (import.meta.env.VITE_OFFLINE_FILM === '1') return;
     const tick = () => {
       const wf = load<unknown>(WORKFLOW_KEY, null);
       if (!isWorkflow(wf) || ctrl.current) return;

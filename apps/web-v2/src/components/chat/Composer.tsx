@@ -60,6 +60,7 @@ interface Props {
 }
 
 export default function Composer(p: Props) {
+  const film = p.provider.provider === 'offline-film';
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
   const [slashIdx, setSlashIdx] = useState(0);
@@ -90,11 +91,16 @@ export default function Composer(p: Props) {
   const addFiles = async (list: FileList | File[]) => {
     setFileError('');
     const all = Array.from(list);
+    if (film && (files.length || all.length !== 1 || !/\.mp4$/i.test(all[0].name) || all[0].size > 200*1024*1024)) {
+      setFileError('Choose one MP4 under 200 MiB for local style analysis.');
+      return;
+    }
     const room = Math.max(0, 8 - files.length);
     if (all.length > room) {
       setFileError(`Only 8 files fit in one message; ${all.slice(room).map((f) => f.name).join(', ')} ${all.length - room > 1 ? 'were' : 'was'} left out.`);
     }
     const picked = all.slice(0, room).map((file) => ({ file, a: pendingAttachment(file) }));
+    if (film) picked.forEach(({a}) => { a.role = 'reference'; a.roleGuessed = false; });
     setFiles((f) => [...f, ...picked.map((x) => x.a)]);
     await Promise.all(
       picked.map(({ file, a }) => processAttachment(file, a, (patch) => setFiles((fs) => fs.map((y) => (y.id === a.id ? { ...y, ...patch } : y))))),
@@ -213,7 +219,7 @@ export default function Composer(p: Props) {
               key={f.id}
               a={f}
               onRemove={() => setFiles((x) => x.filter((y) => y.id !== f.id))}
-              onRole={(role) => setFiles((x) => x.map((y) => (y.id === f.id ? { ...y, role, roleGuessed: false } : y)))}
+              onRole={film ? undefined : (role) => setFiles((x) => x.map((y) => (y.id === f.id ? { ...y, role, roleGuessed: false } : y)))}
             />
           ))}
         </div>
@@ -224,7 +230,9 @@ export default function Composer(p: Props) {
         </p>
       )}
 
+      {film && <div className="px-4 pt-3 text-xs text-dim">Offline · Vertical 2D · 3–15 seconds · Optional MP4 for color and pacing</div>}
       <textarea
+        disabled={film && p.streaming}
         ref={ta}
         value={text}
         onChange={(e) => {
@@ -240,7 +248,8 @@ export default function Composer(p: Props) {
         }}
         rows={1}
         placeholder={
-          p.streaming
+          film ? (p.streaming ? 'Rendering locally…' : 'Try a sunrise, sunset, sea, city, meadow, rain, space or paper collage…')
+          : p.streaming
             ? 'Steer HINA mid-run… (Enter to steer)'
             : p.large
               ? 'Describe an idea, a motion, a film, or a piece of software…'
@@ -271,6 +280,7 @@ export default function Composer(p: Props) {
 
           <div className="hairline mx-1.5 h-4 shrink-0 border-l" />
 
+          {film ? <span className="px-2 text-xs font-medium text-dim">Local film · Spark 1.7B</span> : <>
           <ModelPicker provider={p.provider} model={p.model} setModel={p.setModel} />
 
           <button
@@ -296,6 +306,7 @@ export default function Composer(p: Props) {
               </button>
             ))}
           </div>
+          </>}
         </div>
 
         {p.streaming ? (

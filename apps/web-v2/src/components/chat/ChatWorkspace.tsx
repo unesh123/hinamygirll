@@ -16,6 +16,13 @@ const SUGGESTIONS = [
   { k: 'Data', t: 'Compare spring vs bezier easing for UI motion in a table and a chart' },
 ];
 
+const FILMS = [
+  { k: 'Dawn', t: 'Create a 5-second vertical sunrise video over layered mountains with golden light and a slow camera push.' },
+  { k: 'Character', t: 'Create a 6-second video of a little robot in a rainy city.' },
+  { k: 'Paper', t: 'Create a 5-second paper typography video with original random text and a robot.' },
+  { k: 'Night', t: 'Make a 7-second space video about a robot exploring the moon.' },
+];
+
 interface Props {
   api: ConversationsApi;
   provider: ProviderStatus;
@@ -56,12 +63,12 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
   }, [agent]);
 
   useEffect(() => {
-    if (streaming && window.innerWidth >= 1100) {
+    if (streaming && provider.provider !== 'offline-film' && window.innerWidth >= 1100) {
       setInspectorOpen(true);
       setTab('run');
       setRunId(null);
     }
-  }, [streaming]);
+  }, [streaming,provider.provider]);
 
   const lastMsg = messages[messages.length - 1];
   useEffect(() => {
@@ -119,9 +126,9 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
       onSend={(t: string, a: Attachment[]) => api.send(t, a, model, depth, provider.approvedModels, wantsAgent(t, a), visionModel)}
       onCommand={onCommand}
       onStop={api.stop}
-      onPause={() => void api.pause()}
-      onResume={() => void api.resume()}
-      onSteer={(t: string) => void api.steer(t)}
+      onPause={provider.provider === 'offline-film' ? undefined : () => void api.pause()}
+      onResume={provider.provider === 'offline-film' ? undefined : () => void api.resume()}
+      onSteer={provider.provider === 'offline-film' ? undefined : (t: string) => void api.steer(t)}
     />
   );
 
@@ -198,7 +205,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
               <h1 className="font-display text-[clamp(40px,6vw,72px)] font-medium leading-[1.02] tracking-[-0.04em]">
                 What should we
                 <br />
-                <span className="text-dim">make real</span>
+                <span className="text-dim">{provider.provider === 'offline-film' ? 'animate' : 'make real'}</span>
                 <span className="text-accent">?</span>
               </h1>
               <div className="mt-10">
@@ -206,7 +213,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
                 {composer(true)}
               </div>
               <div className="hairline mt-8 grid border-t sm:grid-cols-2">
-                {SUGGESTIONS.map((s, i) => (
+                {(provider.provider === 'offline-film' ? FILMS : SUGGESTIONS).map((s, i) => (
                   <button
                     key={s.k}
                     onClick={() => setSeed({ text: s.t, n: Date.now() })}

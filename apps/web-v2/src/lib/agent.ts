@@ -132,7 +132,7 @@ function modelsFromProviders(entries: ApiProviderEntry[]): {
         id,
         name: id,
         vendor: p.id,
-        tier: 'paid',
+        tier: p.id === 'offline-film' ? 'local' : 'paid',
         context: null,
         maxOutput: null,
         price: { input: null, output: null },
