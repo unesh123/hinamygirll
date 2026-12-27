@@ -262,6 +262,9 @@ export interface UploadedAssetResult {
   url: string;
   kind: AttachmentKind;
   mime: string;
+  extractedPreview?: string;
+  status?: string;
+  extractionNote?: string;
 }
 
 export function uploadAttachment(
@@ -271,13 +274,14 @@ export function uploadAttachment(
 ): Promise<UploadedAssetResult> {
   return new Promise((resolve, reject) => {
     const kind = kindHint ?? (file.type.startsWith('audio/') ? 'audio' : file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type === 'application/pdf' ? 'pdf' : 'file');
+    const isMedia = kind === 'audio' || kind === 'image' || kind === 'video';
     const operation = kind === 'audio' ? 'AUDIO_TRACK' : 'CHAT_ATTACHMENT';
     const form = new FormData();
     form.append('file', file);
-    form.append('operation', operation);
+    if (isMedia) form.append('operation', operation);
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${apiBase()}/api/creative/assets/upload`);
+    xhr.open('POST', `${apiBase()}${isMedia ? '/api/creative/assets/upload' : '/api/resources/upload'}`);
     const headers = authHeaders();
     for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
 
@@ -302,18 +306,33 @@ export function uploadAttachment(
       try {
         const meta = JSON.parse(xhr.responseText) as {
           asset_id?: string;
+          resource_id?: string;
           id?: string;
           download_url?: string;
           url?: string;
           mime_type?: string;
+          media_type?: string;
+          extracted_preview?: string;
+          status?: string;
+          extraction_note?: string;
         };
-        const assetId = meta.asset_id || meta.id || '';
-        const rawUrl = meta.download_url || meta.url || (assetId ? `/v1/creative/assets/${assetId}/download` : '');
+        const assetId = meta.resource_id || meta.asset_id || meta.id || '';
+        const rawUrl =
+          meta.download_url ||
+          meta.url ||
+          (meta.resource_id
+            ? `/v1/resources/${meta.resource_id}/download`
+            : assetId
+              ? `/v1/creative/assets/${assetId}/download`
+              : '');
         resolve({
           assetId,
           url: resolveAssetUrl(rawUrl),
           kind,
-          mime: meta.mime_type || file.type || 'application/octet-stream',
+          mime: meta.media_type || meta.mime_type || file.type || 'application/octet-stream',
+          extractedPreview: meta.extracted_preview,
+          status: meta.status,
+          extractionNote: meta.extraction_note,
         });
       } catch {
         reject(new Error(`Invalid upload response for ${file.name}`));

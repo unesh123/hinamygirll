@@ -151,16 +151,47 @@ def build_creative_router(creative_jobs: Any) -> APIRouter:
             op = CreativeOperation(operation)
         except Exception:
             pass
-        meta = await asyncio.to_thread(creative_asset_manager.store_asset,
-            data=data,
-            filename=file.filename or "upload.png",
-            operation=op,
-            provider="user_upload",
-            model_version="upload",
-            tenant_id=tenant_id,
-            user_id=user_id,
-        )
-        return meta.model_dump()
+        try:
+            meta = await asyncio.to_thread(creative_asset_manager.store_asset,
+                data=data,
+                filename=file.filename or "upload.png",
+                operation=op,
+                provider="user_upload",
+                model_version="upload",
+                tenant_id=tenant_id,
+                user_id=user_id,
+            )
+            return meta.model_dump()
+        except ValueError as media_err:
+            # Non-media documents, Markdown, skills, source code, and ZIP archives belong in UniversalResourceLibrary.
+            from ..resources import ResourceStatus, get_resource_library
+            rec = await asyncio.to_thread(
+                get_resource_library().ingest,
+                data=data,
+                filename=file.filename or "upload",
+                media_type=file.content_type or "",
+                tenant_id=tenant_id,
+                user_id=user_id,
+            )
+            if rec.status == ResourceStatus.FAILED:
+                raise HTTPException(status_code=422, detail=rec.extraction_note or str(media_err)) from media_err
+            return {
+                "asset_id": rec.resource_id,
+                "resource_id": rec.resource_id,
+                "filename": rec.original_filename,
+                "mime_type": rec.media_type,
+                "size_bytes": rec.size_bytes,
+                "sha256_hash": rec.sha256,
+                "category": rec.category.value,
+                "status": rec.status.value,
+                "extraction_note": rec.extraction_note,
+                "extracted_preview": rec.extracted_preview,
+                "download_url": f"/v1/resources/{rec.resource_id}/download",
+                "content_url": f"/v1/resources/{rec.resource_id}/content",
+                "has_skill_md": rec.has_skill_md,
+                "skill_meta": rec.skill_meta,
+                "archive_files": rec.archive_files,
+            }
 
     @router.get("/api/creative/assets/{asset_id}")
     @router.get("/v1/creative/assets/{asset_id}")

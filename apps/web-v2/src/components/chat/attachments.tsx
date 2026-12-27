@@ -3,8 +3,8 @@ import { AlertCircle, AlertTriangle, CheckCircle2, FileAudio, FileText, Film, Lo
 import { getAsset, storeAsset } from '@/lib/assetStore';
 import { uid, type AssetRole, type Attachment, type AttachmentKind } from '@/lib/types';
 
-const TEXT_TYPES = /^(text\/|application\/(json|xml|javascript|x-yaml))/;
-const TEXT_EXT = /\.(md|txt|csv|json|ts|tsx|js|jsx|py|html|css|sql|yaml|yml|toml|sh)$/i;
+const TEXT_TYPES = /^(text\/|application\/(json|xml|javascript|x-yaml|toml))/;
+const TEXT_EXT = /\.(md|mdx|txt|rst|csv|tsv|json|ts|tsx|js|jsx|mjs|cjs|py|html|htm|css|scss|sql|yaml|yml|toml|xml|sh|go|rs|java|c|h|cpp|hpp|ini|cfg|log)$/i;
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|flac|opus)$/i;
 const VIDEO_EXT = /\.(mp4|mov|webm|m4v|mkv)$/i;
 const MAX_INLINE = 10 * 1024 * 1024;

@@ -1705,6 +1705,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .routers.browser_tasks_router import router as browser_tasks_router
     from .routers.chat_v2_router import create_chat_v2_router
     from .routers.coding_sandbox_router import router as coding_sandbox_router
+    from .routers.resources_router import router as resources_router
     from .routers.foundry_router import router as foundry_router
     from .routers.identity_router import router as identity_router
     from .routers.motion_code_router import create_motion_code_router
@@ -1725,6 +1726,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(research_router)
     app.include_router(browser_tasks_router)
     app.include_router(coding_sandbox_router)
+    app.include_router(resources_router)
     app.include_router(runtime_os_router)
     app.include_router(foundry_router)
     app.include_router(motion_studio_router)

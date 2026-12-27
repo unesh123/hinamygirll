@@ -375,12 +375,42 @@ export function useConversations() {
             url: uploaded.url,
             type: uploaded.mime,
             kind: uploaded.kind,
+            text: att.text || uploaded.extractedPreview || undefined,
             uploadStatus: 'uploaded',
             uploadProgress: 100,
           });
         } catch (err) {
           updateAtt({ uploadStatus: 'error', uploadError: (err as Error).message });
         }
+      }
+
+      // Honest failure gate: if attachments were provided and ALL failed to upload/process with no inline text,
+      // do NOT run the Director and falsely mark the task "completed".
+      const failedAtts = resolvedAttachments.filter((a) => a.uploadStatus === 'error' && !a.text);
+      const usableAtts = resolvedAttachments.filter((a) => a.uploadStatus === 'uploaded' || !!a.text || !!a.dataUrl);
+      if (resolvedAttachments.length > 0 && failedAtts.length > 0 && usableAtts.length === 0) {
+        const assistantId = uid();
+        const reason = failedAtts.map((f) => `- ${f.name}: ${f.uploadError || 'upload failed'}`).join('\n');
+        const failMsg: Message = {
+          id: assistantId,
+          role: 'assistant',
+          content: `Could not process the attached file(s), so the task was **not** completed:\n${reason}\n\nRetry the upload or attach a readable file.`,
+          run: {
+            id: uid(),
+            model,
+            depth,
+            startedAt: Date.now(),
+            endedAt: Date.now(),
+            status: 'error',
+            events: [],
+            chunks: 0,
+          },
+          createdAt: Date.now(),
+        };
+        setConversations((cs) =>
+          cs.map((c) => (c.id === convId ? { ...c, messages: [...baseMessages.slice(0, -1), { ...user, attachments: resolvedAttachments }, failMsg], updatedAt: Date.now() } : c)),
+        );
+        return;
       }
 
       const finalUser: Message = { ...user, attachments: resolvedAttachments };
