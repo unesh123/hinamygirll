@@ -64,13 +64,17 @@ class SelfCritiqueEngine:
                 persona_penalties += 0.35
                 feedback.append("Avoid robotic disclaimer / hedge; speak naturally as Hinaa.")
 
-        honest_limitation_explained = bool(
+        has_concrete_prerequisite = bool(
             re.search(
-                r"\b(missing|not configured|api key|no key|unavailable|unsupported|instead|alternative|workaround|you can)\b",
+                r"\b(missing|not configured|api key|no key|not installed|unavailable|unsupported|quota|billing|permission denied)\b",
                 text,
                 re.I,
             )
         )
+        has_alternative = bool(
+            re.search(r"\b(alternative|instead|workaround|you can use|try using|fallback)\b", text, re.I)
+        )
+        honest_limitation_explained = has_concrete_prerequisite and has_alternative
         if not honest_limitation_explained:
             for pattern in UNNECESSARY_REFUSALS:
                 if pattern.search(text):
@@ -109,18 +113,40 @@ class SelfCritiqueEngine:
             if re.search(r"\b(?:aac\s+\d+ch|h264\s+mp4)\b", text, flags=re.I) and "aac" not in facts_blob and "h264" not in facts_blob:
                 grounding_score -= 0.35
                 feedback.append("Unverified codec metadata cited without matching receipt.")
-            if re.search(r"\b(?:exit\s+code\s*0|exited\s+with\s+code\s*0|exit\s*0)\b", text, flags=re.I):
-                if "exit" not in facts_blob and "code 0" not in facts_blob and "returncode=0" not in facts_blob:
+            if re.search(r"\b(?:exit(?:ed)?(?:\s+with)?\s+code\s*0|exit\s*0)\b", text, flags=re.I):
+                has_exit_zero = bool(
+                    re.search(
+                        r"\b(?:exit(?:ed)?(?:\s+with)?\s+code\s*[:=]?\s*0|exit\s*[:=]?\s*0|returncode\s*[:=]\s*0)\b",
+                        facts_blob,
+                        flags=re.I,
+                    )
+                )
+                has_nonzero_exit = bool(
+                    re.search(
+                        r"\b(?:exit(?:ed)?(?:\s+with)?\s+code\s*[:=]?\s*[1-9]\d*|exit\s*[:=]?\s*[1-9]\d*|returncode\s*[:=]\s*[1-9]\d*)\b",
+                        facts_blob,
+                        flags=re.I,
+                    )
+                )
+                if not has_exit_zero or has_nonzero_exit:
                     grounding_score -= 0.40
-                    feedback.append("Unverified exit-code claim cited without matching command observation.")
+                    feedback.append("Unverified exit-code claim cited without matching zero exit receipt.")
             if re.search(r"\baudio_md5_match\b|\bmd5\s+match(?:ed)?\b", text, flags=re.I):
                 if "audio_md5_match" not in facts_blob and "md5" not in facts_blob:
                     grounding_score -= 0.40
                     feedback.append("Unverified audio MD5 match claim cited without matching receipt.")
-            if re.search(r"\ball\s+tests\s+passed\b|\b\d+\s+passed\b", text, flags=re.I):
-                if "passed" not in facts_blob:
+            claimed_passed_counts = re.findall(r"\b(\d+)\s+passed\b", text, flags=re.I)
+            if claimed_passed_counts:
+                for count in claimed_passed_counts:
+                    if not re.search(rf"\b{re.escape(count)}\s+passed\b", facts_blob):
+                        grounding_score -= 0.40
+                        feedback.append(f"Unverified test-pass count ({count} passed) not found in test output.")
+            if re.search(r"\ball\s+tests\s+passed\b", text, flags=re.I):
+                has_passed_receipt = bool(re.search(r"\b[1-9]\d*\s+passed\b", facts_blob))
+                has_failed_receipt = bool(re.search(r"\b[1-9]\d*\s+(?:failed|error|errors)\b", facts_blob))
+                if not has_passed_receipt or has_failed_receipt:
                     grounding_score -= 0.40
-                    feedback.append("Unverified test-pass claim cited without matching test output.")
+                    feedback.append("Unverified 'all tests passed' claim contradicts or lacks passing test output.")
             sha_claims = re.findall(r"\bsha256[:\s=]+([0-9a-f]{12,64})\b", text, flags=re.I)
             for digest in sha_claims:
                 if digest.lower() not in facts_blob:

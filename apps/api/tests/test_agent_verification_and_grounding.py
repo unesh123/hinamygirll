@@ -44,11 +44,12 @@ def test_verify_video_rejects_silent_when_audio_required() -> None:
         verify_video(str(MINECRAFT_SILENT_MP4), require_audio=True)
 
 
-def test_verify_video_rejects_solid_black_silent_mp4(tmp_path: Path) -> None:
+@pytest.mark.parametrize("color", ["black", "white", "red", "blue"])
+def test_verify_video_rejects_solid_color_mp4(tmp_path: Path, color: str) -> None:
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         pytest.skip("ffmpeg not available")
-    blank = tmp_path / "solid_black.mp4"
+    blank = tmp_path / f"solid_{color}.mp4"
     subprocess.run(
         [
             ffmpeg,
@@ -58,7 +59,7 @@ def test_verify_video_rejects_solid_black_silent_mp4(tmp_path: Path) -> None:
             "-f",
             "lavfi",
             "-i",
-            "color=c=black:s=640x360:d=1.2:r=24",
+            f"color=c={color}:s=640x360:d=1.2:r=24",
             "-c:v",
             "libx264",
             "-pix_fmt",
@@ -80,6 +81,36 @@ def test_verify_video_rejects_solid_black_silent_mp4(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="blank/solid"):
         verify_video(str(blank), check_blank=True)
+
+
+def test_verify_video_accepts_colorful_nonblank_mp4(tmp_path: Path) -> None:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        pytest.skip("ffmpeg not available")
+    colorful = tmp_path / "colorful_testsrc.mp4"
+    subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=640x360:duration=1.2:rate=24",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            str(colorful),
+        ],
+        check=True,
+        timeout=20,
+    )
+    res = verify_video(str(colorful), check_blank=True)
+    assert res["ok"] is True
+    assert res["blank_frame_count"] == 0
+    assert all(s > 10.0 for s in res["frame_stds"])
 
 
 def test_verify_audio_real_and_missing(tmp_path: Path) -> None:
@@ -154,7 +185,7 @@ def test_self_critique_catches_fabricated_receipts() -> None:
     assert "lufs" in joined
     assert "md5" in joined
     assert "exit-code" in joined
-    assert "test-pass" in joined
+    assert "all tests passed" in joined
     assert "sha-256" in joined
     assert "asset link" in joined
 
@@ -188,3 +219,47 @@ def test_self_critique_passes_grounded_and_honest_unsupported() -> None:
     )
     assert honest_refusal.passed is True
     assert honest_refusal.persona_score == 1.0
+
+    # Generic "you can" / "instead" without a concrete prerequisite must NOT suppress refusal penalty.
+    lazy_refusal = engine.evaluate(
+        user_prompt="Help me debug this function",
+        response_text="I cannot help with that. You can try something else instead.",
+        context_facts=[],
+    )
+    assert lazy_refusal.persona_score < 1.0
+
+
+def test_self_critique_rejects_contradictory_exit_and_passed_receipts() -> None:
+    engine = SelfCritiqueEngine()
+
+    bad_exit = engine.evaluate(
+        user_prompt="Run the test suite",
+        response_text="Everything ran cleanly with exit code 0.",
+        context_facts=["command finished: exit code 1"],
+    )
+    assert bad_exit.passed is False
+    assert any("exit-code" in f.lower() for f in bad_exit.feedback)
+
+    bare_exit_word = engine.evaluate(
+        user_prompt="Run the command",
+        response_text="Verified exit 0.",
+        context_facts=["please exit the menu after checking"],
+    )
+    assert bare_exit_word.passed is False
+
+    mismatched_count = engine.evaluate(
+        user_prompt="Run pytest",
+        response_text="All tests passed — 12 passed!",
+        context_facts=["pytest: 3 passed, 1 failed"],
+    )
+    assert mismatched_count.passed is False
+    joined = " ".join(mismatched_count.feedback).lower()
+    assert "12 passed" in joined
+    assert "all tests passed" in joined
+
+    bare_passed_word = engine.evaluate(
+        user_prompt="Run pytest",
+        response_text="All tests passed.",
+        context_facts=["deadline passed without a run"],
+    )
+    assert bare_passed_word.passed is False

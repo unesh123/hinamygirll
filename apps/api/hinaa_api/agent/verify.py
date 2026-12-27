@@ -11,7 +11,12 @@ from typing import Any
 
 
 def _sample_frame_stats(ffmpeg_bin: str, path: str, timestamp: float) -> tuple[bool, float]:
-    """Decode one frame as 64x36 RGB24 and return (decoded, pixel_std)."""
+    """Decode one frame as 64x36 RGB24 and return (decoded, max_channel_spatial_std).
+
+    Computing variance per RGB channel across pixels ensures any spatially uniform
+    solid frame (black, white, red, blue, etc.) yields ~0.0 instead of false variance
+    from R/G/B byte interleaving.
+    """
     proc = subprocess.run(  # noqa: S603
         [
             ffmpeg_bin,
@@ -40,12 +45,17 @@ def _sample_frame_stats(ffmpeg_bin: str, path: str, timestamp: float) -> tuple[b
         check=True,
     )
     sample = proc.stdout
-    if len(sample) != 64 * 36 * 3:
+    expected = 64 * 36 * 3
+    if len(sample) != expected:
         return False, 0.0
-    n = len(sample)
-    mean = sum(sample) / n
-    var = sum((b - mean) ** 2 for b in sample) / n
-    return True, var ** 0.5
+    pixel_count = 64 * 36
+    channel_stds: list[float] = []
+    for ch in range(3):
+        vals = sample[ch::3]
+        mean = sum(vals) / pixel_count
+        var = sum((v - mean) ** 2 for v in vals) / pixel_count
+        channel_stds.append(var ** 0.5)
+    return True, max(channel_stds)
 
 
 def verify_video(
