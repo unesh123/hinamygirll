@@ -252,3 +252,92 @@ async def test_multifile_project_fail_repair_pass_in_docker(tmp_path: Path) -> N
     assert "run.completed" in event_types
     assert "max(0, sum(i['price_cents'] * i.get('qty', 1) for i in items))" in (ws / "src" / "cart.py").read_text(encoding="utf-8")
 
+
+@pytest.mark.asyncio
+async def test_execute_goal_feedback_repair_loop_in_docker(tmp_path: Path) -> None:
+    """Verify execute_goal feeds REAL Docker failure logs back into the planner (no repair_patches).
+
+    Uses a deterministic mock planner (NOT a live LLM) to prove the loop contract deterministically:
+    attempt 0 runs a buggy edit -> Docker unittest fails (exit 1) -> stderr is fed back into
+    execute_goal's repair prompt -> planner diagnoses AssertionError and fixes src/cart.py ->
+    Docker unittest passes (exit 0).
+    """
+    if not _docker_local_ready():
+        pytest.skip("Docker daemon or local python:3.11-slim image not available")
+
+    ws = tmp_path / "calc_app"
+    (ws / "src").mkdir(parents=True)
+    (ws / "tests").mkdir(parents=True)
+    (ws / "src" / "__init__.py").write_text("", encoding="utf-8")
+    (ws / "src" / "tax.py").write_text(
+        "def add_tax(cents: int, rate_pct: int) -> int:\n"
+        "    return cents + (cents * rate_pct) // 100\n",
+        encoding="utf-8",
+    )
+    (ws / "tests" / "test_tax.py").write_text(
+        "import unittest\n"
+        "from src.tax import add_tax\n\n"
+        "class TestTax(unittest.TestCase):\n"
+        "    def test_ten_percent(self):\n"
+        "        self.assertEqual(add_tax(1000, 10), 1100)\n"
+        "    def test_zero_floor(self):\n"
+        "        self.assertEqual(add_tax(-500, 10), 0)\n\n"
+        "if __name__ == '__main__':\n"
+        "    unittest.main()\n",
+        encoding="utf-8",
+    )
+
+    seen_goals: list[str] = []
+
+    async def deterministic_planner(transcript, step_num):
+        text = str(transcript)
+        if step_num == 1:
+            seen_goals.append(text)
+            if "FAILED in DOCKER_CONTAINER" not in text:
+                # Attempt 0: finish immediately so Docker runs and exposes the real failing test.
+                return {"action": "final", "summary": "Running baseline verification in Docker."}
+            # Attempt 1: diagnose the real Docker failure log and patch src/tax.py!
+            assert "AssertionError" in text
+            return {
+                "action": "call_tool",
+                "tool": "workspace_write_file",
+                "arguments": {
+                    "file_path": "src/tax.py",
+                    "content": (
+                        "def add_tax(cents: int, rate_pct: int) -> int:\n"
+                        "    return max(0, cents + (cents * rate_pct) // 100)\n"
+                    ),
+                    "overwrite": True,
+                },
+            }
+        return {"action": "final", "summary": "Fixed negative-cents floor after Docker AssertionError."}
+
+    svc = CodingService(storage_dir=tmp_path / "tasks")
+    spec = CodingTaskSpec(
+        task_id="goal-repair-docker-01",
+        objective="Ensure add_tax floors negative inputs at 0 and passes unit tests.",
+        workspace_path=str(ws),
+        require_high_security=True,
+        max_repair_iterations=2,
+    )
+    loop = svc.create_task(spec)
+    assert isinstance(loop.sandbox, DockerContainerAdapter)
+
+    status = await loop.execute_goal(
+        planner=deterministic_planner,
+        test_command=["python3", "-m", "unittest", "discover", "-s", "tests", "-v"],
+        max_steps=4,
+        allowed_tools={"workspace_write_file"},
+    )
+    assert status.backend_type == IsolationBackendType.DOCKER_CONTAINER
+    assert status.state.value == "COMPLETED", f"state={status.state} err={status.error}"
+    assert status.current_iteration == 1
+    assert len(status.step_results) == 2
+    assert status.step_results[0].exit_code == 1
+    assert "AssertionError" in (status.step_results[0].stderr + status.step_results[0].stdout)
+    assert status.step_results[1].exit_code == 0
+    assert any("DOCKER_CONTAINER" in ev and "exit 0" in ev for ev in status.verification_evidence)
+    assert any(e.type == "repair.started" for e in svc.get_events("goal-repair-docker-01"))
+    assert "max(0," in (ws / "src" / "tax.py").read_text(encoding="utf-8")
+
+

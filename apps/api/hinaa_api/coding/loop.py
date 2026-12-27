@@ -340,43 +340,63 @@ class AutonomousCodingLoop:
                 cancel_ev.set()
             self.emit(evt_name, str(payload.get("toolName") or payload.get("reason") or evt_name), payload)
 
-        res = await runner.run(
-            goal=self.spec.objective,
-            planner=planner,
-            allowed_tools=allowed_tools,
-            cancel_event=cancel_ev,
-            on_event=_relay_event,
-            run_id=self.spec.task_id,
-        )
+        max_repairs = max(0, int(self.spec.max_repair_iterations)) if test_command else 0
+        current_goal = self.spec.objective
+        last_summary = ""
+        total_steps = 0
 
-        for fp in res.files_changed:
-            if fp not in self.status.files_changed:
-                self.status.files_changed.append(fp)
-        if res.artifacts:
-            self.status.artifacts.extend(res.artifacts)
-            diffs = [str(a.get("diff") or "") for a in res.artifacts if a.get("diff")]
-            if diffs:
-                self.status.diff_summary = "\n".join(diffs)[:8000]
+        for attempt in range(max_repairs + 1):
+            if self.is_cancelled:
+                self.status.state = CodingTaskState.CANCELLED
+                return self.status
 
-        if res.status == "awaiting_approval":
-            self.status.state = CodingTaskState.WAITING_APPROVAL
-            self.status.error = res.blocker
-            return self.status
-        if res.status == "cancelled" or self.is_cancelled:
-            self.status.state = CodingTaskState.CANCELLED
-            return self.status
-        if res.status in {"failed", "blocked", "budget_exhausted"}:
-            self.status.state = CodingTaskState.FAILED
-            self.status.error = res.blocker or res.summary
-            self.emit("run.failed", self.status.error or "Goal execution blocked", {"status": res.status})
-            return self.status
+            self.status.state = CodingTaskState.EXECUTING
+            res = await runner.run(
+                goal=current_goal,
+                planner=planner,
+                allowed_tools=allowed_tools,
+                cancel_event=cancel_ev,
+                on_event=_relay_event,
+                run_id=self.spec.task_id if attempt == 0 else f"{self.spec.task_id}-r{attempt}",
+            )
+            total_steps += int(res.steps_executed)
+            last_summary = res.summary or last_summary
 
-        if test_command:
+            for fp in res.files_changed:
+                if fp not in self.status.files_changed:
+                    self.status.files_changed.append(fp)
+            if res.artifacts:
+                self.status.artifacts.extend(res.artifacts)
+                diffs = [str(a.get("diff") or "") for a in res.artifacts if a.get("diff")]
+                if diffs:
+                    self.status.diff_summary = "\n".join(diffs)[:8000]
+
+            if res.status == "awaiting_approval":
+                self.status.state = CodingTaskState.WAITING_APPROVAL
+                self.status.error = res.blocker
+                return self.status
+            if res.status == "cancelled" or self.is_cancelled:
+                self.status.state = CodingTaskState.CANCELLED
+                return self.status
+            if res.status in {"failed", "blocked", "budget_exhausted"}:
+                self.status.state = CodingTaskState.FAILED
+                self.status.error = res.blocker or res.summary
+                self.emit("run.failed", self.status.error or "Goal execution blocked", {"status": res.status})
+                return self.status
+
+            if not test_command:
+                break
+
             self.status.state = CodingTaskState.TESTING
-            self.emit("tool.started", f"Running verification: {' '.join(test_command)}", {"command": test_command})
+            self.emit(
+                "tool.started",
+                f"Running verification ({self.status.backend_type.value}): {' '.join(test_command)}",
+                {"command": test_command, "backend_type": self.status.backend_type.value, "attempt": attempt},
+            )
             exec_res = await self.sandbox.run_command(test_command, cwd=target_ws)
+            actual_backend = exec_res.backend_type.value
             self.status.step_results.append(CodingStepResult(
-                step_id=f"step-verify-{int(time.time()*1000)}",
+                step_id=f"step-verify-{attempt}-{int(time.time()*1000)}",
                 action_type=CodingActionType.RUN_TEST,
                 status="SUCCESS" if exec_res.exit_code == 0 else "FAILED",
                 exit_code=exec_res.exit_code,
@@ -384,18 +404,51 @@ class AutonomousCodingLoop:
                 stderr=exec_res.stderr[:4000],
                 duration_ms=exec_res.duration_ms,
             ))
-            if exec_res.exit_code != 0:
+            if exec_res.exit_code == 0:
+                evidence_msg = (
+                    f"Verified '{' '.join(test_command)}' passed in {actual_backend} "
+                    f"(exit 0 in {exec_res.duration_ms:.1f}ms, attempt {attempt})"
+                )
+                self.status.verification_evidence.append(evidence_msg)
+                self.emit(
+                    "tool.completed",
+                    evidence_msg,
+                    {"tool": "sandbox", "backend_type": actual_backend, "exit_code": 0, "attempt": attempt},
+                )
+                break
+
+            # Test failed in sandbox: either feed real failure logs back to the planner for repair or fail honestly.
+            failure_tail = ((exec_res.stderr or "") + "\n" + (exec_res.stdout or "")).strip()[-2500:]
+            if attempt >= max_repairs:
                 self.status.state = CodingTaskState.FAILED
-                self.status.error = f"Verification command failed (exit {exec_res.exit_code})"
-                self.emit("run.failed", self.status.error, {"exit_code": exec_res.exit_code})
+                self.status.error = f"Verification command failed (exit {exec_res.exit_code}) in {actual_backend}"
+                self.emit(
+                    "run.failed",
+                    self.status.error,
+                    {"exit_code": exec_res.exit_code, "backend_type": actual_backend, "attempts": attempt + 1},
+                )
                 return self.status
-            self.status.verification_evidence.append(
-                f"Verified '{' '.join(test_command)}' passed (exit 0 in {exec_res.duration_ms:.1f}ms)"
+
+            self.status.current_iteration = attempt + 1
+            self.emit(
+                "repair.started",
+                f"Test failed in {actual_backend} (exit {exec_res.exit_code}); feeding logs back for autonomous repair {attempt + 1}/{max_repairs}",
+                {"exit_code": exec_res.exit_code, "backend_type": actual_backend, "attempt": attempt + 1},
+            )
+            current_goal = (
+                f"Original objective: {self.spec.objective}\n\n"
+                f"Verification command `{' '.join(test_command)}` FAILED in {actual_backend} "
+                f"with exit code {exec_res.exit_code}.\n"
+                f"Files modified so far: {', '.join(self.status.files_changed) or 'none'}.\n\n"
+                f"Failure output:\n{failure_tail}\n\n"
+                "Diagnose the root cause from the failure output, apply the minimal fix, and finish so tests can re-run."
             )
 
         self.status.state = CodingTaskState.COMPLETED
-        self.emit("run.completed", res.summary[:300] or "Goal completed", {
-            "steps_executed": res.steps_executed,
+        self.emit("run.completed", last_summary[:300] or "Goal completed", {
+            "steps_executed": total_steps,
+            "repair_iterations": self.status.current_iteration,
+            "backend_type": self.status.backend_type.value,
             "files_changed": self.status.files_changed,
             "artifacts": len(self.status.artifacts),
         })
