@@ -196,6 +196,90 @@ async def download_resource(resource_id: str, request: Request):
     return FileResponse(blob, filename=rec.original_filename, media_type=rec.media_type)
 
 
+@router.get("/api/resources/skills/active")
+@router.get("/v1/resources/skills/active")
+async def list_active_skills(
+    request: Request,
+    conversation_id: Optional[str] = Query(None),
+    project_id: Optional[str] = Query(None),
+    query: Optional[str] = Query(None),
+) -> dict[str, Any]:
+    """Return ONLY active, authorized skills matching the caller's scope (library | project | conversation)."""
+    tenant_id, user_id = _identity(request)
+    lib = _lib(request)
+    all_skills = lib.list_resources(tenant_id=tenant_id, user_id=user_id, skill_only=True, limit=200)
+    q_tokens = [t for t in (query or "").lower().split() if len(t) >= 3]
+    matched: list[dict[str, Any]] = []
+    for rec in all_skills:
+        if rec.skill_state != SkillActivationState.ACTIVE:
+            continue
+        scope = rec.skill_scope or "library"
+        if scope == "conversation" and (not conversation_id or rec.conversation_id != conversation_id):
+            continue
+        if scope == "project" and (not project_id or rec.project_id != project_id):
+            continue
+        content = lib.read_content(rec.resource_id, tenant_id=tenant_id, user_id=user_id)
+        hay = f"{rec.original_filename} {rec.skill_meta.get('name', '')} {rec.skill_meta.get('description', '')} {content[:4000]}".lower()
+        score = sum(1 for tok in q_tokens if tok in hay) if q_tokens else 1
+        if q_tokens and score == 0:
+            continue
+        matched.append({
+            "resource_id": rec.resource_id,
+            "filename": rec.original_filename,
+            "skill_meta": rec.skill_meta,
+            "skill_scope": scope,
+            "project_id": rec.project_id,
+            "conversation_id": rec.conversation_id,
+            "relevance_score": score,
+            "instructions": content[:8000],
+            "untrusted": True,
+        })
+    matched.sort(key=lambda x: x["relevance_score"], reverse=True)
+    return {"status": "ok", "count": len(matched), "skills": matched}
+
+
+@router.get("/api/computer/runtimes")
+@router.get("/v1/computer/runtimes")
+async def get_local_runtimes() -> dict[str, Any]:
+    """Honest probe of local computing runtimes (never installs, never fabricates availability)."""
+    import shutil
+    import subprocess
+
+    specs = [
+        ("python", ["python", "--version"]),
+        ("node", ["node", "--version"]),
+        ("npm", ["npm", "--version"]),
+        ("git", ["git", "--version"]),
+        ("ffmpeg", ["ffmpeg", "-version"]),
+        ("ffprobe", ["ffprobe", "-version"]),
+        ("docker", ["docker", "--version"]),
+        ("blender", ["blender", "--version"]),
+    ]
+    items: list[dict[str, Any]] = []
+    for name, cmd in specs:
+        exe = shutil.which(cmd[0])
+        if not exe:
+            items.append({"name": name, "installed": False, "version": None, "status": "unavailable"})
+            continue
+        try:
+            proc = subprocess.run([exe, *cmd[1:]], capture_output=True, text=True, timeout=4, check=False)
+            first_line = ((proc.stdout or proc.stderr) or "").splitlines()[0].strip()[:120]
+            items.append({
+                "name": name,
+                "installed": proc.returncode == 0,
+                "version": first_line if proc.returncode == 0 else None,
+                "status": "ready" if proc.returncode == 0 else "error",
+            })
+        except Exception as exc:
+            items.append({"name": name, "installed": False, "version": None, "status": f"error: {type(exc).__name__}"})
+    return {
+        "status": "ok",
+        "installed_count": sum(1 for i in items if i["installed"]),
+        "total": len(items),
+        "runtimes": items,
+    }
+
+
 @router.post("/api/resources/{resource_id}/skill/activate")
 @router.post("/v1/resources/{resource_id}/skill/activate")
 async def activate_skill(resource_id: str, request: Request, payload: SkillActivatePayload) -> dict[str, Any]:

@@ -219,3 +219,60 @@ def test_propose_skill_from_non_skill_markdown_files(tmp_path: Path) -> None:
     assert act.status_code == 200
     assert act.json()["resource"]["skill_state"] == "active"
     assert act.json()["resource"]["skill_scope"] == "project"
+
+
+def test_scoped_active_skill_discovery_and_local_runtimes(tmp_path: Path) -> None:
+    client, _ = _make_client(tmp_path)
+    # 1. Library skill (always visible when active)
+    r_lib = client.post(
+        "/v1/resources/upload",
+        files={"file": ("SKILL.md", b"---\nname: lib-fmt\ndescription: Format tables\n---\nUse pipe tables.\n", "text/markdown")},
+    )
+    lib_id = r_lib.json()["resource_id"]
+    client.post(f"/v1/resources/{lib_id}/skill/activate", json={"scope": "library"})
+
+    # 2. Project-scoped skill (visible ONLY for project_id=proj-A)
+    r_proj = client.post(
+        "/v1/resources/upload",
+        data={"project_id": "proj-A"},
+        files={"file": ("SKILL.md", b"---\nname: proj-a-voice\ndescription: Warm voice\n---\nProject A voice.\n", "text/markdown")},
+    )
+    proj_id = r_proj.json()["resource_id"]
+    client.post(f"/v1/resources/{proj_id}/skill/activate", json={"scope": "project"})
+
+    # 3. Conversation-scoped skill (visible ONLY for conversation_id=conv-1)
+    r_conv = client.post(
+        "/v1/resources/upload",
+        data={"conversation_id": "conv-1"},
+        files={"file": ("SKILL.md", b"---\nname: conv1-style\ndescription: Haiku style\n---\nWrite 5-7-5.\n", "text/markdown")},
+    )
+    conv_id = r_conv.json()["resource_id"]
+    client.post(f"/v1/resources/{conv_id}/skill/activate", json={"scope": "conversation"})
+
+    # Unscoped query sees ONLY library skill
+    s0 = client.get("/v1/resources/skills/active").json()
+    assert [s["skill_meta"]["name"] for s in s0["skills"]] == ["lib-fmt"]
+
+    # Matching project_id sees library + proj-a-voice
+    sa = client.get("/v1/resources/skills/active", params={"project_id": "proj-A"}).json()
+    assert {s["skill_meta"]["name"] for s in sa["skills"]} == {"lib-fmt", "proj-a-voice"}
+
+    # Different project_id does NOT see proj-a-voice
+    sb = client.get("/v1/resources/skills/active", params={"project_id": "proj-B"}).json()
+    assert [s["skill_meta"]["name"] for s in sb["skills"]] == ["lib-fmt"]
+
+    # Matching conversation_id sees library + conv1-style
+    sc = client.get("/v1/resources/skills/active", params={"conversation_id": "conv-1"}).json()
+    assert {s["skill_meta"]["name"] for s in sc["skills"]} == {"lib-fmt", "conv1-style"}
+
+    # Disabling a skill immediately removes it from discovery
+    client.post(f"/v1/resources/{lib_id}/skill/disable")
+    s_after = client.get("/v1/resources/skills/active").json()
+    assert s_after["count"] == 0
+
+    # Local runtime probe returns honest installed statuses
+    rt = client.get("/v1/computer/runtimes")
+    assert rt.status_code == 200
+    names = {r["name"]: r for r in rt.json()["runtimes"]}
+    assert {"python", "node", "git", "ffmpeg", "docker", "blender"}.issubset(names.keys())
+    assert names["python"]["installed"] is True
