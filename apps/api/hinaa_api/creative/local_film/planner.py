@@ -56,9 +56,36 @@ NO_CAPTIONS_RE = re.compile(
 )
 WANT_CAPTIONS_RE = re.compile(
     r"\b(?:with|add|include|show|use|put|burn|write|display)\s+(?:on[- ]?screen\s+)?(?:text|captions?|subtitles?|titles?|labels?|overlays?|typography|words?)\b"
-    r"|\b(?:captions?|subtitles?|typography|text\s+overlay|kinetic|title\s+card|random\s+text|collage)\b",
+    r"|\b(?:captions?|subtitles?|typography|text\s+overlay|kinetic\s+(?:text|type|typography)|title\s+card|random\s+text)\b",
     re.I,
 )
+UNSUPPORTED_SUBJECT_RE = re.compile(
+    r"\b(?:fox|wolf|wolves|bear|deer|stag|rabbit|bunny|hare|squirrel|lion|tiger|leopard|cheetah|panther|"
+    r"elephant|giraffe|zebra|monkey|ape|gorilla|panda|koala|penguin|whale|shark|dolphin|octopus|jellyfish|"
+    r"turtle|frog|snake|lizard|crocodile|eagle|hawk|falcon|owl|swan|flamingo|duck|crow|raven|parrot|"
+    r"butterfly|butterflies|bee|bees|firefly|fireflies|dragon|unicorn|phoenix|griffin|monster|alien|ghost|"
+    r"zombie|vampire|dinosaur|dog|cat|puppy|kitten|horse|pony|cow|sheep|goat|pig|chicken|"
+    r"human|person|people|man|woman|girl|boy|child|kid|baby|couple|crowd|dancer|singer|actor|hero|warrior|"
+    r"knight|samurai|ninja|pirate|wizard|witch|mermaid|fairy|angel|astronaut|explorer|hiker|runner|"
+    r"swimmer|cyclist|driver|pilot|soldier|princess|prince|king|queen|radha|krishna|"
+    r"car|truck|van|bus|train|tram|subway|airplane|plane|jet|helicopter|rocket|spaceship|ufo|"
+    r"ship|boat|yacht|sailboat|canoe|kayak|submarine|bicycle|bike|motorcycle|scooter)\b",
+    re.I,
+)
+ACTION_SUBJECT_RE = re.compile(
+    r"\b(?:a|an|the)\s+([a-z]{3,20})\s+(?:runs?|running|walks?|walking|flies?|flying|swims?|swimming|"
+    r"chases?|chasing|gallops?|galloping|leaps?|leaping|sprints?|sprinting|rides?|riding|climbs?|climbing|"
+    r"fights?|fighting|skates?|skating|prowls?|prowling|hunts?|hunting|soars?|soaring|dances?|dancing|"
+    r"jumps?|jumping|waves?|waving)\b",
+    re.I,
+)
+ALLOWED_ACTION_SUBJECTS = frozenset({
+    "robot", "bot", "mascot", "sun", "moon", "star", "stars", "cloud", "clouds",
+    "wave", "waves", "rain", "raindrop", "raindrops", "drop", "drops", "flower", "flowers",
+    "petal", "petals", "leaf", "leaves", "tree", "trees", "shadow", "shadows", "light",
+    "camera", "text", "title", "word", "words", "paper", "collage", "card", "shape", "shapes",
+    "horizon", "sky", "sea", "ocean", "city", "mountain", "mountains", "sunrise", "sunset",
+})
 
 
 def parse(prompt):
@@ -79,14 +106,27 @@ def parse(prompt):
         ("paper",r"kinetic|typography|collage|paper|random text"),
     ) if re.search(pat,prompt,re.I)), None)
     if not setting:
-        raise ValueError("Choose a supported scene: sunrise, sunset, sea, meadow, city, rain, space or paper typography.")
-    if re.search(r"\b(?:dragon|dog|cat|horse|car|spaceship|human|girl|boy|person|man|woman|puppy|kitten)\b", prompt,re.I):
-        raise ValueError("The only animated character available here is an original small robot. Try a robot or a landscape.")
+        raise ValueError("Choose a supported scene: sunrise, sunset, sea, meadow, city, rain, space or paper collage.")
+    subj_match = UNSUPPORTED_SUBJECT_RE.search(prompt)
+    if subj_match:
+        raise ValueError(
+            f"The local 2D renderer cannot draw '{subj_match.group(0)}'. "
+            "It only supports landscapes (sunrise, sunset, sea, meadow, city, rain, space, paper collage) "
+            "with an optional small robot. Use a capable provider or adjust the brief."
+        )
+    for am in ACTION_SUBJECT_RE.finditer(prompt):
+        noun = am.group(1).lower()
+        if noun not in ALLOWED_ACTION_SUBJECTS:
+            raise ValueError(
+                f"The local 2D renderer cannot animate '{noun}'. "
+                "It only supports landscapes (sunrise, sunset, sea, meadow, city, rain, space, paper collage) "
+                "with an optional small robot. Use a capable provider or adjust the brief."
+            )
     title = next(iter(re.findall('[“"]([^”"\\n]{1,60})[”"]',prompt)),None)
     if title is not None:
         title = re.sub(r"\s+", " ", "".join(ch for ch in title if ch.isprintable())).strip() or None
     no_captions = bool(NO_CAPTIONS_RE.search(prompt))
-    wants_captions = bool(WANT_CAPTIONS_RE.search(prompt) or title is not None or setting == "paper")
+    wants_captions = bool(WANT_CAPTIONS_RE.search(prompt) or title is not None)
     captions = wants_captions and not no_captions
     return dict(setting=setting, frames=round(seconds*30), robot=bool(re.search(r"robot|bot\b|mascot",prompt,re.I)),
                 water=bool(re.search(r"\b(?:beach|sea|ocean|waves?|lake)\b",prompt,re.I)),

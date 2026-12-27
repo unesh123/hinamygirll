@@ -18,6 +18,8 @@ def test_parse_defaults_captions_off_unless_requested() -> None:
     assert parse("Create a 4-second ocean video, no overlays or labels")["captions"] is False
     assert parse("Create a 4-second text-free sea video")["captions"] is False
     assert parse("Create a 4-second ocean video with no subtitles")["captions"] is False
+    assert parse("Create a 5-second paper collage video.")["captions"] is False
+    assert parse("Create a 5-second paper collage video, no text or captions")["captions"] is False
 
 
 def test_parse_enables_captions_only_when_explicit_and_not_opted_out() -> None:
@@ -44,6 +46,11 @@ def test_parse_enables_captions_only_when_explicit_and_not_opted_out() -> None:
         "Create a 2-second sunrise video",
         "Create a 3-minute ocean video",
         "Create a 5-second video of a puppy running in a park",
+        "Create a 5-second vertical video of a fox running through a forest. No text or captions",
+        "Create a 5-second ocean video with a whale swimming",
+        "Create a 5-second city video with a train passing",
+        "Create a 5-second space video with an astronaut floating",
+        "Create a 5-second sunset video of a kangaroo leaping over hills",
         "Create a 5-second video of an abstract concept",
     ],
 )
