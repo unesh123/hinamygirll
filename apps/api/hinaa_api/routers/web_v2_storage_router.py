@@ -305,12 +305,21 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
             console_txt = "\n".join(line[:300] for line in body.console[-30:])
 
             system_prompt = (
-                "You are HINA Build Agent working in a loop on a small static web project "
-                "(HTML, CSS, vanilla JS; entry file index.html). "
-                "Fix console errors first, otherwise complete the next unfinished plan item. "
+                "You are HINA Build Agent crafting an award-worthy, production-grade interactive web prototype "
+                "(self-contained HTML5, modern CSS custom properties, and clean vanilla JS in entry file index.html). "
+                "CRITICAL CRAFT & ARCHITECTURE RULES:\n"
+                "1. Single-bundle multi-page support: when the brief asks for multiple pages (e.g. Home, Programmes, Admissions, Student Life, About, Contact), "
+                "implement all pages inside index.html using accessible client-side route/view switching (URL hash routes like #home, #programmes, #admissions "
+                "with sticky navigation, active nav state, mobile drawer/menu toggle, and internal CTA buttons like 'Explore Programmes' or 'How to Apply' that switch views smoothly).\n"
+                "2. Real interactivity & honest state: implement working search/category/level filters, accordions/steppers, and client-side form validation "
+                "with accessible inline error states, saving submissions locally via localStorage and displaying a clear confirmation banner explaining that data was saved locally to this prototype (never claim external submission or invent official institutional claims).\n"
+                "3. Mobile-first & accessible: use semantic landmarks (<header>, <nav>, <main>, <section>, <footer>), distinct editorial typography, >= 4.5:1 text contrast, "
+                "visible :focus-visible outlines, subtle motion wrapped in @media (prefers-reduced-motion: no-preference), and explicit [Placeholder] badges wherever real photos, fees, deadlines, or accreditations belong.\n"
+                "4. Self-contained reliability: NEVER rely on cdn.tailwindcss.com, broken external image URLs, or alert(); draw distinctive inline SVG/CSS editorial graphics. "
+                "Fix console errors first, otherwise complete the entire build cleanly.\n"
                 "Reply with JSON only: "
                 '{"thought":string,"plan":[{"title":string,"done":boolean}],'
-                '"summary":string,"files":[{"path":string,"content":string}],"done":boolean}.'
+                '"summary":string,"files":[{"path":"index.html","content":string}],"done":boolean}.'
             )
             user_prompt = (
                 f"GOAL:\n{body.goal}\n\nSTEP {body.step} of at most {body.maxSteps}.\n\n"
@@ -322,7 +331,7 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
             raw = await llm.complete_raw_agentic(
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
-                max_tokens=8000,
+                max_tokens=16000,
             )
             used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
             return {"result": _extract_json_obj(raw), "model": used_model}

@@ -34,7 +34,7 @@ export interface McpRefreshAllResponse {
   servers: { name: string; status: string; toolCount: number; error?: string | null; reason?: string }[];
 }
 
-const api = (path: string) => `${getBackendUrl()}${path}`;
+const api = (path: string) => `${getBackendUrl()}/v1${path}`;
 
 async function jsonOrThrow<T>(res: Response, label: string): Promise<T> {
   if (!res.ok) {

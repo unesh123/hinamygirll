@@ -87,8 +87,8 @@ export default function ModelPicker({ provider, model, setModel }: { provider: P
   };
 
   return (
-    <div className="relative" ref={box}>
-      <button className="btn-ghost max-w-[46vw] text-xs sm:max-w-[220px]" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} title={model}>
+    <div className="relative min-w-0" ref={box}>
+      <button className="btn-ghost max-w-[88px] !px-1.5 text-xs sm:max-w-[220px] sm:!px-2.5" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} title={model}>
         <span className="truncate">{current?.name ?? model}</span>
         <ChevronDown size={12} className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
       </button>

@@ -278,3 +278,61 @@ def test_a5_stateful_terminal_tabs_and_websocket(tmp_path: Path) -> None:
     assert refreshed[t1]["cwd"] == "sub"
     assert refreshed[t1]["env"]["FOO"] == "bar"
     assert refreshed[t2]["cwd"] == "."
+
+
+def test_website_builder_and_anti_forge_guardrails(monkeypatch, tmp_path: Path) -> None:
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from hinaa_api.agent.live_agentic_service import build_agentic_system_prompt
+    from hinaa_api.config import get_settings
+    from hinaa_api.routers.motion_code_router import _DIRECTOR_SYSTEM
+    from hinaa_api.routers.web_v2_storage_router import create_web_v2_storage_router
+    import hinaa_api.routers.web_v2_storage_router as w2_mod
+    import hinaa_api.services as svc_mod
+
+    assert "build_page" in _DIRECTOR_SYSTEM
+    assert "/forge" in _DIRECTOR_SYSTEM and "NEVER" in _DIRECTOR_SYSTEM
+    assert "/forge" in build_agentic_system_prompt("build website", native_tools=False)
+    assert "/forge" in build_agentic_system_prompt("build website", native_tools=True)
+
+    captured: dict[str, object] = {}
+
+    class _FakeLLM:
+        model = "gpt-6.2-sol"
+
+        async def complete_raw_agentic(self, *, system_prompt: str, user_prompt: str, max_tokens: int = 8000):
+            captured["system_prompt"] = system_prompt
+            captured["user_prompt"] = user_prompt
+            captured["max_tokens"] = max_tokens
+            return (
+                '{"thought":"Build 6-page prototype","plan":[{"title":"Build SPA routes","done":true}],'
+                '"summary":"Built 6-page LBEF prototype","files":[{"path":"index.html","content":"<!doctype html><html><head><title>LBEF Prototype</title></head><body><nav><a href=\\"#programmes\\">Explore Programmes</a></nav></body></html>"}],"done":true}'
+            )
+
+    monkeypatch.setattr(
+        w2_mod,
+        "resolve_user_facing_primary",
+        lambda *_a, **_kw: ("openai-responses", "gpt-6.2-sol", False),
+    )
+    monkeypatch.setattr(
+        svc_mod.ProviderRouter,
+        "llm",
+        lambda self, mode, model: _FakeLLM(),
+    )
+
+    app = FastAPI()
+    app.include_router(create_web_v2_storage_router(settings=get_settings()))
+    tc = TestClient(app)
+    resp = tc.post(
+        "/api/v1/build/agent-step",
+        json={"goal": "Build a 6-page LBEF College website prototype", "files": [], "plan": [], "log": [], "console": [], "step": 1, "maxSteps": 2},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["result"]["files"][0]["path"] == "index.html"
+    assert "Explore Programmes" in body["result"]["files"][0]["content"]
+    assert captured["max_tokens"] == 16000
+    assert "#programmes" in str(captured["system_prompt"])
+    assert "prefers-reduced-motion" in str(captured["system_prompt"])
+

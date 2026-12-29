@@ -105,7 +105,9 @@ function seedCalls(goal: string, hasMedia: boolean, editing: boolean, prevEdit?:
   for (const url of goal.match(/https?:\/\/[^\s<>"')]+/g)?.slice(0, 2) ?? []) calls.push({ tool: 'read_url', args: { url } });
   if (/title card|text only|typography only|caption card/.test(g)) calls.push({ tool: 'motion_title', args: { prompt: goal } });
   if (/cinema|film|video|ad|trailer|scene|shot|story|commercial/.test(g)) calls.push({ tool: 'storyboard', args: { brief: goal } });
-  if (/page|site|web|landing|html/.test(g)) calls.push({ tool: 'build_page', args: { instruction: goal } });
+  if (/\b(page|site|web|website|webpage|landing|prototype|portal|dashboard|homepage|storefront|portfolio|html)\b/.test(g)) {
+    calls.push({ tool: 'build_page', args: { instruction: goal } });
+  }
   return calls;
 }
 
@@ -362,14 +364,39 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
     return { summary: `${title} · ${shots} shots`, artifact: { ...base, title, data: sb } };
   }
 
-  const files = prev ? [{ path: 'index.html', content: pageHtml(prev) }] : [];
-  const instruction = `Deliver everything in a single self-contained index.html (inline CSS and JS).\n${str(args.instruction)}${revisionNote(prev)}`;
-  const r = ((await agentStep({ goal: instruction, files, plan: [], log: [], console: [], step: 1, maxSteps: 1, model: ctx.model }, progress, ctx.signal)).result ?? {}) as Raw;
-  const out = Array.isArray(r.files) ? (r.files as { path?: unknown; content?: unknown }[]) : [];
-  const html = out.find((f) => f.path === 'index.html' && typeof f.content === 'string')?.content as string | undefined;
+  let files = prev ? [{ path: 'index.html', content: pageHtml(prev) }] : [];
+  const instruction = [
+    'Deliver a complete, award-worthy self-contained index.html (inline CSS variables + clean vanilla JS, mobile-first, accessible, prefers-reduced-motion aware).',
+    'If multiple pages or sections are requested (e.g. Home, Programmes, Admissions, Student Life, About, Contact), implement full client-side page routing (#home, #programmes, etc.) with interactive navigation, working filters, and validated localStorage-persisted forms inside index.html.',
+    str(args.instruction) || ctx.goal,
+    revisionNote(prev),
+  ]
+    .filter(Boolean)
+    .join('\n');
+  let html: string | undefined;
+  let lastSummary = '';
+  let planState: { title: string; done: boolean }[] = [];
+  const stepLogs: string[] = [];
+  for (let s = 1; s <= 2; s++) {
+    const r = ((await agentStep({ goal: instruction, files, plan: planState, log: stepLogs, console: [], step: s, maxSteps: 2, model: ctx.model }, progress, ctx.signal)).result ?? {}) as Raw;
+    if (Array.isArray(r.plan)) {
+      planState = (r.plan as Raw[])
+        .map((p) => ({ title: str(p.title, 80), done: p.done === true }))
+        .filter((p) => p.title);
+    }
+    lastSummary = str(r.summary, 160) || lastSummary;
+    const out = Array.isArray(r.files) ? (r.files as { path?: unknown; content?: unknown }[]) : [];
+    const candidate = (out.find((f) => f.path === 'index.html' && typeof f.content === 'string') ?? out.find((f) => typeof f.content === 'string' && /<html|<!doctype/i.test(f.content)))?.content as string | undefined;
+    if (candidate && candidate.trim().length > 120) {
+      html = candidate;
+      files = [{ path: 'index.html', content: candidate }];
+      if (r.done !== false || /<\/html>/i.test(candidate)) break;
+    }
+    stepLogs.push(lastSummary || `Step ${s} did not emit complete index.html; continuing.`);
+  }
   if (!html) throw new Error('The page builder returned no index.html.');
-  const title = html.match(/<title>([^<]{1,80})<\/title>/i)?.[1]?.trim() || prev?.title || 'Web page';
-  return { summary: str(r.summary, 160) || `${title} built`, artifact: { ...base, title, data: html } };
+  const title = html.match(/<title>([^<]{1,80})<\/title>/i)?.[1]?.trim() || prev?.title || 'Web prototype';
+  return { summary: lastSummary || `${title} built`, artifact: { ...base, title, data: html } };
 }
 
 const MEDIA = /^(image|video|audio)\//;

@@ -7639,7 +7639,13 @@ class ConversationService:
                     "remotion_job_cancel", "workspace_check_tools",
                 }
             ws_dir = _os.environ.get("HINAA_LOCAL_WORKSPACE_DIR") or str(project_root())
-            effective_max_steps = 16 if (_req_agentic is True or _has_explicit_agentic_prefix) else 8
+            _effort_now = str(getattr(request, "reasoningEffort", "") or "").lower()
+            if _effort_now == "high":
+                effective_max_steps = 32
+            elif _req_agentic is True or _has_explicit_agentic_prefix:
+                effective_max_steps = 24
+            else:
+                effective_max_steps = 16
 
             ev_queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
 

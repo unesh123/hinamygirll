@@ -1,9 +1,9 @@
 import { memo, useState } from 'react';
 import { Activity, AlertTriangle, Check, Copy, Download, Film, GitBranch, Pencil, RotateCcw, ShieldAlert, ShieldCheck, Wand2 } from 'lucide-react';
-import Markdown from '@/components/chat/Markdown';
+import Markdown, { extractCodeBlocks } from '@/components/chat/Markdown';
 import { AttachmentPreview } from '@/components/chat/attachments';
 import { AgentTrace } from '@/components/chat/AgentTrace';
-import AgentRunView from '@/components/chat/AgentRunView';
+import AgentRunView, { LiveHtmlPreviewCard } from '@/components/chat/AgentRunView';
 import { isApprovedModelId } from '@/lib/agent';
 import type { Message } from '@/lib/types';
 
@@ -144,6 +144,22 @@ function MessageItem({ message: m, prev, streaming, viaProxy, approvedModels, on
         })}
         {m.content ? <Markdown text={m.content} /> : null}
         {running && m.content && <span className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 animate-pulseDot bg-accent" />}
+        {!running && !m.agent && (() => {
+          const htmlBlock = extractCodeBlocks(m.content).find(
+            (b) => (b.lang === 'html' || b.lang === '') && /<(?:!doctype\s+html|html\b)/i.test(b.body) && !/\{%\s*(?:for|if|block|extends)\b/.test(b.body),
+          );
+          if (!htmlBlock) return null;
+          const previewTitle = htmlBlock.body.match(/<title>([^<]{1,80})<\/title>/i)?.[1]?.trim() || 'Live HTML Prototype';
+          return (
+            <div className="hairline mt-3 rounded-xl border bg-surface p-3.5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="truncate text-[13.5px] font-medium text-ink">{previewTitle}</span>
+                <span className="rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent">Live Preview</span>
+              </div>
+              <LiveHtmlPreviewCard html={htmlBlock.body} title={previewTitle} onOpen={() => onOpenBuild(htmlBlock.body, previewTitle)} />
+            </div>
+          );
+        })()}
         {serverArtifacts.length > 0 && (
           <div className="mt-3 space-y-2.5">
             {serverArtifacts

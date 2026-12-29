@@ -13,6 +13,9 @@ export interface SlashCommand {
 }
 
 export const SLASH: SlashCommand[] = [
+  { id: 'build', label: '/build', hint: 'Build an interactive website or prototype live in Chat', takesArg: true },
+  { id: 'forge', label: '/forge', hint: 'Build an interactive multi-page prototype live in Chat', takesArg: true },
+  { id: 'site', label: '/site', hint: 'Build and preview a web site directly in Chat', takesArg: true },
   { id: 'motion', label: '/motion', hint: 'Open text as a motion composition', takesArg: true },
   { id: 'cinema', label: '/cinema', hint: 'Open a film brief in HINA Cinema', takesArg: true },
   { id: 'deep', label: '/deep', hint: 'Maximum reasoning, longest answers' },
@@ -287,7 +290,7 @@ export default function Composer(p: Props) {
             onClick={() => p.setAgent(!p.agent)}
             aria-pressed={p.agent}
             title={p.agent ? 'Studio Director mode: HINA plans, runs motion/cinema/build tools in parallel, reviews and refines' : 'Turn on Studio Director Agent mode'}
-            className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors duration-[120ms] ${p.agent ? 'bg-accent/15 text-accent' : 'text-faint hover:bg-line/[0.05] hover:text-dim'}`}
+            className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors duration-[120ms] ${p.agent ? 'bg-accent/15 text-accent' : 'text-faint hover:bg-line/[0.05] hover:text-dim'}`}
           >
             <Bot size={13} />
             Agent

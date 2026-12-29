@@ -78,7 +78,7 @@ function docHash(s: string): string {
  * blocks native Web Storage (SecurityError). Keeps strict opaque-origin isolation so preview
  * scripts can never read HINA's real storage or auth tokens.
  */
-function withIsolatedStorage(html: string, initialLocal: Record<string, string>, initialSession: Record<string, string>): string {
+export function withIsolatedStorage(html: string, initialLocal: Record<string, string> = {}, initialSession: Record<string, string> = {}): string {
   const seed = JSON.stringify({ local: initialLocal, session: initialSession }).replace(/</g, '\\u003c');
   const shim = `<script>(function(){
 function needsShim(name){try{var s=window[name];s.setItem('__hina_t','1');s.removeItem('__hina_t');return false;}catch(e){return true;}}

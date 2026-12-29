@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Brain, Check, ChevronDown, Clapperboard, Code2, ExternalLink, Globe, Loader2, Star, Wand2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Brain, Check, ChevronDown, Clapperboard, Code2, Download, ExternalLink, Globe, Loader2, Monitor, RotateCw, Smartphone, Star, Wand2, X } from 'lucide-react';
+import { withIsolatedStorage } from '@/components/build/Preview';
 import { pageHtml } from '@/lib/director';
 import { isCodingReceipt, type CodingProjectReceipt } from '@/lib/codingTool';
 import { isVideoData } from '@/lib/videoTool';
@@ -202,15 +203,109 @@ function StoryCard({ a, onOpen }: { a: Artifact; onOpen: () => void }) {
   );
 }
 
-function PageCard({ a, onOpen }: { a: Artifact; onOpen: () => void }) {
+export function LiveHtmlPreviewCard({ html, title, onOpen }: { html: string; title: string; onOpen: () => void }) {
+  const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
+  const [interactive, setInteractive] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  const isolatedDoc = useMemo(() => withIsolatedStorage(html), [html]);
+
+  const downloadHtml = () => {
+    const slug = (title || 'prototype').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'prototype';
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${slug}.html`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
   return (
-    <>
-      <div className="relative aspect-video overflow-hidden rounded-lg border border-line/10 bg-white">
-        <iframe title={a.title} srcDoc={pageHtml(a)} sandbox="allow-scripts" className="pointer-events-none absolute left-0 top-0 h-[400%] w-[400%] origin-top-left border-0" style={{ transform: 'scale(0.25)' }} />
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/10 bg-bg/60 px-2.5 py-1.5 text-xs">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setInteractive(true);
+              setViewport('desktop');
+            }}
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] transition-colors ${interactive && viewport === 'desktop' ? 'bg-accent/15 text-accent' : 'text-dim hover:text-ink'}`}
+            title="Interactive desktop preview"
+          >
+            <Monitor size={12} /> Desktop
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setInteractive(true);
+              setViewport('mobile');
+            }}
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] transition-colors ${interactive && viewport === 'mobile' ? 'bg-accent/15 text-accent' : 'text-dim hover:text-ink'}`}
+            title="Interactive 390px mobile preview"
+          >
+            <Smartphone size={12} /> Mobile
+          </button>
+          <button
+            type="button"
+            onClick={() => setInteractive((v) => !v)}
+            className={`rounded-md px-2 py-1 font-mono text-[11px] transition-colors ${!interactive ? 'bg-accent/15 text-accent' : 'text-dim hover:text-ink'}`}
+            title="Toggle scaled overview thumbnail"
+          >
+            {interactive ? 'Live' : 'Overview'}
+          </button>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] text-dim transition-colors hover:text-ink"
+            title="Reload preview"
+            aria-label="Reload preview"
+          >
+            <RotateCw size={12} />
+          </button>
+          <button
+            type="button"
+            onClick={downloadHtml}
+            className="inline-flex items-center gap-1 rounded-md border border-line/15 px-2 py-1 font-mono text-[11px] text-ink transition-colors hover:border-accent/50"
+            title="Download standalone HTML"
+          >
+            <Download size={12} /> HTML
+          </button>
+        </div>
       </div>
+
+      {interactive ? (
+        <div className="flex justify-center overflow-hidden rounded-lg border border-line/15 bg-neutral-900/40 p-0">
+          <iframe
+            key={`live-${viewport}-${reloadKey}`}
+            title={title}
+            srcDoc={isolatedDoc}
+            sandbox="allow-scripts allow-forms allow-modals"
+            className={`border-0 bg-white transition-[width] duration-150 ${viewport === 'mobile' ? 'h-[560px] w-[390px] max-w-full shadow-xl' : 'h-[480px] w-full'}`}
+          />
+        </div>
+      ) : (
+        <div className="relative aspect-video overflow-hidden rounded-lg border border-line/10 bg-white">
+          <iframe
+            key={`thumb-${reloadKey}`}
+            title={title}
+            srcDoc={isolatedDoc}
+            sandbox="allow-scripts"
+            className="pointer-events-none absolute left-0 top-0 h-[400%] w-[400%] origin-top-left border-0"
+            style={{ transform: 'scale(0.25)' }}
+          />
+        </div>
+      )}
+
       <OpenButton icon={<Code2 size={13} />} label="Open in HINA Build" onClick={onOpen} />
-    </>
+    </div>
   );
+}
+
+function PageCard({ a, onOpen }: { a: Artifact; onOpen: () => void }) {
+  return <LiveHtmlPreviewCard html={pageHtml(a)} title={a.title} onOpen={onOpen} />;
 }
 
 function OpenButton({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {

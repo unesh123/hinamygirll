@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, FolderOpen, PanelRight, Plug, Terminal, Users } from 'lucide-react';
 import Composer from '@/components/chat/Composer';
 import ComputerModal from '@/components/chat/ComputerModal';
@@ -60,6 +61,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
     agent ||
     a.some((x) => x.role === 'footage' || x.role === 'soundtrack') ||
     (a.some((x) => /^(image|video|audio)\//.test(x.type)) && /video|mp4|animat|make|build|create|recreate|copy|launch|promo|edit|cut/i.test(t)) ||
+    /\b(build|create|make|design|prototype|develop|scaffold)\b[\s\S]{0,120}\b(website|web\s*app|webpage|landing\s*page|site|portal|dashboard|prototype|multi-page|homepage|storefront)\b/i.test(t) ||
     (hasEdit && /reveal|beat|cut|clip|shot|edit|hook|trim|faster|slower|song|music|title/i.test(t));
   const streaming = Boolean(api.streamingId && messages.some((m) => m.id === api.streamingId));
 
@@ -98,13 +100,21 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
 
   const onCommand = useCallback(
     (id: string, arg: string) => {
-      if (id === 'motion') onOpenMotion(arg.trim() || 'HINA');
-      else if (id === 'cinema') onOpenCinema(arg.trim());
+      const clean = arg.trim();
+      if (id === 'build' || id === 'forge' || id === 'site') {
+        if (clean) {
+          setAgent(true);
+          api.send(clean, [], model, depth, provider.approvedModels, true, visionModel);
+        } else {
+          onOpenBuild('', 'Untitled Prototype');
+        }
+      } else if (id === 'motion') onOpenMotion(clean || 'HINA');
+      else if (id === 'cinema') onOpenCinema(clean);
       else if (id === 'deep' || id === 'balanced' || id === 'fast') setDepth(id);
       else if (id === 'new') api.newConversation();
       else if (id === 'theme') onToggleTheme();
     },
-    [api, onOpenMotion, onOpenCinema, onToggleTheme],
+    [api, depth, model, onOpenBuild, onOpenCinema, onOpenMotion, onToggleTheme, provider.approvedModels, visionModel],
   );
 
   const startResize = (e: React.PointerEvent) => {
@@ -193,58 +203,65 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
   return (
     <div className="flex h-full min-h-0">
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
+        <div className="hairline absolute right-3 top-2.5 z-10 flex items-center gap-0.5 rounded-xl border bg-bg/85 px-1.5 py-1 shadow-sm backdrop-blur-md sm:gap-1">
           {provider.provider !== 'offline-film' && (
             <>
-              <button className="btn-ghost text-xs" onClick={() => setLibraryOpen(true)} aria-label="Open resource library and skills">
+              <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setLibraryOpen(true)} aria-label="Open resource library and skills" title="Library & Skills">
                 <FolderOpen size={14} />
                 <span className="hidden md:inline">Library</span>
               </button>
-              <button className="btn-ghost text-xs" onClick={() => setComputerOpen(true)} aria-label="Open persistent computer workspace">
+              <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setComputerOpen(true)} aria-label="Open persistent computer workspace" title="Persistent Computer">
                 <Terminal size={14} />
                 <span className="hidden md:inline">Computer</span>
               </button>
-              <button className="btn-ghost text-xs" onClick={() => setWorkersOpen(true)} aria-label="Open parallel workers workspace">
+              <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setWorkersOpen(true)} aria-label="Open parallel workers workspace" title="Parallel Workers">
                 <Users size={14} />
                 <span className="hidden md:inline">Workers</span>
               </button>
-              <button className="btn-ghost text-xs" onClick={() => setMcpOpen(true)} aria-label="Manage MCP connections">
+              <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setMcpOpen(true)} aria-label="Manage MCP connections" title="MCP Connections">
                 <Plug size={14} />
                 <span className="hidden md:inline">MCP</span>
               </button>
             </>
           )}
           {!inspectorOpen && messages.length > 0 && (
-            <button className="btn-ghost text-xs" onClick={() => setInspectorOpen(true)} aria-label="Open inspector">
+            <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setInspectorOpen(true)} aria-label="Open inspector" title="Inspector">
               <PanelRight size={15} />
               <span className="hidden md:inline">Inspector</span>
             </button>
           )}
         </div>
-        {mcpOpen && <McpManagerModal onClose={() => setMcpOpen(false)} />}
-        {computerOpen && (
-          <ComputerModal
-            onClose={() => setComputerOpen(false)}
-            projectId={projectId}
-            onSelectProject={setProjectId}
-            conversationId={api.active?.id}
-          />
-        )}
-        {workersOpen && (
-          <WorkersModal
-            onClose={() => setWorkersOpen(false)}
-            projectId={projectId}
-            conversationId={api.active?.id}
-          />
-        )}
-        {libraryOpen && (
-          <ResourceLibraryModal
-            onClose={() => setLibraryOpen(false)}
-            onInsertReference={(refText) => setSeed({ text: `${refText} `, n: Date.now() })}
-            conversationId={api.active?.id}
-            projectId={projectId}
-          />
-        )}
+        {typeof document !== 'undefined' &&
+          (mcpOpen || computerOpen || workersOpen || libraryOpen) &&
+          createPortal(
+            <>
+              {mcpOpen && <McpManagerModal onClose={() => setMcpOpen(false)} />}
+              {computerOpen && (
+                <ComputerModal
+                  onClose={() => setComputerOpen(false)}
+                  projectId={projectId}
+                  onSelectProject={setProjectId}
+                  conversationId={api.active?.id}
+                />
+              )}
+              {workersOpen && (
+                <WorkersModal
+                  onClose={() => setWorkersOpen(false)}
+                  projectId={projectId}
+                  conversationId={api.active?.id}
+                />
+              )}
+              {libraryOpen && (
+                <ResourceLibraryModal
+                  onClose={() => setLibraryOpen(false)}
+                  onInsertReference={(refText) => setSeed({ text: `${refText} `, n: Date.now() })}
+                  conversationId={api.active?.id}
+                  projectId={projectId}
+                />
+              )}
+            </>,
+            document.body,
+          )}
 
         {messages.length === 0 ? (
           <div className="scroll-thin flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10 sm:px-6">

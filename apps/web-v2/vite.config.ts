@@ -22,6 +22,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: apiTarget, changeOrigin: false, ws: true, timeout: 600000, proxyTimeout: 600000 },
       '/v1': { target: apiTarget, changeOrigin: false, ws: true, timeout: 600000, proxyTimeout: 600000 },
+      '/mcp': { target: apiTarget, changeOrigin: false },
       '/ws': { target: apiTarget, changeOrigin: false, ws: true },
       '/health': { target: apiTarget, changeOrigin: false },
     },
