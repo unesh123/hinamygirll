@@ -10,7 +10,7 @@ import {
   type TaskProgress,
 } from '@/lib/agent';
 import { runCodingProject } from '@/lib/codingTool';
-import { activateSkill, listActiveSkills, listResources, readResourceContent } from '@/lib/resourceClient';
+import { activateSkill, listActiveSkills, listResources, readResourceContent, verifySkillOutcome } from '@/lib/resourceClient';
 import { makeEdit, revealMove } from '@/lib/editTool';
 import { isVideoData, loadBrand, makeVideo, prepareMedia, type VideoMedia } from '@/lib/videoTool';
 import { PRESET_BRIEF } from '@/motion/model';
@@ -448,15 +448,55 @@ export async function runDirector(
         name: String(s.skill_meta?.name || s.filename),
         scope: s.skill_scope || 'library',
         version: s.version ?? 1,
+        stage: 'SUPPLIED_TO_MODEL' as const,
       }));
       update((a) => ({ ...a, skillsUsed: receipts }));
       log.push(
-        `Active skills discovered (${receipts.map((r) => `${r.name} [${r.id}, scope=${r.scope}, v${r.version}]`).join(', ')}).`,
+        `Active skills loaded into prompt context (${receipts.map((r) => `${r.name} [${r.id}, scope=${r.scope}, v${r.version}, stage=${r.stage}]`).join(', ')}).`,
       );
     }
   } catch {
     // Non-fatal when running offline or when no skills endpoint is reachable.
   }
+  const finalizeWithSkillAudit = async (outText: string): Promise<string> => {
+    if (activeSkills.length) {
+      const produced = artifacts.filter((a) => touched.has(a.id));
+      const combinedOut = [
+        outText,
+        ...produced.map((a) => `${a.title}\n${typeof a.data === 'string' ? a.data : JSON.stringify(a.data)}`),
+      ].join('\n\n');
+      const verifiedReceipts = await Promise.all(
+        activeSkills.slice(0, 5).map(async (s) => {
+          try {
+            const res = await verifySkillOutcome({
+              resourceId: s.resource_id,
+              outputText: combinedOut.slice(0, 40_000),
+              conversationId: scopeCtx?.conversationId,
+              projectId: scopeCtx?.projectId,
+            });
+            return {
+              id: s.resource_id,
+              name: String(s.skill_meta?.name || s.filename),
+              scope: s.skill_scope || 'library',
+              version: s.version ?? 1,
+              stage: (res.stage as 'VERIFIED' | 'EXECUTED' | 'FAILED') || 'EXECUTED',
+            };
+          } catch {
+            return {
+              id: s.resource_id,
+              name: String(s.skill_meta?.name || s.filename),
+              scope: s.skill_scope || 'library',
+              version: s.version ?? 1,
+              stage: 'SUPPLIED_TO_MODEL' as const,
+            };
+          }
+        }),
+      );
+      update((a) => ({ ...a, skillsUsed: verifiedReceipts }));
+    }
+    return outText;
+  };
+
   let counter = earlier.reduce((n, a) => Math.max(n, Number(a.id.replace(/\D/g, '')) || 0), 0);
   const nextId = () => `a${++counter}`;
   update((a) => ({ ...a, startedAt: a.startedAt ?? Date.now() }));
@@ -519,7 +559,7 @@ export async function runDirector(
         plan: plan.map((p) => ({ ...p, done: true })),
         steps: [...a.steps, { id: uid(), thought: str(raw.thought, 400) || 'Wrapping up.', calls: [], ...trace }],
       }));
-      return str(raw.final, 12000) || summary(artifacts.filter((a) => touched.has(a.id)));
+      return finalizeWithSkillAudit(str(raw.final, 12000) || summary(artifacts.filter((a) => touched.has(a.id))));
     }
 
     const stepId = uid();
@@ -602,12 +642,12 @@ export async function runDirector(
 
     if (raw.done === true && (!calls.length || step === MAX_STEPS)) {
       update((a) => ({ ...a, endedAt: Date.now(), plan: a.plan.map((p) => ({ ...p, done: true })) }));
-      return str(raw.final, 12000) || 'Done.';
+      return finalizeWithSkillAudit(str(raw.final, 12000) || 'Done.');
     }
   }
 
   update((a) => ({ ...a, endedAt: Date.now() }));
-  return summary(artifacts.filter((a) => touched.has(a.id)));
+  return finalizeWithSkillAudit(summary(artifacts.filter((a) => touched.has(a.id))));
 }
 
 function summary(artifacts: Artifact[]) {

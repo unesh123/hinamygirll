@@ -12,6 +12,7 @@ import {
   resumeChatRun,
   steerChatRun,
   streamAgent,
+  syncBackendConversation,
   uploadAttachment,
 } from '@/lib/agent';
 import { runDirector } from '@/lib/director';
@@ -65,8 +66,15 @@ export function useConversations() {
   const frame = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!streamingId) save(KEY, persistable(conversations));
-  }, [conversations, streamingId]);
+    if (!streamingId) {
+      save(KEY, persistable(conversations));
+      const cur = conversations.find((c) => c.id === activeId);
+      if (cur && cur.messages.length > 0) {
+        const projectId = cur.projectId || load<string>('hina.activeProjectId', 'default');
+        void syncBackendConversation({ ...cur, projectId });
+      }
+    }
+  }, [conversations, streamingId, activeId]);
 
   useEffect(() => {
     let alive = true;

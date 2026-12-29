@@ -1706,6 +1706,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .routers.chat_v2_router import create_chat_v2_router
     from .routers.coding_sandbox_router import router as coding_sandbox_router
     from .routers.computer_router import router as computer_router
+    from .routers.conversations_sync_router import get_conversation_store, sync_only_router as conversations_sync_router
     from .routers.resources_router import router as resources_router
     from .routers.workers_router import router as workers_router
     from .routers.foundry_router import router as foundry_router
@@ -1731,6 +1732,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(resources_router)
     app.include_router(computer_router)
     app.include_router(workers_router)
+    app.include_router(conversations_sync_router)
     app.include_router(runtime_os_router)
     app.include_router(foundry_router)
     app.include_router(motion_studio_router)
@@ -6884,11 +6886,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HinaaError(
                 "AUTH_REQUIRED", "Authentication required to view conversations", 401, True
             )
+        synced = get_conversation_store().list_conversations(
+            tenant_id=auth.tenant_id, user_id=auth.user_id, limit=max(1, min(limit, 100)), offset=max(0, offset)
+        )
         if memory_service is None:
-            return []
-        return memory_service.list_conversations(
+            return synced
+        legacy = memory_service.list_conversations(
             auth.user_id, limit=max(1, min(limit, 100)), offset=max(0, offset)
         )
+        seen = {c["id"] for c in synced}
+        return [*synced, *(r for r in legacy if r.get("id") not in seen)][: max(1, min(limit, 100))]
 
     @app.get("/v1/conversations/{conversation_id}/messages")
     @app.get("/api/v1/conversations/{conversation_id}/messages")
@@ -6900,6 +6907,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> list[dict[str, Any]]:
         if auth is None:
             raise HinaaError("AUTH_REQUIRED", "Authentication required to view messages", 401, True)
+        synced_msgs = get_conversation_store().get_messages(
+            tenant_id=auth.tenant_id, user_id=auth.user_id, conversation_id=conversation_id, limit=max(1, min(limit, 200)), offset=max(0, offset)
+        )
+        if synced_msgs:
+            return synced_msgs
         if memory_service is None:
             return []
         return memory_service.get_conversation_messages(

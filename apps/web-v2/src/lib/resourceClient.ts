@@ -222,6 +222,29 @@ export async function rollbackSkill(resourceId: string, targetVersion?: number):
   return data.resource;
 }
 
+export async function verifySkillOutcome(payload: {
+  resourceId: string;
+  outputText: string;
+  artifactPaths?: string[];
+  conversationId?: string;
+  projectId?: string;
+}): Promise<{ resource_id: string; stage: string; verified: boolean; checks: { check: string; passed: boolean }[] }> {
+  return jsonOrThrow(
+    await fetch(api('/v1/resources/skills/verify-outcome'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        resource_id: payload.resourceId,
+        output_text: payload.outputText,
+        artifact_paths: payload.artifactPaths,
+        conversation_id: payload.conversationId,
+        project_id: payload.projectId,
+      }),
+    }),
+    'Verify skill outcome',
+  );
+}
+
 export async function deleteResource(resourceId: string): Promise<void> {
   const res = await fetch(api(`/v1/resources/${encodeURIComponent(resourceId)}`), {
     method: 'DELETE',

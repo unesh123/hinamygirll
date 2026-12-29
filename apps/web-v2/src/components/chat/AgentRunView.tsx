@@ -349,12 +349,21 @@ export default function AgentRunView({ agent, running, ...open }: Props) {
           <div className="border-t border-line/[0.06] px-3.5 pb-3 pt-2.5">
             {!!agent.skillsUsed?.length && (
               <div className="mb-2.5 flex flex-wrap items-center gap-1.5" data-testid="skills-used-receipt">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-faint">Skills applied:</span>
-                {agent.skillsUsed.map((sk) => (
-                  <span key={sk.id} className="rounded-md border border-ok/30 bg-ok/10 px-2 py-0.5 font-mono text-[10.5px] text-ok">
-                    {sk.name} ({sk.scope}{sk.version ? ` · v${sk.version}` : ''})
-                  </span>
-                ))}
+                <span className="font-mono text-[10px] uppercase tracking-wider text-faint">Skill lifecycle:</span>
+                {agent.skillsUsed.map((sk) => {
+                  const st = sk.stage || 'SUPPLIED_TO_MODEL';
+                  const tone =
+                    st === 'VERIFIED'
+                      ? 'border-ok/30 bg-ok/10 text-ok'
+                      : st === 'FAILED'
+                        ? 'border-err/30 bg-err/10 text-err'
+                        : 'border-accent/30 bg-accent/10 text-accent';
+                  return (
+                    <span key={sk.id} className={`rounded-md border px-2 py-0.5 font-mono text-[10.5px] ${tone}`}>
+                      {sk.name} ({sk.scope}{sk.version ? ` · v${sk.version}` : ''} · {st})
+                    </span>
+                  );
+                })}
               </div>
             )}
             {agent.plan.length > 0 && (

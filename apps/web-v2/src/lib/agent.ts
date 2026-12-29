@@ -772,6 +772,8 @@ export async function listBackendConversations(): Promise<Conversation[] | null>
     const rows = (await res.json()) as {
       id: string;
       title?: string;
+      projectId?: string;
+      pinned?: boolean;
       updated_at?: string;
       updatedAt?: string;
     }[];
@@ -779,6 +781,8 @@ export async function listBackendConversations(): Promise<Conversation[] | null>
     return rows.map((r) => ({
       id: r.id,
       title: r.title?.trim() || 'Untitled session',
+      projectId: r.projectId || 'default',
+      pinned: Boolean(r.pinned),
       messages: [],
       updatedAt: Date.parse(r.updated_at || r.updatedAt || '') || Date.now(),
       backendSynced: true,
@@ -786,6 +790,54 @@ export async function listBackendConversations(): Promise<Conversation[] | null>
     }));
   } catch {
     return null;
+  }
+}
+
+export async function syncBackendConversation(conv: Conversation): Promise<void> {
+  try {
+    await fetch(`${apiBase()}/api/v1/conversations/${encodeURIComponent(conv.id)}/sync`, {
+      method: 'POST',
+      headers: jsonHeaders(),
+      body: JSON.stringify({
+        title: conv.title,
+        projectId: conv.projectId || 'default',
+        pinned: Boolean(conv.pinned),
+        messages: conv.messages.map((m) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          createdAt: m.createdAt,
+          attachments: m.attachments?.map((a) => ({
+            id: a.id,
+            name: a.name,
+            type: a.type,
+            size: a.size,
+            kind: a.kind,
+            assetId: a.assetId,
+            backendAssetId: a.backendAssetId,
+            url: a.url,
+            text: a.text?.slice(0, 4000),
+            uploadStatus: a.uploadStatus,
+          })),
+          agent: m.agent
+            ? {
+                plan: m.agent.plan,
+                steps: m.agent.steps,
+                skillsUsed: m.agent.skillsUsed,
+                thinking: false,
+                startedAt: m.agent.startedAt,
+                endedAt: m.agent.endedAt,
+                artifacts: m.agent.artifacts.map((art) => ({
+                  ...art,
+                  data: typeof art.data === 'string' ? art.data.slice(0, 60_000) : art.data,
+                })),
+              }
+            : undefined,
+        })),
+      }),
+    });
+  } catch {
+    /* keep local state if offline */
   }
 }
 
@@ -801,14 +853,21 @@ export async function fetchConversationMessages(conversationId: string): Promise
       role?: string;
       content?: string;
       created_at?: string;
-      createdAt?: string;
+      createdAt?: string | number;
+      attachments?: Attachment[];
+      agent?: Message['agent'];
     }[];
     if (!Array.isArray(rows)) return null;
     return rows.map((r, i) => ({
       id: r.id || `${conversationId}-${i}`,
       role: r.role === 'user' ? 'user' : 'assistant',
       content: r.content || '',
-      createdAt: Date.parse(r.created_at || r.createdAt || '') || Date.now() + i,
+      attachments: Array.isArray(r.attachments) ? r.attachments : undefined,
+      agent: r.agent,
+      createdAt:
+        typeof r.createdAt === 'number'
+          ? r.createdAt
+          : Date.parse(String(r.created_at || r.createdAt || '')) || Date.now() + i,
     }));
   } catch {
     return null;

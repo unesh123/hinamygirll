@@ -4,12 +4,12 @@ from __future__ import annotations
 import shlex
 from typing import Any, Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 from ..computer import PersistentComputerService, get_computer_service
 from ..persistence.resource_auth import resolve_verified_owner
-from ..resources import get_resource_library
+from ..resources import InsufficientStorageError, get_resource_library
 
 router = APIRouter(tags=["Persistent Computer"])
 
@@ -58,6 +58,21 @@ class LibraryImportPayload(BaseModel):
 class LibraryPublishPayload(BaseModel):
     path: str
     conversation_id: Optional[str] = None
+
+
+class ProjectPolicyPayload(BaseModel):
+    quota_bytes: Optional[int] = None
+    max_snapshots: Optional[int] = None
+
+
+class TerminalTabCreatePayload(BaseModel):
+    title: Optional[str] = None
+
+
+class TerminalExecPayload(BaseModel):
+    command: str
+    require_high_security: bool = True
+    timeout_seconds: int = Field(default=30, ge=2, le=300)
 
 
 @router.get("/api/computer/projects")
@@ -115,6 +130,8 @@ async def write_project_file(project_id: str, request: Request, payload: FileWri
             conversation_id=payload.conversation_id,
         )
         return {"status": "ok", "file": saved}
+    except InsufficientStorageError as exc:
+        raise HTTPException(status_code=507, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -139,6 +156,8 @@ async def upload_project_file(
             content=data,
         )
         return {"status": "ok", "file": saved}
+    except InsufficientStorageError as exc:
+        raise HTTPException(status_code=507, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -300,3 +319,113 @@ async def restore_project_snapshot(project_id: str, snapshot_id: str, request: R
         return {"status": "ok", **res}
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.patch("/api/computer/projects/{project_id}/policy")
+@router.patch("/v1/computer/projects/{project_id}/policy")
+async def update_computer_project_policy(project_id: str, request: Request, payload: ProjectPolicyPayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        meta = _svc(request).update_project_policy(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            quota_bytes=payload.quota_bytes,
+            max_snapshots=payload.max_snapshots,
+        )
+        return {"status": "ok", "project": meta}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/computer/projects/{project_id}/terminals")
+@router.get("/v1/computer/projects/{project_id}/terminals")
+async def list_project_terminals(project_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    tabs = _svc(request).list_terminal_tabs(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+    return {"status": "ok", "count": len(tabs), "terminals": tabs}
+
+
+@router.post("/api/computer/projects/{project_id}/terminals")
+@router.post("/v1/computer/projects/{project_id}/terminals")
+async def create_project_terminal(project_id: str, request: Request, payload: TerminalTabCreatePayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    tab = _svc(request).create_terminal_tab(tenant_id=tenant_id, user_id=user_id, project_id=project_id, title=payload.title)
+    return {"status": "ok", "terminal": tab}
+
+
+@router.delete("/api/computer/projects/{project_id}/terminals/{tab_id}")
+@router.delete("/v1/computer/projects/{project_id}/terminals/{tab_id}")
+async def delete_project_terminal(project_id: str, tab_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    tabs = _svc(request).close_terminal_tab(tenant_id=tenant_id, user_id=user_id, project_id=project_id, tab_id=tab_id)
+    return {"status": "ok", "terminals": tabs}
+
+
+@router.post("/api/computer/projects/{project_id}/terminals/{tab_id}/exec")
+@router.post("/v1/computer/projects/{project_id}/terminals/{tab_id}/exec")
+async def exec_in_project_terminal(project_id: str, tab_id: str, request: Request, payload: TerminalExecPayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        res = await _svc(request).execute_in_terminal_tab(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            tab_id=tab_id,
+            command_line=payload.command,
+            require_high_security=payload.require_high_security,
+            timeout_seconds=payload.timeout_seconds,
+        )
+        return {"status": "ok", "entry": res}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.websocket("/api/computer/projects/{project_id}/terminals/{tab_id}/ws")
+@router.websocket("/v1/computer/projects/{project_id}/terminals/{tab_id}/ws")
+async def terminal_websocket(websocket: WebSocket, project_id: str, tab_id: str) -> None:
+    """Stateful sandboxed terminal transport over WebSocket (fail-closed on edge traffic)."""
+    from ..persistence.auth import _EDGE_MARKERS, _LOCAL_HOSTS
+
+    host_hdr = (websocket.headers.get("host") or "").split(":", 1)[0].strip().lower()
+    if any(websocket.headers.get(m) for m in _EDGE_MARKERS) or (host_hdr and host_hdr not in _LOCAL_HOSTS):
+        await websocket.close(code=4401)
+        return
+    tenant_id = websocket.headers.get("x-tenant-id") or websocket.query_params.get("tenant_id") or "default_tenant"
+    user_id = websocket.headers.get("x-user-id") or websocket.query_params.get("user_id") or "default_user"
+    svc: PersistentComputerService = getattr(websocket.app.state, "computer_service", None) or get_computer_service()
+
+    await websocket.accept()
+    tabs = svc.list_terminal_tabs(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+    cur = next((t for t in tabs if t["tab_id"] == tab_id), None)
+    if cur is None:
+        await websocket.send_json({"type": "error", "message": f"Terminal tab '{tab_id}' not found."})
+        await websocket.close(code=4404)
+        return
+    await websocket.send_json({"type": "ready", "tab": cur})
+    try:
+        while True:
+            msg = await websocket.receive_json()
+            cmd = str(msg.get("command") or "").strip()
+            if not cmd:
+                continue
+            await websocket.send_json({"type": "running", "command": cmd})
+            try:
+                entry = await svc.execute_in_terminal_tab(
+                    tenant_id=tenant_id,
+                    user_id=user_id,
+                    project_id=project_id,
+                    tab_id=tab_id,
+                    command_line=cmd,
+                    require_high_security=bool(msg.get("require_high_security", True)),
+                    timeout_seconds=int(msg.get("timeout_seconds") or 30),
+                )
+                await websocket.send_json({"type": "output", "entry": entry})
+            except Exception as exc:
+                await websocket.send_json({"type": "error", "message": str(exc)})
+    except WebSocketDisconnect:
+        return

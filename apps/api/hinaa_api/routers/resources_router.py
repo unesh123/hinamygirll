@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from ..persistence.resource_auth import resolve_verified_owner
-from ..resources import SkillActivationState, get_resource_library
+from ..resources import InsufficientStorageError, SkillActivationState, SkillUsageStage, get_resource_library
 
 router = APIRouter(tags=["Universal Resources"])
 
@@ -36,6 +36,31 @@ class SkillUpdatePayload(BaseModel):
 
 class SkillRollbackPayload(BaseModel):
     target_version: Optional[int] = None
+
+
+class SkillOutcomeVerifyPayload(BaseModel):
+    resource_id: str
+    output_text: str = ""
+    artifact_paths: Optional[list[str]] = None
+    conversation_id: Optional[str] = None
+    project_id: Optional[str] = None
+
+
+class ResourceComparePayload(BaseModel):
+    resource_ids: list[str]
+
+
+class QuotaConfigPayload(BaseModel):
+    quota_bytes: int
+
+
+class ResumableUploadInitPayload(BaseModel):
+    filename: str
+    total_bytes: int
+    media_type: str = ""
+    expected_sha256: Optional[str] = None
+    project_id: Optional[str] = None
+    conversation_id: Optional[str] = None
 
 
 def _identity(request: Request) -> tuple[str, str]:
@@ -68,6 +93,8 @@ async def upload_resource(
             project_id=project_id,
             conversation_id=conversation_id,
         )
+    except InsufficientStorageError as exc:
+        raise HTTPException(status_code=507, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {
@@ -213,6 +240,49 @@ async def download_resource(resource_id: str, request: Request):
     return FileResponse(blob, filename=rec.original_filename, media_type=rec.media_type)
 
 
+@router.get("/api/resources/skills/discover")
+@router.get("/v1/resources/skills/discover")
+async def discover_skills_metadata(
+    request: Request,
+    conversation_id: Optional[str] = Query(None),
+    project_id: Optional[str] = Query(None),
+    query: Optional[str] = Query(None),
+) -> dict[str, Any]:
+    """Stage 1 progressive discovery: lightweight metadata only (records DISCOVERED stage)."""
+    tenant_id, user_id = _identity(request)
+    res = _lib(request).load_skills_progressive(
+        tenant_id=tenant_id,
+        user_id=user_id,
+        conversation_id=conversation_id,
+        project_id=project_id,
+        query=query,
+        context_budget_chars=2000,
+        stage=SkillUsageStage.DISCOVERED,
+    )
+    lightweight = [
+        {
+            "resource_id": s["resource_id"],
+            "filename": s["filename"],
+            "version": s["version"],
+            "stage": s["stage"],
+            "skill_scope": s["skill_scope"],
+            "relevance_score": s["relevance_score"],
+            "name": (s.get("skill_meta") or {}).get("name"),
+            "description": (s.get("skill_meta") or {}).get("description"),
+            "depends_on": (s.get("skill_meta") or {}).get("depends_on", []),
+            "full_length": s.get("full_length", 0),
+        }
+        for s in res["skills"]
+    ]
+    return {
+        "status": "ok",
+        "count": len(lightweight),
+        "conflicts": res["conflicts"],
+        "missing_dependencies": res["missing_dependencies"],
+        "skills": lightweight,
+    }
+
+
 @router.get("/api/resources/skills/active")
 @router.get("/v1/resources/skills/active")
 async def list_active_skills(
@@ -220,71 +290,160 @@ async def list_active_skills(
     conversation_id: Optional[str] = Query(None),
     project_id: Optional[str] = Query(None),
     query: Optional[str] = Query(None),
+    context_budget_chars: int = Query(8000, ge=500, le=32000),
 ) -> dict[str, Any]:
-    """Return ONLY active, authorized skills matching the caller's scope (conversation > project > library)."""
-    import re as _re
-
+    """Stage 2 progressive load: returns active skills within explicit context_budget_chars (records LOADED stage)."""
     tenant_id, user_id = _identity(request)
-    lib = _lib(request)
-    all_skills = lib.list_resources(tenant_id=tenant_id, user_id=user_id, skill_only=True, limit=200)
-    q_tokens = [t for t in (query or "").lower().split() if len(t) >= 3]
-    scope_rank = {"conversation": 3, "project": 2, "library": 1}
-    matched: list[dict[str, Any]] = []
-    for rec in all_skills:
-        if rec.skill_state != SkillActivationState.ACTIVE:
-            continue
-        scope = rec.skill_scope or "library"
-        if scope == "conversation" and (not conversation_id or rec.conversation_id != conversation_id):
-            continue
-        if scope == "project" and (not project_id or rec.project_id != project_id):
-            continue
-        content = lib.read_content(rec.resource_id, tenant_id=tenant_id, user_id=user_id)
-        hay = f"{rec.original_filename} {rec.skill_meta.get('name', '')} {rec.skill_meta.get('description', '')} {content[:4000]}".lower()
-        score = sum(1 for tok in q_tokens if tok in hay) if q_tokens else 1
-        if q_tokens and score == 0:
-            continue
-        supporting: list[dict[str, str]] = []
-        for src in (rec.skill_meta.get("source_resources") or [])[:10]:
-            m = _re.search(r"\b(res-[a-f0-9]+)\b", str(src))
-            if not m:
-                continue
-            src_id = m.group(1)
-            try:
-                src_rec = lib.get(src_id, tenant_id=tenant_id, user_id=user_id)
-                src_body = lib.read_content(src_id, tenant_id=tenant_id, user_id=user_id)
-                supporting.append({
-                    "resource_id": src_id,
-                    "filename": src_rec.original_filename,
-                    "preview": src_body[:1000],
-                })
-            except Exception:
-                continue
-        matched.append({
-            "resource_id": rec.resource_id,
-            "filename": rec.original_filename,
-            "version": rec.version,
-            "skill_meta": rec.skill_meta,
-            "skill_scope": scope,
-            "scope_specificity": scope_rank.get(scope, 1),
-            "project_id": rec.project_id,
-            "conversation_id": rec.conversation_id,
-            "relevance_score": score,
-            "instructions": content[:8000],
-            "supporting_resources": supporting,
-            "untrusted": True,
-        })
-    matched.sort(key=lambda x: (x["scope_specificity"], x["relevance_score"], x["version"]), reverse=True)
-    precedence_note = (
-        "Multiple active skills matched; apply in specificity order (conversation > project > library) and never override safety/sandbox rules."
-        if len(matched) > 1
-        else None
+    return _lib(request).load_skills_progressive(
+        tenant_id=tenant_id,
+        user_id=user_id,
+        conversation_id=conversation_id,
+        project_id=project_id,
+        query=query,
+        context_budget_chars=context_budget_chars,
+        stage=SkillUsageStage.LOADED,
     )
-    return {
-        "status": "ok",
-        "count": len(matched),
-        "precedence_note": precedence_note,
-        "skills": matched,
-    }
+
+
+@router.post("/api/resources/skills/verify-outcome")
+@router.post("/v1/resources/skills/verify-outcome")
+async def verify_skill_outcome_endpoint(request: Request, payload: SkillOutcomeVerifyPayload) -> dict[str, Any]:
+    """Observably verify whether output satisfies the skill's post-conditions (records VERIFIED | EXECUTED | FAILED)."""
+    tenant_id, user_id = _identity(request)
+    try:
+        return _lib(request).verify_skill_outcome(
+            payload.resource_id,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            output_text=payload.output_text,
+            artifact_paths=payload.artifact_paths,
+            conversation_id=payload.conversation_id,
+            project_id=payload.project_id,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.get("/api/resources/skills/history")
+@router.get("/v1/resources/skills/history")
+async def get_skill_usage_history(request: Request, limit: int = Query(100, ge=1, le=500)) -> dict[str, Any]:
+    tenant_id, user_id = _identity(request)
+    rows = _lib(request).list_skill_usage_history(tenant_id=tenant_id, user_id=user_id, limit=limit)
+    return {"status": "ok", "count": len(rows), "history": rows}
+
+
+@router.get("/api/resources/storage/status")
+@router.get("/v1/resources/storage/status")
+async def get_resource_storage_status(request: Request) -> dict[str, Any]:
+    tenant_id, user_id = _identity(request)
+    return {"status": "ok", **_lib(request).storage_status(tenant_id=tenant_id, user_id=user_id)}
+
+
+@router.patch("/api/resources/storage/quota")
+@router.patch("/v1/resources/storage/quota")
+async def update_resource_storage_quota(request: Request, payload: QuotaConfigPayload) -> dict[str, Any]:
+    tenant_id, _ = _identity(request)
+    try:
+        return {"status": "ok", **_lib(request).configure_quota(tenant_id=tenant_id, quota_bytes=payload.quota_bytes)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/resources/storage/cleanup-temp")
+@router.post("/v1/resources/storage/cleanup-temp")
+async def cleanup_temp_render_storage(request: Request, max_age_seconds: float = Query(0.0, ge=0.0)) -> dict[str, Any]:
+    _identity(request)
+    return {"status": "ok", **_lib(request).cleanup_temp_renders(max_age_seconds=max_age_seconds)}
+
+
+@router.post("/api/resources/uploads/init")
+@router.post("/v1/resources/uploads/init")
+async def init_resumable_upload_endpoint(request: Request, payload: ResumableUploadInitPayload) -> dict[str, Any]:
+    tenant_id, user_id = _identity(request)
+    try:
+        return _lib(request).init_resumable_upload(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            filename=payload.filename,
+            total_bytes=payload.total_bytes,
+            media_type=payload.media_type,
+            expected_sha256=payload.expected_sha256,
+            project_id=payload.project_id,
+            conversation_id=payload.conversation_id,
+        )
+    except InsufficientStorageError as exc:
+        raise HTTPException(status_code=507, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.patch("/api/resources/uploads/{upload_id}")
+@router.patch("/v1/resources/uploads/{upload_id}")
+async def append_resumable_upload_chunk_endpoint(
+    upload_id: str,
+    request: Request,
+    offset: int = Query(..., ge=0),
+) -> dict[str, Any]:
+    tenant_id, user_id = _identity(request)
+    chunk = await request.body()
+    try:
+        return _lib(request).append_upload_chunk(
+            upload_id,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            offset=offset,
+            chunk=chunk,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/api/resources/uploads/{upload_id}/complete")
+@router.post("/v1/resources/uploads/{upload_id}/complete")
+async def complete_resumable_upload_endpoint(upload_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = _identity(request)
+    try:
+        rec = _lib(request).complete_resumable_upload(upload_id, tenant_id=tenant_id, user_id=user_id)
+        return {"status": "ok", "resource": rec.summary_dict()}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/resources/compare")
+@router.post("/v1/resources/compare")
+async def compare_resources_endpoint(request: Request, payload: ResourceComparePayload) -> dict[str, Any]:
+    tenant_id, user_id = _identity(request)
+    try:
+        return {"status": "ok", **_lib(request).compare_resources(payload.resource_ids, tenant_id=tenant_id, user_id=user_id)}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/resources/{resource_id}/sections")
+@router.get("/v1/resources/{resource_id}/sections")
+async def list_resource_sections_endpoint(resource_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = _identity(request)
+    try:
+        secs = _lib(request).list_sections(resource_id, tenant_id=tenant_id, user_id=user_id)
+        return {"status": "ok", "resource_id": resource_id, "count": len(secs), "sections": secs}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
 @router.get("/api/computer/runtimes")

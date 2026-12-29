@@ -339,7 +339,7 @@ def build_director_user_prompt(body: DirectorStepIn, resolved_skills: list[dict[
             sname = str((s.get("skill_meta") or {}).get("name") or s.get("filename") or sid)
             sscope = str(s.get("skill_scope") or "library")
             sver = s.get("version", 1)
-            instr = str(s.get("instructions") or "")[:4000]
+            instr = str(s.get("instructions") or "")[:16000]
             sup_list = s.get("supporting_resources") or []
             sup_txt = ""
             if isinstance(sup_list, list) and sup_list:
@@ -621,18 +621,24 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
         resolved_skills = list(body.activeSkills or [])
         if not resolved_skills:
             try:
-                from .resources_router import list_active_skills
+                from ..persistence.resource_auth import resolve_verified_owner
+                from ..resources import SkillUsageStage, get_resource_library
 
+                t_id, u_id = resolve_verified_owner(request)
+                lib = getattr(request.app.state, "resource_library", None) or get_resource_library()
                 last_user_txt = ""
                 for m in reversed(body.conversation):
                     if isinstance(m, dict) and str(m.get("role") or "user") == "user":
                         last_user_txt = str(m.get("content") or "")[:1000]
                         break
-                disc = await list_active_skills(
-                    request=request,
+                disc = lib.load_skills_progressive(
+                    tenant_id=t_id,
+                    user_id=u_id,
                     conversation_id=body.conversationId,
                     project_id=body.projectId,
                     query=last_user_txt or None,
+                    context_budget_chars=12000,
+                    stage=SkillUsageStage.SUPPLIED_TO_MODEL,
                 )
                 resolved_skills = list(disc.get("skills") or [])
             except Exception:
@@ -644,6 +650,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                 "name": str((s.get("skill_meta") or {}).get("name") or s.get("filename") or ""),
                 "scope": str(s.get("skill_scope") or "library"),
                 "version": int(s.get("version") or 1),
+                "stage": "SUPPLIED_TO_MODEL",
             }
             for s in resolved_skills[:5]
             if isinstance(s, dict)

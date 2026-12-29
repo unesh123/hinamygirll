@@ -249,11 +249,20 @@ export interface Artifact {
   fixes?: string[];
 }
 
+export type SkillLifecycleStage =
+  | 'DISCOVERED'
+  | 'LOADED'
+  | 'SUPPLIED_TO_MODEL'
+  | 'EXECUTED'
+  | 'VERIFIED'
+  | 'FAILED';
+
 export interface SkillUseReceipt {
   id: string;
   name: string;
   scope: string;
   version?: number;
+  stage?: SkillLifecycleStage;
 }
 
 export interface AgentRun {

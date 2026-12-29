@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from ..resources import UniversalResourceLibrary, get_resource_library
+from ..resources import InsufficientStorageError, UniversalResourceLibrary, get_resource_library
 from ..runtime_paths import project_root
 from ..sandbox.docker_adapter import DockerContainerAdapter
 from ..sandbox.isolation_base import IsolationBackendType, SandboxAdapter
@@ -249,8 +249,11 @@ class PersistentComputerService:
         used_bytes, _ = self._compute_usage(fdir)
         old_size = target.stat().st_size if target.is_file() else 0
         quota = int(meta.get("quota_bytes") or DEFAULT_PROJECT_QUOTA_BYTES)
+        disk = shutil.disk_usage(self.storage_root)
+        if disk.free - len(raw) < 32 * 1024 * 1024:
+            raise InsufficientStorageError("Host disk free space is below 32 MiB safety floor.")
         if used_bytes - old_size + len(raw) > quota:
-            raise ValueError(f"Workspace quota exceeded ({quota} bytes limit).")
+            raise InsufficientStorageError(f"Workspace quota exceeded ({quota} bytes limit).")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(raw)
         self.ensure_project(tenant_id=tenant_id, user_id=user_id, project_id=project_id, conversation_id=conversation_id)
@@ -395,9 +398,14 @@ class PersistentComputerService:
             "created_at": _utc_now(),
         }
         index_path = sdir / "snapshots.json"
+        meta = self.ensure_project(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+        max_snaps = int(meta.get("max_snapshots") or 25)
         with self._lock:
             snaps = json.loads(index_path.read_text(encoding="utf-8")) if index_path.is_file() else []
             snaps.append(entry)
+            while len(snaps) > max_snaps and max_snaps >= 2:
+                evicted = snaps.pop(0)
+                (sdir / f"{evicted['snapshot_id']}.zip").unlink(missing_ok=True)
             index_path.write_text(json.dumps(snaps, indent=2), encoding="utf-8")
         return entry
 
@@ -607,6 +615,262 @@ class PersistentComputerService:
             except Exception:
                 continue
         return list(reversed(rows[-limit:]))
+
+    def update_project_policy(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        project_id: str,
+        quota_bytes: Optional[int] = None,
+        max_snapshots: Optional[int] = None,
+    ) -> dict[str, Any]:
+        meta = self.ensure_project(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+        pdir = self._project_dir(tenant_id, user_id, project_id)
+        with self._lock:
+            if quota_bytes is not None:
+                if quota_bytes < 4096:
+                    raise ValueError("Project quota must be >= 4096 bytes.")
+                meta["quota_bytes"] = int(quota_bytes)
+            if max_snapshots is not None:
+                if max_snapshots < 2:
+                    raise ValueError("max_snapshots must be >= 2.")
+                meta["max_snapshots"] = int(max_snapshots)
+            meta["updated_at"] = _utc_now()
+            (pdir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+            return meta
+
+    # =========================================================================
+    # Phase A5: Stateful Multi-Tab Sandboxed Terminals (Persistent CWD + Env + History)
+    # =========================================================================
+    def _terminals_file(self, tenant_id: str, user_id: str, project_id: str) -> Path:
+        self.ensure_project(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+        return self._project_dir(tenant_id, user_id, project_id) / "terminals.json"
+
+    def _load_terminals(self, tenant_id: str, user_id: str, project_id: str) -> list[dict[str, Any]]:
+        tf = self._terminals_file(tenant_id, user_id, project_id)
+        if tf.is_file():
+            try:
+                tabs = json.loads(tf.read_text(encoding="utf-8"))
+                if isinstance(tabs, list) and tabs:
+                    return tabs
+            except Exception:
+                pass
+        default_tab = {
+            "tab_id": "term-main",
+            "title": "Shell 1",
+            "cwd": ".",
+            "env": {},
+            "command_history": [],
+            "entries": [],
+            "created_at": _utc_now(),
+            "updated_at": _utc_now(),
+        }
+        tf.write_text(json.dumps([default_tab], indent=2), encoding="utf-8")
+        return [default_tab]
+
+    def _save_terminals(self, tenant_id: str, user_id: str, project_id: str, tabs: list[dict[str, Any]]) -> None:
+        tf = self._terminals_file(tenant_id, user_id, project_id)
+        tmp = tf.with_suffix(".tmp")
+        tmp.write_text(json.dumps(tabs, indent=2), encoding="utf-8")
+        os.replace(tmp, tf)
+
+    def list_terminal_tabs(self, *, tenant_id: str, user_id: str, project_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            return self._load_terminals(tenant_id, user_id, project_id)
+
+    def create_terminal_tab(self, *, tenant_id: str, user_id: str, project_id: str, title: Optional[str] = None) -> dict[str, Any]:
+        with self._lock:
+            tabs = self._load_terminals(tenant_id, user_id, project_id)
+            tab_id = f"term-{uuid.uuid4().hex[:8]}"
+            tab = {
+                "tab_id": tab_id,
+                "title": (title or f"Shell {len(tabs) + 1}").strip()[:40],
+                "cwd": ".",
+                "env": {},
+                "command_history": [],
+                "entries": [],
+                "created_at": _utc_now(),
+                "updated_at": _utc_now(),
+            }
+            tabs.append(tab)
+            self._save_terminals(tenant_id, user_id, project_id, tabs)
+            return tab
+
+    def close_terminal_tab(self, *, tenant_id: str, user_id: str, project_id: str, tab_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            tabs = [t for t in self._load_terminals(tenant_id, user_id, project_id) if t["tab_id"] != tab_id]
+            if not tabs:
+                tabs = [{
+                    "tab_id": "term-main",
+                    "title": "Shell 1",
+                    "cwd": ".",
+                    "env": {},
+                    "command_history": [],
+                    "entries": [],
+                    "created_at": _utc_now(),
+                    "updated_at": _utc_now(),
+                }]
+            self._save_terminals(tenant_id, user_id, project_id, tabs)
+            return tabs
+
+    async def execute_in_terminal_tab(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        project_id: str,
+        tab_id: str,
+        command_line: str,
+        require_high_security: bool = True,
+        timeout_seconds: int = 30,
+    ) -> dict[str, Any]:
+        line = (command_line or "").strip()
+        if not line:
+            raise ValueError("Empty terminal command.")
+        fdir = self._files_dir(tenant_id, user_id, project_id)
+        with self._lock:
+            tabs = self._load_terminals(tenant_id, user_id, project_id)
+            tab = next((t for t in tabs if t["tab_id"] == tab_id), None)
+            if tab is None:
+                raise FileNotFoundError(f"Terminal tab '{tab_id}' not found.")
+            cur_cwd = str(tab.get("cwd") or ".")
+            cur_env = dict(tab.get("env") or {})
+
+        # Handle pure stateful `export KEY=VAL` or `cd <dir>` as well as arbitrary compound shell pipelines
+        forbidden_env = {"LD_PRELOAD", "LD_LIBRARY_PATH", "PYTHONPATH_HOST"}
+        m_exp = re.fullmatch(r"export\s+([A-Za-z_][A-Za-z0-9_]*)=(.*)", line)
+        if m_exp:
+            k, v = m_exp.group(1), m_exp.group(2).strip().strip('"').strip("'")
+            if k not in forbidden_env:
+                cur_env[k] = v[:500]
+            with self._lock:
+                tabs = self._load_terminals(tenant_id, user_id, project_id)
+                for t in tabs:
+                    if t["tab_id"] == tab_id:
+                        t["env"] = cur_env
+                        t["command_history"] = ([*t.get("command_history", []), line])[-100:]
+                        t["updated_at"] = _utc_now()
+                self._save_terminals(tenant_id, user_id, project_id, tabs)
+            return {
+                "tab_id": tab_id,
+                "cwd": cur_cwd,
+                "command": line,
+                "exit_code": 0,
+                "stdout": f"{k}={cur_env.get(k, '')}\n",
+                "stderr": "",
+                "backend_type": "DOCKER_CONTAINER",
+                "duration_ms": 0.0,
+            }
+
+        m_cd = re.fullmatch(r"cd(?:\s+(.*))?", line)
+        if m_cd:
+            arg = (m_cd.group(1) or "").strip().strip('"').strip("'")
+            if not arg or arg in {"~", "/workspace"}:
+                next_rel = "."
+            else:
+                base = fdir if cur_cwd in {"", "."} else (fdir / cur_cwd).resolve()
+                cand = (fdir / arg.lstrip("/")) if arg.startswith("/workspace") else (base / arg)
+                if arg.startswith("/workspace"):
+                    sub = arg[len("/workspace"):].lstrip("/")
+                    cand = (fdir / sub).resolve() if sub else fdir.resolve()
+                else:
+                    cand = cand.resolve()
+                if not cand.is_relative_to(fdir.resolve()):
+                    return {
+                        "tab_id": tab_id,
+                        "cwd": cur_cwd,
+                        "command": line,
+                        "exit_code": 126,
+                        "stdout": "",
+                        "stderr": "Security Policy Violation: WORKSPACE_ESCAPE_REJECTED (cannot cd outside /workspace)\n",
+                        "backend_type": "DOCKER_CONTAINER",
+                        "duration_ms": 0.0,
+                    }
+                if not cand.is_dir():
+                    return {
+                        "tab_id": tab_id,
+                        "cwd": cur_cwd,
+                        "command": line,
+                        "exit_code": 1,
+                        "stdout": "",
+                        "stderr": f"cd: no such directory: {arg}\n",
+                        "backend_type": "DOCKER_CONTAINER",
+                        "duration_ms": 0.0,
+                    }
+                rel_p = cand.relative_to(fdir.resolve()).as_posix()
+                next_rel = "." if rel_p in {"", "."} else rel_p
+            with self._lock:
+                tabs = self._load_terminals(tenant_id, user_id, project_id)
+                for t in tabs:
+                    if t["tab_id"] == tab_id:
+                        t["cwd"] = next_rel
+                        t["command_history"] = ([*t.get("command_history", []), line])[-100:]
+                        t["updated_at"] = _utc_now()
+                self._save_terminals(tenant_id, user_id, project_id, tabs)
+            return {
+                "tab_id": tab_id,
+                "cwd": next_rel,
+                "command": line,
+                "exit_code": 0,
+                "stdout": "",
+                "stderr": "",
+                "backend_type": "DOCKER_CONTAINER",
+                "duration_ms": 0.0,
+            }
+
+        sandbox, backend_type = self._select_sandbox(fdir, require_high_security=require_high_security)
+        cwd_path = fdir if cur_cwd in {"", "."} else self._resolve_file(fdir, cur_cwd)
+        wrapped_script = f'{line}\n__hina_rc=$?\nprintf "\\n__HINA_PWD__:%s\\n" "$(pwd)"\nexit $__hina_rc'
+        limits = ResourceLimits(timeout_seconds=max(2, min(int(timeout_seconds), 300)), allow_network=False)
+        res = await sandbox.run_command(
+            ["sh", "-c", wrapped_script],
+            cwd=cwd_path,
+            env={"PYTHONDONTWRITEBYTECODE": "1", **cur_env},
+            limits=limits,
+        )
+        raw_out = res.stdout or ""
+        next_cwd = cur_cwd
+        m_pwd = re.search(r"\n?__HINA_PWD__:([^\r\n]+)\r?\n?$", raw_out)
+        if m_pwd:
+            obs_pwd = m_pwd.group(1).strip()
+            raw_out = raw_out[: m_pwd.start()]
+            if obs_pwd == "/workspace":
+                next_cwd = "."
+            elif obs_pwd.startswith("/workspace/"):
+                cand_rel = obs_pwd[len("/workspace/"):].strip("/")
+                try:
+                    resolved = self._resolve_file(fdir, cand_rel)
+                    if resolved.is_dir():
+                        next_cwd = resolved.relative_to(fdir.resolve()).as_posix()
+                except Exception:
+                    pass
+
+        entry = {
+            "tab_id": tab_id,
+            "cwd": next_cwd,
+            "command": line,
+            "exit_code": res.exit_code,
+            "stdout": raw_out[:24_000],
+            "stderr": (res.stderr or "")[:24_000],
+            "backend_type": res.backend_type.value,
+            "duration_ms": res.duration_ms,
+            "timestamp": _utc_now(),
+        }
+        pdir = self._project_dir(tenant_id, user_id, project_id)
+        with (pdir / "history.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"exec_id": f"term-{uuid.uuid4().hex[:8]}", "project_id": project_id, **entry}) + "\n")
+
+        with self._lock:
+            tabs = self._load_terminals(tenant_id, user_id, project_id)
+            for t in tabs:
+                if t["tab_id"] == tab_id:
+                    t["cwd"] = next_cwd
+                    t["command_history"] = ([*t.get("command_history", []), line])[-100:]
+                    t["entries"] = ([*t.get("entries", []), entry])[-60:]
+                    t["updated_at"] = _utc_now()
+            self._save_terminals(tenant_id, user_id, project_id, tabs)
+        return entry
 
 
 _default_computer: Optional[PersistentComputerService] = None
