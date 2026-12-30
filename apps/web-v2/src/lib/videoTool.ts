@@ -148,7 +148,15 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
   const sizes = await Promise.all(images.map((im) => imageSize(im.blob)));
   const ref = o.media.reference;
   const wanted = str(o.args.aspect, 8) as Aspect;
-  const aspect: Aspect = ASPECTS.includes(wanted) ? wanted : (prevData?.aspect ?? '16:9');
+  const refAspect: Aspect | undefined =
+    ref?.width && ref?.height
+      ? Math.abs(ref.width / ref.height - 1) < 0.15
+        ? '1:1'
+        : ref.height > ref.width
+          ? '9:16'
+          : '16:9'
+      : undefined;
+  const aspect: Aspect = ASPECTS.includes(wanted) ? wanted : (prevData?.aspect ?? refAspect ?? (ref ? '9:16' : '16:9'));
   const { W, H } = compSize(aspect);
   const dur = Number(o.args.duration) || prevData?.duration || (ref ? Math.round(ref.duration) : 15);
   let comp = {
@@ -181,11 +189,21 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
     prompt: (str(o.args.prompt) || o.goal) + fixes,
     code: prevData?.code ?? '',
     comp,
-    audio: grid ? { name: audioName ?? 'soundtrack', bpm: grid.bpm, beats: grid.beats.length, duration: grid.duration, drops: grid.drops, downbeats: grid.downbeats } : null,
+    audio: grid
+      ? {
+          name: audioName ?? 'soundtrack',
+          bpm: grid.bpm,
+          beats: grid.beats.slice(0, 120).map((b) => Math.round(b * 1000) / 1000),
+          energy: grid.energy.slice(0, 120).map((e) => Math.round(e * 100) / 100),
+          duration: grid.duration,
+          drops: grid.drops,
+          downbeats: grid.downbeats,
+        }
+      : null,
     clips: 0,
     images: images.map((im, i) => ({ name: im.name, kind: im.kind, width: sizes[i][0], height: sizes[i][1] })),
     brand,
-    reference: ref ? { brief: referenceBrief(ref, null), frames: ref.frames } : undefined,
+    reference: ref ? { brief: referenceBrief(ref, grid?.beats ?? null), frames: ref.frames } : undefined,
     depth: profile.id,
     model: writer,
   };

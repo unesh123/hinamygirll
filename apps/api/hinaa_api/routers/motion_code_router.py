@@ -675,11 +675,22 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
         a = body.audio
         if isinstance(a, dict) and a:
             bpm = float(a.get("bpm") or 120)
-            beat_count = int(a.get("beats") or 0)
+            raw_beats = a.get("beats")
+            if isinstance(raw_beats, list):
+                beat_list = [round(float(x), 3) for x in raw_beats[:90]]
+                beat_count = len(beat_list)
+            else:
+                beat_list = []
+                beat_count = int(raw_beats or 0)
             adur = float(a.get("duration") or duration)
             drops = a.get("drops") if isinstance(a.get("drops"), list) else []
             downbeats = a.get("downbeats") if isinstance(a.get("downbeats"), list) else []
+            perc_hits = a.get("percHits") if isinstance(a.get("percHits"), list) else []
             extra_audio = []
+            if perc_hits:
+                extra_audio.append(f"percHits={json.dumps([round(float(x), 3) for x in perc_hits[:60]])}")
+            elif beat_list:
+                extra_audio.append(f"beatTimes={json.dumps(beat_list[:60])}")
             if drops:
                 extra_audio.append(f"drops={json.dumps([round(float(x), 2) for x in drops[:24]])}")
             if downbeats:
@@ -688,7 +699,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                 f'MUSIC: "{str(a.get("name") or "track")[:80]}", {bpm:.1f} BPM, '
                 f"{beat_count} beats over {adur:.1f}s"
                 + (f" ({'; '.join(extra_audio)})" if extra_audio else "")
-                + "."
+                + ". LOCK every cut, text slam, color flip, and camera punch to these EXACT timestamps!"
             )
         else:
             audio_line = "MUSIC: none uploaded (beat helpers use a steady 120 BPM grid)."
@@ -734,8 +745,8 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
         ref_raw = ref.get("frames") if ref and isinstance(ref.get("frames"), list) else []
         # OpenAILLMProvider.complete_raw_agentic sends up to 8 images per turn.
         if review_raw and ref_raw:
-            ref_imgs, ref_times = _decode_data_images(ref_raw, 3)
-            rev_imgs, rev_times = _decode_data_images(review_raw, 5)
+            ref_imgs, ref_times = _decode_data_images(ref_raw, 4)
+            rev_imgs, rev_times = _decode_data_images(review_raw, 4)
         elif review_raw:
             ref_imgs, ref_times = [], []
             rev_imgs, rev_times = _decode_data_images(review_raw, 8)
@@ -757,7 +768,14 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
         parts.append(f"REQUEST: {body.prompt.strip()}" if body.prompt.strip() else "REQUEST: fix the error and keep the creative design.")
 
         if ref and ref.get("brief"):
-            parts.append(f"REFERENCE VIDEO (measured):\n{str(ref['brief'])[:12000]}")
+            parts.append(
+                f"REFERENCE VIDEO (measured — SOLE SOURCE OF TRUTH!):\n{str(ref['brief'])[:12000]}\n"
+                "MANDATORY REFERENCE FIDELITY LOCK:\n"
+                "- READ the reference keyframes closely: copy its EXACT color mood, energy, composition style, cut timing, and VERBATIM on-screen text/lyrics (Devanagari/Hindi/Nepali/English).\n"
+                "- NEVER invent unrelated brand names, sci-fi crystals, 'NIGHT SIGNAL', 'Gojo', 'secret', or generic filler themes!\n"
+                "- If the reference is bright, colorful, sticker/pop-art, or Nepali/South-Asian music-poster style, use `HFX.pop.*` (`sunburst`, `halftone`, `dhakaBorder`, `scallopMedallion`, `heartStamp`, `speechBubble`, `starBadge`, `echoSlamText`, `burstTicks`, `directionalBlur`, `nepaliGirlAvatar`) — NEVER default to dark minimal monochrome!\n"
+                "- Snap every shot cut, text slam, color flip, and camera punch to the exact measured beatTimes / percHits timestamps above."
+            )
         if ref_times:
             parts.append(f"REFERENCE keyframes (first {len(ref_times)} images) at: {', '.join(f'{t:.1f}s' for t in ref_times)}.")
         if rev_times:

@@ -9,6 +9,8 @@ export interface RefShot {
 export interface Reference {
   name: string;
   duration: number;
+  width?: number;
+  height?: number;
   step: number;
   shots: RefShot[];
   cuts: number[];
@@ -110,17 +112,17 @@ export async function analyzeReference(file: File, onProgress: (p: number) => vo
     const chosen = picks.filter((_, i) => i % Math.ceil(picks.length / 12) === 0).slice(0, 12);
     const big = document.createElement('canvas');
     const ratio = v.videoWidth / v.videoHeight || 16 / 9;
-    big.width = ratio >= 1 ? 384 : Math.round(384 * ratio);
-    big.height = ratio >= 1 ? Math.round(384 / ratio) : 384;
+    big.width = ratio >= 1 ? 540 : Math.round(540 * ratio);
+    big.height = ratio >= 1 ? Math.round(540 / ratio) : 540;
     const bc = big.getContext('2d')!;
     const frames: Reference['frames'] = [];
     for (const [i, t] of chosen.entries()) {
       await seek(v, Math.min(duration - 0.01, t));
       bc.drawImage(v, 0, 0, big.width, big.height);
-      frames.push({ t: Math.round(t * 10) / 10, url: big.toDataURL('image/jpeg', 0.72) });
+      frames.push({ t: Math.round(t * 10) / 10, url: big.toDataURL('image/jpeg', 0.82) });
       onProgress(0.9 + ((i + 1) / chosen.length) * 0.1);
     }
-    return { name: file.name, duration, step, shots, cuts, frames };
+    return { name: file.name, duration, width: v.videoWidth || undefined, height: v.videoHeight || undefined, step, shots, cuts, frames };
   } finally {
     URL.revokeObjectURL(url);
     v.removeAttribute('src');

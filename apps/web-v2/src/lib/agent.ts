@@ -1127,7 +1127,7 @@ export interface MotionCodeInput {
   error?: string;
   line?: number;
   comp: { W: number; H: number; duration: number; fps: number; title: string; subtitle: string; palette: { bg: string; ink: string; accent: string } };
-  audio: { name: string; bpm: number; beats: number; duration: number; downbeats?: number[]; drops?: number[] } | null;
+  audio: { name: string; bpm: number; beats: number | number[]; percHits?: number[]; energy?: number[]; duration: number; downbeats?: number[]; drops?: number[] } | null;
   clips: number | { name: string; duration: number; width: number; height: number }[];
   clipDurations?: number[];
   images?: { name: string; kind: string; width: number; height: number }[];
