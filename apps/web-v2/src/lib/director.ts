@@ -10,6 +10,7 @@ import {
   type TaskProgress,
 } from '@/lib/agent';
 import { runCodingProject } from '@/lib/codingTool';
+import { createAutopilotSchedule, createMemory, searchMemories, type MemoryItem, type MemoryScope, type MemoryType } from '@/lib/platformClient';
 import { activateSkill, listActiveSkills, listResources, readResourceContent, verifySkillOutcome } from '@/lib/resourceClient';
 import { makeEdit, revealMove } from '@/lib/editTool';
 import { isVideoData, loadBrand, makeVideo, prepareMedia, type VideoMedia } from '@/lib/videoTool';
@@ -30,9 +31,11 @@ const MAX_STEPS = 10;
 const TOOLS: ToolName[] = [
   'edit_video', 'motion_video', 'motion_title', 'storyboard', 'build_page', 'code_project',
   'list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill',
+  'save_memory', 'recall_memory', 'schedule_autopilot',
   'review', 'web_search', 'read_url', 'recall',
 ];
 const RESOURCE_TOOLS: ToolName[] = ['list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill'];
+const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot'];
 const WEB_TOOLS: ToolName[] = ['web_search', 'read_url', 'recall'];
 const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page' | 'code_project', ArtifactKind> = {
   edit_video: 'video',
@@ -168,6 +171,9 @@ function labelFor(tool: ToolName, args: Raw, artifacts: Artifact[]) {
   if (tool === 'read_archive_file') return `Reading ${str(args.path, 60)} from ZIP`;
   if (tool === 'list_skills') return 'Checking installed skills';
   if (tool === 'activate_skill') return `Activating skill ${str(args.resource_id, 40) || str(args.id, 40)}`;
+  if (tool === 'save_memory') return `Saving durable ${str(args.scope, 20) || 'user'} memory`;
+  if (tool === 'recall_memory') return `Searching durable memory for “${str(args.query, 60)}”`;
+  if (tool === 'schedule_autopilot') return `Scheduling Autopilot job “${str(args.name, 60)}”`;
   const noun = tool === 'motion_title' ? 'motion title' : tool === 'storyboard' ? 'storyboard' : 'web page';
   return `${verb} ${noun}${target ? ` “${target.title}”` : ''}`;
 }
@@ -261,9 +267,56 @@ async function runResourceTool(tool: ToolName, args: Raw, ctx: Ctx): Promise<Too
   };
 }
 
-async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<ToolCall>) => void): Promise<ToolResult> {
+async function runPlatformTool(tool: ToolName, args: Raw, ctx: Ctx, projectId?: string): Promise<ToolResult> {
+  if (tool === 'save_memory') {
+    const content = str(args.content, 2000).trim();
+    if (!content) throw new Error('save_memory requires content.');
+    const scope = (['user', 'project', 'session'].includes(String(args.scope)) ? args.scope : 'user') as MemoryScope;
+    const memoryType = (['fact', 'preference', 'entity', 'instruction', 'procedure', 'episode'].includes(String(args.memory_type))
+      ? args.memory_type
+      : 'preference') as MemoryType;
+    const saved = await createMemory({
+      content,
+      scope,
+      memoryType,
+      projectId: scope === 'project' ? projectId : undefined,
+    });
+    return {
+      summary: `Saved ${saved.scope} ${saved.memory_type} (${saved.id.slice(0, 8)})`,
+      notes: `save_memory [${saved.id}, scope=${saved.scope}, type=${saved.memory_type}]: ${saved.content}`,
+    };
+  }
+  if (tool === 'recall_memory') {
+    const q = str(args.query, 300).trim() || ctx.goal.slice(0, 200);
+    const hits = await searchMemories(q, { projectId, limit: 8, signal: ctx.signal });
+    if (!hits.length) return { summary: `No saved memories matched “${q}”`, notes: `recall_memory “${q}”: 0 matches.` };
+    const lines = hits.map((h, i) => `${i + 1}. [${h.record.scope}/${h.record.memory_type}] ${h.record.content}`).join('\n');
+    return {
+      summary: `${hits.length} saved memor${hits.length === 1 ? 'y' : 'ies'} recalled`,
+      notes: `recall_memory “${q}”:\n${untrusted(lines)}`,
+    };
+  }
+  const name = str(args.name, 100).trim() || 'Scheduled HINA Task';
+  const goal = str(args.goal, 1000).trim() || ctx.goal;
+  const intervalMinutes = typeof args.interval_minutes === 'number' ? Math.max(1, Math.round(args.interval_minutes)) : 60;
+  const cronExpr = str(args.cron_expr, 80).trim() || undefined;
+  const sched = await createAutopilotSchedule({
+    name,
+    goal,
+    intervalSeconds: intervalMinutes * 60,
+    cronExpr,
+    timezone: str(args.timezone, 50).trim() || 'Asia/Kathmandu',
+  });
+  return {
+    summary: `Scheduled “${sched.name}” (${sched.status} · ${sched.timezone})`,
+    notes: `schedule_autopilot [${sched.schedule_id}]: name="${sched.name}", status=${sched.status}, tz=${sched.timezone}`,
+  };
+}
+
+async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<ToolCall>) => void, projectId?: string): Promise<ToolResult> {
   if (WEB_TOOLS.includes(tool)) return runWebTool(tool, args, ctx);
   if (RESOURCE_TOOLS.includes(tool)) return runResourceTool(tool, args, ctx);
+  if (PLATFORM_TOOLS.includes(tool)) return runPlatformTool(tool, args, ctx, projectId);
   const prev = ctx.artifacts.find((a) => a.id === args.artifact) ?? (tool === 'edit_video' ? lastEdit(ctx.artifacts) : undefined);
   const onChars = (chars: number) => patch({ chars });
   const progress = (p: TaskProgress) => p.chars && onChars(p.chars);
@@ -459,7 +512,19 @@ export async function runDirector(
   const log: string[] = earlier.length
     ? [`Earlier artifacts from this chat are loaded (${earlier.map((a) => `${a.id} "${a.title}"`).join(', ')}). Revise one by passing its id as "artifact".`]
     : [];
-  // Discover authorized active skills within exact conversation/project/library scope.
+  // Discover relevant durable user/project memories progressively without blocking offline runs.
+  let activeMemories: MemoryItem[] = [];
+  if (goal.trim()) {
+    try {
+      const memHits = await searchMemories(goal, { projectId: scopeCtx?.projectId, limit: 5, signal });
+      activeMemories = memHits.map((h) => h.record);
+      if (activeMemories.length) {
+        log.push(`Recalled ${activeMemories.length} durable memor${activeMemories.length === 1 ? 'y' : 'ies'} into context.`);
+      }
+    } catch {
+      // Non-fatal when memory endpoint is unreachable.
+    }
+  }
   let activeSkills: Awaited<ReturnType<typeof listActiveSkills>> = [];
   try {
     activeSkills = await listActiveSkills({
@@ -546,6 +611,7 @@ export async function runDirector(
       log,
       artifacts: artifacts.map(digest),
       activeSkills: activeSkills.slice(0, 5),
+      activeMemories: activeMemories.slice(0, 5),
       conversationId: scopeCtx?.conversationId,
       projectId: scopeCtx?.projectId,
       step,
@@ -637,7 +703,7 @@ export async function runDirector(
 
     if (workIdx.length) {
       const ctx1: Ctx = { goal, model, visionModel, signal, artifacts, files: freshFiles, nextId, media, brand };
-      const settled1 = await Promise.allSettled(workIdx.map((i) => runTool(calls[i].tool, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p))));
+      const settled1 = await Promise.allSettled(workIdx.map((i) => runTool(calls[i].tool, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p), scopeCtx?.projectId)));
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
       settled1.forEach((res, k) => applyOutcome(workIdx[k], res));
     }

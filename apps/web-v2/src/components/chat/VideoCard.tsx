@@ -3,6 +3,7 @@ import { AlertTriangle, Download, Loader2, Pause, Play, Wand2, X } from 'lucide-
 import CodeStage, { type StageEvent, type StageHandle, type StageImage } from '@/components/motion/code/CodeStage';
 import { assetFile, getAsset } from '@/lib/assetStore';
 import type { VideoData } from '@/lib/videoTool';
+import { audioBufferToWavBlob, synthesizeProceduralAudio } from '@/motion/audio';
 import { brandFonts, imagesFromData, stageBrand } from '@/motion/code/assets';
 import { canEncodeMp4, downloadBlob, encodeMp4, fileSlug } from '@/motion/encode';
 import { compSize } from '@/motion/model';
@@ -88,22 +89,33 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
 
   useEffect(() => {
     const audioRef = data.edit?.timeline.audio;
-    if (!audioRef?.assetId) {
-      setAudioUrl('');
-      return;
-    }
+    const directAssetId = audioRef?.assetId ?? data.audioAssetId;
     let live = true;
     let objUrl = '';
-    getAsset(audioRef.assetId).then((rec) => {
-      if (!live || !rec) return;
-      objUrl = URL.createObjectURL(assetFile(rec));
-      setAudioUrl(objUrl);
-    }).catch(() => undefined);
+    if (directAssetId) {
+      getAsset(directAssetId)
+        .then((rec) => {
+          if (!live || !rec) return;
+          objUrl = URL.createObjectURL(assetFile(rec));
+          setAudioUrl(objUrl);
+        })
+        .catch(() => undefined);
+    } else if (data.audioPreset && data.audioPreset !== 'none') {
+      const proc = synthesizeProceduralAudio(data.duration, data.grid?.bpm ?? 116, data.audioPreset);
+      if (proc) {
+        objUrl = URL.createObjectURL(audioBufferToWavBlob(proc));
+        setAudioUrl(objUrl);
+      } else {
+        setAudioUrl('');
+      }
+    } else {
+      setAudioUrl('');
+    }
     return () => {
       live = false;
       if (objUrl) URL.revokeObjectURL(objUrl);
     };
-  }, [data.edit]);
+  }, [data.edit, data.audioAssetId, data.audioPreset, data.duration, data.grid?.bpm]);
 
   useEffect(() => {
     const el = audioRefEl.current;
@@ -161,7 +173,14 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
     s.exportMode(true);
     try {
       const audioRef = data.edit?.timeline.audio;
-      const audioBuf = audioRef ? await loadAudioSlice(audioRef.assetId, audioRef.offset ?? 0, data.duration) : null;
+      const directAssetId = audioRef?.assetId ?? data.audioAssetId;
+      let audioBuf: AudioBuffer | null = null;
+      if (directAssetId) {
+        audioBuf = await loadAudioSlice(directAssetId, audioRef?.offset ?? 0, data.duration);
+      }
+      if (!audioBuf && data.audioPreset && data.audioPreset !== 'none') {
+        audioBuf = synthesizeProceduralAudio(data.duration, data.grid?.bpm ?? 116, data.audioPreset);
+      }
       const blob = await encodeMp4({
         width: W,
         height: H,
@@ -186,7 +205,7 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
     <>
       <div className={`relative overflow-hidden rounded-lg bg-black ${data.aspect === '9:16' ? 'mx-auto aspect-[9/16] max-h-[420px]' : data.aspect === '1:1' ? 'mx-auto aspect-square max-h-[420px]' : 'aspect-video'}`}>
         {images && clips ? (
-          <CodeStage ref={stage} code={data.code} comp={comp} grid={null} clips={clips} images={images} brand={brand} fonts={fonts} time={time} playing={playing} onEvent={onEvent} />
+          <CodeStage ref={stage} code={data.code} comp={comp} grid={data.grid ?? null} clips={clips} images={images} brand={brand} fonts={fonts} time={time} playing={playing} onEvent={onEvent} />
         ) : (
           <div className="flex h-full items-center justify-center">
             <Loader2 size={16} className="animate-spin text-faint" />

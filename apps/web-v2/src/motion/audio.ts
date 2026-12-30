@@ -160,3 +160,143 @@ export function beatGrid(a: AudioAnalysis): {
     drops: a.drops,
   };
 }
+
+export type ProceduralAudioPreset = 'cinematic' | 'ambient' | 'pulse' | 'none';
+
+/**
+ * Deterministic stereo soundtrack synthesizer (44.1 kHz AudioBuffer) for prompt-to-video
+ * animations when no external song/reference audio was attached, so previews & MP4 exports
+ * have clean beat-locked stereo sound instead of unexpected silence.
+ */
+export function synthesizeProceduralAudio(
+  durationSec: number,
+  bpm = 116,
+  preset: ProceduralAudioPreset = 'cinematic',
+): AudioBuffer | null {
+  if (preset === 'none' || durationSec <= 0.2 || typeof AudioContext === 'undefined') return null;
+  const sr = 44100;
+  const total = Math.max(1, Math.floor(Math.min(65, durationSec) * sr));
+  const actx = new OfflineAudioContext(2, total, sr);
+  const buf = actx.createBuffer(2, total, sr);
+  const L = buf.getChannelData(0);
+  const R = buf.getChannelData(1);
+  const period = 60 / Math.max(60, Math.min(180, bpm || 116));
+
+  // D minor / F major cinematic chord progression (Hz): Dm9 -> Bbmaj7 -> Fmaj7 -> Csus4
+  const chords = [
+    [146.83, 220.0, 261.63, 329.63],
+    [116.54, 174.61, 220.0, 293.66],
+    [174.61, 220.0, 261.63, 329.63],
+    [130.81, 196.0, 261.63, 293.66],
+  ];
+  let noiseSeed = 2463534242;
+  const nextNoise = () => {
+    noiseSeed ^= noiseSeed << 13;
+    noiseSeed ^= noiseSeed >>> 17;
+    noiseSeed ^= noiseSeed << 5;
+    return ((noiseSeed >>> 0) / 2147483648) - 1;
+  };
+
+  for (let i = 0; i < total; i++) {
+    const t = i / sr;
+    const fadeOut = Math.min(1, Math.max(0, (durationSec - t) / 0.65));
+    const fadeIn = Math.min(1, t / 0.28);
+    const envMaster = fadeIn * fadeOut;
+    const barIdx = Math.floor(t / (period * 4)) % chords.length;
+    const chord = chords[barIdx];
+    const beatPos = (t % period) / period;
+    const beatAge = t % period;
+
+    let l = 0;
+    let r = 0;
+
+    if (preset === 'pulse') {
+      // Soft sub kick + bass + crisp brushed hat + warm fifth pad
+      const kickEnv = Math.exp(-beatAge * 15);
+      const kickFreq = 52 + 95 * Math.exp(-beatAge * 36);
+      const kick = Math.sin(2 * Math.PI * kickFreq * beatAge) * kickEnv * 0.42;
+      const hatAge = t % (period * 0.5);
+      const hat = nextNoise() * Math.exp(-hatAge * 55) * 0.06;
+      const bass = Math.tanh(Math.sin(2 * Math.PI * (chord[0] * 0.5) * t) * 1.6) * (0.16 + 0.08 * (1 - beatPos));
+      const padL = Math.sin(2 * Math.PI * chord[1] * t + 0.2 * Math.sin(t * 1.3)) * 0.07;
+      const padR = Math.sin(2 * Math.PI * chord[2] * 1.002 * t - 0.2 * Math.sin(t * 1.1)) * 0.07;
+      l = kick + bass + padL + hat * 0.8;
+      r = kick + bass + padR - hat * 0.8;
+    } else if (preset === 'ambient') {
+      // Airy stereo shimmer pad + deep drone
+      const drone = Math.sin(2 * Math.PI * (chord[0] * 0.5) * t) * 0.14;
+      for (let c = 0; c < chord.length; c++) {
+        const f = chord[c];
+        const mod = 1 + 0.0025 * Math.sin(t * (0.7 + c * 0.23));
+        const s1 = Math.sin(2 * Math.PI * f * mod * t + c);
+        const pan = c / (chord.length - 1);
+        l += s1 * 0.075 * (1 - pan * 0.45);
+        r += s1 * 0.075 * (0.55 + pan * 0.45);
+      }
+      l += drone;
+      r += drone;
+    } else {
+      // 'cinematic': warm orchestral fifths swell + gentle beat pulse + bell harmonic on downbeats
+      const swell = 0.65 + 0.35 * Math.sin((t / Math.max(2, period * 4)) * Math.PI);
+      const sub = Math.sin(2 * Math.PI * (chord[0] * 0.5) * t) * 0.15 * swell;
+      const pulseHit = Math.sin(2 * Math.PI * (58 + 50 * Math.exp(-beatAge * 26)) * beatAge) * Math.exp(-beatAge * 12) * 0.22;
+      const barAge = t % (period * 2);
+      const bell = Math.sin(2 * Math.PI * (chord[3] * 2) * barAge) * Math.exp(-barAge * 2.6) * 0.065;
+      for (let c = 0; c < chord.length; c++) {
+        const f = chord[c];
+        const v1 = Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(2 * Math.PI * f * 2 * t);
+        const pan = c % 2 === 0 ? 0.7 : 0.3;
+        l += v1 * 0.052 * swell * pan;
+        r += v1 * 0.052 * swell * (1 - pan + 0.35);
+      }
+      l += sub + pulseHit + bell * 0.85;
+      r += sub + pulseHit + bell * 1.05;
+    }
+
+    L[i] = Math.max(-0.92, Math.min(0.92, l * envMaster));
+    R[i] = Math.max(-0.92, Math.min(0.92, r * envMaster));
+  }
+  return buf;
+}
+
+/** Encode a 2-channel AudioBuffer into a 16-bit PCM WAV Blob for instant `<audio>` preview playback. */
+export function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
+  const numCh = Math.min(2, buffer.numberOfChannels);
+  const sr = buffer.sampleRate;
+  const len = buffer.length;
+  const blockAlign = numCh * 2;
+  const dataBytes = len * blockAlign;
+  const ab = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(ab);
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numCh, true);
+  view.setUint32(24, sr, true);
+  view.setUint32(28, sr * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataBytes, true);
+
+  const ch0 = buffer.getChannelData(0);
+  const ch1 = numCh > 1 ? buffer.getChannelData(1) : ch0;
+  let offset = 44;
+  for (let i = 0; i < len; i++) {
+    const s0 = Math.max(-1, Math.min(1, ch0[i]));
+    view.setInt16(offset, s0 < 0 ? s0 * 0x8000 : s0 * 0x7fff, true);
+    offset += 2;
+    if (numCh > 1) {
+      const s1 = Math.max(-1, Math.min(1, ch1[i]));
+      view.setInt16(offset, s1 < 0 ? s1 * 0x8000 : s1 * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return new Blob([ab], { type: 'audio/wav' });
+}

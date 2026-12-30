@@ -1094,6 +1094,7 @@ export interface DirectorInput {
   log: string[];
   artifacts: unknown[];
   activeSkills?: unknown[];
+  activeMemories?: unknown[];
   conversationId?: string;
   projectId?: string;
   step: number;

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, FolderOpen, PanelRight, Plug, Terminal, Users } from 'lucide-react';
+import { AlertTriangle, Brain, FolderOpen, PanelRight, Plug, Terminal, Users } from 'lucide-react';
 import Composer from '@/components/chat/Composer';
 import ComputerModal from '@/components/chat/ComputerModal';
 import Inspector, { type InspectorTab } from '@/components/chat/Inspector';
 import McpManagerModal from '@/components/chat/McpManagerModal';
+import PlatformHubModal from '@/components/chat/PlatformHubModal';
 import ResourceLibraryModal from '@/components/chat/ResourceLibraryModal';
 import WorkersModal from '@/components/chat/WorkersModal';
 import MessageItem from '@/components/chat/MessageItem';
@@ -15,9 +16,9 @@ import { load, save } from '@/lib/storage';
 import type { Attachment, Depth } from '@/lib/types';
 
 const SUGGESTIONS = [
-  { k: 'Motion', t: 'Animate "SIGNAL LOST" as a kinetic title with sharp katana slices' },
-  { k: 'Build', t: 'Build a single-page landing site for a film festival, in one HTML file' },
-  { k: 'Cinema', t: 'Write a 6-shot storyboard for a 20 second perfume ad, with lens and lighting per shot' },
+  { k: '3D Motion', t: 'Create a 12-second 3D orbital crystal core animation with gyroscopic rings, perspective grid, and floating telemetry cards' },
+  { k: 'Build', t: 'Build a multi-page editorial college website prototype with programme filters, admissions guide, and validated enquiry form' },
+  { k: '2.5D World', t: 'Create a 10-second 2.5D parallax dawn mountain animation with a running character and warm cinematic score' },
   { k: 'Data', t: 'Compare spring vs bezier easing for UI motion in a table and a chart' },
 ];
 
@@ -47,6 +48,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [computerOpen, setComputerOpen] = useState(false);
   const [workersOpen, setWorkersOpen] = useState(false);
+  const [platformOpen, setPlatformOpen] = useState(false);
   const [projectId, setProjectId] = useState(() => load('hina.activeProjectId', 'default'));
   const [tab, setTab] = useState<InspectorTab>('run');
   const [runId, setRunId] = useState<string | null>(null);
@@ -110,6 +112,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
         }
       } else if (id === 'motion') onOpenMotion(clean || 'HINA');
       else if (id === 'cinema') onOpenCinema(clean);
+      else if (id === 'memory' || id === 'autopilot') setPlatformOpen(true);
       else if (id === 'deep' || id === 'balanced' || id === 'fast') setDepth(id);
       else if (id === 'new') api.newConversation();
       else if (id === 'theme') onToggleTheme();
@@ -218,6 +221,10 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
                 <Users size={14} />
                 <span className="hidden md:inline">Workers</span>
               </button>
+              <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setPlatformOpen(true)} aria-label="Open Memory and Autopilot hub" title="Memory, Autopilot & Browser Tasks">
+                <Brain size={14} />
+                <span className="hidden md:inline">Memory</span>
+              </button>
               <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setMcpOpen(true)} aria-label="Manage MCP connections" title="MCP Connections">
                 <Plug size={14} />
                 <span className="hidden md:inline">MCP</span>
@@ -232,10 +239,11 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
           )}
         </div>
         {typeof document !== 'undefined' &&
-          (mcpOpen || computerOpen || workersOpen || libraryOpen) &&
+          (mcpOpen || computerOpen || workersOpen || libraryOpen || platformOpen) &&
           createPortal(
             <>
               {mcpOpen && <McpManagerModal onClose={() => setMcpOpen(false)} />}
+              {platformOpen && <PlatformHubModal onClose={() => setPlatformOpen(false)} projectId={projectId} />}
               {computerOpen && (
                 <ComputerModal
                   onClose={() => setComputerOpen(false)}

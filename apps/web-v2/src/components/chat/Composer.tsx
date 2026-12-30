@@ -18,6 +18,8 @@ export const SLASH: SlashCommand[] = [
   { id: 'site', label: '/site', hint: 'Build and preview a web site directly in Chat', takesArg: true },
   { id: 'motion', label: '/motion', hint: 'Open text as a motion composition', takesArg: true },
   { id: 'cinema', label: '/cinema', hint: 'Open a film brief in HINA Cinema', takesArg: true },
+  { id: 'memory', label: '/memory', hint: 'Open Long-Term Memory & Autopilot Hub' },
+  { id: 'autopilot', label: '/autopilot', hint: 'Schedule recurring background work' },
   { id: 'deep', label: '/deep', hint: 'Maximum reasoning, longest answers' },
   { id: 'balanced', label: '/balanced', hint: 'Default response depth' },
   { id: 'fast', label: '/fast', hint: 'Short, quick answers' },

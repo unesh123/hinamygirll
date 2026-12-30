@@ -336,3 +336,51 @@ def test_website_builder_and_anti_forge_guardrails(monkeypatch, tmp_path: Path) 
     assert "#programmes" in str(captured["system_prompt"])
     assert "prefers-reduced-motion" in str(captured["system_prompt"])
 
+
+def test_3d_2d_motion_engine_and_director_memory_integration() -> None:
+    from hinaa_api.routers.motion_code_router import (
+        DirectorStepIn,
+        _DIRECTOR_SYSTEM,
+        _MOTION_CODE_SYSTEM,
+        build_director_user_prompt,
+    )
+
+    for token in (
+        "cam3d",
+        "world3d",
+        "w.prism",
+        "w.torus",
+        "w.cube",
+        "w.ribbon",
+        "w.card",
+        "grid3d",
+        "starfield3d",
+        "orbitRings3d",
+        "layers(",
+        "mountains(",
+        "cityline(",
+        "character2d(",
+        "glassCard(",
+        "textBlock(",
+    ):
+        assert token in _MOTION_CODE_SYSTEM, f"Missing {token} in _MOTION_CODE_SYSTEM"
+
+    for tool_name in ("save_memory", "recall_memory", "schedule_autopilot"):
+        assert tool_name in _DIRECTOR_SYSTEM, f"Missing {tool_name} in _DIRECTOR_SYSTEM"
+
+    prompt = build_director_user_prompt(
+        DirectorStepIn(
+            conversation=[{"role": "user", "content": "Animate a 3D orbital crystal scene"}],
+            activeMemories=[
+                {"scope": "user", "memory_type": "preference", "content": "Prefer 60fps 3D orbital cores over text-only slides"},
+                {"scope": "project", "memory_type": "instruction", "content": "Use obsidian #070914 background"},
+            ],
+            step=1,
+            maxSteps=10,
+        )
+    )
+    assert "RECALLED USER & PROJECT MEMORIES" in prompt
+    assert "Prefer 60fps 3D orbital cores" in prompt
+    assert "[PROJECT/INSTRUCTION] Use obsidian #070914 background" in prompt
+
+

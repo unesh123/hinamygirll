@@ -3,10 +3,20 @@ import { webBrand, writeMotionCode, type BrandKit, type MotionCode, type MotionC
 import { assetFile, getAsset } from '@/lib/assetStore';
 import type { EditProject } from '@/lib/editTool';
 import type { Artifact, Attachment } from '@/lib/types';
+import { analyzeAudio, beatGrid, type ProceduralAudioPreset } from '@/motion/audio';
 import { brandFonts, brandImages, guessKind, imageSize, imagesToData, sized, stageBrand, type ImageData } from '@/motion/code/assets';
 import { testRender } from '@/motion/code/headless';
 import { analyzeReference, referenceBrief, type Reference } from '@/motion/code/reference';
 import { ASPECTS, compSize, type Aspect } from '@/motion/model';
+
+export interface VideoBeatGrid {
+  bpm: number;
+  beats: number[];
+  energy: number[];
+  duration: number;
+  downbeats?: number[];
+  drops?: number[];
+}
 
 export interface VideoData {
   code: string;
@@ -22,12 +32,19 @@ export interface VideoData {
   issues: string[];
   frames: { t: number; url: string; label?: string }[];
   edit?: EditProject;
+  audioAssetId?: string;
+  audioName?: string;
+  audioPreset?: ProceduralAudioPreset;
+  grid?: VideoBeatGrid | null;
   model?: ModelUse | null;
 }
 
 export interface VideoMedia {
   images: StageImage[];
   reference: Reference | null;
+  audioAssetId?: string;
+  audioName?: string;
+  grid?: VideoBeatGrid | null;
   notes: string[];
 }
 
@@ -63,6 +80,9 @@ export async function prepareMedia(attachments: Attachment[], signal: AbortSigna
     images.push({ name: a.name.replace(/\.[^.]+$/, ''), kind, blob: await sized(raw), source: 'upload' });
   }
   let reference: Reference | null = null;
+  let audioAssetId: string | undefined;
+  let audioName: string | undefined;
+  let grid: VideoBeatGrid | null = null;
   const videos = ok.filter((x) => x.type.startsWith('video/'));
   const video = videos.find((x) => x.role === 'reference') ?? videos.find((x) => x.role !== 'soundtrack');
   if (video) {
@@ -75,7 +95,24 @@ export async function prepareMedia(attachments: Attachment[], signal: AbortSigna
         notes.push(`${video.name}: ${(e as Error).message}`);
       }
   }
-  return { images, reference, notes };
+  const soundSource = ok.find((x) => x.type.startsWith('audio/')) ?? video;
+  if (soundSource && typeof AudioContext !== 'undefined') {
+    const sBlob = await attachmentBlob(soundSource);
+    if (sBlob) {
+      const actx = new AudioContext();
+      try {
+        const analyzed = await analyzeAudio(new File([sBlob], soundSource.name, { type: soundSource.type || 'audio/mpeg' }), actx);
+        grid = beatGrid(analyzed);
+        audioAssetId = soundSource.assetId;
+        audioName = soundSource.name;
+      } catch {
+        // Video had no decodable audio stream; procedural audio fallback will handle sound.
+      } finally {
+        await actx.close().catch(() => undefined);
+      }
+    }
+  }
+  return { images, reference, audioAssetId, audioName, grid, notes };
 }
 
 export async function loadBrand(url: string, signal: AbortSignal) {
@@ -125,11 +162,22 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
   const writer = o.model;
   let use: ModelUse | null = null;
   const fixes = o.prev?.fixes?.length ? `\n\nApply these critic fixes:\n- ${o.prev.fixes.join('\n- ')}` : '';
+  const grid = o.media.grid ?? prevData?.grid ?? null;
+  const audioAssetId = o.media.audioAssetId ?? prevData?.audioAssetId;
+  const audioName = o.media.audioName ?? prevData?.audioName;
+  const wantsSilent = /\b(silent|no\s+audio|no\s+sound|without\s+sound|mute|muted)\b/i.test(o.goal);
+  const audioPreset: ProceduralAudioPreset = wantsSilent
+    ? 'none'
+    : /\b(beat|drop|cyber|kinetic|fast|promo|launch|tech|glitch|energy)\b/i.test(o.goal)
+      ? 'pulse'
+      : /\b(space|ambient|calm|minimal|meditat|aurora)\b/i.test(o.goal)
+        ? 'ambient'
+        : (prevData?.audioPreset ?? 'cinematic');
   const base: MotionCodeInput = {
     prompt: (str(o.args.prompt) || o.goal) + fixes,
     code: prevData?.code ?? '',
     comp,
-    audio: null,
+    audio: grid ? { name: audioName ?? 'soundtrack', bpm: grid.bpm, beats: grid.beats.length, duration: grid.duration, drops: grid.drops, downbeats: grid.downbeats } : null,
     clips: 0,
     images: images.map((im, i) => ({ name: im.name, kind: im.kind, width: sizes[i][0], height: sizes[i][1] })),
     brand,
@@ -148,7 +196,7 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
   const adopt = (out: MotionCode) => {
     comp = { ...comp, title: out.title || comp.title, duration: out.duration ?? comp.duration, palette: out.palette ?? comp.palette };
   };
-  const test = (code: string) => testRender({ code, comp, images, brand, fonts, times: times() }, o.signal);
+  const test = (code: string) => testRender({ code, comp, images, brand, fonts, times: times(), audio: grid }, o.signal);
 
   o.status(prevData ? 'Rewriting the animation script' : 'Writing the animation script');
   let out = await write({});
@@ -197,8 +245,13 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
     kit,
     issues,
     frames: frames.filter((_, i) => i % 2 === 1),
+    audioAssetId,
+    audioName,
+    audioPreset,
+    grid,
     model: use,
   };
-  const bits = [`${comp.duration}s ${aspect}`, images.length ? `${images.length} image${images.length > 1 ? 's' : ''}` : '', ref ? 'matched to your reference' : '', kit ? `${kit.name || 'brand'} palette and fonts` : ''].filter(Boolean);
+  const soundBit = audioName ? `synced to ${audioName}` : audioPreset !== 'none' ? `${audioPreset} stereo score` : 'silent';
+  const bits = [`${comp.duration}s ${aspect}`, soundBit, images.length ? `${images.length} image${images.length > 1 ? 's' : ''}` : '', ref ? 'matched to your reference' : '', kit ? `${kit.name || 'brand'} palette and fonts` : ''].filter(Boolean);
   return { summary: `${comp.title} · ${bits.join(' · ')}`, data, score };
 }

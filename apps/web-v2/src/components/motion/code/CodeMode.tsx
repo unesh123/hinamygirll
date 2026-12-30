@@ -10,7 +10,7 @@ import { load, save } from '@/lib/storage';
 import { isVideoData, type VideoData } from '@/lib/videoTool';
 import { beatGrid, type AudioAnalysis } from '@/motion/audio';
 import { brandFonts, imageSize, imagesFromData, stageBrand } from '@/motion/code/assets';
-import { STARTER_CODE } from '@/motion/code/player';
+import { STARTER_CODE, STARTER_SCENES } from '@/motion/code/player';
 import { analyzeReference, referenceBrief, type Reference } from '@/motion/code/reference';
 import { canEncodeMp4, downloadBlob as saveBlob, encodeMp4, fileSlug } from '@/motion/encode';
 import { loadEditMedia } from '@/motion/edit/media';
@@ -22,7 +22,11 @@ const REVIEW_FRAMES = 8;
 const ROUND_OPTIONS = [0, 1, 2, 3, 4];
 const selectCls = 'hairline rounded-md border bg-bg px-1.5 py-1 font-mono text-[11px] text-ink outline-none transition-colors duration-[120ms] hover:border-accent/40 focus:border-accent/60';
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60];
-const IDEAS = ['Katana-slice my title on the drop, speed lines on every beat', 'Beat-cut my clips every 2 beats with flash hits and a cinematic grade', 'Glowing aura title, embers drifting, slow and moody'];
+const IDEAS = [
+  '3D orbital crystal core with gyroscopic rings, perspective floor grid, and floating telemetry cards',
+  '2.5D multi-plane dawn mountain run with an articulated anime character and drifting embers',
+  'Editorial glass UI launch film with animated throughput metrics, bar charts, and audio waveform',
+];
 const LAUNCH =
   'Make a 15-25 second product launch film for this brand, After Effects quality: hook with its sharpest headline, a 2-3 word tension beat, the product screenshot revealed in a drawn browser frame with a slow push-in and a zoom into one detail, three feature beats on the music, the logo lockup settling with a spring, and an end card with the tagline and the site address. Use the brand palette and fonts exactly.';
 const RECREATE = 'Recreate the reference video as closely as possible: the same cuts, typography, colours, framing and pacing, synced to its own soundtrack.';
@@ -696,6 +700,19 @@ export default function CodeMode({ comp, update, time, playing, setPlaying, audi
               </option>
             ))}
           </select>
+          <div className="hidden items-center gap-0.5 rounded-md bg-line/[0.05] p-0.5 sm:flex" role="group" aria-label="Starter scene templates">
+            {STARTER_SCENES.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => apply(sc.code, false)}
+                className="rounded px-2 py-0.5 font-mono text-[10.5px] text-dim transition-colors hover:bg-surface hover:text-ink"
+                title={`Load ${sc.label} template`}
+              >
+                {sc.label}
+              </button>
+            ))}
+          </div>
           {canEncodeMp4() ? (
             <button className="btn-primary ml-auto shrink-0 whitespace-nowrap !py-1 text-xs" onClick={() => void exportMp4Direct()} disabled={!!exporting || !!stageError || !!task} title={`Renders every frame at ${W}×${H} into an MP4 with your music`}>
               <Download size={13} /> <span className="hidden sm:inline">Export MP4</span>
