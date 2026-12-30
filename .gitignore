@@ -22,6 +22,10 @@ apps/web/dist/
 apps/web/dev-dist/
 dist/
 build/
+!apps/web-v2/src/build/
+!apps/web-v2/src/build/**
+!apps/web-v2/src/components/build/
+!apps/web-v2/src/components/build/**
 coverage/
 *.tsbuildinfo
 
@@ -160,5 +164,9 @@ Complete HINAA Test Prompt*
 /motion-projects/
 /.hina/previews/
 apps/web/.verify-build/
+!apps/web-v2/src/build/
+!apps/web-v2/src/build/**
+!apps/web-v2/src/components/build/
+!apps/web-v2/src/components/build/**
 **/registered_students.json
 .pytest_tmp/
