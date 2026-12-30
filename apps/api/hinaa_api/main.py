@@ -2341,7 +2341,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if not isinstance(ticket, str) or realtime_tickets.consume(ticket) is None:
                     await ws.close(code=4401)
                     return
-            except TimeoutError, ValueError, WebSocketDisconnect:
+            except (TimeoutError, ValueError, WebSocketDisconnect):
                 await ws.close(code=4401)
                 return
             # add_client also accepts, so register the accepted socket directly.
@@ -5128,7 +5128,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         try:
             page = max(1, min(int(limit), 200))
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             page = 50
 
         prompts: dict[str, str] = {}
@@ -5907,7 +5907,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     param_type = get_type_hints(handler).get(
                         first_param.name, first_param.annotation
                     )
-                except NameError, TypeError:
+                except (NameError, TypeError):
                     param_type = first_param.annotation
                 if inspect.isclass(param_type) and issubclass(param_type, BaseModel):
                     parsed_params = param_type(**parsed_params)
@@ -7645,7 +7645,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             ledger_plan = final_plan_payload
                             actual_provider = final_plan_payload.get("resolvedProvider") or actual_provider
                             actual_model = final_plan_payload.get("resolvedModel") or actual_model
-                    except UnicodeDecodeError, json.JSONDecodeError, AttributeError:
+                    except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
                         pass
                     yield event
                     if pending_runtime_events and not runtime_events_flushed:
