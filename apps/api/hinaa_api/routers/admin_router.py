@@ -96,6 +96,58 @@ class UsageDeltaIn(BaseModel):
     credits: int = Field(..., ge=0, le=50_000_000)
 
 
+class PublicOrderSubmitIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    name: str = Field(..., min_length=1, max_length=120)
+    googleEmail: str = Field(..., min_length=5, max_length=160)
+    phone: str = Field("", max_length=40)
+    planId: str = Field(..., min_length=1, max_length=40)
+    paymentRef: str = Field("", max_length=120)
+    paymentMethod: str = Field("bank_qr", max_length=30)
+
+
+@router.post("/api/v1/orders/submit")
+@router.post("/v1/orders/submit")
+async def public_submit_order(body: PublicOrderSubmitIn) -> dict[str, Any]:
+    """Public checkout endpoint (trihexdigital.shop flow): logs a pending_verification QR order for Admin review."""
+    from ..billing_plans import get_plan_by_id
+
+    plan = get_plan_by_id(body.planId)
+    if not plan or int(plan["priceNpr"]) <= 0:
+        raise HTTPException(status_code=400, detail="Please choose a valid paid plan (Pro, Max, or Ultra).")
+    email = body.googleEmail.strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Please enter a valid Google signup email.")
+    store = get_admin_store()
+    existing = store.list_customers(search=email, limit=5)
+    match = next((c for c in existing if (c.get("email") or "").strip().lower() == email), None)
+    if not match:
+        match = store.create_customer(
+            name=body.name.strip(),
+            email=email,
+            phone=body.phone.strip(),
+            plan_id=plan["id"],
+            notes="Submitted via Bank QR checkout",
+            actor="checkout",
+        )
+    order = store.create_order(
+        customer_id=match["id"],
+        plan_id=plan["id"],
+        amount_npr=int(plan["priceNpr"]),
+        payment_method=body.paymentMethod.strip() or "bank_qr",
+        payment_ref=body.paymentRef.strip(),
+        notes="Awaiting WhatsApp payment proof verification",
+        actor="checkout",
+    )
+    return {
+        "orderId": order["id"],
+        "planId": plan["id"],
+        "planName": plan["name"],
+        "amountNpr": order["amountNpr"],
+        "status": order["status"],
+    }
+
+
 @router.get("/api/v1/admin/overview")
 @router.get("/v1/admin/overview")
 async def admin_overview(request: Request) -> dict[str, Any]:

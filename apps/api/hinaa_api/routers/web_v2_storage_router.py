@@ -72,17 +72,31 @@ def _extract_json_obj(text: str) -> dict[str, Any]:
 
 
 def _extract_build_result(text: str) -> dict[str, Any]:
-    """Parse a Build Agent JSON payload, or gracefully salvage raw/fenced HTML output.
+    """Parse raw <<<HTML>>> / fenced HTML first, or Build Agent JSON payload.
 
-    Prevents slow reasoning models (e.g. DeepSeek) from wasting 80-90s failing on
-    strict JSON escaping when they already emitted a complete interactive index.html.
+    Prevents slow reasoning models from wasting 180s failing on strict JSON
+    escaping when emitting a complete multi-page index.html website.
     """
-    raw = text or ""
+    raw = re.sub(r"<think>[\s\S]*?</think>", "", (text or "").lstrip("\ufeff")).strip()
+
+    # Primary fast path: explicit <<<HTML ... HTML>>> raw block (zero JSON escaping!)
+    marker_m = re.search(r"<<<\s*HTML\s*:?\s*([\s\S]*?)\s*(?:HTML\s*>>>|END\s*>>>|$)", raw, re.I)
+    if marker_m:
+        cand = re.sub(r"^```(?:html|htm)?\s*", "", marker_m.group(1).strip(), flags=re.I)
+        cand = re.sub(r"\s*```$", "", cand).strip()
+        if len(cand) >= 100 and re.search(r"<!doctype|<html|<head|<body|<section|<main|<canvas", cand, re.I):
+            return {
+                "thought": "Built complete interactive index.html.",
+                "plan": [],
+                "summary": "Built interactive index.html (raw HTML mode)",
+                "files": [{"path": "index.html", "content": cand}],
+                "done": True,
+            }
+
     try:
         parsed = _extract_json_obj(raw)
         if isinstance(parsed.get("files"), list) and parsed["files"]:
             return parsed
-        # Sometimes models put html at top-level key instead of files[]
         for k in ("html", "content", "code"):
             val = parsed.get(k)
             if isinstance(val, str) and re.search(r"<!doctype|<html|<body|<canvas|<script", val, re.I):
@@ -408,10 +422,9 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 "visible :focus-visible outlines, subtle motion wrapped in @media (prefers-reduced-motion: no-preference), and explicit [Placeholder] badges wherever real photos, fees, deadlines, or accreditations belong.\n"
                 "4. Self-contained reliability: NEVER rely on cdn.tailwindcss.com, broken external image URLs, or alert(); draw distinctive inline SVG/CSS editorial graphics. "
                 "Fix console errors first, otherwise complete the entire build cleanly.\n"
-                "Reply with EITHER valid JSON ONLY:\n"
-                '{"thought":string,"plan":[{"title":string,"done":boolean}],'
-                '"summary":string,"files":[{"path":"index.html","content":string}],"done":boolean}\n'
-                "OR, for large HTML/3D/Three.js apps where JSON escaping risks truncation, reply directly with a single complete ```html ... ``` fenced document containing <!doctype html>...</html>."
+                "OUTPUT FORMAT (STRICT — NEVER put huge HTML inside a JSON string!):\n"
+                "<<<HTML\n<!doctype html>\n<html lang=\"en\">...</html>\nHTML>>>\n"
+                "Jump straight to <<<HTML with zero prose before it. Output the COMPLETE, finished, responsive single-file index.html."
                 + lessons_block
             )
             user_prompt = (
@@ -426,8 +439,23 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 user_prompt=user_prompt,
                 max_tokens=16000,
             )
+            try:
+                result = _extract_build_result(raw)
+            except ValueError:
+                retry_prompt = (
+                    f"Output the complete, self-contained HTML5 page for:\n{body.goal[:1800]}\n\n"
+                    "Return ONLY:\n<<<HTML\n<!doctype html>\n<html lang=\"en\">...</html>\nHTML>>>\n"
+                    "Zero prose, zero JSON wrapping."
+                )
+                repaired = await llm.complete_raw_agentic(
+                    system_prompt=system_prompt,
+                    user_prompt=retry_prompt,
+                    max_tokens=16000,
+                    reasoning_effort="low",
+                )
+                result = _extract_build_result(repaired)
             used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
-            return {"result": _extract_build_result(raw), "model": used_model}
+            return {"result": result, "model": used_model}
         except HinaaError as exc:
             raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
         except Exception as exc:

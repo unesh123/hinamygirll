@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calculator, Check, CreditCard, ExternalLink, MessageCircle, QrCode, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { Calculator, Check, Copy, CreditCard, Download, ExternalLink, Loader2, MessageCircle, QrCode, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { getBackendUrl } from '@/lib/backend';
 
 interface BillingPlan {
@@ -112,15 +112,21 @@ const FALLBACK_PLANS: BillingPlan[] = [
 ];
 
 const fmtNpr = (n: number) => `NPR ${n.toLocaleString('en-NP')}`;
-const WA_NUMBER = String(import.meta.env.VITE_ADMIN_WHATSAPP ?? '').replace(/\D/g, '');
+const LOCAL_PHONE = '9702910130';
+const WA_NUMBER = String(import.meta.env.VITE_ADMIN_WHATSAPP ?? '9779702910130').replace(/\D/g, '') || '9779702910130';
 
 export default function PricingModal({ onClose }: { onClose: () => void }) {
   const [plans, setPlans] = useState<BillingPlan[]>(FALLBACK_PLANS);
   const [tab, setTab] = useState<'plans' | 'economics'>('plans');
   const [checkoutPlan, setCheckoutPlan] = useState<BillingPlan | null>(null);
+  const [fullName, setFullName] = useState('');
   const [googleEmail, setGoogleEmail] = useState('');
   const [txnRef, setTxnRef] = useState('');
   const [qrMissing, setQrMissing] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitErr, setSubmitErr] = useState('');
+  const [createdOrder, setCreatedOrder] = useState<{ orderId: string; planName: string; amountNpr: number } | null>(null);
   const [simCounts, setSimCounts] = useState<Record<string, number>>({ free: 500, pro: 80, max: 30, ultra: 6 });
 
   useEffect(() => {
@@ -147,12 +153,57 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
     return { revenue, apiBudget, infraAndFee, net, margin: revenue > 0 ? Math.round((net / revenue) * 100) : 0 };
   }, [plans, simCounts]);
 
-  const waMessage = checkoutPlan
-    ? `Hi HINA Admin! I paid ${fmtNpr(checkoutPlan.priceNpr)} for the ${checkoutPlan.name} plan via Bank QR.\nGoogle Signup Email: ${googleEmail || '(paste email)'}\nTxn / Ref ID: ${txnRef || '(attached screenshot)'}\nPlease verify and activate my account.`
-    : '';
-  const waHref = WA_NUMBER
-    ? `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(waMessage)}`
-    : `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
+  const buildWaHref = (orderId?: string) => {
+    if (!checkoutPlan) return '#';
+    const msg = [
+      `Hi HINA Admin! I paid ${fmtNpr(checkoutPlan.priceNpr)} for the *${checkoutPlan.name}* plan via Bank QR.`,
+      orderId ? `Order ID: ${orderId}` : '',
+      fullName ? `Name: ${fullName}` : '',
+      `Google Signup Email: ${googleEmail || '(paste email)'}`,
+      `Txn / Ref ID: ${txnRef || '(screenshot attached)'}`,
+      'Please verify payment and activate my dedicated key.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
+  };
+
+  const handleCheckoutSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!checkoutPlan) return;
+    setSubmitErr('');
+    if (!fullName.trim() || !googleEmail.trim().includes('@')) {
+      setSubmitErr('Please enter your full name and valid Google signup email.');
+      return;
+    }
+    setSubmitting(true);
+    let orderId: string | undefined;
+    try {
+      const base = getBackendUrl();
+      const res = await fetch(`${base}/api/v1/orders/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: fullName.trim(),
+          googleEmail: googleEmail.trim(),
+          phone: '',
+          planId: checkoutPlan.id,
+          paymentRef: txnRef.trim(),
+          paymentMethod: 'bank_qr',
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { orderId: string; planName: string; amountNpr: number };
+        orderId = data.orderId;
+        setCreatedOrder(data);
+      }
+    } catch {
+      /* Even if offline, still let customer open WhatsApp with full proof details. */
+    } finally {
+      setSubmitting(false);
+    }
+    window.open(buildWaHref(orderId), '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-label="HINA Plans and NPR Pricing">
@@ -217,59 +268,92 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
               </div>
 
               {checkoutPlan && (
-                <div className="mt-4 grid gap-4 rounded-2xl border border-accent/40 bg-surface p-4 sm:grid-cols-[200px_1fr]">
+                <form onSubmit={(e) => void handleCheckoutSubmit(e)} className="mt-4 grid gap-4 rounded-2xl border border-accent/40 bg-surface p-4 sm:grid-cols-[220px_1fr]">
                   <div className="flex flex-col items-center justify-center rounded-xl border border-line/15 bg-bg p-3 text-center">
                     {!qrMissing ? (
-                      <img src="/bank-qr.png" alt="Bank QR code" onError={() => setQrMissing(true)} className="h-40 w-40 rounded-lg object-contain bg-white p-1" />
+                      <img src="/bank-qr.png" alt="HINA Bank QR code" onError={() => setQrMissing(true)} className="h-44 w-44 rounded-lg bg-white object-contain p-1.5 shadow-sm" />
                     ) : (
-                      <div className="flex h-40 w-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line/25 text-faint">
+                      <div className="flex h-44 w-44 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line/25 text-faint">
                         <QrCode size={42} className="text-accent" />
-                        <span className="text-[10.5px] leading-tight">Add your Bank QR at<br /><code className="font-mono text-ink">public/bank-qr.png</code></span>
+                        <span className="text-[10.5px] leading-tight">QR image unavailable</span>
                       </div>
                     )}
-                    <div className="mt-2 font-mono text-[11px] font-medium text-ink">Scan &amp; Pay {fmtNpr(checkoutPlan.priceNpr)}</div>
+                    <div className="mt-2 font-mono text-[11px] font-semibold text-ink">Scan &amp; Pay {fmtNpr(checkoutPlan.priceNpr)}</div>
+                    <div className="mt-1.5 flex w-full gap-1.5">
+                      <a
+                        href="/bank-qr.png"
+                        download="hina-bank-qr.png"
+                        className="hairline inline-flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-[10.5px] text-dim hover:border-accent/60 hover:text-ink"
+                      >
+                        <Download size={11} /> Save QR
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(LOCAL_PHONE);
+                          setCopiedPhone(true);
+                          window.setTimeout(() => setCopiedPhone(false), 2000);
+                        }}
+                        className="hairline inline-flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 font-mono text-[10.5px] text-dim hover:border-accent/60 hover:text-ink"
+                      >
+                        <Copy size={11} /> {copiedPhone ? 'Copied' : LOCAL_PHONE}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex flex-col justify-between gap-3">
                     <div>
                       <div className="flex items-center justify-between">
-                        <h3 className="font-display text-sm font-medium text-ink">Activate {checkoutPlan.name} ({fmtNpr(checkoutPlan.priceNpr)}/mo)</h3>
-                        <button onClick={() => setCheckoutPlan(null)} className="text-faint hover:text-ink"><X size={14} /></button>
+                        <h3 className="font-display text-sm font-medium text-ink">Checkout · {checkoutPlan.name} ({fmtNpr(checkoutPlan.priceNpr)}/mo)</h3>
+                        <button type="button" onClick={() => { setCheckoutPlan(null); setCreatedOrder(null); setSubmitErr(''); }} className="text-faint hover:text-ink"><X size={14} /></button>
                       </div>
-                      <p className="mt-1 text-xs text-dim">
-                        1. Scan the Bank QR and pay <strong className="text-ink">{fmtNpr(checkoutPlan.priceNpr)}</strong>. &nbsp;2. Enter your <strong className="text-ink">Google signup email</strong> below. &nbsp;3. Send the payment proof on WhatsApp — Admin verifies &amp; activates your dedicated key immediately.
+                      <p className="mt-1 text-xs leading-relaxed text-dim">
+                        1. Scan Bank QR &amp; pay <strong className="text-ink">{fmtNpr(checkoutPlan.priceNpr)}</strong>. &nbsp;2. Fill your <strong className="text-ink">Google signup email</strong> below. &nbsp;3. Submit to register your order &amp; send screenshot proof on WhatsApp (<strong className="font-mono text-ink">+977 {LOCAL_PHONE}</strong>).
                       </p>
                       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <input
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Your Full Name"
+                          className="rounded-lg border border-line/15 bg-bg px-3 py-2 text-xs text-ink outline-none focus:border-accent"
+                        />
+                        <input
+                          required
                           type="email"
                           value={googleEmail}
                           onChange={(e) => setGoogleEmail(e.target.value)}
-                          placeholder="Your Google signup email"
+                          placeholder="Your Google Signup Email"
                           className="rounded-lg border border-line/15 bg-bg px-3 py-2 text-xs text-ink outline-none focus:border-accent"
                         />
                         <input
                           value={txnRef}
                           onChange={(e) => setTxnRef(e.target.value)}
-                          placeholder="Transaction / Ref ID (optional)"
-                          className="rounded-lg border border-line/15 bg-bg px-3 py-2 font-mono text-xs text-ink outline-none focus:border-accent"
+                          placeholder="Bank Txn / Ref ID (optional)"
+                          className="rounded-lg border border-line/15 bg-bg px-3 py-2 font-mono text-xs text-ink outline-none focus:border-accent sm:col-span-2"
                         />
                       </div>
+                      {submitErr && <p className="mt-2 text-xs text-err">{submitErr}</p>}
+                      {createdOrder && (
+                        <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-ok/30 bg-ok/10 px-3 py-2 text-xs text-ok">
+                          <Check size={13} />
+                          <span>Order <strong className="font-mono">{createdOrder.orderId}</strong> logged ({createdOrder.planName} · {fmtNpr(createdOrder.amountNpr)}). Send your payment screenshot on WhatsApp to unlock.</span>
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={waHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-2 text-xs font-semibold text-black hover:opacity-90"
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-2 text-xs font-semibold text-black hover:opacity-90 disabled:opacity-60"
                       >
-                        <MessageCircle size={14} /> Send Payment Proof on WhatsApp <ExternalLink size={12} />
-                      </a>
-                      <span className="text-[11px] text-faint">
-                        {WA_NUMBER ? `Verified by Admin on +${WA_NUMBER}` : 'Set VITE_ADMIN_WHATSAPP in build env to pre-target your number.'}
-                      </span>
+                        {submitting ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={14} />}
+                        Submit Order &amp; Send on WhatsApp <ExternalLink size={12} />
+                      </button>
+                      <span className="text-[11px] text-faint">Fast activation via +977 {LOCAL_PHONE}</span>
                     </div>
                   </div>
-                </div>
+                </form>
               )}
 
               <div className="mt-4 flex items-start gap-2 rounded-xl border border-accent/25 bg-accent/[0.04] px-3.5 py-2.5 text-[11.5px] text-dim">

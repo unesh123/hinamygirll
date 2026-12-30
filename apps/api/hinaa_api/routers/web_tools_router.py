@@ -622,7 +622,43 @@ def create_web_tools_router(settings: Settings | None = None) -> APIRouter:
         q = body.query.strip()
         if not q:
             raise HTTPException(status_code=400, detail="Give a search query.")
+        _SPAM_DOMAIN_RE = re.compile(
+            r"(xnxx|xhamster|pornhub|xvideos|redtube|sexu\.tv|tube2000|desikahani|kamuktasex|mohakkisse|onlyfans|desihole|dodi-repacks|lotterysambad)",
+            re.I,
+        )
+
+        def _is_clean_hit(u: str, title: str) -> bool:
+            return not _SPAM_DOMAIN_RE.search(f"{u} {title}")
+
         try:
+            # 0. Firecrawl Search (cleanest enterprise results when FIRECRAWL_API_KEY is configured)
+            fc_key = (os.getenv("FIRECRAWL_API_KEY") or "").strip()
+            if fc_key:
+                try:
+                    async with httpx.AsyncClient(timeout=12.0) as client:
+                        fc_res = await client.post(
+                            "https://api.firecrawl.dev/v1/search",
+                            headers={"Authorization": f"Bearer {fc_key}", "Content-Type": "application/json"},
+                            json={"query": q, "limit": 8},
+                        )
+                        if fc_res.status_code == 200:
+                            fc_data = fc_res.json()
+                            fc_hits = [
+                                {
+                                    "title": str(item.get("title") or item.get("url") or "")[:160],
+                                    "url": str(item.get("url") or ""),
+                                    "snippet": str(item.get("description") or item.get("markdown") or "")[:280],
+                                }
+                                for item in (fc_data.get("data") or [])
+                                if isinstance(item, dict)
+                                and str(item.get("url") or "").startswith(("http://", "https://"))
+                                and _is_clean_hit(str(item.get("url") or ""), str(item.get("title") or ""))
+                            ]
+                            if fc_hits:
+                                return {"engine": "Firecrawl", "results": fc_hits[:8]}
+                except Exception:
+                    pass
+
             # 1. DuckDuckGo HTML
             try:
                 status, hdrs, raw, _ = await _safe_fetch(
@@ -661,9 +697,9 @@ def create_web_tools_router(settings: Settings | None = None) -> APIRouter:
             except Exception:
                 pass
 
-            # 2. Bing HTML fallback
+            # 2. Bing HTML fallback (SafeSearch strict + NSFW/spam domain filter)
             try:
-                status, hdrs, raw, _ = await _safe_fetch(f"https://www.bing.com/search?setlang=en&count=10&q={quote(q)}")
+                status, hdrs, raw, _ = await _safe_fetch(f"https://www.bing.com/search?adlt=strict&setlang=en&count=12&q={quote(q)}")
                 if 200 <= status < 300:
                     doc = _decode_bytes(raw, hdrs.get("content-type", ""))
                     hits = []
@@ -681,9 +717,12 @@ def create_web_tools_router(settings: Settings | None = None) -> APIRouter:
                                 continue
                         if not re.match(r"^https?://", href):
                             continue
+                        title = _strip_tags(am.group(2))[:160]
+                        if not _is_clean_hit(href, title):
+                            continue
                         sm = re.search(r"<p[^>]*>([\s\S]*?)</p>", blk)
                         hits.append({
-                            "title": _strip_tags(am.group(2))[:160],
+                            "title": title,
                             "url": href,
                             "snippet": _strip_tags(sm.group(1) if sm else "")[:320],
                         })

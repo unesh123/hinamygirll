@@ -965,8 +965,11 @@ export async function runDirector(
   const failedCallCounts = new Map<string, number>();
   const toolCounts = new Map<string, number>();
   const analyzedAssets = new Set<string>();
+  const readPaths = new Set<string>();
   const blockedTools = new Set<string>();
   let deepAnalyzeSuccessCount = 0;
+  let listSkillsCalls = 0;
+  let listResourcesCalls = 0;
   const errSig = (tool: string, err: string) =>
     `${tool}::${err.toLowerCase().replace(/asset-[a-z0-9]+/g, 'asset-*').replace(/\d+(\.\d+)?/g, 'N').replace(/\s+/g, ' ').slice(0, 120)}`;
   const wantsWebResearch = /\b(search|google|look up|research online|find lyrics|find on web|browse|trending|viral|popular|what'?s hot|latest style|genre trends)\b/i.test(goal);
@@ -1053,6 +1056,31 @@ export async function runDirector(
           return false;
         }
         analyzedAssets.add(assetKey);
+      }
+      if (c.tool === 'computer_write' || c.tool === 'computer_edit') {
+        readPaths.delete(String(c.args.path || '').trim());
+      }
+      if (c.tool === 'computer_read') {
+        const p = String(c.args.path || '').trim();
+        if (p && readPaths.has(p)) {
+          log.push(`SYSTEM DEDUPE: "${p}" was already read and has not changed. Stop re-reading — write/patch files or call build_page now.`);
+          return false;
+        }
+        if (p) readPaths.add(p);
+      }
+      if (c.tool === 'list_skills') {
+        if (listSkillsCalls >= 1) {
+          log.push('SYSTEM DEDUPE: list_skills already ran for this task.');
+          return false;
+        }
+        listSkillsCalls += 1;
+      }
+      if (c.tool === 'list_resources') {
+        if (listResourcesCalls >= 1) {
+          log.push('SYSTEM DEDUPE: list_resources already ran for this task.');
+          return false;
+        }
+        listResourcesCalls += 1;
       }
       if (wantsRecreate && !wantsWebResearch && (c.tool === 'web_search' || c.tool === 'read_url')) {
         log.push(`SYSTEM BLOCKED: ${c.tool} is disallowed during a video remake (the reference video is the sole source of truth).`);
