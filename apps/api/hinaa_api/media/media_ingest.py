@@ -130,17 +130,35 @@ def _split_stems(audio_wav: Path, stems_dir: Path) -> dict[str, Any]:
 
 
 def _detect_beats_and_bpm(audio_wav: Path, duration: float) -> dict[str, Any]:
-    """Use librosa when installed, else pure-numpy/wave onset energy & autocorrelation BPM."""
+    """Use librosa HPSS percussive onset detection when installed (true drum/madal hits + 30fps energy!), else pure-numpy fallback."""
     try:
         import librosa  # type: ignore
+        import numpy as np  # type: ignore
 
         y, sr = librosa.load(str(audio_wav), sr=22050, mono=True)
-        tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)
-        beats = [round(float(t), 3) for t in librosa.frames_to_time(beat_frames, sr=sr)]
+        _, y_perc = librosa.effects.hpss(y)
+        hop = 256
+        onset_perc = librosa.onset.onset_strength(y=y_perc, sr=sr, hop_length=hop)
+        tempo, beat_frames = librosa.beat.beat_track(onset_envelope=onset_perc, sr=sr, hop_length=hop)
+        beats = [round(float(t), 3) for t in librosa.frames_to_time(beat_frames, sr=sr, hop_length=hop)]
         bpm_val = float(tempo[0]) if hasattr(tempo, "__len__") else float(tempo)
-        rms = librosa.feature.rms(y=y)[0]
-        energy = [round(float(x), 4) for x in rms[:: max(1, len(rms) // 32)][:32]]
-        return {"engine": "librosa", "bpm": round(bpm_val, 1), "beats": beats, "energy": energy}
+        # True sharp percussive hits (for word pops, whip-pans, camera punches & color flips)
+        peaks = librosa.util.peak_pick(onset_perc, pre_max=6, post_max=6, pre_avg=10, post_avg=10, delta=0.8, wait=10)
+        perc_hits = [round(float(t), 3) for t in librosa.frames_to_time(peaks, sr=sr, hop_length=hop)]
+        # Full 30fps normalized percussive energy envelope for exact frame-locked animation!
+        rms_perc = librosa.feature.rms(y=y_perc, hop_length=max(1, int(sr / 30)))[0]
+        mx_p = float(np.max(rms_perc)) if len(rms_perc) else 1.0
+        energy_30fps = [round(float(x) / (mx_p or 1.0), 3) for x in rms_perc]
+        rms_all = librosa.feature.rms(y=y)[0]
+        energy = [round(float(x), 4) for x in rms_all[:: max(1, len(rms_all) // 32)][:32]]
+        return {
+            "engine": "librosa_hpss",
+            "bpm": round(bpm_val, 2),
+            "beats": beats,
+            "percHits": perc_hits,
+            "energy30fps": energy_30fps,
+            "energy": energy,
+        }
     except Exception:
         pass
 

@@ -1,414 +1,468 @@
-"""Render a real 14.80s 1080x1920 100%-code Nepali Pop-Art remake of kanchi-mayalu-her.mp4.
+"""Render v2 high-craft beat-locked 14.80s remake of kanchi-mayalu-her.mp4.
 
-Uses:
-  - HINA's own headless_mp4.py + HFX.pop (pure Canvas 2D, ZERO image gen!)
-  - The EXACT extracted reference song (audio.wav, 48kHz stereo, loudnorm -14 LUFS)
-  - The 28 REAL librosa-measured beat timestamps (129.2 BPM)
-  - Produces a real verified bt709 yuv420p +faststart MP4 AND side-by-side REF | RENDER contact sheet!
+Directly feeds REAL `media_ingest.py` HPSS percussive onset data (`percHits[]` + `energy30fps[]`)
+into HINA's upgraded `HFX.pop` kinetic engine:
+  - Rainbow stacked echo-slam typography (exact match to reference कान्छी / मायालु!)
+  - Directional velocity-blur whip-pan camera journey (I -> want -> to -> say -> you)
+  - 3-color CRIMSON -> EMERALD -> ORANGE beat flip on मेरी
+  - Syllable-by-syllable Devanagari-safe reveals (का -> कान्छी, मा -> माया -> मायालु)
+  - Exact 129-132 BPM HPSS madal/kick audio energy envelope + real extracted reference song!
 """
 
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from hinaa_api.media.media_ingest import ingest_reference_video
 from hinaa_api.media.ref_compare import build_ref_compare
 from hinaa_api.media.ship import moov_before_mdat
 from hinaa_api.motion_code_mode.headless_mp4 import render_script_to_mp4_sync
 
 REF_MP4 = Path(r"C:\Users\unesh\.gemini\antigravity\brain\9679e9c0-134e-472e-b43a-9b447ab8bd27\.user_uploaded\media_1798657062704_f7375ad5.mp4")
-REF_AUDIO = Path(r"C:\Users\unesh\.gemini\antigravity\brain\9679e9c0-134e-472e-b43a-9b447ab8bd27\scratch\kanchi_ingest\kanchi-mayalu-her\audio.wav")
-OUT_DIR = Path(r"C:\Users\unesh\.gemini\antigravity\brain\9679e9c0-134e-472e-b43a-9b447ab8bd27\scratch\kanchi_remake")
-OUT_MP4 = OUT_DIR / "kanchi_mayalu_hina_remake.mp4"
-OUT_SHEET = OUT_DIR / "kanchi_ref_vs_remake_sheet.png"
+INGEST_ROOT = Path(r"C:\Users\unesh\.gemini\antigravity\brain\9679e9c0-134e-472e-b43a-9b447ab8bd27\scratch\kanchi_ingest_v2")
+OUT_DIR = Path(r"C:\Users\unesh\.gemini\antigravity\brain\9679e9c0-134e-472e-b43a-9b447ab8bd27\scratch\kanchi_remake_v2")
+OUT_MP4 = OUT_DIR / "kanchi_mayalu_v2_remake.mp4"
+OUT_SHEET = OUT_DIR / "kanchi_v2_ref_vs_remake.png"
 
-BEATS = [
-    0.209, 0.743, 1.254, 1.695, 2.136, 2.624, 3.088, 3.506, 3.924, 4.412,
-    4.899, 5.364, 5.805, 6.269, 6.734, 7.198, 7.663, 8.104, 8.568, 9.033,
-    9.474, 9.938, 10.403, 10.844, 11.308, 11.749, 12.214, 12.678, 13.142, 13.606, 14.07, 14.53,
-]
+KANCHI_V2_TEMPLATE = r"""
+const PERC_HITS = __PERC_HITS__;
+const ENERGY_30 = __ENERGY_30__;
 
-KANCHI_JS = r"""
-const BEATS = [
-  0.209, 0.743, 1.254, 1.695, 2.136, 2.624, 3.088, 3.506, 3.924, 4.412,
-  4.899, 5.364, 5.805, 6.269, 6.734, 7.198, 7.663, 8.104, 8.568, 9.033,
-  9.474, 9.938, 10.403, 10.844, 11.308, 11.749, 12.214, 12.678, 13.142, 13.606, 14.07, 14.53
-];
-
-function realBeatPulse(t) {
+function hitPulse(t, decay = 9.5) {
   let best = 0;
-  for (let i = 0; i < BEATS.length; i++) {
-    const dt = t - BEATS[i];
-    if (dt >= 0 && dt < 0.48) {
-      const p = Math.exp(-8.5 * dt);
+  for (let i = 0; i < PERC_HITS.length; i++) {
+    const dt = t - PERC_HITS[i];
+    if (dt >= 0 && dt < 0.42) {
+      const p = Math.exp(-decay * dt);
       if (p > best) best = p;
     }
   }
   return best;
 }
 
-function drawHimalayas(ctx, W, H, t) {
-  // Dramatic twilight mountain range
-  const sky = ctx.createLinearGradient(0, 0, 0, H * 0.65);
+function drawHimalayas(g, W, H, t, e) {
+  const sky = g.createLinearGradient(0, 0, 0, H * 0.65);
   sky.addColorStop(0, '#1D3557');
   sky.addColorStop(0.55, '#457B9D');
   sky.addColorStop(1, '#F4A261');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
-
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const drift = Math.sin(t * 0.9) * 18;
   const peaks = [
-    { pts: [[0, 1260], [180, 920], [360, 1080], [560, 760], [790, 1040], [960, 880], [1080, 1120]], fill: '#E9F2FA' },
-    { pts: [[0, 1380], [220, 1120], [440, 1260], [660, 1060], [880, 1210], [1080, 1140]], fill: '#2B4C7E' },
+    { pts: [[0, 1250], [180, 900], [360, 1080], [560, 740 - e * 18], [790, 1030], [960, 860], [1080, 1110]], fill: '#EDF4FA' },
+    { pts: [[0, 1380], [220, 1120], [440, 1260], [660, 1050], [880, 1200], [1080, 1130]], fill: '#2B4C7E' },
     { pts: [[0, 1520], [280, 1340], [580, 1460], [850, 1310], [1080, 1430]], fill: '#1B5E4A' },
   ];
-  for (const pk of peaks) {
-    ctx.beginPath();
-    ctx.moveTo(0, H);
-    for (const [x, y] of pk.pts) ctx.lineTo(x + Math.sin(t * 0.5) * 6, y);
-    ctx.lineTo(W, H);
-    ctx.closePath();
-    ctx.fillStyle = pk.fill;
-    ctx.fill();
-  }
-  // Pagoda temple silhouette
-  ctx.save();
-  ctx.translate(W * 0.80, H * 0.66);
-  ctx.fillStyle = '#3B1829';
+  peaks.forEach((pk, idx) => {
+    g.beginPath(); g.moveTo(-40, H);
+    for (const [x, y] of pk.pts) g.lineTo(x + drift * (idx * 0.5 + 0.5), y);
+    g.lineTo(W + 40, H); g.closePath(); g.fillStyle = pk.fill; g.fill();
+  });
+  g.save(); g.translate(W * 0.80, H * 0.66); g.fillStyle = '#3B1829';
   for (let lv = 0; lv < 3; lv++) {
     const w = 130 - lv * 26, y = -lv * 52;
-    ctx.beginPath();
-    ctx.moveTo(-w, y); ctx.lineTo(-w * 0.65, y - 28); ctx.lineTo(w * 0.65, y - 28); ctx.lineTo(w, y);
-    ctx.closePath(); ctx.fill();
-    ctx.fillRect(-w * 0.42, y, w * 0.84, 30);
+    g.beginPath(); g.moveTo(-w, y); g.lineTo(-w * 0.65, y - 28); g.lineTo(w * 0.65, y - 28); g.lineTo(w, y); g.closePath(); g.fill();
+    g.fillRect(-w * 0.42, y, w * 0.84, 30);
   }
-  ctx.fillStyle = '#FDC42A';
-  ctx.fillRect(-6, -196, 12, 42);
-  ctx.restore();
+  g.fillStyle = '#FDC42A'; g.fillRect(-6, -196, 12, 42);
+  g.restore();
 }
 
-function drawFloatingPetals(ctx, W, H, t, count) {
-  const colors = ['#FDC42A', '#FF6B00', '#E11D48', '#FF99C8'];
-  for (let i = 0; i < count; i++) {
-    const seed = HFX.hash1(i * 19.3);
-    const x = (seed * W + Math.sin(t * 1.6 + i) * 58 + W) % W;
-    const y = ((HFX.hash1(i * 7.1) * H + t * (140 + seed * 110)) % (H + 120)) - 60;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(t * (1.2 + seed * 2) + i);
-    ctx.fillStyle = colors[i % colors.length];
-    ctx.globalAlpha = 0.82;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 14 + seed * 10, 7 + seed * 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+function drawPetals(g, W, H, t, n, e) {
+  const cols = ['#FDC42A', '#FF6B00', '#E11D48', '#FF75A0', '#00C2FF'];
+  for (let i = 0; i < n; i++) {
+    const sd = HFX.hash1(i * 19.3);
+    const x = (sd * W + Math.sin(t * 2.1 + i) * 70 + W) % W;
+    const y = ((HFX.hash1(i * 7.1) * H + t * (190 + sd * 140)) % (H + 140)) - 70;
+    g.save(); g.translate(x, y); g.rotate(t * (2.2 + sd * 2.5) + i);
+    g.fillStyle = cols[i % cols.length]; g.globalAlpha = 0.88;
+    const r = (14 + sd * 10) * (1 + e * 0.25);
+    g.beginPath(); g.ellipse(0, 0, r, r * 0.46, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
   }
 }
 
 function render(k, t) {
   const { W, H, ctx } = k;
   const pop = HFX.pop;
-  const beat = realBeatPulse(t);
-  const blink = (t % 3.1) > 2.97;
-  const tilt = Math.sin(t * 3.8) * 0.055;
-  const devaFont = (sz) => `900 ${sz}px "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif`;
-  const latFont = (sz) => `900 ${sz}px "Inter", "Arial Black", sans-serif`;
+  const hp = hitPulse(t, 10.0);
+  const en = pop.energyAt(ENERGY_30, t, 30);
+  const beat = Math.max(hp, en * 0.85);
+  const blink = (t % 2.9) > 2.78;
+  const tilt = Math.sin(t * 4.5) * 0.065;
+  const deva = (sz) => `900 ${sz}px "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif`;
+  const lat = (sz) => `900 ${sz}px "Inter", "Arial Black", sans-serif`;
+
+  // Subtle global beat camera punch (like real CapCut/AE graph-editor punch!)
+  const camScale = 1 + hp * 0.032;
+  const camRot = Math.sin(t * 2.8) * 0.006;
+
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(camScale, camScale);
+  ctx.rotate(camRot);
+  ctx.translate(-W / 2, -H / 2);
 
   const shots = [
-    // SHOT 0: 0.00 - 1.55s — "ए कान्छी!" speech bubble on yellow sunburst
+    // 0.00 - 0.56s: "ए कान्छी!" zoom-out settle + whip out
     {
-      start: 0.0, end: 1.55,
-      out: { type: 'whipPan', durSec: 0.22 },
+      start: 0.0, end: 0.569,
+      out: { type: 'whipPan', durSec: 0.16, direction: 'right' },
       draw: (g, lt) => {
-        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.55, rays: 22, colorA: '#FFD028', colorB: '#FF9E00', rot: lt * 0.45 });
-        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 38, maxR: 10, color: 'rgba(206,14,59,0.16)', radial: true });
-        pop.marigoldFlower(g, { cx: 110, cy: 1320, r: 95, color: '#CE0E3B', rot: lt * 0.5 });
-        pop.marigoldFlower(g, { cx: 970, cy: 290, r: 82, color: '#FF6B00', rot: -lt * 0.6 });
-        const bPop = HFX.springMotion(lt - 0.06, 220, 13);
+        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.56, rays: 24, colorA: '#FFD028', colorB: '#FF9200', rot: lt * 0.9 });
+        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 34, maxR: 11, color: 'rgba(206,14,59,0.2)', radial: true });
+        const settle = 1.32 - 0.32 * HFX.E.outExpo(Math.min(1, lt / 0.38));
         g.save();
         g.translate(W * 0.5, H * 0.30);
-        g.scale(0.65 + 0.35 * Math.min(1.18, bPop.pos) + beat * 0.04, 0.65 + 0.35 * Math.min(1.18, bPop.pos) + beat * 0.04);
-        pop.speechBubble(g, { cx: 0, cy: 0, w: 690, h: 360, fill: '#E11D48', border: '#FFFFFF', rot: -0.045 });
-        pop.stickerText(g, 'ए', { x: -210, y: -78, font: devaFont(118), fill: '#FFFFFF', stroke: '#1C1427', outer: '#1C1427', outlineW: 16, rot: -0.05 });
-        pop.stickerText(g, 'कान्छी!', { x: 18, y: 52, font: devaFont(156), fill: '#FFFFFF', stroke: '#1C1427', outer: '#1C1427', outlineW: 18, rot: -0.04 });
+        g.scale(settle + hp * 0.05, settle + hp * 0.05);
+        pop.speechBubble(g, { cx: 0, cy: 0, w: 720, h: 380, fill: '#E11D48', border: '#FFFFFF', rot: -0.045 });
+        pop.stickerText(g, 'ए', { x: -215, y: -82, font: deva(126), fill: '#FDC42A', stroke: '#1C1427', outer: '#1C1427', outlineW: 18, rot: -0.06 });
+        pop.stickerText(g, 'कान्छी!', { x: 20, y: 54, font: deva(166), fill: '#FFFFFF', stroke: '#1C1427', outer: '#1C1427', outlineW: 20, rot: -0.04 });
         g.restore();
-        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.78, scale: 1.52, beat, tilt, blink });
-        drawFloatingPetals(g, W, H, t, 14);
-        pop.dhakaBorder(g, { y: 0, h: 52, W });
-        pop.dhakaBorder(g, { y: H - 52, h: 52, W });
-      },
-    },
-    // SHOT 1: 1.55 - 2.90s — "want to my" golden heart stamp + purple diamond
-    {
-      start: 1.55, end: 2.90,
-      out: { type: 'zoomThrough', durSec: 0.24, flash: 0.35, flashColor: '#FFF3B0' },
-      draw: (g, lt) => {
-        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.52, rays: 18, colorA: '#FFF3D1', colorB: '#FDC42A', rot: -lt * 0.5 });
-        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 34, maxR: 11, color: 'rgba(134,49,137,0.18)', radial: true });
-        // Spinning purple diamond "to"
-        const sp = HFX.springMotion(lt, 240, 14);
-        g.save();
-        g.translate(W * 0.24, H * 0.28);
-        g.rotate(0.68 + lt * 0.22);
-        const ds = 185 * (0.7 + 0.3 * Math.min(1.1, sp.pos));
-        g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(-ds/2 - 14, -ds/2 - 14, ds + 28, ds + 28, 28); g.fill();
-        g.fillStyle = '#7C3AED'; g.beginPath(); g.roundRect(-ds/2, -ds/2, ds, ds, 22); g.fill();
-        g.rotate(-0.68 - lt * 0.22);
-        pop.stickerText(g, 'to', { x: 0, y: 4, font: latFont(86), fill: '#FFFFFF', stroke: '#3B0764', outer: '#1C1427', outlineW: 12 });
-        g.restore();
-        // Blue cloud badge "want"
-        g.save(); g.translate(W * 0.72, H * 0.22); g.rotate(0.08);
-        pop.stickerText(g, 'want', { x: 0, y: 0, font: latFont(122), fill: '#FFFFFF', stroke: '#1D4ED8', outer: '#0F172A', outlineW: 26, scale: 1 + beat * 0.08 });
-        g.restore();
-        // Hero Golden Heart Stamp with "my"
-        const hp = HFX.springMotion(lt - 0.16, 200, 11);
-        const hs = 365 * (0.65 + 0.35 * Math.min(1.18, hp.pos)) * (1 + beat * 0.06);
-        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.49, scale: 1.02, beat, tilt: -tilt, blink, crown: false });
-        pop.heartStamp(g, { cx: W * 0.5, cy: H * 0.76, size: hs, fill: '#FDC42A', border: '#FFFFFF', rot: -0.04 + beat * 0.04 });
-        pop.stickerText(g, 'my', { x: W * 0.5, y: H * 0.73, font: latFont(148), fill: '#CE0E3B', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 22, scale: 1 + beat * 0.08 });
-        drawFloatingPetals(g, W, H, t, 12);
-      },
-    },
-    // SHOT 2: 2.90 - 4.23s — "DARLING / LOVE" Himalayas + Floral Crown
-    {
-      start: 2.90, end: 4.23,
-      out: { type: 'whipPan', durSec: 0.20 },
-      draw: (g, lt) => {
-        drawHimalayas(g, W, H, t);
-        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 42, maxR: 8, color: 'rgba(255,255,255,0.10)', radial: true });
-        const second = lt > 0.66;
-        // Big floral halo behind girl
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2 + t * 0.35;
-          pop.marigoldFlower(g, { cx: W * 0.5 + Math.cos(a) * 285, cy: H * 0.40 + Math.sin(a) * 220, r: 78 + beat * 12, color: i % 2 ? '#CE0E3B' : '#FF8C00', rot: a });
-        }
-        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.45, scale: 1.38, beat, tilt, blink, crown: true });
-        // Sticker Banner
-        const label = second ? 'LOVE' : 'DARLING';
-        const bgCol = second ? '#1B4DFF' : '#7C3AED';
-        g.save();
-        g.translate(W * 0.5, H * 0.77);
-        g.rotate(second ? -0.02 : 0.025);
-        g.scale(1 + beat * 0.07, 1 + beat * 0.07);
-        g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(-410, -118, 820, 236, 44); g.fill();
-        g.fillStyle = bgCol; g.beginPath(); g.roundRect(-392, -100, 784, 200, 34); g.fill();
-        pop.stickerText(g, label, { x: 0, y: 6, font: latFont(second ? 168 : 138), fill: '#FFFFFF', stroke: '#1C1427', outer: '#1C1427', outlineW: 16 });
-        g.restore();
+        pop.burstTicks(g, W * 0.5, H * 0.30, lt, { rInner: 330, len: 120, dur: 0.36, count: 16 });
+        pop.marigoldFlower(g, { cx: 110, cy: 1320, r: 96, color: '#CE0E3B', rot: lt * 2.2 });
+        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.78, scale: 1.50, beat, tilt, blink });
+        drawPetals(g, W, H, t, 14, en);
         pop.dhakaBorder(g, { y: 0, h: 48, W });
         pop.dhakaBorder(g, { y: H - 48, h: 48, W });
       },
     },
-    // SHOT 3: 4.23 - 5.80s — Cream paper halftone burst + Dhaka + "are"
+    // 0.569 - 1.683s: EXACT kinetic whip-pan sticker journey: I -> want -> to -> say -> you!
     {
-      start: 4.23, end: 5.80,
-      out: { type: 'flash', durSec: 0.16, flashColor: '#FFD028' },
+      start: 0.569, end: 1.683,
+      out: { type: 'whipPan', durSec: 0.16, direction: 'left' },
       draw: (g, lt) => {
-        g.fillStyle = '#F2ECE0'; g.fillRect(0, 0, W, H);
-        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 30, maxR: 13, color: 'rgba(206,14,59,0.28)', radial: true });
-        // Explosive comic speed rays
-        g.save(); g.translate(W * 0.5, H * 0.48);
-        for (let i = 0; i < 24; i++) {
-          const a = (i / 24) * Math.PI * 2 + lt * 0.3;
-          g.strokeStyle = i % 2 ? '#1C1427' : '#CE0E3B';
-          g.lineWidth = i % 3 === 0 ? 12 : 6;
-          g.beginPath(); g.moveTo(Math.cos(a) * 280, Math.sin(a) * 280); g.lineTo(Math.cos(a) * (760 + beat * 90), Math.sin(a) * (760 + beat * 90)); g.stroke();
-        }
-        g.restore();
-        // Echo stack behind main word
-        const p = HFX.springMotion(lt, 240, 12);
-        const s = 0.8 + 0.25 * Math.min(1.15, p.pos) + beat * 0.09;
-        for (let e = 3; e >= 1; e--) {
-          g.save(); g.translate(W * 0.5, H * 0.48 + e * 68);
-          g.font = latFont(210); g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.lineWidth = 8; g.strokeStyle = e % 2 ? '#1B4DFF' : '#CE0E3B';
-          g.globalAlpha = 0.35 - e * 0.06;
-          g.strokeText('ARE', 0, 0);
-          g.restore();
-        }
-        pop.stickerText(g, 'are', { x: W * 0.5, y: H * 0.48, font: latFont(240), fill: '#1B4DFF', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 32, scale: s, rot: -0.04 });
-        pop.dhakaBorder(g, { y: 0, h: 66, W });
-        pop.dhakaBorder(g, { y: H - 66, h: 66, W });
+        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.5, rays: 20, colorA: '#FFF3D1', colorB: '#FDC42A', rot: lt * 1.1 });
+        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 34, maxR: 12, color: 'rgba(232,54,122,0.16)', radial: true });
+        // Camera whip waypoints synced to exact HPSS hits!
+        const items = [
+          { t0: 0.0, t1: 0.28, cx: W * 0.5, cy: H * 0.48, draw: (c, p) => {
+            c.save(); c.translate(W * 0.5, H * 0.48); c.rotate(-0.08 + p * 0.12);
+            const s = 0.55 + 0.52 * Math.min(1.18, HFX.springMotion(p, 300, 14).pos);
+            c.scale(s, s);
+            c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(-248, -142, 496, 284, 142); c.fill();
+            c.fillStyle = '#4C1D95'; c.beginPath(); c.roundRect(-228, -122, 456, 244, 122); c.fill();
+            pop.stickerText(c, 'I', { x: 0, y: 6, font: lat(192), fill: '#FF7A00', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 16 });
+            c.restore();
+          }},
+          { t0: 0.28, t1: 0.50, draw: (c, p) => {
+            c.save(); c.translate(W * 0.5, H * 0.48); c.rotate(0.06 - p * 0.1);
+            const s = 0.6 + 0.48 * Math.min(1.18, HFX.springMotion(p, 300, 13).pos);
+            c.scale(s, s);
+            pop.scallopMedallion(c, { cx: 0, cy: 0, r: 280, lobes: 14, outerColor: '#1B4DFF', innerColor: '#1B4DFF', rot: p * 1.4 });
+            pop.stickerText(c, 'want', { x: 0, y: 8, font: lat(164), fill: '#FFFFFF', stroke: '#1D4ED8', outer: '#0F172A', outlineW: 24 });
+            c.restore();
+          }},
+          { t0: 0.50, t1: 0.69, draw: (c, p) => {
+            c.save(); c.translate(W * 0.5, H * 0.48); c.rotate(0.785 + p * 0.25);
+            const s = 0.6 + 0.5 * Math.min(1.18, HFX.springMotion(p, 320, 13).pos);
+            c.scale(s, s);
+            c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(-215, -215, 430, 430, 46); c.fill();
+            c.fillStyle = '#9D7CE8'; c.beginPath(); c.roundRect(-196, -196, 392, 392, 38); c.fill();
+            c.rotate(-0.785 - p * 0.25);
+            pop.stickerText(c, 'to', { x: 0, y: 6, font: lat(178), fill: '#1B4DFF', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 22 });
+            c.restore();
+          }},
+          { t0: 0.69, t1: 0.86, draw: (c, p) => {
+            const s = 0.58 + 0.5 * Math.min(1.2, HFX.springMotion(p, 320, 12).pos);
+            c.save(); c.translate(W * 0.5, H * 0.48); c.scale(s, s);
+            pop.starBadge(c, { cx: 0, cy: 0, outerR: 320, innerR: 185, fill: '#E11D48', border: '#FFFFFF', rot: -0.2 + p * 0.4 });
+            pop.stickerText(c, 'say', { x: 0, y: 8, font: lat(168), fill: '#FDC42A', stroke: '#1C1427', outer: '#1C1427', outlineW: 20 });
+            c.restore();
+          }},
+          { t0: 0.86, t1: 1.2, draw: (c, p) => {
+            pop.nepaliGirlAvatar(c, { cx: W * 0.5, cy: H * 0.34, scale: 1.18, beat, tilt, blink, crown: false });
+            const s = 0.65 + 0.42 * Math.min(1.18, HFX.springMotion(p, 320, 13).pos);
+            c.save(); c.translate(W * 0.5, H * 0.70); c.scale(s, s); c.rotate(-0.02);
+            c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(-360, -155, 720, 310, 62); c.fill();
+            c.fillStyle = '#EA580C'; c.beginPath(); c.roundRect(-340, -135, 680, 270, 50); c.fill();
+            pop.stickerText(c, 'you', { x: 0, y: 6, font: lat(200), fill: '#FFFFFF', stroke: '#166534', outer: '#1C1427', outlineW: 24 });
+            c.restore();
+          }},
+        ];
+        const idx = Math.max(0, items.findIndex((it) => lt >= it.t0 && lt < it.t1));
+        const cur = items[idx];
+        const pl = lt - cur.t0;
+        // Directional whip blur right on entrance of EVERY sticker!
+        const vx = Math.max(0, 1 - pl / 0.11) * (idx % 2 === 0 ? 115 : -115);
+        pop.directionalBlur(g, (dg) => cur.draw(dg, pl), vx, vx * 0.2, 5);
+        pop.burstTicks(g, W * 0.5, H * 0.48, pl, { rInner: 260, len: 110, dur: 0.24, count: 14 });
+        drawPetals(g, W, H, t, 12, en);
       },
     },
-    // SHOT 4: 5.80 - 7.58s — Golden sunburst + repeating grid + "कान्छी माया"
+    // 1.683 - 2.90s: Golden heart stamp "my" -> "DARLING"
     {
-      start: 5.80, end: 7.58,
-      out: { type: 'whipPan', durSec: 0.22 },
+      start: 1.683, end: 2.90,
+      out: { type: 'zoomThrough', durSec: 0.18, flash: 0.28, flashColor: '#FFF3B0' },
       draw: (g, lt) => {
-        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.65, rays: 24, colorA: '#FFD028', colorB: '#F59E0B', rot: lt * 0.55 });
-        // Stacked hollow blue wireframe wall (matching frame 8-9!)
-        g.save();
-        g.fillStyle = '#1B4DFF'; g.fillRect(0, 0, W, H * 0.34);
-        pop.halftone(g, { x: 0, y: 0, w: W, h: H * 0.34, step: 24, maxR: 8, color: 'rgba(255,255,255,0.22)' });
-        g.font = devaFont(156); g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.55)';
-        for (let row = 0; row < 3; row++) {
-          g.strokeText('कान्छी', W * 0.5 + ((row % 2 ? -1 : 1) * lt * 70), 95 + row * 125);
-        }
-        g.restore();
-        const showMaya = lt > 0.72;
-        pop.dhakaBorder(g, { y: H * 0.33, h: 50, W });
-        pop.stickerText(g, 'कान्छी', {
-          x: W * 0.5, y: H * 0.53, font: devaFont(198),
-          fill: '#CE0E3B', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 30,
-          scale: 1 + beat * 0.09, rot: -0.025,
-        });
-        if (showMaya) {
-          const mp = HFX.springMotion(lt - 0.72, 230, 11);
-          pop.stickerText(g, 'माया', {
-            x: W * 0.5, y: H * 0.72, font: devaFont(212),
-            fill: '#1C1427', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 28,
-            scale: 0.5 + 0.55 * Math.min(1.18, mp.pos) + beat * 0.08, rot: 0.03,
+        const second = lt > 0.58;
+        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.55, rays: 20, colorA: second ? '#E8367A' : '#FFF3D1', colorB: second ? '#7C3AED' : '#FDC42A', rot: lt * 0.8 });
+        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 34, maxR: 11, color: 'rgba(255,255,255,0.16)', radial: true });
+        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.42, scale: 1.18, beat, tilt: -tilt, blink, crown: second });
+        if (!second) {
+          const hs = 390 * (0.7 + 0.35 * Math.min(1.18, HFX.springMotion(lt, 260, 12).pos)) * (1 + hp * 0.08);
+          pop.heartStamp(g, { cx: W * 0.5, cy: H * 0.72, size: hs, fill: '#FDC42A', border: '#FFFFFF', rot: -0.05 });
+          pop.echoSlamText(g, 'my', lt, { x: W * 0.5, y: H * 0.70, font: lat(182), fill: '#CE0E3B', burstR: 200 });
+        } else {
+          pop.echoSlamText(g, 'DARLING', lt - 0.58, {
+            x: W * 0.5, y: H * 0.75, font: lat(152), fill: '#FFFFFF', stroke: '#7C3AED', outlineW: 32,
+            trailColors: ['#FDC42A', '#FF4D8D', '#00C2FF'], burstR: 260,
           });
         }
-        drawFloatingPetals(g, W, H, t, 18);
-        pop.dhakaBorder(g, { y: H - 56, h: 56, W });
+        drawPetals(g, W, H, t, 14, en);
       },
     },
-    // SHOT 5: 7.58 - 9.20s — Crimson Dhaka sunburst + yellow banner "नेपालीमा!"
+    // 2.90 - 4.23s: Himalayas + Floral Crown + "LOVE / YOU"
     {
-      start: 7.58, end: 9.20,
-      out: { type: 'maskWipe', durSec: 0.24, angleDeg: -14, edgeColor: '#FDC42A', edgeWidth: 20 },
+      start: 2.90, end: 4.233,
+      out: { type: 'whipPan', durSec: 0.18, direction: 'right' },
       draw: (g, lt) => {
-        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.45, rays: 20, colorA: '#B91C1C', colorB: '#501A30', rot: -lt * 0.35 });
-        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 34, maxR: 10, color: 'rgba(253,196,42,0.18)', radial: true });
-        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.42, scale: 1.48, beat, tilt, blink, crown: false });
-        // Angled bright yellow Dhaka banner
-        const bp = HFX.springMotion(lt - 0.08, 220, 12);
-        g.save();
-        g.translate(W * 0.5, H * 0.73);
-        g.rotate(-0.08);
-        g.scale(0.6 + 0.42 * Math.min(1.15, bp.pos) + beat * 0.06, 0.6 + 0.42 * Math.min(1.15, bp.pos) + beat * 0.06);
-        g.fillStyle = '#1C1427'; g.fillRect(-470, -104, 960, 232);
-        g.fillStyle = '#FDC42A'; g.fillRect(-480, -116, 960, 232);
-        g.strokeStyle = '#CE0E3B'; g.lineWidth = 14; g.strokeRect(-480, -116, 960, 232);
-        pop.stickerText(g, 'नेपालीमा!', { x: 0, y: 6, font: devaFont(156), fill: '#CE0E3B', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 16 });
+        drawHimalayas(g, W, H, t, en);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + t * 0.8;
+          pop.marigoldFlower(g, { cx: W * 0.5 + Math.cos(a) * 290, cy: H * 0.36 + Math.sin(a) * 200, r: 78 + hp * 18, color: i % 2 ? '#CE0E3B' : '#FF8C00', rot: a });
+        }
+        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.40, scale: 1.32, beat, tilt, blink, crown: true });
+        // Blue LOVE badge
+        const lp = HFX.springMotion(lt, 280, 12);
+        g.save(); g.translate(W * 0.5, H * 0.67); g.rotate(-0.04);
+        g.scale(0.65 + 0.38 * Math.min(1.16, lp.pos) + hp * 0.06, 0.65 + 0.38 * Math.min(1.16, lp.pos) + hp * 0.06);
+        g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(-340, -108, 680, 216, 42); g.fill();
+        g.fillStyle = '#1B4DFF'; g.beginPath(); g.roundRect(-322, -90, 644, 180, 32); g.fill();
+        pop.stickerText(g, 'LOVE', { x: 0, y: 6, font: lat(164), fill: '#FFFFFF', stroke: '#1C1427', outer: '#1C1427', outlineW: 16 });
         g.restore();
-        pop.dhakaBorder(g, { y: 0, h: 58, W });
-        pop.dhakaBorder(g, { y: H - 58, h: 58, W });
+        if (lt > 0.52) {
+          const yp = HFX.springMotion(lt - 0.52, 300, 12);
+          g.save(); g.translate(W * 0.5, H * 0.84); g.rotate(0.035);
+          g.scale(0.6 + 0.42 * Math.min(1.16, yp.pos) + hp * 0.07, 0.6 + 0.42 * Math.min(1.16, yp.pos) + hp * 0.07);
+          g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(-310, -102, 620, 204, 42); g.fill();
+          g.fillStyle = '#EA580C'; g.beginPath(); g.roundRect(-292, -84, 584, 168, 32); g.fill();
+          pop.stickerText(g, 'YOU', { x: 0, y: 6, font: lat(160), fill: '#FFFFFF', stroke: '#1C1427', outer: '#1C1427', outlineW: 16 });
+          g.restore();
+        }
+        pop.dhakaBorder(g, { y: 0, h: 48, W });
+        pop.dhakaBorder(g, { y: H - 48, h: 48, W });
       },
     },
-    // SHOT 6: 9.20 - 10.65s — Split-panel "हुन्छु / मेरी" (matching frame 11!)
+    // 4.233 - 5.793s: Cream halftone burst + Dhaka + "are" -> "my"
+    {
+      start: 4.233, end: 5.793,
+      out: { type: 'flash', durSec: 0.14, flashColor: '#FFD028' },
+      draw: (g, lt) => {
+        const isMy = lt > 0.72;
+        g.fillStyle = isMy ? '#FFF4CC' : '#F2ECE0'; g.fillRect(0, 0, W, H);
+        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 28, maxR: 13, color: isMy ? 'rgba(27,77,255,0.22)' : 'rgba(206,14,59,0.26)', radial: true });
+        if (!isMy) {
+          pop.echoSlamText(g, 'are', lt, { x: W * 0.5, y: H * 0.50, font: lat(260), fill: '#1B4DFF', trailColors: ['#FDC42A', '#CE0E3B', '#00C2FF'], burstR: 260 });
+        } else {
+          pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.35, scale: 1.24, beat, tilt, blink, crown: false });
+          pop.echoSlamText(g, 'my', lt - 0.72, { x: W * 0.5, y: H * 0.67, font: lat(250), fill: '#1B4DFF', trailColors: ['#00C2FF', '#E8367A', '#FDC42A'], burstR: 240 });
+        }
+        pop.dhakaBorder(g, { y: 0, h: 62, W });
+        pop.dhakaBorder(g, { y: H - 62, h: 62, W });
+      },
+    },
+    // 5.793 - 7.583s: EXACT burst_kanchi_58_74! Stacked rainbow echo-slam का->कान्छी + मा->माया->मायालु!
+    {
+      start: 5.793, end: 7.583,
+      out: { type: 'whipPan', durSec: 0.16, direction: 'left' },
+      draw: (g, lt) => {
+        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.64, rays: 24, colorA: '#FFD028', colorB: '#F59E0B', rot: lt * 0.85 });
+        // Blue halftone repeating wireframe wall
+        g.save();
+        g.fillStyle = '#1B4DFF'; g.fillRect(0, 0, W, H * 0.33);
+        pop.halftone(g, { x: 0, y: 0, w: W, h: H * 0.33, step: 22, maxR: 7, color: 'rgba(255,255,255,0.26)' });
+        g.font = deva(152); g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.6)';
+        for (let r = 0; r < 3; r++) g.strokeText('कान्छी', W * 0.5 + (r % 2 ? -1 : 1) * lt * 130, 88 + r * 124);
+        g.restore();
+        pop.dhakaBorder(g, { y: H * 0.32, h: 48, W });
+
+        // Exact syllable-by-syllable rainbow echo-slam!
+        const kText = lt < 0.16 ? 'का' : 'कान्छी';
+        pop.echoSlamText(g, kText, lt, {
+          x: W * 0.5, y: H * 0.48, font: deva(206), fill: '#CE0E3B',
+          trailColors: ['#00C2FF', '#FF4D8D', '#FF922B', '#1B4DFF'],
+          gapMax: 108, settleDur: 0.36, burstR: 250,
+        });
+        if (lt > 0.52) {
+          const mt = lt - 0.52;
+          const mText = mt < 0.25 ? 'मा' : (mt < 0.65 ? 'माया' : 'मायालु');
+          pop.echoSlamText(g, mText, mt, {
+            x: W * 0.5, y: H * 0.66, font: deva(198), fill: '#1C1427',
+            stroke: '#FFFFFF', trailColors: ['#FDC42A', '#CE0E3B', '#00C2FF'],
+            gapMax: 90, settleDur: 0.32, burstR: 240,
+          });
+        }
+        if (lt > 1.05) {
+          const ap = Math.min(1, (lt - 1.05) / 0.22);
+          pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.88 + (1 - HFX.E.outBack(ap)) * 260, scale: 1.05, beat, tilt, blink: false });
+        }
+        drawPetals(g, W, H, t, 18, en);
+      },
+    },
+    // 7.583 - 9.20s: Blue halftone "भन्न" comic speech bubble -> Crimson "नेपालीमा!"
+    {
+      start: 7.583, end: 9.20,
+      out: { type: 'maskWipe', durSec: 0.18, angleDeg: -14, edgeColor: '#FDC42A', edgeWidth: 20 },
+      draw: (g, lt) => {
+        const second = lt > 0.78;
+        if (!second) {
+          g.fillStyle = '#1B4DFF'; g.fillRect(0, 0, W, H);
+          pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 28, maxR: 10, color: 'rgba(255,255,255,0.22)' });
+          pop.speechBubble(g, { cx: W * 0.5, cy: H * 0.48, w: 860, h: 520, fill: '#FFFFFF', border: '#1B4DFF', rot: -0.02 });
+          pop.echoSlamText(g, 'भन्न', lt, { x: W * 0.5, y: H * 0.48, font: deva(260), fill: '#FF4D8D', stroke: '#1C1427', outer: '#1C1427', trailColors: ['#00C2FF', '#FDC42A', '#CE0E3B'], burstR: 280 });
+          pop.dhakaBorder(g, { y: 0, h: 66, W });
+          pop.dhakaBorder(g, { y: H - 66, h: 66, W });
+        } else {
+          const st = lt - 0.78;
+          pop.sunburst(g, { cx: W * 0.5, cy: H * 0.44, rays: 20, colorA: '#B91C1C', colorB: '#501A30', rot: -st * 0.7 });
+          pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.42, scale: 1.44, beat, tilt, blink, crown: false });
+          g.save(); g.translate(W * 0.5, H * 0.74); g.rotate(-0.07);
+          const sc = 0.7 + 0.34 * Math.min(1.16, HFX.springMotion(st, 300, 12).pos) + hp * 0.05;
+          g.scale(sc, sc);
+          g.fillStyle = '#1C1427'; g.fillRect(-465, -102, 950, 224);
+          g.fillStyle = '#FDC42A'; g.fillRect(-475, -112, 950, 224);
+          g.strokeStyle = '#CE0E3B'; g.lineWidth = 14; g.strokeRect(-475, -112, 950, 224);
+          pop.stickerText(g, 'नेपालीमा!', { x: 0, y: 6, font: deva(158), fill: '#CE0E3B', stroke: '#FFFFFF', outlineW: 16 });
+          g.restore();
+          pop.dhakaBorder(g, { y: 0, h: 58, W });
+          pop.dhakaBorder(g, { y: H - 58, h: 58, W });
+        }
+      },
+    },
+    // 9.20 - 10.65s: Split-panel blue halftone "हुन्छु" + pink concentric hearts "मेरी"
     {
       start: 9.20, end: 10.65,
-      out: { type: 'whipPan', durSec: 0.22 },
+      out: { type: 'whipPan', durSec: 0.16, direction: 'right' },
       draw: (g, lt) => {
-        // Left electric blue halftone + stacked yellow "हुन्छु"
         g.fillStyle = '#1B4DFF'; g.fillRect(0, 0, W * 0.44, H);
-        pop.halftone(g, { x: 0, y: 0, w: W * 0.44, h: H, step: 26, maxR: 8, color: 'rgba(255,255,255,0.22)' });
-        g.save();
-        for (let r = 0; r < 6; r++) {
-          const yy = 220 + r * 265 + ((lt * 120) % 265) - 100;
-          pop.stickerText(g, 'हुन्छु', { x: W * 0.22, y: yy, font: devaFont(118), fill: '#FDC42A', stroke: '#1C1427', outer: '#1C1427', outlineW: 16, rot: -0.06 });
+        pop.halftone(g, { x: 0, y: 0, w: W * 0.44, h: H, step: 24, maxR: 8, color: 'rgba(255,255,255,0.24)' });
+        for (let r = 0; r < 7; r++) {
+          const yy = 150 + r * 255 + ((lt * 220) % 255) - 120;
+          pop.stickerText(g, 'हुन्छु', { x: W * 0.22, y: yy, font: deva(118), fill: '#FDC42A', stroke: '#1C1427', outlineW: 16, rot: -0.06 });
         }
-        g.restore();
-        // Right hot-pink concentric hearts
         g.fillStyle = '#E8367A'; g.fillRect(W * 0.44, 0, W * 0.56, H);
-        for (let c = 4; c >= 1; c--) {
-          pop.heartStamp(g, { cx: W * 0.72, cy: H * 0.48, size: 150 * c + beat * 28, fill: c % 2 ? '#FF75A0' : '#BE185D', border: 'rgba(255,255,255,0.3)' });
-        }
-        pop.nepaliGirlAvatar(g, { cx: W * 0.72, cy: H * 0.46, scale: 1.15, beat, tilt: -tilt, blink, crown: false });
-        pop.stickerText(g, 'मेरी', { x: W * 0.70, y: H * 0.74, font: devaFont(196), fill: '#CE0E3B', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 30, scale: 1 + beat * 0.08 });
+        for (let c = 4; c >= 1; c--) pop.heartStamp(g, { cx: W * 0.72, cy: H * 0.46, size: 150 * c + hp * 36, fill: c % 2 ? '#FF75A0' : '#BE185D', border: 'rgba(255,255,255,0.32)' });
+        pop.nepaliGirlAvatar(g, { cx: W * 0.72, cy: H * 0.46, scale: 1.12, beat, tilt: -tilt, blink, crown: false });
+        pop.echoSlamText(g, 'मेरी', lt, { x: W * 0.70, y: H * 0.76, font: deva(202), fill: '#CE0E3B', trailColors: ['#FDC42A', '#FFFFFF', '#00C2FF'], burstR: 220 });
         pop.dhakaBorder(g, { y: 0, h: 52, W });
         pop.dhakaBorder(g, { y: H - 52, h: 52, W });
       },
     },
-    // SHOT 7: 10.65 - 12.50s — Floral Heart "प्यारी तिमीलाई माया"
+    // 10.65 - 12.214s: Floral golden heart "प्यारी तिमीलाई माया गर्छु"
     {
-      start: 10.65, end: 12.50,
-      out: { type: 'zoomThrough', durSec: 0.22, flash: 0.30, flashColor: '#FFFFFF' },
+      start: 10.65, end: 12.214,
+      out: { type: 'zoomThrough', durSec: 0.16, flash: 0.26, flashColor: '#FFFFFF' },
       draw: (g, lt) => {
-        drawHimalayas(g, W, H, t);
-        // Giant golden heart background
-        pop.heartStamp(g, { cx: W * 0.5, cy: H * 0.68, size: 460 + beat * 24, fill: '#FDC42A', border: '#FFFFFF', rot: 0.02 });
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2 + lt * 0.4;
-          pop.marigoldFlower(g, { cx: W * 0.5 + Math.cos(a) * 380, cy: H * 0.30 + Math.sin(a) * 180, r: 74, color: i % 2 ? '#FF6B00' : '#CE0E3B', rot: a });
-        }
-        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.34, scale: 1.25, beat, tilt, blink, crown: true });
-        const step = lt < 0.55 ? 0 : (lt < 1.15 ? 1 : 2);
-        pop.stickerText(g, 'प्यारी', { x: W * 0.5, y: H * 0.58, font: devaFont(170), fill: '#CE0E3B', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 26, scale: 1 + beat * 0.07 });
-        if (step >= 1) {
-          pop.stickerText(g, 'तिमीलाई', { x: W * 0.5, y: H * 0.72, font: devaFont(156), fill: '#501A30', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 24, scale: 1 + beat * 0.07 });
-        }
-        if (step >= 2) {
-          pop.stickerText(g, 'माया', { x: W * 0.5, y: H * 0.85, font: devaFont(188), fill: '#1B4DFF', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 28, scale: 1 + beat * 0.1 });
-        }
-        drawFloatingPetals(g, W, H, t, 18);
+        drawHimalayas(g, W, H, t, en);
+        pop.heartStamp(g, { cx: W * 0.5, cy: H * 0.68, size: 465 + hp * 32, fill: '#FDC42A', border: '#FFFFFF', rot: 0.02 });
+        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.30, scale: 1.15, beat, tilt, blink, crown: true });
+        pop.echoSlamText(g, 'प्यारी', lt, { x: W * 0.5, y: H * 0.52, font: deva(154), fill: '#CE0E3B', gapMax: 60, burstR: 180 });
+        if (lt > 0.35) pop.echoSlamText(g, 'तिमीलाई', lt - 0.35, { x: W * 0.5, y: H * 0.65, font: deva(148), fill: '#501A30', gapMax: 60, burstR: 180 });
+        if (lt > 0.72) pop.echoSlamText(g, 'माया', lt - 0.72, { x: W * 0.5, y: H * 0.78, font: deva(168), fill: '#1B4DFF', gapMax: 60, burstR: 180 });
+        if (lt > 1.05) pop.echoSlamText(g, 'गर्छु', lt - 1.05, { x: W * 0.5, y: H * 0.90, font: deva(156), fill: '#059669', gapMax: 55, burstR: 180 });
+        drawPetals(g, W, H, t, 18, en);
       },
     },
-    // SHOT 8: 12.50 - 13.70s — Scalloped Medallion "मेरी" (crimson -> orange beat flip!)
+    // 12.214 - 13.08s: EXACT 3-COLOR BEAT FLIP on "मेरी" (CRIMSON -> EMERALD -> ORANGE!)
     {
-      start: 12.50, end: 13.70,
-      out: { type: 'flash', durSec: 0.16, flashColor: '#FDC42A' },
+      start: 12.214, end: 13.08,
+      out: { type: 'flash', durSec: 0.12, flashColor: '#FFFFFF' },
       draw: (g, lt) => {
-        const flip = lt > 0.60;
-        pop.sunburst(g, {
-          cx: W * 0.5, cy: H * 0.63, rays: 24,
-          colorA: flip ? '#FF6B00' : '#E11D48',
-          colorB: flip ? '#D9480F' : '#9F1239',
-          rot: lt * 0.6,
-        });
-        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 34, maxR: 9, color: 'rgba(255,255,255,0.16)', radial: true });
-        pop.scallopMedallion(g, { cx: W * 0.5, cy: H * 0.64, r: 345 + beat * 18, lobes: 18, outerColor: '#FDC42A', innerColor: '#1B4DFF', rot: lt * 0.28 });
-        pop.halftone(g, { x: W * 0.22, y: H * 0.44, w: W * 0.56, h: H * 0.40, step: 24, maxR: 7, color: 'rgba(255,255,255,0.22)' });
-        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.65, scale: 1.24, beat, tilt: flip ? tilt : -tilt, blink, crown: false });
-        pop.stickerText(g, 'मेरी', { x: W * 0.5, y: H * 0.24, font: devaFont(238), fill: '#FFFFFF', stroke: '#1C1427', outer: '#1C1427', outlineW: 32, scale: 1 + beat * 0.10 });
+        const phase = lt < 0.28 ? 0 : (lt < 0.56 ? 1 : 2);
+        const bgA = ['#E11D48', '#059669', '#F97316'][phase];
+        const bgB = ['#9F1239', '#047857', '#C2410C'][phase];
+        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.62, rays: 24, colorA: bgA, colorB: bgB, rot: lt * 0.95 });
+        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 32, maxR: 10, color: 'rgba(255,255,255,0.16)', radial: true });
+        pop.scallopMedallion(g, { cx: W * 0.5, cy: H * 0.62, r: 345 + hp * 24, lobes: 18, outerColor: '#FDC42A', innerColor: '#1B4DFF', rot: lt * 0.5 });
+        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.63, scale: 1.24, beat, tilt: phase === 1 ? tilt : -tilt, blink, crown: false });
+        pop.stickerText(g, 'मेरी', { x: W * 0.5, y: H * 0.22, font: deva(252), fill: '#FFFFFF', stroke: '#1C1427', outlineW: 34, scale: 1 + hp * 0.14 });
         pop.dhakaBorder(g, { y: 0, h: 48, W });
       },
     },
-    // SHOT 9: 13.70 - 14.80s — Grand Finale Sunburst "कान्छी माया"
+    // 13.08 - 14.80s: EXACT burst_finale_122_138! Rainbow echo-slam का->कान्छी -> मा->माया finale!
     {
-      start: 13.70, end: 14.80,
+      start: 13.08, end: 14.80,
       draw: (g, lt) => {
-        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.60, rays: 24, colorA: '#FDC42A', colorB: '#CE0E3B', rot: lt * 0.65 });
-        pop.marigoldFlower(g, { cx: 140, cy: 170, r: 108, color: '#FF8C00', rot: lt * 0.7 });
-        pop.marigoldFlower(g, { cx: 940, cy: 170, r: 108, color: '#FF8C00', rot: -lt * 0.7 });
-        pop.scallopMedallion(g, { cx: W * 0.5, cy: H * 0.60, r: 350 + beat * 20, lobes: 18, outerColor: '#FDC42A', innerColor: '#501A30', rot: -lt * 0.35 });
-        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.61, scale: 1.28, beat, tilt, blink: false, crown: true });
-        pop.stickerText(g, 'कान्छी', { x: W * 0.5, y: H * 0.24, font: devaFont(212), fill: '#CE0E3B', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 32, scale: 1 + beat * 0.10 });
-        pop.stickerText(g, 'माया', { x: W * 0.5, y: H * 0.87, font: devaFont(216), fill: '#1B4DFF', stroke: '#FFFFFF', outer: '#1C1427', outlineW: 32, scale: 1 + beat * 0.10 });
-        drawFloatingPetals(g, W, H, t, 26);
+        pop.sunburst(g, { cx: W * 0.5, cy: H * 0.62, rays: 24, colorA: '#FDC42A', colorB: '#CE0E3B', rot: lt * 0.85 });
+        pop.halftone(g, { x: 0, y: 0, w: W, h: H, step: 34, maxR: 10, color: 'rgba(255,255,255,0.14)', radial: true });
+        pop.scallopMedallion(g, { cx: W * 0.5, cy: H * 0.62, r: 350 + hp * 26, lobes: 18, outerColor: '#FDC42A', innerColor: '#501A30', rot: -lt * 0.4 });
+        pop.nepaliGirlAvatar(g, { cx: W * 0.5, cy: H * 0.63, scale: 1.28, beat, tilt, blink: false, crown: true });
+        const kTxt = lt < 0.18 ? 'का' : 'कान्छी';
+        pop.echoSlamText(g, kTxt, lt, {
+          x: W * 0.5, y: H * 0.23, font: deva(220), fill: '#CE0E3B',
+          trailColors: ['#00C2FF', '#FF4D8D', '#FF922B', '#1B4DFF'],
+          gapMax: 104, settleDur: 0.36, burstR: 250,
+        });
+        if (lt > 0.68) {
+          const mt = lt - 0.68;
+          pop.echoSlamText(g, mt < 0.20 ? 'मा' : 'माया', mt, {
+            x: W * 0.5, y: H * 0.88, font: deva(226), fill: '#1B4DFF',
+            trailColors: ['#00C2FF', '#FDC42A', '#CE0E3B'],
+            gapMax: 84, settleDur: 0.32, burstR: 230,
+          });
+        }
+        pop.marigoldFlower(g, { cx: 135, cy: 175, r: 104, color: '#FF8C00', rot: lt * 0.9 });
+        pop.marigoldFlower(g, { cx: 945, cy: 175, r: 104, color: '#FF8C00', rot: -lt * 0.9 });
+        drawPetals(g, W, H, t, 28, en);
         pop.dhakaBorder(g, { y: H - 52, h: 52, W });
       },
     },
   ];
 
   HFX.sequence(ctx, t, shots);
-  HFX.filmGrain(ctx, t, { amount: 0.025 });
+  ctx.restore();
+  HFX.filmGrain(ctx, t, { amount: 0.02 });
 }
 """
 
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    ingest = ingest_reference_video(REF_MP4, "kanchi-mayalu-v2", out_root=INGEST_ROOT, include_whisper=False)
+    perc_hits = ingest["beats"].get("percHits") or ingest["beats"]["beats"]
+    energy_30 = ingest["beats"].get("energy30fps") or []
+    js_code = (
+        KANCHI_V2_TEMPLATE
+        .replace("__PERC_HITS__", json.dumps(perc_hits))
+        .replace("__ENERGY_30__", json.dumps(energy_30))
+    )
     receipt = render_script_to_mp4_sync(
-        code=KANCHI_JS,
+        code=js_code,
         out_path=OUT_MP4,
         width=1080,
         height=1920,
         fps=30,
         duration=14.8,
-        title="कान्छी माया",
-        subtitle="100% code Pop-Art remake synced to original 129.2 BPM song",
+        title="कान्छी माया v2",
+        subtitle="HPSS beat-locked Pop-Art kinetic remake",
         palette={"bg": "#FDC42A", "ink": "#FFFFFF", "accent": "#CE0E3B"},
-        bpm=129.2,
-        audio_path=REF_AUDIO,
-        beats_override=BEATS,
+        bpm=float(ingest["beats"]["bpm"]),
+        audio_path=ingest["audioWav"],
+        beats_override=perc_hits,
     )
     receipt["moov_before_mdat"] = moov_before_mdat(str(OUT_MP4))
     cmp_res = build_ref_compare(REF_MP4, OUT_MP4, out_sheet_png=OUT_SHEET, num_pairs=6)
+    # Extract matching 10fps micro-motion burst strips from V2 so we visually compare motion smoothness!
+    for name, ss in (("v2_burst_intro_0_16.png", "0.0"), ("v2_burst_kanchi_58_74.png", "5.8"), ("v2_burst_finale_122_138.png", "12.2")):
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-ss", ss, "-t", "1.6", "-i", str(OUT_MP4), "-vf", "fps=10,scale=180:-2,tile=8x2", "-frames:v", "1", str(OUT_DIR / name)],
+            check=False,
+        )
     print(json.dumps({
-        "STATUS": "KANCHI_REMAKE_OK",
+        "STATUS": "KANCHI_V2_OK",
+        "beatsEngine": ingest["beats"]["engine"],
+        "bpm": ingest["beats"]["bpm"],
+        "percHitsCount": len(perc_hits),
+        "energy30fpsLen": len(energy_30),
         "receipt": receipt,
-        "compare": {
-            "sheetPng": cmp_res["sheetPng"],
-            "avgSimilarity": cmp_res["avgSimilarity"],
-            "deadFrames": cmp_res["deadFrames"],
-        },
+        "compare": {"sheetPng": cmp_res["sheetPng"], "avgSimilarity": cmp_res["avgSimilarity"], "deadFrames": cmp_res["deadFrames"]},
     }, indent=2))
 
 

@@ -313,6 +313,7 @@ def render_script_to_mp4_sync(
         ff_log_file = ff_log_path.open("wb")
         ff_proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=ff_log_file)
         assert ff_proc.stdin is not None
+        render_failed = False
         try:
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(headless=True)
@@ -359,17 +360,30 @@ def render_script_to_mp4_sync(
                         ff_proc.stdin.write(raw_frame)
                 finally:
                     browser.close()
+        except Exception:
+            render_failed = True
+            raise
         finally:
             try:
                 ff_proc.stdin.close()
             except Exception:
                 pass
+            if render_failed and ff_proc.poll() is None:
+                try:
+                    ff_proc.terminate()
+                    ff_proc.wait(timeout=5)
+                except Exception:
+                    try:
+                        ff_proc.kill()
+                    except Exception:
+                        pass
+            if not render_failed:
+                ff_rc = ff_proc.wait(timeout=120)
             try:
                 ff_log_file.close()
             except Exception:
                 pass
 
-        ff_rc = ff_proc.wait(timeout=120)
         ff_stderr = ff_log_path.read_text(encoding="utf-8", errors="replace") if ff_log_path.exists() else ""
         if ff_rc != 0 or not out_path.exists():
             raise RuntimeError(f"FFmpeg encode failed (rc={ff_rc}): {ff_stderr[-500:]}")

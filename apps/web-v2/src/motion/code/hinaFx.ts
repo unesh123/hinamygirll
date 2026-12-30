@@ -388,7 +388,8 @@ function transition(ctx, p, drawA, drawB, type = 'whipPan', o = {}) {
   const A = buffer('tr_a', W, H), B = buffer('tr_b', W, H); drawA(A.g); drawB(B.g);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (type === 'whipPan') {
-    const [dx, dy] = DIRS[o.direction || 'left'], D = dx ? W : H, ease = E.inOutExpo, e = ease(p);
+    const dirKey = o.direction === -1 ? 'left' : o.direction === 1 ? 'right' : (o.direction || 'left');
+    const [dx, dy] = DIRS[dirKey] || DIRS.left, D = dx ? W : H, ease = E.inOutExpo, e = ease(p);
     const len = Math.min((o.maxBlur ?? 0.35) * D, vel(ease, p) * D * 0.05);
     const n = len > 4 ? Math.min(14, 4 + Math.round(len / 40)) : 1;
     const a = n > 1 ? dirBlur(A.c, dx, dy, len, n, 'tr_ab') : A.c;
@@ -584,6 +585,105 @@ const pop = {
     ctx.lineWidth = ow; ctx.strokeStyle = stroke; ctx.strokeText(text, 0, 0);
     // Rich fill
     ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
+    ctx.restore();
+  },
+  starBadge(ctx, o = {}) {
+    const cx = o.cx ?? 540, cy = o.cy ?? 960, outerR = o.outerR ?? 260, innerR = o.innerR ?? 145, points = o.points ?? 5, rot = o.rot ?? -0.18;
+    const drawStar = (pad) => {
+      ctx.beginPath();
+      for (let i = 0; i < points * 2; i++) {
+        const a = (i * Math.PI) / points + rot;
+        const rr = (i % 2 === 0 ? outerR : innerR) + pad;
+        if (i === 0) ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+        else ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+      }
+      ctx.closePath();
+    };
+    ctx.save(); ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(12, 16); drawStar(18); ctx.fillStyle = 'rgba(20,10,18,0.42)'; ctx.fill(); ctx.restore();
+    drawStar(20); ctx.fillStyle = o.border || '#FFFFFF'; ctx.fill();
+    drawStar(0); ctx.fillStyle = o.fill || '#E11D48'; ctx.fill();
+    ctx.restore();
+  },
+  burstTicks(ctx, cx, cy, tLocal, o = {}) {
+    const dur = o.dur ?? 0.36;
+    if (tLocal < 0 || tLocal > dur) return;
+    const p = tLocal / dur;
+    const r0 = (o.rInner ?? 220) + p * 180;
+    const len = (o.len ?? 90) * (1 - E.outCubic(p));
+    const count = o.count ?? 14;
+    const colors = o.colors || ['#1C1427', '#CE0E3B', '#1B4DFF', '#FDC42A'];
+    ctx.save(); ctx.translate(cx, cy); ctx.lineCap = 'round'; ctx.globalAlpha = 1 - p * 0.92;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * TAU + (o.rot ?? 0);
+      ctx.strokeStyle = colors[i % colors.length];
+      ctx.lineWidth = Math.max(2, (o.width ?? 14) * (1 - p * 0.6));
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a) * (r0 + len), Math.sin(a) * (r0 + len));
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
+  echoSlamText(ctx, text, tLocal, o = {}) {
+    // Signature Nepali pop-art rainbow echo-collapse trail (exact match to kanchi-mayalu-her frames!)
+    const x = o.x ?? 540, y = o.y ?? 960, rot = o.rot ?? -0.025;
+    const font = o.font || '900 198px "Noto Sans Devanagari", "Nirmala UI", "Inter", sans-serif';
+    const settle = clamp(tLocal / (o.settleDur ?? 0.34));
+    const sp = springMotion(tLocal, o.stiffness ?? 260, o.damping ?? 13);
+    const sc = (0.76 + 0.24 * Math.min(1.22, sp.pos)) * (o.scale ?? 1);
+    const trailColors = o.trailColors || ['#00C2FF', '#FF4D8D', '#FF922B', '#1B4DFF'];
+    const gapMax = o.gapMax ?? 96;
+    const gap = gapMax * (1 - E.outExpo(settle));
+    ctx.save();
+    // Trailing stacked rainbow echoes collapsing from above
+    if (gap > 2.5) {
+      for (let i = trailColors.length; i >= 1; i--) {
+        ctx.save();
+        ctx.globalAlpha = (1 - settle * 0.72) * (0.45 + (trailColors.length - i) * 0.14);
+        pop.stickerText(ctx, text, {
+          x: x + Math.sin(i * 1.4) * gap * 0.08,
+          y: y - i * gap,
+          font, fill: trailColors[i - 1], stroke: '#FFFFFF', outer: '#1C1427',
+          outlineW: (o.outlineW ?? 26) * 0.85, rot, scale: sc * (1 - i * 0.02),
+          shadowX: 4, shadowY: 6,
+        });
+        ctx.restore();
+      }
+    }
+    // Primary sharp die-cut sticker word
+    pop.stickerText(ctx, text, {
+      x, y, font, fill: o.fill || '#CE0E3B', stroke: o.stroke || '#FFFFFF',
+      outer: o.outer || '#1C1427', outlineW: o.outlineW ?? 30, rot, scale: sc,
+    });
+    if (o.burst !== false) pop.burstTicks(ctx, x, y, tLocal, { rInner: o.burstR ?? 210, len: 105, dur: 0.34, count: 14 });
+    ctx.restore();
+  },
+  syllables(text, tLocal, stepDur = 0.22) {
+    // Devanagari grapheme-cluster safe progressive reveal (NEVER breaks conjuncts like न्छी!)
+    const parts = clusters(text);
+    const n = Math.max(1, Math.min(parts.length, 1 + Math.floor(Math.max(0, tLocal) / stepDur)));
+    return parts.slice(0, n).join('');
+  },
+  energyAt(arr, t, fps = 30) {
+    if (!Array.isArray(arr) || !arr.length) return 0;
+    const f = Math.max(0, t * fps);
+    const i0 = Math.min(arr.length - 1, Math.floor(f));
+    const i1 = Math.min(arr.length - 1, i0 + 1);
+    return lerp(arr[i0] || 0, arr[i1] || 0, f - i0);
+  },
+  directionalBlur(ctx, drawFn, vx, vy, samples = 5) {
+    const mag = Math.hypot(vx, vy);
+    if (mag < 6) { drawFn(ctx); return; }
+    const W = ctx.canvas.width, H = ctx.canvas.height;
+    const b = buffer('pop_dblur', W, H);
+    drawFn(b.g);
+    ctx.save();
+    for (let i = 0; i < samples; i++) {
+      const k = (i / (samples - 1)) - 0.5;
+      ctx.globalAlpha = 1 / samples;
+      ctx.drawImage(b.c, vx * k, vy * k);
+    }
     ctx.restore();
   },
   nepaliGirlAvatar(ctx, o = {}) {
