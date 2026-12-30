@@ -1289,7 +1289,7 @@ export async function runDirector(
       const ctx1: Ctx = { goal, model, visionModel, depth: profile.id, signal, artifacts, files: attachments, nextId, media, brand };
       const toolTimeoutMs = (t: ToolName) => {
         if (t === 'read_url' || t === 'web_search' || t === 'recall') return 25_000;
-        if (t === 'build_page' || t === 'code_project') return 155_000;
+        if (t === 'build_page' || t === 'code_project') return 230_000;
         if (t === 'motion_video' || t === 'edit_video' || t === 'motion_title') return 240_000;
         return 90_000;
       };
@@ -1322,7 +1322,7 @@ export async function runDirector(
                   patchCall(traced[i].id, {
                     detail:
                       tName === 'build_page'
-                        ? `Generating complete HTML/CSS/JS… ${sec}s elapsed (hard cap 155s)`
+                        ? `Generating complete HTML/CSS/JS… ${sec}s elapsed (auto-fallback active)`
                         : tName === 'code_project'
                           ? `Writing project files… ${sec}s elapsed`
                           : `Rendering motion code… ${sec}s elapsed`,

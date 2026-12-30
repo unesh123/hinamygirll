@@ -679,7 +679,11 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 f"CONSOLE AFTER LAST RUN:\n{console_txt or '(no errors or warnings)'}\n\n"
                 f"CURRENT FILES:\n\n{chr(10).join(file_blocks) or '(empty project)'}"
             )
-            # Hard per-attempt timeout (110s) + low reasoning effort + compact CSS budget prevents 20-minute hangs & CSS-only truncation!
+            # Attempt 1 (tight 75s on non-sol models so slow thinking models fail over fast!)
+            cur_name = str(resolved_model or getattr(llm, "model", "") or "").lower()
+            first_timeout = 140.0 if "gpt-6.2-sol" in cur_name else 75.0
+            first_err: Exception | None = None
+            result: dict[str, Any] | None = None
             try:
                 raw = await asyncio.wait_for(
                     llm.complete_raw_agentic(
@@ -688,19 +692,17 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                         max_tokens=24000,
                         reasoning_effort="low",
                     ),
-                    timeout=110.0,
+                    timeout=first_timeout,
                 )
-            except asyncio.TimeoutError as tout:
-                raise ValueError("Initial HTML generation timed out after 110s") from tout
-
-            try:
                 result = _extract_build_result(raw)
-            except ValueError as first_err:
-                # Smart model fallback: if a slow/thinking model (e.g. gemini-4-hydrogen) timed out or truncated CSS,
-                # automatically retry with our proven fast reliable builder (openai/gpt-6.2-sol)!
+            except (ValueError, asyncio.TimeoutError) as err:
+                first_err = err
+
+            if result is None:
+                # Smart model fallback: if attempt 1 timed out or truncated CSS, automatically fail over
+                # to our proven fast reliable builder (openai/gpt-6.2-sol) with 140s headroom!
                 retry_llm = llm
                 fallback_used = False
-                cur_name = str(resolved_model or getattr(llm, "model", "") or "").lower()
                 if "gpt-6.2-sol" not in cur_name and not ded_creds:
                     try:
                         fb_mode, fb_model, _ = resolve_user_facing_primary(
@@ -727,7 +729,7 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                         max_tokens=20000,
                         reasoning_effort="low",
                     ),
-                    timeout=110.0,
+                    timeout=140.0,
                 )
                 result = _extract_build_result(repaired)
                 if fallback_used:
