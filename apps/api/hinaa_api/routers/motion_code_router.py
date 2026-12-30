@@ -136,6 +136,9 @@ Tools (each call runs in parallel with the others in the same step):
 - mcp_call_tool {{server, tool, arguments?}}: executes a discovered tool on an enabled trusted MCP server (untrusted servers fail closed with TOOL_CONFIRMATION_REQUIRED — never bypass).
 - browser_task {{objective, start_url?}}: starts an isolated browser automation task via HINA's Browser Service (returns taskId and state).
 - scaffold_fullstack_app {{app_name, project_id?, tagline?, accent?, pages?, entities?}}: generates a complete multi-file React + Vite + TypeScript + FastAPI + SQLite + pytest + Dockerfile workspace inside Persistent Computer (prefer this over single-file build_page when the user asks for a full-stack app, backend API, database schema, or production repo).
+- scaffold_playable_game {{game_title, project_id?, accent?, secondary?}}: generates a real playable 60fps HTML5 Canvas2D game (`preview.html` with fixed-timestep physics, dash/particles, Web Audio SFX, keyboard+touch controls, high score) plus FastAPI + SQLite leaderboard API & pytest tests inside Persistent Computer.
+- verify_project_build {{project_id, high_security?, run_playwright?, is_game?}}: runs real static AST/JSON checks, `pytest`, optional `tsc`/`vite build`, and optional headless Playwright desktop+mobile runtime checks against a Persistent Computer project and returns real exit codes and screenshots.
+- analyze_video_deep {{asset_id?, file_path?, transcribe?}}: runs deep frame-by-frame analysis using FFmpeg cuts, OpenCV optical flow, librosa BPM/beat grid, optional faster-whisper word timestamps, dominant palette, contact sheet PNG, and a director_blueprint JSON.
 - deploy_preview {{project_id?, target?("cloudflare-pages"|"vercel"|"github-pr")}}: generates an honest dry-run deploy bundle manifest & missing-token checklist for a Persistent Computer workspace (never claims live public deploy occurred).
 - browser_task_status {{task_id}}: checks active tabs, URL, state, and any pending user approval on a browser task.
 - list_resources {{category?, query?, skill_only?}}: lists saved documents, ZIP archives, code, and skills in HINA's Universal Resource Library.
@@ -161,7 +164,7 @@ Rules:
 8. Write thought as a short, first-person, present-tense narration of the next action.
 {_MOTION_CRAFT}
 Reply with JSON only, no prose, no code fences:
-{{"thought":string(1-2 sentences),"plan":[{{"title":string(<=70),"done":boolean}}](0-8 items),"calls":[{{"tool":"edit_video"|"motion_video"|"motion_title"|"storyboard"|"build_page"|"scaffold_fullstack_app"|"deploy_preview"|"code_project"|"computer_files"|"computer_read"|"computer_write"|"computer_edit"|"computer_grep"|"computer_exec"|"mcp_status"|"mcp_call_tool"|"browser_task"|"browser_task_status"|"list_resources"|"read_resource"|"read_archive_file"|"list_skills"|"activate_skill"|"save_memory"|"recall_memory"|"schedule_autopilot"|"review"|"web_search"|"read_url"|"recall","args":object}}](0-5),"done":boolean,"final":string(Markdown, only when done)}}"""
+{{"thought":string(1-2 sentences),"plan":[{{"title":string(<=70),"done":boolean}}](0-8 items),"calls":[{{"tool":"edit_video"|"motion_video"|"motion_title"|"storyboard"|"build_page"|"scaffold_fullstack_app"|"scaffold_playable_game"|"verify_project_build"|"analyze_video_deep"|"deploy_preview"|"code_project"|"computer_files"|"computer_read"|"computer_write"|"computer_edit"|"computer_grep"|"computer_exec"|"mcp_status"|"mcp_call_tool"|"browser_task"|"browser_task_status"|"list_resources"|"read_resource"|"read_archive_file"|"list_skills"|"activate_skill"|"save_memory"|"recall_memory"|"schedule_autopilot"|"review"|"web_search"|"read_url"|"recall","args":object}}](0-5),"done":boolean,"final":string(Markdown, only when done)}}"""
 
 _REVIEW_SYSTEM = f"""You are an exacting creative critic (senior motion designer, film director and web designer). Score the artifact 1-10 against the goal and professional craft standards.
 Be strict: 9-10 only for work a top studio would ship.
@@ -811,13 +814,25 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             if isinstance(s, dict)
         ]
         user_prompt = build_director_user_prompt(body, resolved_skills)
+        # Retrieve up to 3 verified past lessons from compounding memory so HINA adapts across sessions.
+        lesson_suffix = ""
+        try:
+            from ..memory.lessons import LessonsStore
+            l_store = LessonsStore()
+            hits = l_store.search(last_user_txt, limit=3) if (last_user_txt and hasattr(l_store, "search")) else l_store.list_recent(limit=3)
+            if hits:
+                lines = [f"- [{h.topic}] avoid: {h.failure_pattern[:120]} -> fix: {h.fix_pattern[:180]}" for h in hits[:3]]
+                lesson_suffix = "\n\nVerified past lessons (apply when relevant):\n" + "\n".join(lines)
+        except Exception:
+            lesson_suffix = ""
+        effective_system = _DIRECTOR_SYSTEM + lesson_suffix
 
         async def _stream():
             yield _sse_frame({"type": "model", "id": resolved_model, "skillsUsed": skills_used_receipt})
             yield _sse_frame({"type": "progress", "phase": "thinking", "chars": 0})
             task = asyncio.create_task(
                 llm.complete_raw_agentic(
-                    system_prompt=_DIRECTOR_SYSTEM,
+                    system_prompt=effective_system,
                     user_prompt=user_prompt,
                     max_tokens=8192,
                     reasoning_effort="medium",

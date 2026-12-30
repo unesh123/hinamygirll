@@ -35,11 +35,11 @@ const TOOLS: ToolName[] = [
   'list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill',
   'save_memory', 'recall_memory', 'schedule_autopilot',
   'computer_files', 'computer_read', 'computer_write', 'computer_edit', 'computer_grep', 'computer_exec', 'mcp_status', 'mcp_call_tool',
-  'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'deploy_preview',
+  'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'scaffold_playable_game', 'verify_project_build', 'analyze_video_deep', 'deploy_preview',
   'review', 'web_search', 'read_url', 'recall',
 ];
 const RESOURCE_TOOLS: ToolName[] = ['list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill'];
-const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot', 'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'deploy_preview'];
+const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot', 'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'scaffold_playable_game', 'verify_project_build', 'analyze_video_deep', 'deploy_preview'];
 const COMPUTER_TOOLS: ToolName[] = ['computer_files', 'computer_read', 'computer_write', 'computer_edit', 'computer_grep', 'computer_exec', 'mcp_status', 'mcp_call_tool'];
 const WEB_TOOLS: ToolName[] = ['web_search', 'read_url', 'recall'];
 const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page' | 'code_project', ArtifactKind> = {
@@ -190,6 +190,9 @@ function labelFor(tool: ToolName, args: Raw, artifacts: Artifact[]) {
   if (tool === 'browser_task') return `Launching browser task “${str(args.objective, 50)}”`;
   if (tool === 'browser_task_status') return `Checking browser task ${str(args.task_id, 24)}`;
   if (tool === 'scaffold_fullstack_app') return `Scaffolding full-stack React + FastAPI app “${str(args.app_name, 32) || 'workspace'}”`;
+  if (tool === 'scaffold_playable_game') return `Building playable game “${str(args.game_title, 32) || 'NEON DRIFT'}”`;
+  if (tool === 'verify_project_build') return `Running pytest & Playwright checks on “${str(args.project_id, 32) || 'project'}”`;
+  if (tool === 'analyze_video_deep') return `Analyzing video cuts, BPM & optical flow`;
   if (tool === 'deploy_preview') return `Preparing ${str(args.target, 24) || 'cloudflare-pages'} deploy manifest`;
   const noun = tool === 'motion_title' ? 'motion title' : tool === 'storyboard' ? 'storyboard' : 'web page';
   return `${verb} ${noun}${target ? ` “${target.title}”` : ''}`;
@@ -342,6 +345,74 @@ async function runPlatformTool(tool: ToolName, args: Raw, ctx: Ctx, projectId?: 
     return {
       summary: `Scaffolded ${d.fileCount} files in “${d.projectId}”`,
       notes: `scaffold_fullstack_app [${d.projectId}]: ${d.fileCount} files created (${d.files.slice(0, 12).join(', ')}, ...). Download ZIP: ${d.exportZipUrl}`,
+    };
+  }
+  if (tool === 'scaffold_playable_game') {
+    const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+    const gameTitle = str(args.game_title, 48).trim() || 'NEON DRIFT';
+    const res = await fetch(`${getBackendUrl()}/api/v1/build/scaffold-game`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        projectId: str(args.project_id, 64).trim() || undefined,
+        gameTitle,
+        accent: str(args.accent, 16).trim() || '#38bdf8',
+        secondary: str(args.secondary, 16).trim() || '#a78bfa',
+      }),
+    });
+    if (!res.ok) throw new Error(`Game scaffold failed (HTTP ${res.status}): ${(await res.text()).slice(0, 200)}`);
+    const d = (await res.json()) as { project_id: string; file_count: number; files: string[] };
+    return {
+      summary: `Built playable game “${gameTitle}” (${d.file_count} files)`,
+      notes: `scaffold_playable_game [${d.project_id}]: preview.html + leaderboard FastAPI + pytest ready (${d.files.join(', ')}). Run verify_project_build with is_game=true to verify canvas motion & pytest.`,
+    };
+  }
+  if (tool === 'verify_project_build') {
+    const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+    const pid = (str(args.project_id, 64).trim() || projectId || 'default').replace(/[^a-zA-Z0-9_-]/g, '-');
+    const res = await fetch(`${getBackendUrl()}/api/v1/build/verify-project`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        projectId: pid,
+        highSecurity: Boolean(args.high_security),
+        runPlaywright: args.run_playwright !== false,
+        isGame: Boolean(args.is_game),
+      }),
+    });
+    if (!res.ok) throw new Error(`Project verify failed (HTTP ${res.status}): ${(await res.text()).slice(0, 240)}`);
+    const d = (await res.json()) as {
+      passed: boolean;
+      execution_backend: string;
+      pytest?: { exit_code?: number; passed?: boolean; stdout?: string };
+      playwright?: { status?: string; passed?: boolean; canvas_changed?: boolean | null; overflow_desktop?: boolean; overflow_mobile?: boolean };
+    };
+    return {
+      summary: `${pid}: ${d.passed ? 'PASS' : 'FAIL'} · pytest=${d.pytest?.passed ? 'ok' : 'fail'}`,
+      notes: `verify_project_build [${pid}] backend=${d.execution_backend} passed=${d.passed} pytest_exit=${d.pytest?.exit_code ?? 'skipped'} pw=${d.playwright?.status ?? 'skipped'} canvas_changed=${String(d.playwright?.canvas_changed ?? 'n/a')}.`,
+    };
+  }
+  if (tool === 'analyze_video_deep') {
+    const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+    const res = await fetch(`${getBackendUrl()}/api/v1/video/analyze-deep`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        assetId: str(args.asset_id, 80).trim() || undefined,
+        filePath: str(args.file_path, 260).trim() || undefined,
+        transcribe: Boolean(args.transcribe),
+      }),
+    });
+    if (!res.ok) throw new Error(`Deep video analysis failed (HTTP ${res.status}): ${(await res.text()).slice(0, 240)}`);
+    const d = (await res.json()) as {
+      analysis_id: string;
+      director_blueprint: { bpm?: number; pacing?: string; recommended_cut_times_sec?: number[]; accent_color?: string; grade?: string };
+      contact_sheet?: { url?: string | null; frame_count?: number };
+    };
+    const bp = d.director_blueprint;
+    return {
+      summary: `Analyzed ${d.analysis_id} · ${bp.bpm ?? '?'} BPM · ${bp.pacing ?? 'medium'}`,
+      notes: `analyze_video_deep [${d.analysis_id}]: bpm=${bp.bpm ?? 'n/a'}, cuts=${(bp.recommended_cut_times_sec ?? []).join(',')}, grade=${bp.grade}, accent=${bp.accent_color}, contactSheet=${d.contact_sheet?.url ?? 'none'}.`,
     };
   }
   if (tool === 'deploy_preview') {

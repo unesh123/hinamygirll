@@ -1,0 +1,20 @@
+# Always-on auto-restart systemd service for Linux VPS deployment
+[Unit]
+Description=HINA AI FastAPI Backend
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hina
+WorkingDirectory=/opt/hina
+EnvironmentFile=/opt/hina/apps/api/.env.local
+ExecStart=/opt/hina/apps/api/.venv/bin/uvicorn hinaa_api.main:app --app-dir apps/api --host 127.0.0.1 --port 8000 --workers 4
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

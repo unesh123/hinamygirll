@@ -1,0 +1,41 @@
+# Render.com always-on Blueprint (zero laptop dependency, managed HTTPS + Postgres + Redis)
+services:
+  - type: web
+    name: hina-api
+    runtime: docker
+    dockerfilePath: ./infra/docker/Dockerfile.api
+    plan: standard
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hina-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: hina-redis
+          property: connectionString
+      - key: HINAA_ENABLED_PROVIDERS
+        value: xkiro,adaptionlabs,databricks,gemini
+      # Add secret keys privately in Render Dashboard (never commit keys here)
+
+  - type: redis
+    name: hina-redis
+    plan: starter
+    maxmemoryPolicy: allkeys-lru
+
+  - type: web
+    name: hina-web
+    runtime: static
+    buildCommand: npm --prefix apps/web-v2 ci && npm --prefix apps/web-v2 run build
+    staticPublishPath: ./apps/web-v2/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+databases:
+  - name: hina-postgres
+    plan: standard
+    databaseName: hina

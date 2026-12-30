@@ -760,6 +760,38 @@ class Settings(BaseSettings):
             "DATABRICKS_ALLOWED_MODELS", "HINAA_DATABRICKS_ALLOWED_MODELS"
         ),
     )
+    # Explicit manual-only opt-in OpenAI-compatible provider for user-approved open-weight / uncensored models.
+    # NEVER default primary, NEVER auto-fallback, and NEVER bypasses HINA tool approvals / sandbox / intent gates.
+    allow_manual_uncensored_models: bool = Field(
+        False,
+        validation_alias=AliasChoices(
+            "HINAA_ALLOW_MANUAL_UNCENSORED_MODELS", "ALLOW_MANUAL_UNCENSORED_MODELS"
+        ),
+    )
+    bypassed_api_key: SecretStr | None = Field(
+        None,
+        validation_alias=AliasChoices(
+            "BYPASSED_API_KEY", "HINAA_BYPASSED_API_KEY", "CUSTOM_UNCENSORED_API_KEY"
+        ),
+    )
+    bypassed_base_url: str = Field(
+        "https://api.bypassed.sh/v1",
+        validation_alias=AliasChoices(
+            "BYPASSED_BASE_URL", "HINAA_BYPASSED_BASE_URL", "CUSTOM_UNCENSORED_BASE_URL"
+        ),
+    )
+    bypassed_model: str = Field(
+        "deepseek-v4.1-flash-unlocked-free",
+        validation_alias=AliasChoices(
+            "BYPASSED_MODEL", "HINAA_BYPASSED_MODEL", "CUSTOM_UNCENSORED_MODEL"
+        ),
+    )
+    bypassed_allowed_models_raw: str = Field(
+        "deepseek-v4.1-flash-unlocked-free",
+        validation_alias=AliasChoices(
+            "BYPASSED_ALLOWED_MODELS", "HINAA_BYPASSED_ALLOWED_MODELS"
+        ),
+    )
     # CanTrustAI Gateway — high-speed DeepSeek and Claude models
     cantrust_api_key: SecretStr | None = Field(
         None,
@@ -2684,6 +2716,39 @@ class Settings(BaseSettings):
         ):
             allowed = ", ".join(self.databricks_allowed_models)
             raise ValueError(f"Databricks model is not in DATABRICKS_ALLOWED_MODELS: {allowed}")
+        return model
+
+    @property
+    def bypassed_configured(self) -> bool:
+        return bool(
+            self.allow_manual_uncensored_models
+            and self.bypassed_api_key
+            and self.bypassed_api_key.get_secret_value()
+            and (self.bypassed_base_url or "").strip()
+        )
+
+    @property
+    def active_bypassed_base_url(self) -> str:
+        return (self.bypassed_base_url or "https://api.bypassed.sh/v1").strip().rstrip("/")
+
+    @property
+    def bypassed_allowed_models(self) -> list[str]:
+        configured = [m.strip() for m in self.bypassed_allowed_models_raw.split(",") if m.strip()]
+        models = configured or [self.bypassed_model]
+        if self.bypassed_model and self.bypassed_model not in models:
+            models.insert(0, self.bypassed_model)
+        return list(dict.fromkeys(models))
+
+    def resolve_bypassed_model(self, requested: str | None = None) -> str:
+        if not self.allow_manual_uncensored_models:
+            raise ValueError("Manual uncensored provider slot is disabled (set HINAA_ALLOW_MANUAL_UNCENSORED_MODELS=true).")
+        raw = (requested or "").strip()
+        if raw.lower().startswith("bypassed/"):
+            raw = raw.split("/", 1)[1].strip()
+        model = raw or self.bypassed_model
+        if "*" not in self.bypassed_allowed_models and model not in self.bypassed_allowed_models:
+            allowed = ", ".join(self.bypassed_allowed_models)
+            raise ValueError(f"Model '{model}' is not in BYPASSED_ALLOWED_MODELS: {allowed}")
         return model
 
     @property

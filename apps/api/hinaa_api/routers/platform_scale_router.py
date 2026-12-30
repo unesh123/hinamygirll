@@ -11,9 +11,18 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..builder.fullstack_scaffold import scaffold_fullstack_project
+from ..builder.game_scaffold import scaffold_playable_game
+from ..builder.project_runner import verify_computer_project
 from ..computer.service import get_computer_service
 from ..deploy.adapters import DeployTarget, build_deploy_manifest, list_deploy_providers
 from ..jobs.queue_service import JobKind, get_job_queue
+from ..media.deep_video_analyzer import (
+    analyze_video_deep,
+    get_analysis_contact_sheet_path,
+    probe_video_ml_capabilities,
+)
+from ..memory.lessons import LessonsStore
+from ..music.pipeline import resolve_confined_media_path, resolve_media_asset_path
 from ..persistence.resource_auth import resolve_verified_owner
 
 router = APIRouter(tags=["Full-Stack Builder, Queue & Deploy"])
@@ -187,3 +196,166 @@ async def deploy_preview(request: Request, body: DeployPreviewIn) -> dict[str, A
             detail=f"Live API upload for {manifest['targetName']} requires explicit staging approval. Dry-run manifest verified.",
         )
     return {"status": "ok", "manifest": manifest}
+
+
+# ── Playable Game Scaffolder & Real Build/Test/Playwright Runner ─────────────
+class ScaffoldGameIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    projectId: str | None = None
+    gameTitle: str = Field(default="NEON DRIFT", min_length=1, max_length=48)
+    accent: str = Field(default="#38bdf8", max_length=16)
+    secondary: str = Field(default="#a78bfa", max_length=16)
+    conversationId: str | None = None
+
+
+class VerifyProjectIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    projectId: str = Field(..., min_length=1, max_length=80)
+    highSecurity: bool = False
+    runPlaywright: bool = True
+    isGame: bool = False
+
+
+@router.post("/api/v1/build/scaffold-game")
+@router.post("/v1/build/scaffold-game")
+async def build_scaffold_game(request: Request, body: ScaffoldGameIn) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    res = scaffold_playable_game(
+        tenant_id=tenant_id,
+        user_id=user_id,
+        project_id=body.projectId or body.gameTitle,
+        game_title=body.gameTitle,
+        accent=body.accent,
+        secondary=body.secondary,
+        conversation_id=body.conversationId,
+    )
+    return {"status": "ok", **res}
+
+
+@router.post("/api/v1/build/verify-project")
+@router.post("/v1/build/verify-project")
+async def build_verify_project(request: Request, body: VerifyProjectIn) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    res = await asyncio.to_thread(
+        verify_computer_project,
+        tenant_id=tenant_id,
+        user_id=user_id,
+        project_id=body.projectId,
+        high_security=body.highSecurity,
+        run_playwright=body.runPlaywright,
+        is_game=body.isGame,
+    )
+    if res.get("status") == "blocked":
+        raise HTTPException(status_code=503, detail=res.get("error") or "Docker sandbox unavailable.")
+    if res.get("status") == "error":
+        raise HTTPException(status_code=404, detail=res.get("error") or "Project not found.")
+    return res
+
+
+# ── Deep Video Analyzer (FFmpeg + OpenCV + Librosa + Faster-Whisper) ─────────
+class AnalyzeVideoIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    assetId: str | None = None
+    filePath: str | None = None
+    transcribe: bool = False
+    whisperModel: str = Field(default="tiny", max_length=24)
+    sceneThreshold: float = Field(default=0.28, ge=0.1, le=0.8)
+
+
+@router.get("/api/v1/video/capabilities")
+@router.get("/v1/video/capabilities")
+async def video_capabilities() -> dict[str, Any]:
+    return {"status": "ok", "capabilities": probe_video_ml_capabilities()}
+
+
+@router.post("/api/v1/video/analyze-deep")
+@router.post("/v1/video/analyze-deep")
+async def video_analyze_deep(request: Request, body: AnalyzeVideoIn) -> dict[str, Any]:
+    tenant_id, _user_id = resolve_verified_owner(request)
+    target = None
+    if body.assetId:
+        target, _ = resolve_media_asset_path(body.assetId, tenant_id)
+        if not target:
+            raise HTTPException(status_code=404, detail=f"Video asset '{body.assetId}' not found.")
+    elif body.filePath:
+        target = resolve_confined_media_path(body.filePath, code="BAD_VIDEO_PATH", label="Video")
+    else:
+        raise HTTPException(status_code=400, detail="Provide assetId or filePath.")
+    try:
+        return await asyncio.to_thread(
+            analyze_video_deep,
+            video_path=target,
+            transcribe=body.transcribe,
+            whisper_model=body.whisperModel,
+            scene_threshold=body.sceneThreshold,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/api/v1/video/analyses/{analysis_id}/contact-sheet")
+@router.get("/v1/video/analyses/{analysis_id}/contact-sheet")
+async def video_analysis_contact_sheet(analysis_id: str) -> FileResponse:
+    try:
+        path = get_analysis_contact_sheet_path(analysis_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return FileResponse(path=str(path), media_type="image/png", filename=f"{analysis_id}-contact-sheet.png")
+
+
+# ── Continuous Learning Lessons (wraps existing SQLite FTS5 LessonsStore) ────
+class LessonIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    topic: str = Field(..., min_length=1, max_length=120)
+    failurePattern: str = Field(..., min_length=1, max_length=600)
+    fixPattern: str = Field(..., min_length=1, max_length=800)
+
+
+@router.get("/api/v1/learning/lessons")
+@router.get("/v1/learning/lessons")
+async def list_learning_lessons(q: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100)) -> dict[str, Any]:
+    store = LessonsStore()
+    if q.strip() and hasattr(store, "search"):
+        records = store.search(q.strip(), limit=limit)
+    else:
+        records = store.list_recent(limit=limit)
+    items = [
+        {
+            "id": r.id,
+            "topic": r.topic,
+            "failure_pattern": r.failure_pattern,
+            "fix_pattern": r.fix_pattern,
+            "hits": r.hits,
+            "score": round(float(r.score), 3),
+            "created_at": r.created_at,
+            "last_used_at": r.last_used_at,
+        }
+        for r in records
+    ]
+    return {"status": "ok", "items": items}
+
+
+@router.post("/api/v1/learning/lessons", status_code=201)
+@router.post("/v1/learning/lessons", status_code=201)
+async def capture_learning_lesson(body: LessonIn) -> dict[str, Any]:
+    store = LessonsStore()
+    lesson_id = store.record_lesson(
+        topic=body.topic,
+        failure_pattern=body.failurePattern,
+        fix_pattern=body.fixPattern,
+    )
+    return {"status": "ok", "id": lesson_id}
+
+
+@router.delete("/api/v1/learning/lessons/{lesson_id}")
+@router.delete("/v1/learning/lessons/{lesson_id}")
+async def delete_learning_lesson(lesson_id: int) -> dict[str, Any]:
+    store = LessonsStore()
+    with store._connect() as conn:
+        cur = conn.execute("DELETE FROM lessons WHERE id = ?", (lesson_id,))
+        deleted = cur.rowcount
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Lesson {lesson_id} not found.")
+    return {"status": "ok", "deleted": lesson_id}

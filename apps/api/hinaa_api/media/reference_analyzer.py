@@ -196,13 +196,16 @@ def analyze_reference_video(
     *,
     asset_id: str | None = None,
     file_path: str | None = None,
+    _verified_path: Path | None = None,
     scene_threshold: float = 0.28,
     sample_count: int = 24,
     tenant_id: str = "default_tenant",
 ) -> dict[str, Any]:
     """Analyze a reference video and return a structured `ReferenceStyleProfile` dict."""
     target: Path | None = None
-    if asset_id:
+    if _verified_path is not None:
+        target = _verified_path.resolve()
+    elif asset_id:
         target, _ = resolve_media_asset_path(asset_id, tenant_id)
         if not target:
             raise HinaaError("ASSET_NOT_FOUND", f"Reference video asset '{asset_id}' not found.", 404, False)

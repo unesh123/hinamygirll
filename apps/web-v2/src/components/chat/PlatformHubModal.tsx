@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Brain, CalendarClock, Globe, Loader2, Pause, Play, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { Brain, CalendarClock, Globe, Loader2, Pause, Play, Plus, RefreshCw, Search, Server, Trash2, X } from 'lucide-react';
+import { authHeaders, getBackendUrl } from '@/lib/backend';
 import {
   controlAutopilotSchedule,
   createAutopilotSchedule,
@@ -25,7 +26,31 @@ interface Props {
   projectId: string;
 }
 
-type Tab = 'memory' | 'autopilot' | 'browser';
+type Tab = 'memory' | 'autopilot' | 'browser' | 'ops';
+
+interface QueueJobRow {
+  jobId: string;
+  kind: string;
+  status: string;
+  phase?: string;
+  progress?: number;
+  hasArtifact?: boolean;
+}
+
+interface DeployProviderRow {
+  id: string;
+  name: string;
+  configured: boolean;
+  missingEnv: string[];
+}
+
+interface LessonRow {
+  id: number;
+  topic: string;
+  failure_pattern: string;
+  fix_pattern: string;
+  hits: number;
+}
 
 export default function PlatformHubModal({ onClose, projectId }: Props) {
   const [tab, setTab] = useState<Tab>('memory');
@@ -51,6 +76,66 @@ export default function PlatformHubModal({ onClose, projectId }: Props) {
   const [brObjective, setBrObjective] = useState('');
   const [brUrl, setBrUrl] = useState('');
   const [brTasks, setBrTasks] = useState<BrowserTaskSummary[]>([]);
+
+  // Ops & Scale state
+  const [queueJobs, setQueueJobs] = useState<QueueJobRow[]>([]);
+  const [deployProviders, setDeployProviders] = useState<DeployProviderRow[]>([]);
+  const [videoCaps, setVideoCaps] = useState<Record<string, boolean>>({});
+  const [lessons, setLessons] = useState<LessonRow[]>([]);
+  const [lessonTopic, setLessonTopic] = useState('');
+  const [lessonAvoid, setLessonAvoid] = useState('');
+  const [lessonFix, setLessonFix] = useState('');
+
+  const refreshOps = useCallback(async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const base = getBackendUrl();
+      const hdrs = authHeaders();
+      const [qRes, dRes, vRes, lRes] = await Promise.all([
+        fetch(`${base}/api/v1/queue/jobs?limit=20`, { headers: hdrs }),
+        fetch(`${base}/api/v1/deploy/providers`, { headers: hdrs }),
+        fetch(`${base}/api/v1/video/capabilities`, { headers: hdrs }),
+        fetch(`${base}/api/v1/learning/lessons?limit=20`, { headers: hdrs }),
+      ]);
+      if (qRes.ok) setQueueJobs(((await qRes.json()) as { jobs?: QueueJobRow[] }).jobs ?? []);
+      if (dRes.ok) setDeployProviders(((await dRes.json()) as { providers?: DeployProviderRow[] }).providers ?? []);
+      if (vRes.ok) setVideoCaps(((await vRes.json()) as { capabilities?: Record<string, boolean> }).capabilities ?? {});
+      if (lRes.ok) setLessons(((await lRes.json()) as { items?: LessonRow[] }).items ?? []);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const handleSaveLesson = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lessonTopic.trim() || !lessonAvoid.trim() || !lessonFix.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch(`${getBackendUrl()}/api/v1/learning/lessons`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({
+          topic: lessonTopic.trim(),
+          failurePattern: lessonAvoid.trim(),
+          fixPattern: lessonFix.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error(`Save lesson failed (HTTP ${res.status})`);
+      setLessonTopic('');
+      setLessonAvoid('');
+      setLessonFix('');
+      setNotice('Verified lesson saved to compounding memory.');
+      await refreshOps();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const refreshMemory = useCallback(async (q = '') => {
     setBusy(true);
@@ -86,7 +171,8 @@ export default function PlatformHubModal({ onClose, projectId }: Props) {
   useEffect(() => {
     if (tab === 'memory') void refreshMemory();
     else if (tab === 'autopilot') void refreshAutopilot();
-  }, [tab, refreshMemory, refreshAutopilot]);
+    else if (tab === 'ops') void refreshOps();
+  }, [tab, refreshMemory, refreshAutopilot, refreshOps]);
 
   const handleAddMemory = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,6 +248,7 @@ export default function PlatformHubModal({ onClose, projectId }: Props) {
               ['memory', 'Memory', Brain],
               ['autopilot', 'Autopilot', CalendarClock],
               ['browser', 'Browser Tasks', Globe],
+              ['ops', 'Ops & Scale', Server],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
@@ -179,7 +266,7 @@ export default function PlatformHubModal({ onClose, projectId }: Props) {
             ))}
           </div>
           <button
-            onClick={() => (tab === 'memory' ? void refreshMemory(memQuery) : tab === 'autopilot' ? void refreshAutopilot() : undefined)}
+            onClick={() => (tab === 'memory' ? void refreshMemory(memQuery) : tab === 'autopilot' ? void refreshAutopilot() : tab === 'ops' ? void refreshOps() : undefined)}
             disabled={busy}
             className="btn-ghost ml-auto !px-2 !py-1 text-xs"
             title="Refresh"
@@ -387,6 +474,108 @@ export default function PlatformHubModal({ onClose, projectId }: Props) {
                   ))
                 )}
               </div>
+            </>
+          )}
+
+          {tab === 'ops' && (
+            <>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <section className="hairline space-y-2 rounded-xl border bg-bg/50 p-3">
+                  <h3 className="label-mono">Deploy Readiness ({deployProviders.length})</h3>
+                  {deployProviders.length === 0 ? (
+                    <p className="text-xs text-faint">No deploy adapters reported.</p>
+                  ) : (
+                    deployProviders.map((p) => (
+                      <div key={p.id} className="hairline flex items-center justify-between gap-2 rounded-lg border bg-surface/60 px-2.5 py-2 text-xs">
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-ink">{p.name}</div>
+                          {!p.configured && p.missingEnv.length > 0 && (
+                            <div className="truncate font-mono text-[10px] text-faint">needs {p.missingEnv.join(', ')}</div>
+                          )}
+                        </div>
+                        <span className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] uppercase ${p.configured ? 'bg-ok/15 text-ok' : 'bg-warn/15 text-warn'}`}>
+                          {p.configured ? 'Ready' : 'Dry-Run'}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </section>
+
+                <section className="hairline space-y-2 rounded-xl border bg-bg/50 p-3">
+                  <h3 className="label-mono">Video & Audio ML Engines</h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.entries(videoCaps).map(([name, ok]) => (
+                      <span
+                        key={name}
+                        className={`rounded-md border px-2 py-1 font-mono text-[10px] ${ok ? 'border-ok/30 bg-ok/10 text-ok' : 'border-line/20 bg-line/5 text-faint'}`}
+                      >
+                        {name}: {ok ? 'live' : 'missing'}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-faint">
+                    Deep reel analyzer combines FFmpeg cuts, OpenCV optical flow, librosa BPM/beats, and optional faster-whisper transcripts.
+                  </p>
+                </section>
+              </div>
+
+              <section className="hairline space-y-2 rounded-xl border bg-bg/50 p-3">
+                <h3 className="label-mono">Async Background Queue ({queueJobs.length})</h3>
+                {queueJobs.length === 0 ? (
+                  <p className="py-2 text-xs text-faint">No background render/verify jobs queued yet.</p>
+                ) : (
+                  queueJobs.slice(0, 10).map((j) => (
+                    <div key={j.jobId} className="hairline flex items-center justify-between gap-2 rounded-lg border bg-surface/60 px-3 py-2 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-mono text-[11px] text-ink">{j.jobId} · {j.kind}</div>
+                        <div className="text-[10px] text-faint">{j.phase ?? 'queued'} ({j.progress ?? 0}%)</div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {j.hasArtifact && (
+                          <a
+                            href={`${getBackendUrl()}/api/v1/queue/jobs/${j.jobId}/artifact`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] font-medium text-accent hover:underline"
+                          >
+                            Artifact
+                          </a>
+                        )}
+                        <span className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase ${j.status === 'completed' ? 'bg-ok/15 text-ok' : j.status === 'failed' ? 'bg-err/15 text-err' : 'bg-accent/15 text-accent'}`}>
+                          {j.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </section>
+
+              <section className="hairline space-y-2.5 rounded-xl border bg-bg/50 p-3">
+                <h3 className="label-mono">Learned Lessons ({lessons.length})</h3>
+                <form onSubmit={(e) => void handleSaveLesson(e)} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <input value={lessonTopic} onChange={(e) => setLessonTopic(e.target.value)} placeholder="Topic (e.g. vite-build)" className="field !text-xs" required />
+                  <input value={lessonAvoid} onChange={(e) => setLessonAvoid(e.target.value)} placeholder="Failure pattern to avoid" className="field !text-xs" required />
+                  <div className="flex gap-1.5">
+                    <input value={lessonFix} onChange={(e) => setLessonFix(e.target.value)} placeholder="Verified fix" className="field min-w-0 flex-1 !text-xs" required />
+                    <button type="submit" disabled={busy} className="btn-primary shrink-0 !px-2.5 !py-1 text-xs">Save</button>
+                  </div>
+                </form>
+                {lessons.length === 0 ? (
+                  <p className="py-1 text-xs text-faint">No learned failure→fix lessons stored yet.</p>
+                ) : (
+                  lessons.slice(0, 8).map((l) => (
+                    <div key={l.id} className="hairline rounded-lg border bg-surface/60 px-3 py-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] uppercase text-accent">{l.topic}</span>
+                        <span className="font-mono text-[10px] text-faint">hits: {l.hits}</span>
+                      </div>
+                      <div className="mt-1 text-ink">
+                        <span className="text-faint">Avoid:</span> {l.failure_pattern} <span className="text-faint">→ Fix:</span> {l.fix_pattern}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </section>
             </>
           )}
         </div>

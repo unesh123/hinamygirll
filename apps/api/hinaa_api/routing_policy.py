@@ -38,6 +38,7 @@ PRIMARY_XKIRO_MODEL = "openai/gpt-6.2-sol"
 PRIMARY_GEMINI_PROVIDER = "gemini"
 PRIMARY_ADAPTIONLABS_PROVIDER = "adaptionlabs"
 PRIMARY_DATABRICKS_PROVIDER = "databricks"
+OPTIN_BYPASSED_PROVIDER = "bypassed"
 
 # Provider ids that may serve as the primary brain, and the model each one is
 # locked to when the owner did not name one explicitly.
@@ -434,6 +435,37 @@ def resolve_user_facing_primary(
                 user_action_required=True,
             )
         return raw_mode, requested_model, None
+
+    # Explicit manual-only opt-in uncensored/open-weight provider slot.
+    # NEVER auto-selected, NEVER silent fallback, and NEVER bypasses safety/tool-approval gates.
+    if raw_mode == OPTIN_BYPASSED_PROVIDER:
+        if not getattr(settings, "allow_manual_uncensored_models", False):
+            raise HinaaError(
+                "PROVIDER_OPTIN_DISABLED",
+                "Manual uncensored provider slot is disabled. Set HINAA_ALLOW_MANUAL_UNCENSORED_MODELS=true and BYPASSED_API_KEY in apps/api/.env.local to opt in.",
+                status_code=403,
+                retryable=False,
+                user_action_required=True,
+            )
+        if not getattr(settings, "bypassed_configured", False):
+            raise HinaaError(
+                "PROVIDER_UNAVAILABLE",
+                "Manual opt-in provider 'bypassed' requires BYPASSED_API_KEY in apps/api/.env.local.",
+                status_code=503,
+                retryable=False,
+                user_action_required=True,
+            )
+        try:
+            resolved_bp = settings.resolve_bypassed_model(requested_model)
+        except ValueError as exc:
+            raise HinaaError(
+                "PROVIDER_MODEL_NOT_ALLOWED",
+                str(exc),
+                status_code=400,
+                retryable=False,
+                user_action_required=True,
+            ) from exc
+        return OPTIN_BYPASSED_PROVIDER, resolved_bp, f"via Bypassed opt-in ({resolved_bp})"
 
     if is_denylisted_provider(raw_mode) or (requested_model and is_hard_denylisted_model(requested_model)):
         raise HinaaError(
