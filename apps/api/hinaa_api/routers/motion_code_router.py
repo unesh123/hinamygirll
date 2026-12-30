@@ -131,6 +131,9 @@ Tools (each call runs in parallel with the others in the same step):
 - computer_write {{path, content, project_id?}}: writes/updates a real file in HINA's Persistent Personal Computer workspace.
 - computer_exec {{command, project_id?}}: executes a command inside the workspace's isolated Docker sandbox and returns real exit_code, stdout, stderr, and backend receipt (fails closed if Docker is unavailable; never silently runs on host).
 - mcp_status {{}}: lists connected external MCP servers and their live discovered tools.
+- mcp_call_tool {{server, tool, arguments?}}: executes a discovered tool on an enabled trusted MCP server (untrusted servers fail closed with TOOL_CONFIRMATION_REQUIRED — never bypass).
+- browser_task {{objective, start_url?}}: starts an isolated browser automation task via HINA's Browser Service (returns taskId and state).
+- browser_task_status {{task_id}}: checks active tabs, URL, state, and any pending user approval on a browser task.
 - list_resources {{category?, query?, skill_only?}}: lists saved documents, ZIP archives, code, and skills in HINA's Universal Resource Library.
 - read_resource {{resource_id, offset?, limit?}}: reads full or paginated extracted text of an uploaded document or skill (`res-*`).
 - read_archive_file {{resource_id, path}}: reads a specific source file inside an uploaded ZIP archive (`res-*`).
@@ -154,7 +157,7 @@ Rules:
 8. Write thought as a short, first-person, present-tense narration of the next action.
 {_MOTION_CRAFT}
 Reply with JSON only, no prose, no code fences:
-{{"thought":string(1-2 sentences),"plan":[{{"title":string(<=70),"done":boolean}}](0-8 items),"calls":[{{"tool":"edit_video"|"motion_video"|"motion_title"|"storyboard"|"build_page"|"code_project"|"computer_files"|"computer_read"|"computer_write"|"computer_exec"|"mcp_status"|"list_resources"|"read_resource"|"read_archive_file"|"list_skills"|"activate_skill"|"save_memory"|"recall_memory"|"schedule_autopilot"|"review"|"web_search"|"read_url"|"recall","args":object}}](0-5),"done":boolean,"final":string(Markdown, only when done)}}"""
+{{"thought":string(1-2 sentences),"plan":[{{"title":string(<=70),"done":boolean}}](0-8 items),"calls":[{{"tool":"edit_video"|"motion_video"|"motion_title"|"storyboard"|"build_page"|"code_project"|"computer_files"|"computer_read"|"computer_write"|"computer_exec"|"mcp_status"|"mcp_call_tool"|"browser_task"|"browser_task_status"|"list_resources"|"read_resource"|"read_archive_file"|"list_skills"|"activate_skill"|"save_memory"|"recall_memory"|"schedule_autopilot"|"review"|"web_search"|"read_url"|"recall","args":object}}](0-5),"done":boolean,"final":string(Markdown, only when done)}}"""
 
 _REVIEW_SYSTEM = f"""You are an exacting creative critic (senior motion designer, film director and web designer). Score the artifact 1-10 against the goal and professional craft standards.
 Be strict: 9-10 only for work a top studio would ship.

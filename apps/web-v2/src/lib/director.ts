@@ -11,8 +11,8 @@ import {
 } from '@/lib/agent';
 import { runCodingProject } from '@/lib/codingTool';
 import { execInProject, listProjectFiles, readProjectFile, writeProjectFile } from '@/lib/computerClient';
-import { listMcpStatus } from '@/lib/mcpClient';
-import { createAutopilotSchedule, createMemory, searchMemories, type MemoryItem, type MemoryScope, type MemoryType } from '@/lib/platformClient';
+import { callMcpTool, listMcpStatus } from '@/lib/mcpClient';
+import { createAutopilotSchedule, createBrowserTask, createMemory, getBrowserTask, searchMemories, type MemoryItem, type MemoryScope, type MemoryType } from '@/lib/platformClient';
 import { activateSkill, listActiveSkills, listResources, readResourceContent, verifySkillOutcome } from '@/lib/resourceClient';
 import { makeEdit, revealMove } from '@/lib/editTool';
 import { isVideoData, loadBrand, makeVideo, prepareMedia, type VideoMedia } from '@/lib/videoTool';
@@ -34,12 +34,13 @@ const TOOLS: ToolName[] = [
   'edit_video', 'motion_video', 'motion_title', 'storyboard', 'build_page', 'code_project',
   'list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill',
   'save_memory', 'recall_memory', 'schedule_autopilot',
-  'computer_files', 'computer_read', 'computer_write', 'computer_exec', 'mcp_status',
+  'computer_files', 'computer_read', 'computer_write', 'computer_exec', 'mcp_status', 'mcp_call_tool',
+  'browser_task', 'browser_task_status',
   'review', 'web_search', 'read_url', 'recall',
 ];
 const RESOURCE_TOOLS: ToolName[] = ['list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill'];
-const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot'];
-const COMPUTER_TOOLS: ToolName[] = ['computer_files', 'computer_read', 'computer_write', 'computer_exec', 'mcp_status'];
+const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot', 'browser_task', 'browser_task_status'];
+const COMPUTER_TOOLS: ToolName[] = ['computer_files', 'computer_read', 'computer_write', 'computer_exec', 'mcp_status', 'mcp_call_tool'];
 const WEB_TOOLS: ToolName[] = ['web_search', 'read_url', 'recall'];
 const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page' | 'code_project', ArtifactKind> = {
   edit_video: 'video',
@@ -183,6 +184,9 @@ function labelFor(tool: ToolName, args: Raw, artifacts: Artifact[]) {
   if (tool === 'computer_write') return `Writing ${str(args.path, 60) || 'file'} to workspace`;
   if (tool === 'computer_exec') return `Running “${str(args.command, 50)}” in sandbox`;
   if (tool === 'mcp_status') return 'Checking connected MCP servers & tools';
+  if (tool === 'mcp_call_tool') return `Calling MCP tool ${str(args.server, 24)}.${str(args.tool, 32)}`;
+  if (tool === 'browser_task') return `Launching browser task “${str(args.objective, 50)}”`;
+  if (tool === 'browser_task_status') return `Checking browser task ${str(args.task_id, 24)}`;
   const noun = tool === 'motion_title' ? 'motion title' : tool === 'storyboard' ? 'storyboard' : 'web page';
   return `${verb} ${noun}${target ? ` “${target.title}”` : ''}`;
 }
@@ -305,6 +309,25 @@ async function runPlatformTool(tool: ToolName, args: Raw, ctx: Ctx, projectId?: 
       notes: `recall_memory “${q}”:\n${untrusted(lines)}`,
     };
   }
+  if (tool === 'browser_task') {
+    const objective = str(args.objective, 500).trim() || ctx.goal.slice(0, 300);
+    const startUrl = str(args.start_url, 1500).trim() || str(args.url, 1500).trim() || undefined;
+    const task = await createBrowserTask(objective, startUrl);
+    return {
+      summary: `Browser task ${task.taskId} (${task.state})`,
+      notes: `browser_task [${task.taskId}]: state=${task.state}, startUrl=${task.startUrl ?? 'none'}, objective="${task.objective}". Check progress with browser_task_status or Chat -> Memory -> Browser.`,
+    };
+  }
+  if (tool === 'browser_task_status') {
+    const taskId = str(args.task_id, 80).trim();
+    if (!taskId) throw new Error('browser_task_status requires task_id.');
+    const task = await getBrowserTask(taskId);
+    const pending = task.pendingApproval ? ` | pendingApproval: ${task.pendingApproval.reason ?? 'user confirmation required'}` : '';
+    return {
+      summary: `${task.taskId}: ${task.state}${task.tabs?.length ? ` · ${task.tabs.length} tab(s)` : ''}`,
+      notes: `browser_task_status [${task.taskId}]: state=${task.state}, url=${task.currentUrl ?? 'none'}, tabs=${task.tabs?.length ?? 0}${pending}`,
+    };
+  }
   const name = str(args.name, 100).trim() || 'Scheduled HINA Task';
   const goal = str(args.goal, 1000).trim() || ctx.goal;
   const intervalMinutes = typeof args.interval_minutes === 'number' ? Math.max(1, Math.round(args.interval_minutes)) : 60;
@@ -334,6 +357,28 @@ async function runComputerTool(tool: ToolName, args: Raw, projectId?: string, co
     return {
       summary: `${st.counts.connected ?? 0}/${st.total} MCP connected`,
       notes: `mcp_status:\n${lines.join('\n')}`,
+    };
+  }
+  if (tool === 'mcp_call_tool') {
+    const server = str(args.server, 64).trim();
+    const toolName = str(args.tool, 100).trim();
+    if (!server || !toolName) throw new Error('mcp_call_tool requires server and tool.');
+    const toolArgs = args.arguments && typeof args.arguments === 'object' && !Array.isArray(args.arguments) ? (args.arguments as Record<string, unknown>) : {};
+    const out = await callMcpTool({
+      server,
+      tool: toolName,
+      arguments: toolArgs,
+      confirmed: false,
+      approvalSource: 'model',
+    });
+    const textBlocks = (out.result?.content ?? [])
+      .map((b) => (typeof b?.text === 'string' ? b.text : ''))
+      .filter(Boolean)
+      .join('\n');
+    const serialized = textBlocks || JSON.stringify(out.result ?? {}).slice(0, 4000);
+    return {
+      summary: `${out.server}.${out.tool} ${out.isError ? 'returned error' : 'succeeded'}`,
+      notes: `mcp_call_tool [${out.server}.${out.tool}] isError=${out.isError}:\n${untrusted(serialized.slice(0, 8000))}`,
     };
   }
   const pid = (str(args.project_id, 64).trim() || projectId || 'default').replace(/[^a-zA-Z0-9_-]/g, '-');

@@ -99,3 +99,31 @@ export async function deleteMcpServer(name: string): Promise<void> {
   });
   await jsonOrThrow(res, `Delete ${name}`);
 }
+
+export interface McpCallResult {
+  server: string;
+  tool: string;
+  isError: boolean;
+  result: { content?: { type?: string; text?: string }[]; [key: string]: unknown };
+}
+
+export async function callMcpTool(input: {
+  server: string;
+  tool: string;
+  arguments?: Record<string, unknown>;
+  confirmed?: boolean;
+  approvalSource?: 'model' | 'user';
+}): Promise<McpCallResult> {
+  const res = await fetch(api('/mcp/tools/call'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({
+      server: input.server,
+      tool: input.tool,
+      arguments: input.arguments ?? {},
+      confirmed: Boolean(input.confirmed),
+      approvalSource: input.approvalSource ?? 'model',
+    }),
+  });
+  return jsonOrThrow<McpCallResult>(res, `MCP call ${input.server}.${input.tool}`);
+}
