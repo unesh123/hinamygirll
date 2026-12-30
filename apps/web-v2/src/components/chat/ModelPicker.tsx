@@ -37,12 +37,22 @@ function Row({ m, active, recommended, onPick }: { m: ModelInfo; active: boolean
   );
 }
 
+const isFrontierModel = (m: ModelInfo): boolean => {
+  const s = `${m.id} ${m.name}`.toLowerCase();
+  // Exclude small/budget tiers from default Frontier view
+  if (/(?:^|[-_/.\s])(?:mini|nano|lite|8b|7b|3b|12b|14b|20b|27b)(?:$|[-_/.\s])/.test(s)) return false;
+  return /(gpt-6|gpt-5|o3|o4|claude|opus|sonnet|gemini-4|gemini-2\.5-pro|deepseek-v4|deepseek-r1|deepseek-v3|sea-lion|397b|405b|llama-4|glm-5|grok|kimi|qwen3)/i.test(s);
+};
+
 export default function ModelPicker({ provider, model, setModel }: { provider: ProviderStatus; model: string; setModel: (m: string) => void }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [freeOnly, setFreeOnly] = useState(false);
+  const [frontierOnly, setFrontierOnly] = useState(true);
   const box = useRef<HTMLDivElement>(null);
   const readyModels = useMemo(() => provider.models.filter((m) => m.usable), [provider.models]);
+  const frontierModels = useMemo(() => readyModels.filter(isFrontierModel), [readyModels]);
+  const visiblePool = useMemo(() => (frontierOnly && frontierModels.length > 0 ? frontierModels : readyModels), [frontierOnly, frontierModels, readyModels]);
   const current = readyModels.find((m) => m.id === model);
 
   useEffect(() => {
@@ -59,11 +69,11 @@ export default function ModelPicker({ provider, model, setModel }: { provider: P
 
   const groups = useMemo(() => {
     const term = q.trim().toLowerCase();
-    const list = readyModels.filter((m) => (!freeOnly || m.tier === 'free') && (!term || `${m.name} ${m.id} ${m.vendor}`.toLowerCase().includes(term)));
+    const list = (term ? readyModels : visiblePool).filter((m) => (!freeOnly || m.tier === 'free') && (!term || `${m.name} ${m.id} ${m.vendor}`.toLowerCase().includes(term)));
     const map = new Map<string, ModelInfo[]>();
-    for (const m of list) map.set(m.vendor, [...(map.get(m.vendor) ?? []), m]);
-    return [...map.entries()].sort((a, b) => Number(b[1].some((m) => m.usable)) - Number(a[1].some((m) => m.usable)) || a[0].localeCompare(b[0]));
-  }, [readyModels, q, freeOnly]);
+    for (const m of list) map.set('HINA Cloud', [...(map.get('HINA Cloud') ?? []), m]);
+    return [...map.entries()];
+  }, [readyModels, visiblePool, q, freeOnly]);
 
   if (!readyModels.length) {
     return (
@@ -97,6 +107,9 @@ export default function ModelPicker({ provider, model, setModel }: { provider: P
           <div className="hairline flex items-center gap-2 border-b px-3 py-2">
             <Search size={13} className="shrink-0 text-faint" />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${provider.models.length} models`} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint" aria-label="Search models" />
+            <button onClick={() => setFrontierOnly((v) => !v)} aria-pressed={frontierOnly} className={`rounded-md px-2 py-0.5 font-mono text-[10px] uppercase transition-colors duration-[120ms] ${frontierOnly ? 'bg-accent/15 text-accent' : 'text-faint hover:text-dim'}`} title="Show flagship frontier models only">
+              Frontier
+            </button>
             <button onClick={() => setFreeOnly((v) => !v)} aria-pressed={freeOnly} className={`rounded-md px-2 py-0.5 font-mono text-[10px] uppercase transition-colors duration-[120ms] ${freeOnly ? 'bg-ok/15 text-ok' : 'text-faint hover:text-dim'}`}>
               Free
             </button>

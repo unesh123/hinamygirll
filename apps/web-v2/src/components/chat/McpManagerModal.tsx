@@ -18,6 +18,18 @@ const STATE_CLS: Record<McpState, string> = {
   pending: 'bg-warn/10 text-warn',
 };
 
+const MCP_PRESETS: { name: string; label: string; transport: 'http' | 'stdio'; url?: string; command?: string; bearerEnv?: string }[] = [
+  { name: 'github', label: 'GitHub', transport: 'http', url: 'https://api.githubcopilot.com/mcp/', bearerEnv: 'GITHUB_TOKEN' },
+  { name: 'context7', label: 'Context7 Docs', transport: 'http', url: 'https://mcp.context7.com/mcp' },
+  { name: 'notion', label: 'Notion', transport: 'http', url: 'https://mcp.notion.com/mcp', bearerEnv: 'NOTION_API_KEY' },
+  { name: 'linear', label: 'Linear', transport: 'http', url: 'https://mcp.linear.app/mcp', bearerEnv: 'LINEAR_API_KEY' },
+  { name: 'playwright', label: 'Playwright', transport: 'stdio', command: 'npx -y @playwright/mcp@latest' },
+  { name: 'filesystem', label: 'Filesystem', transport: 'stdio', command: 'npx -y @modelcontextprotocol/server-filesystem /opt/hina' },
+  { name: 'fetch', label: 'Web Fetch', transport: 'stdio', command: 'npx -y @modelcontextprotocol/server-fetch' },
+  { name: 'postgres', label: 'PostgreSQL', transport: 'stdio', command: 'npx -y @modelcontextprotocol/server-postgres' },
+  { name: 'memory', label: 'Knowledge Graph', transport: 'stdio', command: 'npx -y @modelcontextprotocol/server-memory' },
+];
+
 export default function McpManagerModal({ onClose }: { onClose: () => void }) {
   const [servers, setServers] = useState<McpServerInfo[]>([]);
   const [counts, setCounts] = useState<Record<McpState, number>>({ connected: 0, error: 0, disabled: 0, pending: 0 });
@@ -131,6 +143,29 @@ export default function McpManagerModal({ onClose }: { onClose: () => void }) {
         <div className="scroll-thin flex-1 space-y-4 overflow-y-auto p-4">
           {error && <div className="rounded-lg border border-err/30 bg-err/10 px-3 py-2 text-xs text-err">{error}</div>}
           {note && <div className="rounded-lg border border-ok/30 bg-ok/10 px-3 py-2 text-xs text-ok">{note}</div>}
+
+          <section className="hairline space-y-2 rounded-xl border bg-bg/50 p-3">
+            <div className="text-xs font-medium text-ink">One-click connector gallery</div>
+            <div className="flex flex-wrap gap-1.5">
+              {MCP_PRESETS.map((p) => (
+                <button
+                  key={p.name}
+                  type="button"
+                  onClick={() => {
+                    setName(p.name);
+                    setTransport(p.transport);
+                    setUrl(p.url ?? '');
+                    setCommand(p.command ?? '');
+                    setBearerEnv(p.bearerEnv ?? '');
+                    setNote(`Loaded ${p.label} preset${p.bearerEnv ? ` (reads env var ${p.bearerEnv})` : ''}. Click Save server to connect.`);
+                  }}
+                  className="hairline inline-flex items-center gap-1 rounded-lg border bg-surface/70 px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-accent/50 hover:text-accent"
+                >
+                  <Plus size={11} /> {p.label}
+                </button>
+              ))}
+            </div>
+          </section>
 
           <form onSubmit={(e) => void handleAdd(e)} className="hairline space-y-2 rounded-xl border bg-bg/50 p-3">
             <div className="text-xs font-medium text-ink">Add MCP server (env var names only — never paste secrets)</div>

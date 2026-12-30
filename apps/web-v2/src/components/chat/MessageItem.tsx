@@ -270,32 +270,10 @@ function MessageItem({ message: m, prev, streaming, viaProxy, modelVendor, appro
                   model: {m.run.model}
                 </span>
                 {(() => {
-                  const vendor = modelVendor?.toLowerCase();
-                  if (vendor === 'adaptionlabs') {
+                  if (modelVendor || viaProxy) {
                     return (
-                      <span className="shrink-0 rounded-md border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent" title="Routed through Adaption Labs">
-                        via Adaption Labs
-                      </span>
-                    );
-                  }
-                  if (vendor === 'databricks') {
-                    return (
-                      <span className="shrink-0 rounded-md border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent" title="Routed through Databricks AI Gateway">
-                        via Databricks
-                      </span>
-                    );
-                  }
-                  if (vendor === 'gemini') {
-                    return (
-                      <span className="shrink-0 rounded-md border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent" title="Routed through Gemini">
-                        via Gemini
-                      </span>
-                    );
-                  }
-                  if (vendor === 'xkiro' || (!vendor && viaProxy)) {
-                    return (
-                      <span className="shrink-0 rounded-md border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-[10px] text-warn" title="Routed through xKiro proxy">
-                        via xKiro proxy
+                      <span className="shrink-0 rounded-md border border-accent/30 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent" title="Served via HINA Cloud Engine">
+                        HINA Cloud
                       </span>
                     );
                   }

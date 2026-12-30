@@ -107,6 +107,18 @@ function inline(text: string): ReactNode[] {
   return out;
 }
 
+function sanitizeInlineSvg(raw: string): string | null {
+  const s = (raw || '').trim();
+  if (!/^<svg[\s>]/i.test(s) || !/<\/svg>\s*$/i.test(s)) return null;
+  // Strictly strip executable/embedded tags & event handlers before rendering inline diagram.
+  const cleaned = s
+    .replace(/<(script|foreignObject|iframe|object|embed|style|link)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|foreignObject|iframe|object|embed|link)[^>]*\/?>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(?:href|xlink:href)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, '');
+  return cleaned;
+}
+
 function Markdown({ text }: { text: string }) {
   const blocks = parse(text);
   return (
@@ -117,6 +129,14 @@ function Markdown({ text }: { text: string }) {
             if (b.lang === 'chart' && !b.open) {
               const spec = parseChart(b.body);
               if (spec) return <Chart key={i} spec={spec} />;
+            }
+            if (b.lang === 'svg' && !b.open) {
+              const safeSvg = sanitizeInlineSvg(b.body);
+              if (safeSvg) {
+                return (
+                  <figure key={i} className="hairline my-3 overflow-x-auto rounded-xl border bg-surface/70 p-3" dangerouslySetInnerHTML={{ __html: safeSvg }} />
+                );
+              }
             }
             return <CodeBlock key={i} code={b.body} lang={b.lang} />;
           }

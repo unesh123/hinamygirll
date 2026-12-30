@@ -277,14 +277,14 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
               <div className="label-mono mb-5 flex items-center gap-2">
                 <span className={`h-1.5 w-1.5 rounded-full ${provider.state === 'connected' ? 'bg-ok' : provider.state === 'checking' ? 'bg-faint' : provider.state === 'key_rejected' ? 'bg-err' : 'bg-warn'}`} />
                 {provider.state === 'connected'
-                  ? `Connected · ${provider.provider}${provider.viaProxy ? ' (via xKiro proxy)' : ''} · ${provider.models.filter((m) => m.usable).length} approved model`
+                  ? `Connected · HINA Cloud · ${provider.models.filter((m) => m.usable).length} active model${provider.models.filter((m) => m.usable).length === 1 ? '' : 's'}`
                   : provider.state === 'checking'
-                    ? 'Checking provider'
+                    ? 'Connecting to HINA Cloud'
                     : provider.state === 'unverified'
-                      ? `Unverified · ${provider.provider ?? 'openai-responses'}`
+                      ? 'Awaiting HINA Cloud check'
                       : provider.state === 'key_rejected'
-                        ? `Unavailable · ${provider.provider ?? 'openai-responses'}`
-                        : 'Provider offline'}
+                        ? 'HINA Cloud unavailable'
+                        : 'HINA Cloud offline'}
               </div>
               <h1 className="font-display text-[clamp(40px,6vw,72px)] font-medium leading-[1.02] tracking-[-0.04em]">
                 What should we
