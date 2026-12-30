@@ -25,7 +25,11 @@ from ..errors import HinaaError
 from ..models import Language, TurnRequest
 from ..routing_policy import (
     get_approved_fallback_models,
+    is_adaptionlabs_approved_model,
+    is_databricks_approved_model,
     is_denylisted_model,
+    is_hard_denylisted_model,
+    is_xkiro_blocked_model,
     resolve_primary_config,
     resolve_user_facing_primary,
 )
@@ -339,6 +343,16 @@ class Stage2AdapterState:
     def _is_unapproved_model(self, model_id: str) -> bool:
         if not model_id:
             return False
+        if is_hard_denylisted_model(model_id):
+            return True
+        if self.resolved_provider in {"adaptionlabs", "databricks"}:
+            return False
+        if (
+            self.resolved_provider == "xkiro"
+            and not is_xkiro_blocked_model(model_id)
+            and not is_denylisted_model(model_id)
+        ):
+            return False
         if is_denylisted_model(model_id):
             return True
         if self.approved_models and model_id not in self.approved_models:
@@ -382,7 +396,7 @@ class Stage2AdapterState:
             self.resolved_provider = prov
             self.resolved_model = mod
             is_unapproved = self._is_unapproved_model(mod)
-            is_lite = is_denylisted_model(mod)
+            is_lite = False if prov in {"adaptionlabs", "databricks"} else is_denylisted_model(mod)
             out.append((
                 "run.started",
                 {
@@ -802,9 +816,21 @@ def _build_turn_request(
     user_id: str | None,
 ) -> tuple[TurnRequest, str, str, Literal["low", "medium", "high"]]:
     prim_provider, prim_model = resolve_primary_config(settings)
-    req_provider = (body.providerMode or prim_provider).strip().lower()
+    if body.providerMode:
+        req_provider = body.providerMode.strip().lower()
+    elif body.model and is_adaptionlabs_approved_model(body.model, settings):
+        req_provider = "adaptionlabs"
+    elif body.model and is_databricks_approved_model(body.model, settings):
+        req_provider = "databricks"
+    else:
+        req_provider = prim_provider.strip().lower()
     req_model = (body.model or (settings.active_xkiro_model if req_provider == "xkiro" else prim_model)).strip()
-    if body.model and is_denylisted_model(body.model):
+    if (
+        body.model
+        and is_denylisted_model(body.model)
+        and not is_adaptionlabs_approved_model(body.model, settings)
+        and not is_databricks_approved_model(body.model, settings)
+    ):
         raise HTTPException(
             status_code=400,
             detail=f"Requested model '{body.model}' matches backend denylist.",

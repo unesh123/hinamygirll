@@ -293,6 +293,8 @@ _SETTINGS_PREFIX: dict[str, str] = {
     "coarena": "coarena",
     "toptools": "toptools",
     "tokenrouter": "tokenrouter",
+    "adaptionlabs": "adaptionlabs",
+    "databricks": "databricks",
 }
 
 

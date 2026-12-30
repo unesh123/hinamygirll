@@ -87,13 +87,13 @@ export default function ModelPicker({ provider, model, setModel }: { provider: P
   };
 
   return (
-    <div className="relative min-w-0" ref={box}>
-      <button className="btn-ghost max-w-[88px] !px-1.5 text-xs sm:max-w-[220px] sm:!px-2.5" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} title={model}>
-        <span className="truncate">{current?.name ?? model}</span>
+    <div className="relative min-w-0 max-w-[180px] shrink" ref={box}>
+      <button className="btn-ghost flex w-full max-w-full items-center gap-1 overflow-hidden !px-2 text-xs" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} title={model}>
+        <span className="min-w-0 flex-1 truncate text-left">{current?.name ?? model}</span>
         <ChevronDown size={12} className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="hairline absolute bottom-full left-0 z-20 mb-2 flex max-h-[min(520px,70vh)] w-[min(380px,calc(100vw-48px))] animate-pop flex-col overflow-hidden rounded-xl border bg-raised shadow-2xl">
+        <div className="hairline absolute bottom-full left-0 z-50 mb-2 flex max-h-[min(360px,48vh)] w-[min(380px,calc(100vw-48px))] animate-pop flex-col overflow-hidden rounded-xl border bg-raised shadow-2xl">
           <div className="hairline flex items-center gap-2 border-b px-3 py-2">
             <Search size={13} className="shrink-0 text-faint" />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${provider.models.length} models`} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint" aria-label="Search models" />

@@ -618,12 +618,18 @@ def make_provider_planner(
             is_denylisted_model,
             is_denylisted_provider,
             is_flash_or_luna_model,
+            is_hard_denylisted_model,
             resolve_primary_config,
         )
 
         goal_text_for_prompt = str(transcript[0].get("content") or "") if transcript else ""
         if provider_mode != "mock":
-            if is_denylisted_provider(provider_mode) or is_denylisted_model(brain_model):
+            model_blocked = (
+                is_hard_denylisted_model(brain_model)
+                if provider_mode in {"adaptionlabs", "databricks"}
+                else is_denylisted_model(brain_model)
+            )
+            if is_denylisted_provider(provider_mode) or model_blocked:
                 assert_non_flash_luna_reply(
                     provider_mode,
                     brain_model,
@@ -747,7 +753,12 @@ def make_provider_planner(
             try:
                 provider = router.llm(mode_cand, model_cand)
                 resolved_cand_model = getattr(provider, "model", None) or model_cand
-                if mode_cand != "mock" and is_flash_or_luna_model(resolved_cand_model):
+                cand_blocked = (
+                    is_hard_denylisted_model(resolved_cand_model)
+                    if mode_cand in {"adaptionlabs", "databricks"}
+                    else is_flash_or_luna_model(resolved_cand_model)
+                )
+                if mode_cand != "mock" and cand_blocked:
                     continue
                 if hasattr(provider, "complete_raw_agentic"):
                     raw_fn = provider.complete_raw_agentic

@@ -137,6 +137,8 @@ class Settings(BaseSettings):
         "coarena",
         "toptools",
         "tokenrouter",
+        "adaptionlabs",
+        "databricks",
     ] = Field("openai-responses", alias="HINAA_PROVIDER_MODE")
     # Single canonical model routing source (Phase 0.1 / Week 1 M0 + Stage 1A Lockdown).
     primary_model: str | None = Field(
@@ -707,6 +709,56 @@ class Settings(BaseSettings):
     tokenrouter_allowed_models_raw: str = Field(
         "deepseek/deepseek-chat,deepseek/deepseek-reasoner,deepseek-chat,deepseek-reasoner,*",
         validation_alias=AliasChoices("TOKENROUTER_ALLOWED_MODELS", "TOKEN_ROUTER_ALLOWED_MODELS"),
+    )
+    # Adaption Labs AI Gateway — OpenAI-compatible multi-model endpoint (deepseek-v4.1-flash-1017, SEA-LION, Qwen, GLM, Gemma)
+    adaptionlabs_api_key: SecretStr | None = Field(
+        None,
+        validation_alias=AliasChoices(
+            "ADAPTIONLABS_API_KEY", "ADAPTION_LABS_API_KEY", "HINAA_ADAPTIONLABS_API_KEY"
+        ),
+    )
+    adaptionlabs_base_url: str = Field(
+        "https://api.prod.adaptionlabs.ai/api/v1",
+        validation_alias=AliasChoices(
+            "ADAPTIONLABS_BASE_URL", "ADAPTION_LABS_BASE_URL", "HINAA_ADAPTIONLABS_BASE_URL"
+        ),
+    )
+    adaptionlabs_model: str = Field(
+        "deepseek-v4.1-flash-1017",
+        validation_alias=AliasChoices(
+            "ADAPTIONLABS_MODEL", "ADAPTION_LABS_MODEL", "HINAA_ADAPTIONLABS_MODEL"
+        ),
+    )
+    adaptionlabs_allowed_models_raw: str = Field(
+        "deepseek-v4.1-flash-1017,qwen-SEA-LION-v5-397b-a17b-plus,qwen3.5-397b,qwen4-35b-a3b,nemotron-SEA-LION-v4.8-120b-a12b,glm-5.3-flash,glm-5.2,gemma-4-31b-it,gemma-4-26b-a4b-it,*",
+        validation_alias=AliasChoices(
+            "ADAPTIONLABS_ALLOWED_MODELS", "ADAPTION_LABS_ALLOWED_MODELS"
+        ),
+    )
+    # Databricks Foundation Model API / AI Gateway (OpenAI-compatible /serving-endpoints)
+    databricks_api_key: SecretStr | None = Field(
+        None,
+        validation_alias=AliasChoices(
+            "DATABRICKS_API_KEY", "DATABRICKS_TOKEN", "HINAA_DATABRICKS_TOKEN"
+        ),
+    )
+    databricks_base_url: str = Field(
+        "",
+        validation_alias=AliasChoices(
+            "DATABRICKS_BASE_URL", "DATABRICKS_HOST", "HINAA_DATABRICKS_BASE_URL"
+        ),
+    )
+    databricks_model: str = Field(
+        "databricks-gpt-oss-120b",
+        validation_alias=AliasChoices(
+            "DATABRICKS_MODEL", "HINAA_DATABRICKS_MODEL"
+        ),
+    )
+    databricks_allowed_models_raw: str = Field(
+        "databricks-gpt-oss-120b,databricks-gpt-oss-20b,databricks-qwen3-next-80b-a3b-instruct,databricks-llama-4-maverick,databricks-meta-llama-3-3-70b-instruct,databricks-gemma-3-12b,databricks-qwen3-5-122b,*",
+        validation_alias=AliasChoices(
+            "DATABRICKS_ALLOWED_MODELS", "HINAA_DATABRICKS_ALLOWED_MODELS"
+        ),
     )
     # CanTrustAI Gateway — high-speed DeepSeek and Claude models
     cantrust_api_key: SecretStr | None = Field(
@@ -2224,6 +2276,8 @@ class Settings(BaseSettings):
             "coarena": self.coarena_configured and self.is_provider_enabled("coarena"),
             "toptools": self.toptools_configured and self.is_provider_enabled("toptools"),
             "tokenrouter": self.tokenrouter_configured and self.is_provider_enabled("tokenrouter"),
+            "adaptionlabs": self.adaptionlabs_configured and self.is_provider_enabled("adaptionlabs"),
+            "databricks": self.databricks_configured and self.is_provider_enabled("databricks"),
             "cavoti": self.cavoti_configured and self.is_provider_enabled("cavoti"),
             "explabs": self.explabs_configured and self.is_provider_enabled("experiential"),
             "xkiro": bool(self.xkiro_configured) and self.is_provider_enabled("xkiro"),
@@ -2527,6 +2581,109 @@ class Settings(BaseSettings):
         ):
             allowed = ", ".join(self.tokenrouter_allowed_models)
             raise ValueError(f"TokenRouter model is not in TOKENROUTER_ALLOWED_MODELS: {allowed}")
+        return model
+
+    @property
+    def adaptionlabs_configured(self) -> bool:
+        return bool(
+            self.adaptionlabs_api_key
+            and self.adaptionlabs_api_key.get_secret_value()
+            and self.active_adaptionlabs_base_url
+        )
+
+    @property
+    def active_adaptionlabs_key(self) -> SecretStr | None:
+        if self.adaptionlabs_api_key and self.adaptionlabs_api_key.get_secret_value():
+            return self.adaptionlabs_api_key
+        return None
+
+    @property
+    def active_adaptionlabs_base_url(self) -> str | None:
+        value = (self.adaptionlabs_base_url or "").strip().rstrip("/")
+        return value or "https://api.prod.adaptionlabs.ai/api/v1"
+
+    @property
+    def active_adaptionlabs_model(self) -> str:
+        return self.adaptionlabs_model or "deepseek-v4.1-flash-1017"
+
+    @property
+    def adaptionlabs_allowed_models(self) -> list[str]:
+        configured = [
+            m.strip() for m in self.adaptionlabs_allowed_models_raw.split(",") if m.strip()
+        ]
+        models = configured or [self.active_adaptionlabs_model]
+        if self.active_adaptionlabs_model and self.active_adaptionlabs_model not in models:
+            models.insert(0, self.active_adaptionlabs_model)
+        return list(dict.fromkeys(models))
+
+    def resolve_adaptionlabs_model(self, requested: str | None = None) -> str:
+        raw = (requested or "").strip()
+        if raw.lower().startswith("adaptionlabs/"):
+            raw = raw.split("/", 1)[1].strip()
+        model = raw or self.active_adaptionlabs_model
+        if (
+            "*" not in self.adaptionlabs_allowed_models
+            and model not in self.adaptionlabs_allowed_models
+        ):
+            allowed = ", ".join(self.adaptionlabs_allowed_models)
+            raise ValueError(f"Adaption Labs model is not in ADAPTIONLABS_ALLOWED_MODELS: {allowed}")
+        return model
+
+    @property
+    def databricks_configured(self) -> bool:
+        return bool(
+            self.databricks_api_key
+            and self.databricks_api_key.get_secret_value()
+            and self.active_databricks_base_url
+        )
+
+    @property
+    def databricks_token_present(self) -> bool:
+        return bool(
+            self.databricks_api_key
+            and self.databricks_api_key.get_secret_value()
+        )
+
+    @property
+    def active_databricks_key(self) -> SecretStr | None:
+        if self.databricks_api_key and self.databricks_api_key.get_secret_value():
+            return self.databricks_api_key
+        return None
+
+    @property
+    def active_databricks_base_url(self) -> str | None:
+        raw = (self.databricks_base_url or "").strip().rstrip("/")
+        if not raw:
+            return None
+        if raw.endswith("/serving-endpoints") or "/ai-gateway" in raw or raw.endswith("/v1"):
+            return raw
+        return f"{raw}/serving-endpoints"
+
+    @property
+    def active_databricks_model(self) -> str:
+        return self.databricks_model or "databricks-gpt-oss-120b"
+
+    @property
+    def databricks_allowed_models(self) -> list[str]:
+        configured = [
+            m.strip() for m in self.databricks_allowed_models_raw.split(",") if m.strip()
+        ]
+        models = configured or [self.active_databricks_model]
+        if self.active_databricks_model and self.active_databricks_model not in models:
+            models.insert(0, self.active_databricks_model)
+        return list(dict.fromkeys(models))
+
+    def resolve_databricks_model(self, requested: str | None = None) -> str:
+        raw = (requested or "").strip()
+        if raw.lower().startswith("databricks/"):
+            raw = raw.split("/", 1)[1].strip()
+        model = raw or self.active_databricks_model
+        if (
+            "*" not in self.databricks_allowed_models
+            and model not in self.databricks_allowed_models
+        ):
+            allowed = ", ".join(self.databricks_allowed_models)
+            raise ValueError(f"Databricks model is not in DATABRICKS_ALLOWED_MODELS: {allowed}")
         return model
 
     @property

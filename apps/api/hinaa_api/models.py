@@ -43,6 +43,8 @@ ProviderMode = Literal[
     "coarena",
     "toptools",
     "tokenrouter",
+    "adaptionlabs",
+    "databricks",
     "experiential",
 ]
 CompanionId = Literal["hinaa", "hiro"]

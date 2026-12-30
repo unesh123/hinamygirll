@@ -1260,6 +1260,24 @@ class ProviderRouter:
                 user_action_required=True,
             )
 
+    def _require_adaptionlabs_brain(self) -> None:
+        if self.settings.active_adaptionlabs_key is None or self.settings.active_adaptionlabs_base_url is None:
+            raise HinaaError(
+                "PROVIDER_CONFIGURATION_MISSING",
+                "Adaption Labs is not configured. Add ADAPTIONLABS_API_KEY to apps/api/.env.local.",
+                503,
+                user_action_required=True,
+            )
+
+    def _require_databricks_brain(self) -> None:
+        if self.settings.active_databricks_key is None or self.settings.active_databricks_base_url is None:
+            raise HinaaError(
+                "PROVIDER_CONFIGURATION_MISSING",
+                "Databricks is not configured. Add DATABRICKS_API_KEY and DATABRICKS_BASE_URL to apps/api/.env.local.",
+                503,
+                user_action_required=True,
+            )
+
     def _require_articul8_brain(self) -> None:
         if self.settings.active_articul8_key is None or self.settings.active_articul8_base_url is None:
             raise HinaaError(
@@ -1378,7 +1396,12 @@ class ProviderRouter:
             return OpenAILLMProvider(self.settings.gmi_api_key.get_secret_value(), brain_model or self.settings.gmi_model,
                                      base_url=self.settings.active_gmi_base_url, provider_id='gmi')
 
-        from .routing_policy import is_denylisted_model, is_denylisted_provider, is_xkiro_blocked_model
+        from .routing_policy import (
+            is_denylisted_model,
+            is_denylisted_provider,
+            is_hard_denylisted_model,
+            is_xkiro_blocked_model,
+        )
 
         if mode == "refuseless" or is_denylisted_provider(mode):
             raise HinaaError(
@@ -1389,7 +1412,11 @@ class ProviderRouter:
                 True,
             )
         if mode not in {"mock", "local"}:
-            if brain_model and is_denylisted_model(brain_model):
+            if brain_model and (
+                is_hard_denylisted_model(brain_model)
+                if mode in {"adaptionlabs", "databricks"}
+                else is_denylisted_model(brain_model)
+            ):
                 raise HinaaError(
                     "MODEL_DENYLISTED",
                     f"Model '{brain_model}' matches backend denylist.",
@@ -1801,6 +1828,48 @@ class ProviderRouter:
                 model,
                 base_url=active_tokenrouter_base_url,
                 provider_id="tokenrouter",
+            )
+        if mode == "adaptionlabs":
+            self._require_adaptionlabs_brain()
+            active_adaptionlabs_key = self.settings.active_adaptionlabs_key
+            active_adaptionlabs_base_url = self.settings.active_adaptionlabs_base_url
+            assert active_adaptionlabs_key and active_adaptionlabs_base_url
+            try:
+                model = self.settings.resolve_adaptionlabs_model(brain_model)
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED",
+                    str(error),
+                    422,
+                    user_action_required=True,
+                ) from error
+            return OpenAILLMProvider(
+                active_adaptionlabs_key.get_secret_value(),
+                model,
+                base_url=active_adaptionlabs_base_url,
+                provider_id="adaptionlabs",
+                chat_effort=_REASONING_EFFORT_OVERRIDE_VAR.get(),
+            )
+        if mode == "databricks":
+            self._require_databricks_brain()
+            active_databricks_key = self.settings.active_databricks_key
+            active_databricks_base_url = self.settings.active_databricks_base_url
+            assert active_databricks_key and active_databricks_base_url
+            try:
+                model = self.settings.resolve_databricks_model(brain_model)
+            except ValueError as error:
+                raise HinaaError(
+                    "PROVIDER_MODEL_NOT_ALLOWED",
+                    str(error),
+                    422,
+                    user_action_required=True,
+                ) from error
+            return OpenAILLMProvider(
+                active_databricks_key.get_secret_value(),
+                model,
+                base_url=active_databricks_base_url,
+                provider_id="databricks",
+                chat_effort=_REASONING_EFFORT_OVERRIDE_VAR.get(),
             )
         if mode == "coarena":
             self._require_coarena_brain()
@@ -4448,6 +4517,8 @@ class ConversationService:
             "coarena": self.settings.active_coarena_model,
             "toptools": self.settings.active_toptools_model,
             "tokenrouter": self.settings.active_tokenrouter_model,
+            "adaptionlabs": self.settings.active_adaptionlabs_model,
+            "databricks": self.settings.active_databricks_model,
             "cavoti": self.settings.active_cavoti_model,
             "apmix": self.settings.active_apmix_model,
             "oxion": self.settings.active_oxion_model,
@@ -4556,6 +4627,8 @@ class ConversationService:
             "toptools": (self.settings.toptools_configured, self.settings.active_toptools_model),
             "cantrust": (self.settings.cantrust_configured, self.settings.cantrust_model),
             "tokenrouter": (self.settings.tokenrouter_configured, self.settings.active_tokenrouter_model),
+            "adaptionlabs": (self.settings.adaptionlabs_configured, self.settings.active_adaptionlabs_model),
+            "databricks": (self.settings.databricks_configured, self.settings.active_databricks_model),
             "qwen": (self.settings.qwen_configured, self.settings.qwen_model),
             "real": (self.settings.gemini_configured, self.settings.gemini_model),
             "coarena": (self.settings.coarena_configured, self.settings.active_coarena_model),

@@ -18,6 +18,7 @@ interface Props {
   prev?: Message;
   streaming: boolean;
   viaProxy?: boolean;
+  modelVendor?: string;
   approvedModels?: string[];
   onRetry: () => void;
   onBranch: () => void;
@@ -29,7 +30,7 @@ interface Props {
   onInspect: () => void;
 }
 
-function MessageItem({ message: m, prev, streaming, viaProxy, approvedModels, onRetry, onBranch, onEdit, onOpenMotion, onOpenCinema, onOpenBuild, onApprove, onInspect }: Props) {
+function MessageItem({ message: m, prev, streaming, viaProxy, modelVendor, approvedModels, onRetry, onBranch, onEdit, onOpenMotion, onOpenCinema, onOpenBuild, onApprove, onInspect }: Props) {
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(m.content);
@@ -268,11 +269,38 @@ function MessageItem({ message: m, prev, streaming, viaProxy, approvedModels, on
                 <span className="truncate rounded-md border border-line/10 bg-line/[0.04] px-1.5 py-0.5 font-mono text-[10.5px] text-dim" title="Actual model ID returned by backend">
                   model: {m.run.model}
                 </span>
-                {viaProxy && (
-                  <span className="shrink-0 rounded-md border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-[10px] text-warn" title="Routed through xKiro proxy">
-                    via xKiro proxy
-                  </span>
-                )}
+                {(() => {
+                  const vendor = modelVendor?.toLowerCase();
+                  if (vendor === 'adaptionlabs') {
+                    return (
+                      <span className="shrink-0 rounded-md border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent" title="Routed through Adaption Labs">
+                        via Adaption Labs
+                      </span>
+                    );
+                  }
+                  if (vendor === 'databricks') {
+                    return (
+                      <span className="shrink-0 rounded-md border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent" title="Routed through Databricks AI Gateway">
+                        via Databricks
+                      </span>
+                    );
+                  }
+                  if (vendor === 'gemini') {
+                    return (
+                      <span className="shrink-0 rounded-md border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent" title="Routed through Gemini">
+                        via Gemini
+                      </span>
+                    );
+                  }
+                  if (vendor === 'xkiro' || (!vendor && viaProxy)) {
+                    return (
+                      <span className="shrink-0 rounded-md border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-[10px] text-warn" title="Routed through xKiro proxy">
+                        via xKiro proxy
+                      </span>
+                    );
+                  }
+                  return null;
+                })()}
                 {(m.run.unapproved || m.run.lite || !isApprovedModelId(m.run.model, approvedModels)) && (
                   <span className="flex shrink-0 items-center gap-1 rounded-md border border-err/40 bg-err/10 px-1.5 py-0.5 text-[10.5px] font-medium text-err" title="WARNING: Backend reported a non-approved or denylisted model.">
                     <AlertTriangle size={11} /> Unapproved model

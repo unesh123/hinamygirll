@@ -393,6 +393,8 @@ _BRAIN_PROVIDER_IDS = frozenset(
         "coarena",
         "toptools",
         "tokenrouter",
+        "adaptionlabs",
+        "databricks",
         "experiential",
     }
 )
@@ -2719,6 +2721,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "protocol": "openai-compatible",
             },
             {
+                "id": "adaptionlabs",
+                "name": "Adaption Labs",
+                "configured": bool(active_settings.adaptionlabs_configured),
+                "enabled": bool(active_settings.is_provider_enabled("adaptionlabs")),
+                "defaultModel": active_settings.active_adaptionlabs_model,
+                "allowedModels": [
+                    m for m in active_settings.adaptionlabs_allowed_models if m != "*"
+                ],
+                "protocol": "openai-compatible",
+            },
+            {
+                "id": "databricks",
+                "name": "Databricks AI Gateway",
+                "configured": bool(active_settings.databricks_configured),
+                "enabled": bool(active_settings.is_provider_enabled("databricks")),
+                "defaultModel": active_settings.active_databricks_model,
+                "allowedModels": [
+                    m for m in active_settings.databricks_allowed_models if m != "*"
+                ],
+                "protocol": "openai-compatible",
+            },
+            {
                 "id": "deepseek",
                 "name": "DeepSeek AI",
                 "configured": has_deepseek,
@@ -3009,6 +3033,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from .routing_policy import (
             is_denylisted_model,
             is_denylisted_provider,
+            is_hard_denylisted_model,
             resolve_primary_config,
             resolve_user_facing_primary,
         )
@@ -3032,7 +3057,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if not provider.get("configured"):
                 continue
             for model_id in provider.get("allowedModels") or []:
-                if model_id == "*" or is_denylisted_model(model_id):
+                blocked = (
+                    is_hard_denylisted_model(model_id)
+                    if provider_id in {"adaptionlabs", "databricks"}
+                    else is_denylisted_model(model_id)
+                )
+                if model_id == "*" or blocked:
                     continue
                 request_mode = "real" if provider_id == "gemini" else provider_id
                 selection_reason = None
@@ -3361,6 +3391,42 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ),
             )
 
+        async def _probe_adaptionlabs_gw():
+            if not active_settings.adaptionlabs_configured:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "Adaption Labs needs ADAPTIONLABS_API_KEY."
+                )
+            return await _cached_prov_probe(
+                f"prov:adaptionlabs:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_adaptionlabs_base_url,
+                    api_key=active_settings.active_adaptionlabs_key.get_secret_value()
+                    if active_settings.active_adaptionlabs_key
+                    else None,
+                    timeout=3.5,
+                ),
+            )
+
+        async def _probe_databricks_gw():
+            if not active_settings.databricks_token_present:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "Databricks needs DATABRICKS_API_KEY."
+                )
+            if not active_settings.active_databricks_base_url:
+                return GatewayModelsOutcome(
+                    False, 0, "no_url", "Databricks token is saved; add DATABRICKS_BASE_URL (https://<workspace>.cloud.databricks.com/serving-endpoints)."
+                )
+            return await _cached_prov_probe(
+                f"prov:databricks:{id(app)}",
+                lambda: probe_gateway_models(
+                    active_settings.active_databricks_base_url,
+                    api_key=active_settings.active_databricks_key.get_secret_value()
+                    if active_settings.active_databricks_key
+                    else None,
+                    timeout=3.5,
+                ),
+            )
+
         gw_results = await asyncio.gather(
             _probe_xkiro_gw()
             if active_settings.is_provider_enabled("xkiro")
@@ -3439,6 +3505,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     False, 0, "disabled", "Disabled under primary lockdown."
                 ),
             ),
+            _probe_adaptionlabs_gw()
+            if active_settings.is_provider_enabled("adaptionlabs")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
+            _probe_databricks_gw()
+            if active_settings.is_provider_enabled("databricks")
+            else asyncio.sleep(
+                0,
+                result=GatewayModelsOutcome(
+                    False, 0, "disabled", "Disabled under primary lockdown."
+                ),
+            ),
             return_exceptions=True,
         )
         apmix_probe = (
@@ -3485,6 +3567,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             gw_results[9]
             if isinstance(gw_results[9], GatewayModelsOutcome)
             else GatewayModelsOutcome(False, 0, "refused", str(gw_results[9]))
+        )
+        adaptionlabs_probe = (
+            gw_results[10]
+            if len(gw_results) > 10 and isinstance(gw_results[10], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", "not probed")
+        )
+        databricks_probe = (
+            gw_results[11]
+            if len(gw_results) > 11 and isinstance(gw_results[11], GatewayModelsOutcome)
+            else GatewayModelsOutcome(False, 0, "refused", "not probed")
         )
 
         omni_state = "disabled"
@@ -3642,6 +3734,52 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             else:
                 tokenrouter_state = "degraded"
                 tokenrouter_message = f"TokenRouter configured: {tokenrouter_probe.detail}"
+
+        adaptionlabs_state = "unavailable"
+        adaptionlabs_message = "Adaption Labs needs ADAPTIONLABS_API_KEY."
+        if active_settings.adaptionlabs_configured:
+            if adaptionlabs_probe.serving:
+                adaptionlabs_state = "healthy"
+                probe_measured.add("adaptionlabs")
+                adaptionlabs_message = (
+                    f"Adaption Labs is connected "
+                    f"({adaptionlabs_probe.model_count} models serving; default: "
+                    f"{active_settings.active_adaptionlabs_model})."
+                )
+            elif adaptionlabs_probe.reason in ("http_401", "http_403", "refused", "no_url"):
+                adaptionlabs_state = "unavailable"
+                adaptionlabs_message = f"Adaption Labs access failed: {adaptionlabs_probe.detail}"
+            else:
+                adaptionlabs_state = "healthy"
+                probe_measured.add("adaptionlabs")
+                adaptionlabs_message = f"Adaption Labs configured (default: {active_settings.active_adaptionlabs_model})."
+
+        databricks_state = "unavailable"
+        databricks_message = "Databricks needs DATABRICKS_API_KEY and DATABRICKS_BASE_URL."
+        if active_settings.databricks_token_present and not active_settings.active_databricks_base_url:
+            databricks_state = "degraded"
+            databricks_message = (
+                "Databricks token saved in apps/api/.env.local. "
+                "Add DATABRICKS_BASE_URL (https://<your-workspace>.cloud.databricks.com/serving-endpoints) to activate models."
+            )
+        elif active_settings.databricks_configured:
+            if databricks_probe.serving:
+                databricks_state = "healthy"
+                probe_measured.add("databricks")
+                databricks_message = (
+                    f"Databricks is connected "
+                    f"({databricks_probe.model_count} models serving; default: "
+                    f"{active_settings.active_databricks_model})."
+                )
+            elif databricks_probe.reason in ("http_401", "http_403", "refused", "no_url"):
+                databricks_state = "unavailable"
+                databricks_message = f"Databricks access failed: {databricks_probe.detail}"
+            else:
+                databricks_state = "untested"
+                databricks_message = (
+                    f"Databricks configured (default: {active_settings.active_databricks_model}; "
+                    f"{databricks_probe.detail})."
+                )
 
         # Gemini / real is measured healthy when credentials are configured
         if active_settings.gemini_configured:
@@ -4300,6 +4438,62 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 userMessage=tokenrouter_message,
             ),
             ProviderStatus(
+                id="adaptionlabs",
+                capabilities=[
+                    "llm",
+                    "structured-turn-plan",
+                    "text-stream",
+                    "openai-compatible",
+                    f"default-model:{active_settings.active_adaptionlabs_model}",
+                    *[
+                        f"model:{model}"
+                        for model in list(
+                            dict.fromkeys(
+                                [
+                                    *active_settings.adaptionlabs_allowed_models,
+                                    *(
+                                        list(adaptionlabs_probe.model_ids[:60])
+                                        if adaptionlabs_probe.serving
+                                        else []
+                                    ),
+                                ]
+                            )
+                        )
+                        if model != "*"
+                    ],
+                ],
+                state=adaptionlabs_state,
+                userMessage=adaptionlabs_message,
+            ),
+            ProviderStatus(
+                id="databricks",
+                capabilities=[
+                    "llm",
+                    "structured-turn-plan",
+                    "text-stream",
+                    "openai-compatible",
+                    f"default-model:{active_settings.active_databricks_model}",
+                    *[
+                        f"model:{model}"
+                        for model in list(
+                            dict.fromkeys(
+                                [
+                                    *active_settings.databricks_allowed_models,
+                                    *(
+                                        list(databricks_probe.model_ids[:60])
+                                        if databricks_probe.serving
+                                        else []
+                                    ),
+                                ]
+                            )
+                        )
+                        if model != "*"
+                    ],
+                ],
+                state=databricks_state,
+                userMessage=databricks_message,
+            ),
+            ProviderStatus(
                 id="tinyfish",
                 capabilities=["search", "fetch"],
                 state="healthy" if active_settings.tinyfish_api_key else "unavailable",
@@ -4468,6 +4662,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "coarena",
                 "toptools",
                 "tokenrouter",
+                "adaptionlabs",
+                "databricks",
             )
         ) or bool(os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("DEEPSEEK_PKAY_API_KEY"))
         has_speech = any(

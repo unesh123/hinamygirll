@@ -342,6 +342,8 @@ _GATEWAY_PROVIDERS = {
     "articul8",
     "toptools",
     "tokenrouter",
+    "adaptionlabs",
+    "databricks",
     "experiential",
 }
 
@@ -1574,6 +1576,10 @@ class OpenAILLMProvider:
             return "Top-Tools AI"
         if self._provider_id == "tokenrouter":
             return "TokenRouter"
+        if self._provider_id == "adaptionlabs":
+            return "Adaption Labs"
+        if self._provider_id == "databricks":
+            return "Databricks"
         return "OpenAI"
 
 

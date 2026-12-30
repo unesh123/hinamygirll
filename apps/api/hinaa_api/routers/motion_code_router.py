@@ -18,7 +18,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..config import Settings, get_settings
 from ..errors import HinaaError
-from ..routing_policy import is_denylisted_model, resolve_user_facing_primary
+from ..routing_policy import (
+    is_adaptionlabs_approved_model,
+    is_databricks_approved_model,
+    is_denylisted_model,
+    resolve_user_facing_primary,
+)
 
 _MOTION_CRAFT = """Motion-design craft standard (After Effects / top-studio level):
 - Hook in the first 1.5s: the strongest beat, word or image lands immediately; no slow fade-up openings.
@@ -253,7 +258,12 @@ def _decode_data_images(raw_frames: list[dict[str, Any]] | None, limit: int) -> 
 def _resolve_locked_llm(active_settings: Settings, requested_model: str | None):
     from ..services import ProviderRouter
 
-    if requested_model and is_denylisted_model(requested_model):
+    if (
+        requested_model
+        and is_denylisted_model(requested_model)
+        and not is_adaptionlabs_approved_model(requested_model, active_settings)
+        and not is_databricks_approved_model(requested_model, active_settings)
+    ):
         raise HinaaError("MODEL_DENYLISTED", f"Requested model '{requested_model}' matches backend denylist.", 400)
     mode, resolved_model, _ = resolve_user_facing_primary(
         None,

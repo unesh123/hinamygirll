@@ -43,13 +43,19 @@ export interface ProviderStatus {
   error?: string | null;
 }
 
+export const HARD_DENYLIST_RE = /(abliterated|uncensored|refuseless|jailbreak|:free\b|-free\b)/i;
 export const DENYLISTED_MODEL_RE = /(abliterated|uncensored|refuseless|jailbreak|:free\b|-free\b|\b(?:flash|lite|mini|nano|luna)\b)/i;
 export const APPROVED_PRIMARY_MODEL = 'gpt-6.2-sol';
+
+export function isHardDenylistedModelId(id: string | null | undefined): boolean {
+  const raw = String(id ?? '').trim();
+  return Boolean(raw && HARD_DENYLIST_RE.test(raw));
+}
 
 export function isDenylistedModelId(id: string | null | undefined): boolean {
   const raw = String(id ?? '').trim();
   if (!raw) return false;
-  if (/(abliterated|uncensored|refuseless|jailbreak|:free|-free)/i.test(raw)) return true;
+  if (isHardDenylistedModelId(raw)) return true;
   return DENYLISTED_MODEL_RE.test(raw.replace(/[-_.]/g, ' '));
 }
 
@@ -57,11 +63,12 @@ const bareModelId = (id: string) => (id.includes('/') ? id.split('/').pop()! : i
 
 export function isApprovedModelId(id: string | null | undefined, approvedList?: string[]): boolean {
   const raw = String(id ?? '').trim();
-  if (!raw || isDenylistedModelId(raw)) return false;
+  if (!raw || isHardDenylistedModelId(raw)) return false;
   const allow = approvedList && approvedList.length > 0 ? approvedList : [APPROVED_PRIMARY_MODEL];
   if (allow.includes(raw)) return true;
   const norm = bareModelId(raw);
-  return allow.some((a) => bareModelId(a) === norm);
+  if (allow.some((a) => bareModelId(a) === norm)) return true;
+  return false;
 }
 
 interface ApiProviderEntry {
@@ -109,10 +116,13 @@ function modelsFromProviders(entries: ApiProviderEntry[]): {
     const usable = p.state === 'healthy' || p.state === 'ready';
     if (p.state === 'untested' || p.state === 'degraded') hasUnverified = true;
 
+    const allowOwnerFlash = p.id === 'adaptionlabs' || p.id === 'databricks';
     const defCap = caps.find((c) => c.startsWith('default-model:'));
-    const validDefModel = defCap && !isDenylistedModelId(defCap.slice('default-model:'.length))
-      ? defCap.slice('default-model:'.length)
-      : null;
+    const rawDef = defCap ? defCap.slice('default-model:'.length) : null;
+    const validDefModel =
+      rawDef && !(allowOwnerFlash ? isHardDenylistedModelId(rawDef) : isDenylistedModelId(rawDef))
+        ? rawDef
+        : null;
     if (isPrimary && validDefModel) {
       defaultModel = validDefModel;
     } else if (!primaryId && usable && validDefModel && !defaultModel) {
@@ -124,7 +134,7 @@ function modelsFromProviders(entries: ApiProviderEntry[]): {
     for (const c of caps) {
       if (!c.startsWith('model:') || c === 'model:*') continue;
       const id = c.slice('model:'.length);
-      if (isDenylistedModelId(id)) continue;
+      if (allowOwnerFlash ? isHardDenylistedModelId(id) : isDenylistedModelId(id)) continue;
       if (!usable) continue;
       if (models.some((m) => m.id === id)) continue;
       hasReady = true;

@@ -212,3 +212,103 @@ def test_agentic_tool_schemas_sanitize_dotted_tool_names() -> None:
     # Verify reverse alias lookup works
     assert _tool_reg.get("reminder.create") is not None
 
+
+def test_adaptionlabs_databricks_and_xkiro_catalog_routing() -> None:
+    from hinaa_api.routers.chat_v2_router import Stage2AdapterState
+
+    settings = Settings(
+        PRIMARY_PROVIDER="xkiro",
+        PRIMARY_MODEL="openai/gpt-6.2-sol",
+        XKIRO_API_KEY="sk-xkiro-test",
+        HINAA_XKIRO_ENABLED=True,
+        ADAPTIONLABS_API_KEY="pt-test-key",
+        ADAPTIONLABS_BASE_URL="https://api.prod.adaptionlabs.ai/api/v1",
+        DATABRICKS_API_KEY="dapi-test-key",
+        DATABRICKS_BASE_URL="https://dbc-example.cloud.databricks.com",
+        HINAA_ENABLED_PROVIDERS="xkiro,adaptionlabs,databricks",
+        _env_file=None,
+    )
+    assert settings.active_databricks_base_url == "https://dbc-example.cloud.databricks.com/serving-endpoints"
+
+    # Adaption Labs routes DeepSeek flash & SEA-LION cleanly even when default primary is xkiro
+    m1, mod1, _ = resolve_user_facing_primary(None, "deepseek-v4.1-flash-1017", settings, lambda *_: None)
+    assert (m1, mod1) == ("adaptionlabs", "deepseek-v4.1-flash-1017")
+    m1b, mod1b, _ = resolve_user_facing_primary("xkiro", "deepseek-v4.1-flash-1017", settings, lambda *_: None)
+    assert (m1b, mod1b) == ("adaptionlabs", "deepseek-v4.1-flash-1017")
+    m2, mod2, _ = resolve_user_facing_primary(None, "qwen-SEA-LION-v5-397b-a17b-plus", settings, lambda *_: None)
+    assert (m2, mod2) == ("adaptionlabs", "qwen-SEA-LION-v5-397b-a17b-plus")
+
+    # Databricks routes trial foundation models cleanly
+    m3, mod3, _ = resolve_user_facing_primary(None, "databricks-gpt-oss-120b", settings, lambda *_: None)
+    assert (m3, mod3) == ("databricks", "databricks-gpt-oss-120b")
+    m4, mod4, _ = resolve_user_facing_primary("databricks", "databricks-llama-4-maverick", settings, lambda *_: None)
+    assert (m4, mod4) == ("databricks", "databricks-llama-4-maverick")
+
+    # Full non-Anthropic xKiro catalog routes cleanly
+    m5, mod5, _ = resolve_user_facing_primary(None, "x-ai/grok-4.7", settings, lambda *_: None)
+    assert (m5, mod5) == ("xkiro", "x-ai/grok-4.7")
+
+    # filter_user_facing_candidates MUST preserve approved adaptionlabs & databricks candidates
+    assert filter_user_facing_candidates([("adaptionlabs", "deepseek-v4.1-flash-1017")], settings=settings) == [
+        ("adaptionlabs", "deepseek-v4.1-flash-1017")
+    ]
+    assert filter_user_facing_candidates([("adaptionlabs", "qwen-SEA-LION-v5-397b-a17b-plus")], settings=settings) == [
+        ("adaptionlabs", "qwen-SEA-LION-v5-397b-a17b-plus")
+    ]
+    assert filter_user_facing_candidates([("databricks", "databricks-gpt-oss-120b")], settings=settings) == [
+        ("databricks", "databricks-gpt-oss-120b")
+    ]
+    assert filter_user_facing_candidates([("adaptionlabs", "bad-abliterated-free")], settings=settings) == []
+
+    # Hard-denylisted & anthropic/* on xKiro remain strictly blocked
+    with pytest.raises(HinaaError) as bad_free:
+        resolve_user_facing_primary("adaptionlabs", "deepseek-v4.1:free", settings, lambda *_: None)
+    assert bad_free.value.code == "MODEL_DENYLISTED"
+    with pytest.raises(HinaaError) as bad_anth:
+        resolve_user_facing_primary("xkiro", "anthropic/claude-opus-4", settings, lambda *_: None)
+    assert bad_anth.value.code == "XKIRO_ANTHROPIC_BLOCKED"
+
+    # Stage2AdapterState does not mark approved adaptionlabs / databricks / xkiro catalog replies unapproved
+    for prov, mod in (
+        ("adaptionlabs", "deepseek-v4.1-flash-1017"),
+        ("databricks", "databricks-gpt-oss-120b"),
+        ("xkiro", "x-ai/grok-4.7"),
+    ):
+        st = Stage2AdapterState(
+            run_id="r-test",
+            requested_model=mod,
+            requested_provider=prov,
+            reasoning_effort="medium",
+            title="Test",
+            approved_models={"openai/gpt-6.2-sol"},
+        )
+        assert st._is_unapproved_model(mod) is False
+    # Hard denylist still flagged unapproved even on adaptionlabs
+    st_bad = Stage2AdapterState(
+        run_id="r-bad",
+        requested_model="kimi-abliterated-free",
+        requested_provider="adaptionlabs",
+        reasoning_effort="medium",
+        title="Test",
+        approved_models={"openai/gpt-6.2-sol"},
+    )
+    assert st_bad._is_unapproved_model("kimi-abliterated-free") is True
+
+
+def test_databricks_without_base_url_fails_clearly() -> None:
+    settings = Settings(
+        PRIMARY_PROVIDER="xkiro",
+        PRIMARY_MODEL="openai/gpt-6.2-sol",
+        XKIRO_API_KEY="sk-xkiro-test",
+        HINAA_XKIRO_ENABLED=True,
+        DATABRICKS_API_KEY="dapi-test-key",
+        DATABRICKS_BASE_URL="",
+        HINAA_ENABLED_PROVIDERS="xkiro,databricks",
+        _env_file=None,
+    )
+    assert settings.databricks_token_present is True
+    assert settings.databricks_configured is False
+    with pytest.raises(HinaaError) as exc_info:
+        resolve_user_facing_primary("databricks", "databricks-gpt-oss-120b", settings, lambda *_: None)
+    assert exc_info.value.code == "PROVIDER_UNAVAILABLE"
+

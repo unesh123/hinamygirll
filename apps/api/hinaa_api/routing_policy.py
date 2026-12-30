@@ -36,6 +36,8 @@ PRIMARY_XKIRO_MODEL = "openai/gpt-6.2-sol"
 # existing check: the provider must be enabled, the model must not be
 # denylisted, and the model must be listed in HINAA_APPROVED_FALLBACK_MODELS.
 PRIMARY_GEMINI_PROVIDER = "gemini"
+PRIMARY_ADAPTIONLABS_PROVIDER = "adaptionlabs"
+PRIMARY_DATABRICKS_PROVIDER = "databricks"
 
 # Provider ids that may serve as the primary brain, and the model each one is
 # locked to when the owner did not name one explicitly.
@@ -43,6 +45,8 @@ LEGAL_PRIMARY_PROVIDERS: dict[str, str | None] = {
     PRIMARY_SOL_PROVIDER: PRIMARY_SOL_MODEL,
     PRIMARY_XKIRO_PROVIDER: PRIMARY_XKIRO_MODEL,
     PRIMARY_GEMINI_PROVIDER: None,  # resolved from the approved-fallback list
+    PRIMARY_ADAPTIONLABS_PROVIDER: None,
+    PRIMARY_DATABRICKS_PROVIDER: None,
 }
 
 
@@ -74,6 +78,44 @@ _FLASH_OR_LUNA_RE = re.compile(
     r"(?:^|[-_/.:\s])(?:flash|luna|mini|nano|lite)(?:$|[-_/.:\s0-9])",
     re.IGNORECASE,
 )
+
+
+def is_hard_denylisted_model(model: str | None) -> bool:
+    """Return True if a model ID matches unconditional hard-denylist substrings (abliterated/free/jailbreak)."""
+    raw = str(model or "").strip().lower()
+    if not raw:
+        return False
+    return any(token in raw for token in DENYLISTED_MODEL_SUBSTRINGS)
+
+
+def is_adaptionlabs_approved_model(model: str | None, settings: Any | None) -> bool:
+    """Return True if Adaption Labs is explicitly enabled & configured and offers this model."""
+    if not model or settings is None or is_hard_denylisted_model(model):
+        return False
+    if not getattr(settings, "adaptionlabs_configured", False):
+        return False
+    if hasattr(settings, "is_provider_enabled") and not settings.is_provider_enabled(PRIMARY_ADAPTIONLABS_PROVIDER):
+        return False
+    raw = str(model).strip()
+    if raw.lower().startswith("adaptionlabs/"):
+        raw = raw.split("/", 1)[1].strip()
+    allowed = [m for m in getattr(settings, "adaptionlabs_allowed_models", []) if m != "*"]
+    return raw in allowed
+
+
+def is_databricks_approved_model(model: str | None, settings: Any | None) -> bool:
+    """Return True if Databricks is explicitly enabled & configured and offers this model."""
+    if not model or settings is None or is_hard_denylisted_model(model):
+        return False
+    if not getattr(settings, "databricks_configured", False):
+        return False
+    if hasattr(settings, "is_provider_enabled") and not settings.is_provider_enabled(PRIMARY_DATABRICKS_PROVIDER):
+        return False
+    raw = str(model).strip()
+    if raw.lower().startswith("databricks/"):
+        raw = raw.split("/", 1)[1].strip()
+    allowed = [m for m in getattr(settings, "databricks_allowed_models", []) if m != "*"]
+    return raw in allowed or raw.lower().startswith("databricks-")
 
 
 def is_denylisted_model(model: str | None) -> bool:
@@ -217,6 +259,8 @@ THIRD_PARTY_PROXY_MODES = frozenset({
     "custom",
     "toptools",
     "tokenrouter",
+    "adaptionlabs",
+    "databricks",
     "cavoti",
     "apmix",
     "oxion",
@@ -266,7 +310,12 @@ def filter_user_facing_candidates(
     kept: list[tuple[str, str | None]] = []
     for mode, model in candidates:
         mode_norm = str(mode or "").strip().lower()
-        if is_denylisted_provider(mode_norm) or is_denylisted_model(model):
+        model_blocked = (
+            is_hard_denylisted_model(model)
+            if mode_norm in {PRIMARY_ADAPTIONLABS_PROVIDER, PRIMARY_DATABRICKS_PROVIDER}
+            else is_denylisted_model(model)
+        )
+        if is_denylisted_provider(mode_norm) or model_blocked:
             continue
         if mode_norm == PRIMARY_XKIRO_PROVIDER and is_xkiro_blocked_model(model):
             continue
@@ -277,7 +326,21 @@ def filter_user_facing_candidates(
                 mode_norm == PRIMARY_XKIRO_PROVIDER and bool(model)
                 and model == explicit_xkiro_model and settings.xkiro_configured
             )
-            if not explicit_xkiro and mode_norm != primary_prov and (not model or model not in approved_fallbacks):
+            explicit_adaption = (
+                mode_norm == PRIMARY_ADAPTIONLABS_PROVIDER
+                and is_adaptionlabs_approved_model(model, settings)
+            )
+            explicit_databricks = (
+                mode_norm == PRIMARY_DATABRICKS_PROVIDER
+                and is_databricks_approved_model(model, settings)
+            )
+            if (
+                not explicit_xkiro
+                and not explicit_adaption
+                and not explicit_databricks
+                and mode_norm != primary_prov
+                and (not model or model not in approved_fallbacks)
+            ):
                 continue
         kept.append((mode, model))
     return kept
@@ -293,6 +356,8 @@ def assert_non_flash_luna_reply(
     """Reject denylisted or unapproved models before delivering a user-facing reply."""
     mode = str(provider_mode or "").strip().lower()
     if mode in ("mock", "local", "neutral_fallback"):
+        return
+    if mode in {PRIMARY_ADAPTIONLABS_PROVIDER, PRIMARY_DATABRICKS_PROVIDER} and not is_hard_denylisted_model(model_id):
         return
     if is_denylisted_provider(mode) or is_denylisted_model(model_id):
         raise HinaaError(
@@ -370,7 +435,69 @@ def resolve_user_facing_primary(
             )
         return raw_mode, requested_model, None
 
-    if is_denylisted_provider(raw_mode) or (requested_model and is_denylisted_model(requested_model)):
+    if is_denylisted_provider(raw_mode) or (requested_model and is_hard_denylisted_model(requested_model)):
+        raise HinaaError(
+            "MODEL_DENYLISTED",
+            (
+                f"Provider '{requested_mode}' / model '{requested_model}' is blocked by the backend denylist. "
+                f"Primary is locked to {PRIMARY_SOL_PROVIDER} · {PRIMARY_SOL_MODEL}."
+            ),
+            status_code=400,
+            retryable=False,
+            user_action_required=True,
+        )
+
+    if raw_mode == PRIMARY_ADAPTIONLABS_PROVIDER or (
+        raw_mode in ("auto", "", "openai", "openai-responses", PRIMARY_XKIRO_PROVIDER)
+        and requested_model
+        and is_adaptionlabs_approved_model(requested_model, settings)
+    ):
+        if not settings.is_provider_enabled(PRIMARY_ADAPTIONLABS_PROVIDER) or not getattr(settings, "adaptionlabs_configured", False):
+            raise HinaaError(
+                "PROVIDER_UNAVAILABLE",
+                "Adaption Labs is disabled or ADAPTIONLABS_API_KEY is missing.",
+                status_code=503,
+                retryable=False,
+                user_action_required=True,
+            )
+        try:
+            resolved_al = settings.resolve_adaptionlabs_model(requested_model)
+        except ValueError as exc:
+            raise HinaaError(
+                "PROVIDER_MODEL_NOT_ALLOWED",
+                str(exc),
+                status_code=400,
+                retryable=False,
+                user_action_required=True,
+            ) from exc
+        return PRIMARY_ADAPTIONLABS_PROVIDER, resolved_al, f"via Adaption Labs ({resolved_al})"
+
+    if raw_mode == PRIMARY_DATABRICKS_PROVIDER or (
+        raw_mode in ("auto", "", "openai", "openai-responses", PRIMARY_XKIRO_PROVIDER)
+        and requested_model
+        and is_databricks_approved_model(requested_model, settings)
+    ):
+        if not settings.is_provider_enabled(PRIMARY_DATABRICKS_PROVIDER) or not getattr(settings, "databricks_configured", False):
+            raise HinaaError(
+                "PROVIDER_UNAVAILABLE",
+                "Databricks is disabled or DATABRICKS_API_KEY / DATABRICKS_BASE_URL is missing.",
+                status_code=503,
+                retryable=False,
+                user_action_required=True,
+            )
+        try:
+            resolved_db = settings.resolve_databricks_model(requested_model)
+        except ValueError as exc:
+            raise HinaaError(
+                "PROVIDER_MODEL_NOT_ALLOWED",
+                str(exc),
+                status_code=400,
+                retryable=False,
+                user_action_required=True,
+            ) from exc
+        return PRIMARY_DATABRICKS_PROVIDER, resolved_db, f"via Databricks ({resolved_db})"
+
+    if requested_model and is_denylisted_model(requested_model):
         raise HinaaError(
             "MODEL_DENYLISTED",
             (
@@ -417,6 +544,15 @@ def resolve_user_facing_primary(
         if primary_provider == PRIMARY_XKIRO_PROVIDER and requested_model == PRIMARY_SOL_MODEL:
             normalized_req = PRIMARY_XKIRO_MODEL
         if normalized_req and normalized_req != primary_model:
+            if (
+                settings.is_provider_enabled(PRIMARY_XKIRO_PROVIDER)
+                and getattr(settings, "xkiro_configured", False)
+                and not is_xkiro_blocked_model(normalized_req)
+                and not is_denylisted_model(normalized_req)
+                and ("/" in normalized_req or normalized_req in getattr(settings, "xkiro_allowed_models", []))
+            ):
+                resolved_xk = settings.resolve_xkiro_model(normalized_req)
+                return PRIMARY_XKIRO_PROVIDER, resolved_xk, f"via xKiro proxy ({resolved_xk})"
             approved = set(get_approved_fallback_models(settings))
             if normalized_req not in approved:
                 raise HinaaError(

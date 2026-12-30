@@ -329,6 +329,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
                     prev={messages[i - 1]}
                     streaming={streaming}
                     viaProxy={provider.viaProxy}
+                    modelVendor={m.run?.model ? provider.models.find((mo) => mo.id === m.run?.model)?.vendor : undefined}
                     approvedModels={provider.approvedModels}
                     onRetry={() => api.retry(m.id, model, depth, provider.approvedModels, visionModel)}
                     onBranch={() => api.branchFrom(m.id)}
