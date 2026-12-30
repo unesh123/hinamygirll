@@ -1,6 +1,7 @@
 import { load, save } from '@/lib/storage';
 
 const KEY = 'hina.backendUrl';
+const TOKEN_KEY = 'hina.accessToken';
 
 const normalize = (u: string) => u.trim().replace(/\/+$/, '');
 
@@ -9,7 +10,17 @@ export function getBackendUrl(): string {
   return normalize(load<string>(KEY, '') || (import.meta.env.VITE_HINA_API_URL as string | undefined) || '');
 }
 
+export function getAccessToken(): string {
+  return (load<string>(TOKEN_KEY, '') || '').trim();
+}
+
+export function setAccessToken(token: string) {
+  save(TOKEN_KEY, token.trim());
+}
+
 export function authHeaders(): Record<string, string> {
+  const token = getAccessToken();
+  if (token) return { Authorization: `Bearer ${token}` };
   if (typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) {
     return { 'X-HINAA-Dev-User': 'local-dev-user' };
   }

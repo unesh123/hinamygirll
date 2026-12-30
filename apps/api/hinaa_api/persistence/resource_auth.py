@@ -14,6 +14,8 @@ Creative Assets, Persistent Computer Workspaces, and Parallel Worker Runs:
 """
 from __future__ import annotations
 
+import hmac
+import os
 import re
 from typing import Optional
 
@@ -65,6 +67,16 @@ def resolve_verified_owner(
             or str(getattr(settings, "environment", "") or "").lower() == "production"
         )
     )
+
+    # Constant-time private beta Bearer token check (configured via HINAA_ACCESS_TOKEN in server .env.local).
+    # Fails closed if token is unset or does not match; never allows unauthenticated public uploads.
+    configured_token = (os.environ.get("HINAA_ACCESS_TOKEN") or "").strip()
+    if configured_token:
+        auth_hdr = (request.headers.get("Authorization") or "").strip()
+        if auth_hdr.lower().startswith("bearer "):
+            presented = auth_hdr[7:].strip()
+            if presented and hmac.compare_digest(presented, configured_token):
+                return "owner_tenant", "owner_user"
 
     if is_edge or is_prod:
         if settings is None or memory is None:

@@ -151,3 +151,27 @@ def test_director_json_repairs_trailing_commas() -> None:
     assert parsed["plan"][0]["title"] == "a"
 
 
+def test_access_token_auth_is_constant_time_and_fail_closed(monkeypatch) -> None:
+    from fastapi import HTTPException
+    from starlette.requests import Request
+    from hinaa_api.persistence.resource_auth import resolve_verified_owner
+
+    from types import SimpleNamespace
+    def _req(headers: dict[str, str]) -> Request:
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/v1/resources/upload",
+            "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
+            "app": SimpleNamespace(state=SimpleNamespace()),
+        }
+        return Request(scope)
+
+    monkeypatch.setenv("HINAA_ACCESS_TOKEN", "secret-token-for-test-only")
+    assert resolve_verified_owner(_req({"Authorization": "Bearer secret-token-for-test-only"})) == ("owner_tenant", "owner_user")
+    with pytest.raises(HTTPException) as exc:
+        resolve_verified_owner(_req({"X-Forwarded-For": "203.0.113.1"}))
+    assert exc.value.status_code == 401
+
+
+

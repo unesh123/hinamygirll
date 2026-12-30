@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Server, X, XCircle } from 'lucide-react';
-import { checkBackend, isValidBackendUrl } from '@/lib/backend';
+import { checkBackend, getAccessToken, isValidBackendUrl, setAccessToken } from '@/lib/backend';
 
 interface Props {
   url: string;
@@ -10,8 +10,11 @@ interface Props {
 
 export default function BackendDialog({ url, onSave, onClose }: Props) {
   const [value, setValue] = useState(url);
+  const [token, setToken] = useState(() => getAccessToken());
+  const [savedToken] = useState(() => getAccessToken());
   const [test, setTest] = useState<{ state: 'idle' | 'testing' | 'ok' | 'fail'; detail?: string }>({ state: 'idle' });
   const valid = !value.trim() || isValidBackendUrl(value);
+  const dirty = value.trim() !== url || token.trim() !== savedToken;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -68,16 +71,30 @@ export default function BackendDialog({ url, onSave, onClose }: Props) {
           <p className="mt-2 flex items-start gap-1.5 text-xs text-err"><XCircle size={13} className="mt-px shrink-0" /> {test.detail}</p>
         )}
 
+        <label className="label-mono mt-4 block" htmlFor="backend-token">Access token (optional · for remote uploads)</label>
+        <input
+          id="backend-token"
+          type="password"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          placeholder="Paste HINAA_ACCESS_TOKEN for this device"
+          className="field mt-2 w-full font-mono text-[13px]"
+          autoComplete="off"
+        />
+        <p className="mt-1.5 text-[11.5px] leading-[1.4] text-faint">
+          Stored only in this browser. Required for uploading videos, files, and using Persistent Computer on a public HTTPS server.
+        </p>
+
         <div className="mt-6 flex flex-wrap items-center gap-2">
           {url && (
-            <button onClick={() => onSave('')} className="btn-ghost mr-auto text-xs text-err">
+            <button onClick={() => { setAccessToken(''); onSave(''); }} className="btn-ghost mr-auto text-xs text-err">
               Disconnect
             </button>
           )}
           <button onClick={runTest} disabled={!value.trim() || !valid || test.state === 'testing'} className="btn-ghost ml-auto text-xs disabled:opacity-40">
             {test.state === 'testing' ? <Loader2 size={13} className="animate-spin" /> : null} Test connection
           </button>
-          <button onClick={() => onSave(value)} disabled={!valid || value.trim() === url} className="btn-primary text-xs disabled:opacity-40">
+          <button onClick={() => { setAccessToken(token); onSave(value); }} disabled={!valid || !dirty} className="btn-primary text-xs disabled:opacity-40">
             Save
           </button>
         </div>
