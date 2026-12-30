@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -11,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..config import Settings, get_settings
@@ -81,13 +82,87 @@ def _is_complete_html(html: str) -> bool:
     )
 
 
+def _extract_multifile_blocks(text: str) -> list[dict[str, str]]:
+    """Parse multi-file <<<FILE: relative/path>>> ... <<<END>>> blocks (zero JSON escaping)."""
+    files: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for m in re.finditer(r"<<<\s*FILE\s*:\s*([^\r\n>]+?)\s*>>>\s*\r?\n([\s\S]*?)\r?\n<<<\s*END(?:\s+FILE)?\s*>>>", text, re.I):
+        raw_rel = m.group(1).strip().replace("\\", "/")
+        if not raw_rel or raw_rel.startswith("/") or ".." in raw_rel.split("/") or ":" in raw_rel or len(raw_rel) > 160:
+            continue
+        rel = raw_rel[2:] if raw_rel.startswith("./") else raw_rel
+        if not rel or rel.startswith("/") or ".." in rel.split("/"):
+            continue
+        body = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", m.group(2))
+        body = re.sub(r"\r?\n```\s*$", "", body)
+        if rel in seen:
+            files = [f for f in files if f["path"] != rel]
+        seen.add(rel)
+        files.append({"path": rel, "content": body})
+    return files
+
+
+def _verify_generated_files(files: list[dict[str, Any]]) -> dict[str, Any]:
+    """Fast static & syntax verification across multi-file TypeScript/Python/HTML/JSON outputs."""
+    import ast
+
+    issues: list[dict[str, str]] = []
+    checked = 0
+    secret_re = re.compile(r"\b(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b")
+    for f in files[:40]:
+        path = str(f.get("path") or "").strip()
+        content = str(f.get("content") or "")
+        if not path:
+            continue
+        checked += 1
+        if secret_re.search(content):
+            issues.append({"path": path, "kind": "secret", "message": "Potential hardcoded secret detected."})
+        low = path.lower()
+        if low.endswith(".py"):
+            try:
+                ast.parse(content, filename=path)
+            except SyntaxError as exc:
+                issues.append({"path": path, "kind": "syntax", "message": f"Python syntax error at line {exc.lineno}: {exc.msg}"})
+        elif low.endswith(".json"):
+            try:
+                json.loads(content)
+            except json.JSONDecodeError as exc:
+                issues.append({"path": path, "kind": "syntax", "message": f"Invalid JSON at line {exc.lineno}: {exc.msg}"})
+        elif low.endswith(".html") and not _is_complete_html(content):
+            issues.append({"path": path, "kind": "html", "message": "Incomplete HTML (missing <body> or </html>)."})
+        elif low.endswith((".ts", ".tsx", ".js", ".jsx", ".mjs")):
+            # Fast brace/paren balance heuristic (ignoring strings/comments roughly)
+            stripped = re.sub(r"//.*|/\*[\s\S]*?\*/", "", content)
+            opens = stripped.count("{") - stripped.count("}")
+            if abs(opens) > 0:
+                issues.append({"path": path, "kind": "brace", "message": f"Unbalanced curly braces (delta={opens})."})
+    return {"ok": len(issues) == 0, "checkedCount": checked, "issues": issues}
+
+
 def _extract_build_result(text: str) -> dict[str, Any]:
-    """Parse raw <<<HTML>>> / fenced HTML first, or Build Agent JSON payload.
+    """Parse multi-file <<<FILE: ...>>>, raw <<<HTML>>>, fenced HTML, or Build Agent JSON.
 
     Rejects truncated partial HTML missing <body> or </html> so blank white
     drafts are never silently shipped to the live preview.
     """
     raw = re.sub(r"<think>[\s\S]*?</think>", "", (text or "").lstrip("\ufeff")).strip()
+
+    # Multi-file repo path: <<<FILE: path/to/file>>> ... <<<END>>>
+    mf = _extract_multifile_blocks(raw)
+    if mf:
+        check = _verify_generated_files(mf)
+        total_lines = sum(f["content"].count("\n") + 1 for f in mf)
+        summary = f"Built {len(mf)} files ({total_lines:,} lines)"
+        if not check["ok"]:
+            summary += f" · {len(check['issues'])} check warning(s)"
+        return {
+            "thought": f"Generated {len(mf)} project files cleanly.",
+            "plan": [],
+            "summary": summary,
+            "files": mf,
+            "verification": check,
+            "done": check["ok"],
+        }
 
     # Primary fast path: explicit <<<HTML ... HTML>>> raw block (zero JSON escaping!)
     marker_m = re.search(r"<<<\s*HTML\s*:?\s*([\s\S]*?)\s*(?:HTML\s*>>>|END\s*>>>|$)", raw, re.I)
@@ -375,10 +450,18 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
         return {"ok": True, "deleted": before - len(db["canvas_runs"])}
 
     # ── Single-engine adapters for Build Agent & Canvas Workflow AI steps ───────
+    @router.post("/api/v1/build/verify-files")
+    @router.post("/v1/build/verify-files")
+    async def build_verify_files(body: dict[str, Any]) -> dict[str, Any]:
+        """Fast multi-file static & AST/JSON/HTML/secret verification."""
+        files = body.get("files") if isinstance(body.get("files"), list) else []
+        return _verify_generated_files(files)
+
     @router.post("/api/v1/build/agent-step")
     @router.post("/v1/build/agent-step")
-    async def build_agent_step(body: BuildAgentStepIn) -> dict[str, Any]:
+    async def build_agent_step(request: Request, body: BuildAgentStepIn) -> dict[str, Any]:
         from ..services import ProviderRouter
+        from .admin_router import resolve_customer_dedicated_key
 
         try:
             mode, resolved_model, _ = resolve_user_facing_primary(
@@ -388,6 +471,15 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 lambda _m, _req: None,
             )
             llm = ProviderRouter(active_settings).llm(mode, resolved_model)
+            # Route paid Google-signed-in customer onto their own dedicated encrypted key if assigned!
+            ded_creds = resolve_customer_dedicated_key(request)
+            if ded_creds and ded_creds[0]:
+                from ..providers.openai_llm import OpenAILLMProvider
+
+                ded_key, ded_base = ded_creds
+                eff_base = ded_base or getattr(llm, "base_url", None) or "https://api.xkiro.com/v1"
+                eff_model = str(resolved_model or getattr(llm, "model", None) or "openai/gpt-6.2-sol")
+                llm = OpenAILLMProvider(ded_key, model=eff_model, base_url=eff_base)
             if not hasattr(llm, "complete_raw_agentic"):
                 raise HinaaError("PROVIDER_UNAVAILABLE", "Active primary lacks completion adapter.", 503)
 
@@ -436,9 +528,12 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 "4. Self-contained reliability & STRICT CSS BUDGET: NEVER rely on cdn.tailwindcss.com, broken external image URLs, or alert(); draw crisp inline SVG/CSS editorial graphics. "
                 "CRITICAL: Keep <style> COMPACT (<= 220 lines / <= 6,000 chars, zero repetitive gradients or huge unused rules) so you ALWAYS reach <body> within the first 25% of output and finish cleanly all the way to </body></html>! Target 18KB–30KB total.\n"
                 "Fix console errors first, otherwise complete the entire build cleanly.\n"
-                "OUTPUT FORMAT (STRICT — NEVER put huge HTML inside a JSON string!):\n"
+                "OUTPUT FORMAT (STRICT — NEVER put huge HTML or code inside a JSON string!):\n"
+                "- Single-file interactive site: wrap ONLY in:\n"
                 "<<<HTML\n<!doctype html>\n<html lang=\"en\">...</html>\nHTML>>>\n"
-                "Jump straight to <<<HTML with zero prose before it. Output the COMPLETE, finished, responsive single-file index.html."
+                "- Multi-file React/TS/Python/SQL project (when asked for multi-file/full-stack/backend+frontend): emit each file cleanly as:\n"
+                "<<<FILE: relative/path.tsx>>>\n...\n<<<END>>>\n"
+                "Jump straight to <<<HTML or <<<FILE: with zero prose before it. Output COMPLETE finished code."
                 + lessons_block
             )
             user_prompt = (
@@ -465,6 +560,22 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
             try:
                 result = _extract_build_result(raw)
             except ValueError as first_err:
+                # Smart model fallback: if a slow/thinking model (e.g. gemini-4-hydrogen) timed out or truncated CSS,
+                # automatically retry with our proven fast reliable builder (openai/gpt-6.2-sol)!
+                retry_llm = llm
+                fallback_used = False
+                cur_name = str(resolved_model or getattr(llm, "model", "") or "").lower()
+                if "gpt-6.2-sol" not in cur_name and not ded_creds:
+                    try:
+                        fb_mode, fb_model, _ = resolve_user_facing_primary(
+                            None, "openai/gpt-6.2-sol", active_settings, lambda _m, _req: None
+                        )
+                        cand_llm = ProviderRouter(active_settings).llm(fb_mode, fb_model)
+                        if hasattr(cand_llm, "complete_raw_agentic"):
+                            retry_llm = cand_llm
+                            fallback_used = True
+                    except Exception:
+                        pass
                 retry_prompt = (
                     f"Previous attempt failed: {first_err}\n"
                     f"Output ONE complete, clean, responsive HTML5 website for:\n{body.goal[:1800]}\n\n"
@@ -474,7 +585,7 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                     "Zero prose, zero JSON wrapping."
                 )
                 repaired = await asyncio.wait_for(
-                    llm.complete_raw_agentic(
+                    retry_llm.complete_raw_agentic(
                         system_prompt=system_prompt,
                         user_prompt=retry_prompt,
                         max_tokens=20000,
@@ -483,8 +594,10 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                     timeout=110.0,
                 )
                 result = _extract_build_result(repaired)
+                if fallback_used:
+                    llm = retry_llm
             used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
-            return {"result": result, "model": used_model}
+            return {"result": result, "model": used_model, "dedicatedKeyActive": bool(ded_creds)}
         except HinaaError as exc:
             raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
         except Exception as exc:
