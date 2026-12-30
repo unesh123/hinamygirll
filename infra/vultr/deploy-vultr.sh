@@ -84,8 +84,8 @@ EOF
 fi
 
 echo "[5/7] Building apps/web-v2 static bundle pointing at https://$API_DOMAIN ..."
-VITE_API_BASE_URL="https://${API_DOMAIN}" npm --prefix "$APP_DIR/apps/web-v2" ci
-VITE_API_BASE_URL="https://${API_DOMAIN}" npm --prefix "$APP_DIR/apps/web-v2" run build
+VITE_HINA_API_URL="https://${API_DOMAIN}" npm --prefix "$APP_DIR/apps/web-v2" ci
+VITE_HINA_API_URL="https://${API_DOMAIN}" npm --prefix "$APP_DIR/apps/web-v2" run build
 rm -rf /srv/hina-web/*
 cp -r "$APP_DIR/apps/web-v2/dist/"* /srv/hina-web/
 
