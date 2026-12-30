@@ -1,0 +1,36 @@
+name: HINA CI
+
+on:
+  push:
+    branches: [main, feat/hina-upstream-integration]
+  pull_request:
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r apps/api/requirements.txt pytest pytest-asyncio
+      - run: pytest apps/api/tests/test_routing_sol_enforcement.py apps/api/tests/test_phase_a_closeout.py apps/api/tests/test_director_durable_and_tools.py apps/api/tests/test_platform_scale.py apps/api/tests/test_mcp_multi_connection.py -v
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm --prefix apps/web-v2 ci
+      - run: ./apps/web-v2/node_modules/.bin/tsc -p apps/web-v2/tsconfig.app.json --noEmit
+      - run: npm --prefix apps/web-v2 run build
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2

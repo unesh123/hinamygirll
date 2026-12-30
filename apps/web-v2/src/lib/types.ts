@@ -210,6 +210,8 @@ export type ToolName =
   | 'mcp_call_tool'
   | 'browser_task'
   | 'browser_task_status'
+  | 'scaffold_fullstack_app'
+  | 'deploy_preview'
   | 'review'
   | 'web_search'
   | 'read_url'

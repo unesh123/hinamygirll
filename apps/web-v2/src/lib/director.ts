@@ -35,11 +35,11 @@ const TOOLS: ToolName[] = [
   'list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill',
   'save_memory', 'recall_memory', 'schedule_autopilot',
   'computer_files', 'computer_read', 'computer_write', 'computer_edit', 'computer_grep', 'computer_exec', 'mcp_status', 'mcp_call_tool',
-  'browser_task', 'browser_task_status',
+  'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'deploy_preview',
   'review', 'web_search', 'read_url', 'recall',
 ];
 const RESOURCE_TOOLS: ToolName[] = ['list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill'];
-const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot', 'browser_task', 'browser_task_status'];
+const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot', 'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'deploy_preview'];
 const COMPUTER_TOOLS: ToolName[] = ['computer_files', 'computer_read', 'computer_write', 'computer_edit', 'computer_grep', 'computer_exec', 'mcp_status', 'mcp_call_tool'];
 const WEB_TOOLS: ToolName[] = ['web_search', 'read_url', 'recall'];
 const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page' | 'code_project', ArtifactKind> = {
@@ -189,6 +189,8 @@ function labelFor(tool: ToolName, args: Raw, artifacts: Artifact[]) {
   if (tool === 'mcp_call_tool') return `Calling MCP tool ${str(args.server, 24)}.${str(args.tool, 32)}`;
   if (tool === 'browser_task') return `Launching browser task “${str(args.objective, 50)}”`;
   if (tool === 'browser_task_status') return `Checking browser task ${str(args.task_id, 24)}`;
+  if (tool === 'scaffold_fullstack_app') return `Scaffolding full-stack React + FastAPI app “${str(args.app_name, 32) || 'workspace'}”`;
+  if (tool === 'deploy_preview') return `Preparing ${str(args.target, 24) || 'cloudflare-pages'} deploy manifest`;
   const noun = tool === 'motion_title' ? 'motion title' : tool === 'storyboard' ? 'storyboard' : 'web page';
   return `${verb} ${noun}${target ? ` “${target.title}”` : ''}`;
 }
@@ -318,6 +320,45 @@ async function runPlatformTool(tool: ToolName, args: Raw, ctx: Ctx, projectId?: 
     return {
       summary: `Browser task ${task.taskId} (${task.state})`,
       notes: `browser_task [${task.taskId}]: state=${task.state}, startUrl=${task.startUrl ?? 'none'}, objective="${task.objective}". Check progress with browser_task_status or Chat -> Memory -> Browser.`,
+    };
+  }
+  if (tool === 'scaffold_fullstack_app') {
+    const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+    const appName = str(args.app_name, 80).trim() || 'HINA App';
+    const res = await fetch(`${getBackendUrl()}/api/v1/build/scaffold`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        projectId: str(args.project_id, 64).trim() || projectId || undefined,
+        appName,
+        tagline: str(args.tagline, 200).trim() || undefined,
+        accent: str(args.accent, 16).trim() || '#38bdf8',
+        pages: Array.isArray(args.pages) ? args.pages.slice(0, 8) : undefined,
+        entities: Array.isArray(args.entities) ? args.entities.slice(0, 6) : undefined,
+      }),
+    });
+    if (!res.ok) throw new Error(`Full-stack scaffold failed (HTTP ${res.status}): ${(await res.text()).slice(0, 200)}`);
+    const d = (await res.json()) as { projectId: string; fileCount: number; files: string[]; exportZipUrl: string };
+    return {
+      summary: `Scaffolded ${d.fileCount} files in “${d.projectId}”`,
+      notes: `scaffold_fullstack_app [${d.projectId}]: ${d.fileCount} files created (${d.files.slice(0, 12).join(', ')}, ...). Download ZIP: ${d.exportZipUrl}`,
+    };
+  }
+  if (tool === 'deploy_preview') {
+    const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+    const target = ['cloudflare-pages', 'vercel', 'github-pr'].includes(String(args.target)) ? String(args.target) : 'cloudflare-pages';
+    const pid = (str(args.project_id, 64).trim() || projectId || 'default').replace(/[^a-zA-Z0-9_-]/g, '-');
+    const res = await fetch(`${getBackendUrl()}/api/v1/deploy/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ target, projectId: pid, live: false }),
+    });
+    if (!res.ok) throw new Error(`Deploy preview failed (HTTP ${res.status}): ${(await res.text()).slice(0, 200)}`);
+    const d = (await res.json()) as { manifest: { targetName: string; fileCount: number; bundleSha256: string; configured: boolean; missingEnv: string[] } };
+    const m = d.manifest;
+    return {
+      summary: `${m.targetName} dry-run · ${m.fileCount} files · ${m.bundleSha256}`,
+      notes: `deploy_preview [${m.targetName}] dry-run ONLY (liveDeployExecuted=false): ${m.fileCount} files, sha256=${m.bundleSha256}, configured=${m.configured}${m.missingEnv.length ? `, missingEnv=[${m.missingEnv.join(', ')}]` : ''}.`,
     };
   }
   if (tool === 'browser_task_status') {

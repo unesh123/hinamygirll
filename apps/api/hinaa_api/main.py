@@ -1710,6 +1710,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .routers.computer_router import router as computer_router
     from .routers.conversations_sync_router import get_conversation_store, sync_only_router as conversations_sync_router
     from .routers.director_runs_router import director_runs_router, get_director_run_store
+    from .routers.platform_scale_router import router as platform_scale_router
+    from .jobs.queue_service import get_job_queue
     from .routers.resources_router import router as resources_router
     from .routers.workers_router import router as workers_router
     from .routers.foundry_router import router as foundry_router
@@ -1738,6 +1740,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(conversations_sync_router)
     app.state.director_run_store = get_director_run_store()
     app.include_router(director_runs_router)
+    app.state.durable_job_queue = get_job_queue()
+    app.include_router(platform_scale_router)
     app.include_router(runtime_os_router)
     app.include_router(foundry_router)
     app.include_router(motion_studio_router)
