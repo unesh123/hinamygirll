@@ -1,7 +1,10 @@
 FROM python:3.12-slim AS api
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    HOME=/app \
+    PYTHONPATH=/app/apps/api \
+    HINAA_ASSET_STORE_DIR=/app/.hinaa/assets
 
 WORKDIR /app
 
@@ -9,11 +12,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ffmpeg curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY apps/api/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+COPY apps/api/requirements.txt ./apps/api/requirements.txt
+RUN pip install --no-cache-dir -r apps/api/requirements.txt
 
-COPY apps/api/hinaa_api ./hinaa_api
-RUN mkdir -p /app/.hina /app/data && chown -R 1000:1000 /app
+COPY apps/api/hinaa_api ./apps/api/hinaa_api
+COPY skills ./skills
+RUN mkdir -p /app/.hina /app/.hinaa/assets /app/data && chown -R 1000:1000 /app
 
 USER 1000:1000
 EXPOSE 8000
