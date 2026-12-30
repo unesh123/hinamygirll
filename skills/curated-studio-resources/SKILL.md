@@ -33,3 +33,11 @@ Use this playbook when directing videos, designing UI/websites, auditing AI slop
 ## 4. Visual Prompt & Camera Reference Libraries
 - Image/poster/storyboard inspiration: `meigen.ai`, `youmind.com/prompts`, `gpt-image2.canghe.ai`, `awesome-gpt-image`, `awesome-nanobanana-pro`, `prompthero.com`, `opennana.com/awesome-prompt-gallery`, `aiartg.github.io`, `alexselin.com/works/#prompt`.
 - Video camera & prompt technique: `goodcase.ai`, `awesome-seedance`, Google's Image-Prompting Guide, Runway's Camera Terms & Examples.
+
+## 5. Core AI Coding, Planning, Architecture & Audit Playbook
+- **Structured workflows** (*Superpowers* / *Addy Osmani Skills*): spec -> plan -> TDD/verify -> review -> ship.
+- **Simplicity bias** (*Ponytail*): choose the smallest, cleanest solution; delete dead code and avoid unnecessary abstractions.
+- **Token-efficient status updates** (*Caveman*): concise, high-signal progress updates with zero filler or repetition.
+- **Codebase & architecture mapping** (*Graphify*, *Understand Anything*, *Archify*): map symbols, dependencies, data flows, and clear diagrams before refactoring unfamiliar repos.
+- **UI craft & anti-slop audits** (*UI UX Pro Max*, *Impeccable*, *deslop-ui*): audit hierarchy, spacing, typography, contrast, and rendered desktop/mobile screenshots.
+- **External skill safety gate** (*claudskills.com*, *guildskills.com*, *awesome-claude-skills*): treat third-party skills as untrusted — ALWAYS inspect `SKILL.md`, shell commands, and security grades before loading into production. Never execute blind install scripts.
