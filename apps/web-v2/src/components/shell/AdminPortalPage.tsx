@@ -12,6 +12,7 @@ import {
   Clock,
   Copy,
   Crown,
+  Download,
   ExternalLink,
   Eye,
   FileCheck2,
@@ -679,6 +680,24 @@ export default function AdminPortalPage() {
     return `https://wa.me/${to}?text=${encodeURIComponent(msg)}`;
   };
 
+  const downloadCsv = (filename: string, headers: string[], rows: (string | number)[][]) => {
+    const esc = (v: string | number) => {
+      const s = String(v ?? '');
+      // Defend against CSV formula injection in Excel/Sheets
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${filename}`);
+  };
+
   if (authState === 'checking') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f4f6fb] text-slate-600">
@@ -1094,18 +1113,46 @@ export default function AdminPortalPage() {
                         ))}
                       </div>
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-                      {(['all', 'pending', 'fulfilled', 'cancelled'] as const).map((st) => (
-                        <button
-                          key={st}
-                          onClick={() => setOrderStatusFilter(st)}
-                          className={`rounded-full px-3 py-1 font-medium capitalize ${
-                            orderStatusFilter === st ? 'bg-white text-slate-900' : 'bg-slate-800 text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          {st === 'pending' ? 'Pending / Proof Review' : st}
-                        </button>
-                      ))}
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <div className="flex flex-wrap gap-1.5">
+                        {(['all', 'pending', 'fulfilled', 'cancelled'] as const).map((st) => (
+                          <button
+                            key={st}
+                            onClick={() => setOrderStatusFilter(st)}
+                            className={`rounded-full px-3 py-1 font-medium capitalize ${
+                              orderStatusFilter === st ? 'bg-white text-slate-900' : 'bg-slate-800 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            {st === 'pending' ? 'Pending / Proof Review' : st}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        onClick={() =>
+                          downloadCsv(
+                            `hina-orders-${new Date().toISOString().slice(0, 10)}.csv`,
+                            ['Order Code', 'User ID', 'Name', 'Google Email', 'Phone', 'Plan', 'Amount NPR', 'Method', 'Ref', 'Status', 'Duration Days', 'Bonus Days', 'Created At'],
+                            filteredOrders.map((o) => [
+                              o.orderCode,
+                              o.customerUserCode || '',
+                              o.customerName || '',
+                              o.customerEmail || '',
+                              o.customerPhone || '',
+                              o.planId,
+                              o.amountNpr,
+                              o.paymentMethod,
+                              o.paymentRef,
+                              o.status,
+                              o.durationDays,
+                              o.bonusDays,
+                              o.createdAt,
+                            ]),
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                      >
+                        <Download size={12} /> Export Orders CSV
+                      </button>
                     </div>
                   </div>
 
@@ -1240,14 +1287,39 @@ export default function AdminPortalPage() {
               {/* BOARD 2: MEMBERS */}
               {vipBoard === 'members' && (
                 <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <div className="relative max-w-md">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      value={memberSearch}
-                      onChange={(e) => setMemberSearch(e.target.value)}
-                      placeholder="Search members by name, email, phone..."
-                      className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500"
-                    />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="relative w-full max-w-md">
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        value={memberSearch}
+                        onChange={(e) => setMemberSearch(e.target.value)}
+                        placeholder="Search members by name, email, phone..."
+                        className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                    <button
+                      onClick={() =>
+                        downloadCsv(
+                          `hina-members-${new Date().toISOString().slice(0, 10)}.csv`,
+                          ['User ID', 'Name', 'Google Email', 'Phone', 'Plan', 'Status', 'Key Hint', 'Credits Used', 'Credit Cap', 'Expires At'],
+                          filteredCustomers.map((c) => [
+                            c.userCode || '',
+                            c.name,
+                            c.email,
+                            c.phone,
+                            c.planId,
+                            c.status,
+                            c.apiKeyHint,
+                            c.creditsUsed,
+                            c.monthlyCreditCap,
+                            c.expiresAt || '',
+                          ]),
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      <Download size={13} /> Export Members CSV
+                    </button>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[760px] text-left text-xs">

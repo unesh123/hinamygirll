@@ -147,6 +147,26 @@ def _require_customer(request: Request) -> dict[str, Any]:
     return cust
 
 
+def resolve_customer_dedicated_key(request: Request) -> tuple[str, str] | None:
+    """Internal server-only bridge: decrypt dedicated key for active non-expired Google customer."""
+    try:
+        cust = _require_customer(request)
+    except HTTPException:
+        return None
+    if cust.get("status") != "active" or cust.get("revokedAt"):
+        return None
+    exp = cust.get("expiresAt")
+    if exp:
+        try:
+            from datetime import datetime, timezone
+
+            if datetime.fromisoformat(str(exp).replace("Z", "+00:00")) <= datetime.now(timezone.utc):
+                return None
+        except Exception:
+            pass
+    return get_admin_store().decrypt_customer_key_internal(cust["id"])
+
+
 def _public_customer_view(cust: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": cust["id"],
