@@ -19,23 +19,40 @@ export interface Reference {
 
 const SW = 64, SH = 36;
 
-function seek(v: HTMLVideoElement, t: number) {
+function seek(v: HTMLVideoElement, t: number, signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
-    const done = () => {
+    const cleanup = () => {
+      clearTimeout(timer);
       v.removeEventListener('seeked', done);
       v.removeEventListener('error', fail);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const done = () => {
+      cleanup();
       resolve();
     };
-    const fail = () => reject(new Error('The video could not be read.'));
+    const fail = () => {
+      cleanup();
+      reject(new Error('The video could not be read.'));
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(new Error('Analysis cancelled.'));
+    };
+    const timer = window.setTimeout(() => {
+      cleanup();
+      resolve();
+    }, 4000);
     v.addEventListener('seeked', done);
     v.addEventListener('error', fail);
+    signal?.addEventListener('abort', onAbort, { once: true });
     v.currentTime = t;
   });
 }
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
 
-/** Samples the clip every 0.1s (first 60s): detects cuts, per-shot colour, brightness and motion, and grabs keyframes. */
+/** Samples the clip adaptively (max ~48 frames + 12 keyframes, first 60s): detects cuts, per-shot colour, brightness and motion. */
 export async function analyzeReference(file: File, onProgress: (p: number) => void, signal?: AbortSignal): Promise<Reference> {
   const url = URL.createObjectURL(file);
   const v = document.createElement('video');
@@ -45,12 +62,19 @@ export async function analyzeReference(file: File, onProgress: (p: number) => vo
   v.src = url;
   try {
     await new Promise<void>((res, rej) => {
-      v.onloadeddata = () => res();
-      v.onerror = () => rej(new Error('This browser cannot open that video format. Try an MP4 or WebM.'));
+      const t = window.setTimeout(() => rej(new Error('The video took too long to load.')), 15000);
+      v.onloadeddata = () => {
+        clearTimeout(t);
+        res();
+      };
+      v.onerror = () => {
+        clearTimeout(t);
+        rej(new Error('This browser cannot open that video format. Try an MP4 or WebM.'));
+      };
     });
     const duration = Math.min(60, v.duration || 0);
     if (!duration) throw new Error('That video has no readable length.');
-    const step = 0.1;
+    const step = Math.max(0.1, Math.min(0.4, Math.round((duration / 48) * 20) / 20));
     const small = document.createElement('canvas');
     small.width = SW;
     small.height = SH;
@@ -62,7 +86,7 @@ export async function analyzeReference(file: File, onProgress: (p: number) => vo
     let prev: Float32Array | null = null;
     for (let i = 0; i <= n; i++) {
       if (signal?.aborted) throw new Error('Analysis cancelled.');
-      await seek(v, Math.min(duration - 0.01, i * step));
+      await seek(v, Math.min(duration - 0.01, i * step), signal);
       sc.drawImage(v, 0, 0, SW, SH);
       const d = sc.getImageData(0, 0, SW, SH).data;
       const l = new Float32Array(SW * SH);
@@ -117,7 +141,7 @@ export async function analyzeReference(file: File, onProgress: (p: number) => vo
     const bc = big.getContext('2d')!;
     const frames: Reference['frames'] = [];
     for (const [i, t] of chosen.entries()) {
-      await seek(v, Math.min(duration - 0.01, t));
+      await seek(v, Math.min(duration - 0.01, t), signal);
       bc.drawImage(v, 0, 0, big.width, big.height);
       frames.push({ t: Math.round(t * 10) / 10, url: big.toDataURL('image/jpeg', 0.82) });
       onProgress(0.9 + ((i + 1) / chosen.length) * 0.1);

@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { clearPendingFile, getPendingFile } from '@/components/chat/attachments';
+import {
+  clearPendingFile,
+  getInflightUpload,
+  getPendingFile,
+  getUploadedResult,
+  startEagerUpload,
+  subscribeAttachmentUpload,
+} from '@/components/chat/attachments';
 import {
   approveChatRun,
   cancelChatRun,
@@ -13,7 +20,6 @@ import {
   steerChatRun,
   streamAgent,
   syncBackendConversation,
-  uploadAttachment,
 } from '@/lib/agent';
 import { runDirector } from '@/lib/director';
 import { filmModel, localFilm } from '@/lib/localFilm';
@@ -408,12 +414,52 @@ export function useConversations() {
         attachments.forEach(a => clearPendingFile(a.id));
         return;
       }
-      // Upload pending attachments to /api/creative/assets/upload before turning the agent loose.
+      // Immediately show a live assistant startup card so the UI NEVER sits blank while large MP4s upload.
       const resolvedAttachments: Attachment[] = [...attachments];
+      const needsUpload = resolvedAttachments.some(
+        (a) => a.uploadStatus !== 'uploaded' && (getUploadedResult(a.id) || getInflightUpload(a.id) || getPendingFile(a.id)),
+      );
+      let bootMsgId: string | null = null;
+      if (needsUpload) {
+        bootMsgId = uid();
+        const firstPending = resolvedAttachments.find((a) => a.uploadStatus !== 'uploaded');
+        const bootNarration = firstPending
+          ? `Uploading ${firstPending.name}${firstPending.uploadProgress ? ` (${firstPending.uploadProgress}%)` : ''} to HINA Cloud…`
+          : 'Loading attachments & preparing studio…';
+        const bootMsg: Message = {
+          id: bootMsgId,
+          role: 'assistant',
+          content: '',
+          run: {
+            id: uid(),
+            model,
+            depth,
+            startedAt: Date.now(),
+            status: 'running',
+            events: [{ kind: 'stage', stage: 'understanding', detail: bootNarration, at: Date.now() }],
+            chunks: 0,
+          },
+          agent: agentMode
+            ? {
+                plan: [],
+                steps: [],
+                artifacts: [],
+                thinking: true,
+                startedAt: Date.now(),
+                live: { reasoning: '', narration: bootNarration, startedAt: Date.now(), chars: 0 },
+              }
+            : undefined,
+          createdAt: Date.now(),
+        };
+        setConversations((cs) =>
+          cs.map((c) => (c.id === convId ? { ...c, messages: [...baseMessages, bootMsg], updatedAt: Date.now() } : c)),
+        );
+      }
+
+      const projectId = load<string>('hina.activeProjectId', 'default');
       for (let i = 0; i < resolvedAttachments.length; i++) {
         const att = resolvedAttachments[i];
-        const raw = getPendingFile(att.id);
-        if (!raw || att.uploadStatus === 'uploaded') continue;
+        if (att.uploadStatus === 'uploaded') continue;
 
         const updateAtt = (patch: Partial<Attachment>) => {
           resolvedAttachments[i] = { ...resolvedAttachments[i], ...patch };
@@ -421,30 +467,56 @@ export function useConversations() {
             ...m,
             attachments: (m.attachments ?? []).map((item) => (item.id === att.id ? { ...item, ...patch } : item)),
           }));
+          if (bootMsgId && patch.uploadProgress != null && patch.uploadStatus === 'uploading') {
+            const label = `Uploading ${att.name} (${patch.uploadProgress}%) to HINA Cloud…`;
+            patchMessage(convId!, bootMsgId, (m) => ({
+              ...m,
+              agent: m.agent && {
+                ...m.agent,
+                live: m.agent.live
+                  ? { ...m.agent.live, narration: label }
+                  : { reasoning: '', narration: label, startedAt: Date.now(), chars: 0 },
+              },
+            }));
+          }
         };
 
-        updateAtt({ uploadStatus: 'uploading', uploadProgress: 0 });
+        const alreadyUploaded = getUploadedResult(att.id);
+        if (alreadyUploaded) {
+          clearPendingFile(att.id);
+          updateAtt({
+            backendAssetId: alreadyUploaded.assetId,
+            assetId: att.assetId || alreadyUploaded.assetId,
+            url: alreadyUploaded.url,
+            ...(alreadyUploaded.mime && alreadyUploaded.mime.includes('/') && !alreadyUploaded.mime.includes('octet-stream') && !att.type.includes('/') ? { type: alreadyUploaded.mime } : {}),
+            text: att.text || alreadyUploaded.extractedPreview || undefined,
+            uploadStatus: 'uploaded',
+            uploadProgress: 100,
+          });
+          continue;
+        }
+
+        const inflight = getInflightUpload(att.id);
+        const raw = getPendingFile(att.id);
+        if (!inflight && !raw) continue;
+
+        const unsub = subscribeAttachmentUpload(att.id, updateAtt);
         try {
-          const projectId = load<string>('hina.activeProjectId', 'default');
-          const uploaded = await uploadAttachment(
-            raw,
-            att.kind,
-            (pct) => updateAtt({ uploadProgress: pct }),
-            { conversationId: convId ?? undefined, projectId },
-          );
+          const uploaded = await (inflight ?? startEagerUpload(att.id, raw!, att.kind, { conversationId: convId ?? undefined, projectId }));
           clearPendingFile(att.id);
           updateAtt({
             backendAssetId: uploaded.assetId,
             assetId: att.assetId || uploaded.assetId,
             url: uploaded.url,
-            type: uploaded.mime,
-            kind: uploaded.kind,
+            ...(uploaded.mime && uploaded.mime.includes('/') && !uploaded.mime.includes('octet-stream') && !att.type.includes('/') ? { type: uploaded.mime } : {}),
             text: att.text || uploaded.extractedPreview || undefined,
             uploadStatus: 'uploaded',
             uploadProgress: 100,
           });
         } catch (err) {
           updateAtt({ uploadStatus: 'error', uploadError: (err as Error).message });
+        } finally {
+          unsub();
         }
       }
 
@@ -453,7 +525,7 @@ export function useConversations() {
       const failedAtts = resolvedAttachments.filter((a) => a.uploadStatus === 'error' && !a.text);
       const usableAtts = resolvedAttachments.filter((a) => a.uploadStatus === 'uploaded' || !!a.text || !!a.dataUrl);
       if (resolvedAttachments.length > 0 && failedAtts.length > 0 && usableAtts.length === 0) {
-        const assistantId = uid();
+        const assistantId = bootMsgId ?? uid();
         const reason = failedAtts.map((f) => `- ${f.name}: ${f.uploadError || 'upload failed'}`).join('\n');
         const failMsg: Message = {
           id: assistantId,

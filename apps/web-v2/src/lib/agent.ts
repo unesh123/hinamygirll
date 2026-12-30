@@ -280,7 +280,7 @@ export interface UploadedAssetResult {
 export function uploadAttachment(
   file: File,
   kindHint?: AttachmentKind,
-  onProgress?: (pct: number) => void,
+  onProgress?: (pct: number, loaded?: number, total?: number) => void,
   ctx?: { conversationId?: string; projectId?: string },
 ): Promise<UploadedAssetResult> {
   return new Promise((resolve, reject) => {
@@ -298,14 +298,16 @@ export function uploadAttachment(
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${apiBase()}${isMedia ? '/api/creative/assets/upload' : '/api/resources/upload'}`);
+    xhr.timeout = 180_000;
     const headers = authHeaders();
     for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
 
     xhr.upload.onprogress = (ev) => {
       if (ev.lengthComputable && ev.total > 0) {
-        onProgress?.(Math.round((ev.loaded / ev.total) * 100));
+        onProgress?.(Math.min(99, Math.round((ev.loaded / ev.total) * 100)), ev.loaded, ev.total);
       }
     };
+    xhr.ontimeout = () => reject(new Error(`Upload timed out for ${file.name}. Check your connection and retry.`));
     xhr.onerror = () => reject(new Error(`Failed to upload ${file.name}`));
     xhr.onload = () => {
       if (xhr.status < 200 || xhr.status >= 300) {

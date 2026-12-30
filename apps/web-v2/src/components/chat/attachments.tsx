@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, FileAudio, FileText, Film, Loader2, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, FileAudio, FileText, Film, Loader2, RotateCw, X } from 'lucide-react';
+import { uploadAttachment, type UploadedAssetResult } from '@/lib/agent';
 import { getAsset, storeAsset } from '@/lib/assetStore';
+import { load } from '@/lib/storage';
 import { uid, type AssetRole, type Attachment, type AttachmentKind } from '@/lib/types';
 
 const TEXT_TYPES = /^(text\/|application\/(json|xml|javascript|x-yaml|toml))/;
@@ -19,8 +21,38 @@ export const ROLE_LABEL: Record<AssetRole, string> = {
 };
 const ROLES_FOR = { video: ['reference', 'footage', 'soundtrack'], audio: ['soundtrack'], image: ['image', 'logo'] } as const;
 
-// Hold raw File binaries outside React state / localStorage while keeping IDs serializable for backend uploads.
+// Hold raw File binaries and active background uploads outside React state / localStorage.
 const PENDING_FILES = new Map<string, File>();
+const INFLIGHT_UPLOADS = new Map<string, Promise<UploadedAssetResult>>();
+const UPLOAD_RESULTS = new Map<string, UploadedAssetResult>();
+const UPLOAD_LISTENERS = new Map<string, Set<(patch: Partial<Attachment>) => void>>();
+
+function notifyUpload(id: string, patch: Partial<Attachment>) {
+  const listeners = UPLOAD_LISTENERS.get(id);
+  if (!listeners) return;
+  for (const fn of listeners) fn(patch);
+}
+
+export function subscribeAttachmentUpload(id: string, fn: (patch: Partial<Attachment>) => void): () => void {
+  let set = UPLOAD_LISTENERS.get(id);
+  if (!set) {
+    set = new Set();
+    UPLOAD_LISTENERS.set(id, set);
+  }
+  set.add(fn);
+  return () => {
+    set?.delete(fn);
+    if (set && set.size === 0) UPLOAD_LISTENERS.delete(id);
+  };
+}
+
+export function getInflightUpload(id: string): Promise<UploadedAssetResult> | undefined {
+  return INFLIGHT_UPLOADS.get(id);
+}
+
+export function getUploadedResult(id: string): UploadedAssetResult | undefined {
+  return UPLOAD_RESULTS.get(id);
+}
 
 export function getPendingFile(id: string): File | undefined {
   return PENDING_FILES.get(id);
@@ -28,6 +60,58 @@ export function getPendingFile(id: string): File | undefined {
 
 export function clearPendingFile(id: string): void {
   PENDING_FILES.delete(id);
+  INFLIGHT_UPLOADS.delete(id);
+  UPLOAD_RESULTS.delete(id);
+  UPLOAD_LISTENERS.delete(id);
+}
+
+/** Starts (or joins) a ChatGPT-style background upload to the backend as soon as a file is attached. */
+export function startEagerUpload(
+  id: string,
+  file: File,
+  kindHint?: AttachmentKind,
+  ctx?: { conversationId?: string; projectId?: string },
+): Promise<UploadedAssetResult> {
+  const cached = UPLOAD_RESULTS.get(id);
+  if (cached) return Promise.resolve(cached);
+  const existing = INFLIGHT_UPLOADS.get(id);
+  if (existing) return existing;
+
+  PENDING_FILES.set(id, file);
+  notifyUpload(id, { uploadStatus: 'uploading', uploadProgress: 0, uploadError: undefined });
+  const projectId = ctx?.projectId || load<string>('hina.activeProjectId', 'default');
+
+  const promise = uploadAttachment(
+    file,
+    kindHint,
+    (pct) => notifyUpload(id, { uploadStatus: 'uploading', uploadProgress: pct }),
+    { conversationId: ctx?.conversationId, projectId },
+  )
+    .then((uploaded) => {
+      UPLOAD_RESULTS.set(id, uploaded);
+      INFLIGHT_UPLOADS.delete(id);
+      PENDING_FILES.delete(id);
+      notifyUpload(id, {
+        backendAssetId: uploaded.assetId,
+        url: uploaded.url,
+        ...(uploaded.mime && uploaded.mime.includes('/') && !uploaded.mime.includes('octet-stream') && !(file.type && file.type.includes('/'))
+          ? { type: uploaded.mime }
+          : {}),
+        uploadStatus: 'uploaded',
+        uploadProgress: 100,
+        uploadError: undefined,
+      });
+      return uploaded;
+    })
+    .catch((err: unknown) => {
+      INFLIGHT_UPLOADS.delete(id);
+      const msg = err instanceof Error ? err.message : 'Upload failed';
+      notifyUpload(id, { uploadStatus: 'error', uploadError: msg });
+      throw err;
+    });
+
+  INFLIGHT_UPLOADS.set(id, promise);
+  return promise;
 }
 
 export function inferAttachmentKind(file: Pick<File, 'name' | 'type'>): AttachmentKind {
@@ -117,17 +201,20 @@ export function pendingAttachment(file: File): Attachment {
   return role ? { ...base, role, roleGuessed: true } : base;
 }
 
-/** Saves media into the project's IndexedDB storage under a stable assetId and checks it decodes; text files are inlined. */
+/** Saves media into IndexedDB under a stable assetId, checks it decodes, AND eagerly uploads to the backend in the background. */
 export async function processAttachment(file: File, a: Attachment, patch: (p: Partial<Attachment>) => void): Promise<void> {
+  const unsub = subscribeAttachmentUpload(a.id, patch);
   try {
     if (TEXT_TYPES.test(file.type) || TEXT_EXT.test(file.name)) {
       patch({ text: (await readAs(file, 'text')).slice(0, 200_000), progress: undefined });
+      void startEagerUpload(a.id, file, a.kind).catch(() => undefined);
       return;
     }
     const kind = mediaKind(a);
     if (!kind) {
       if (file.size <= MAX_INLINE) {
         patch({ dataUrl: await readAs(file, 'url'), progress: undefined });
+        void startEagerUpload(a.id, file, a.kind).catch(() => undefined);
         return;
       }
       patch({ progress: undefined, error: 'Files of this type over 10 MB are not supported.' });
@@ -137,6 +224,8 @@ export async function processAttachment(file: File, a: Attachment, patch: (p: Pa
       patch({ progress: undefined, error: `It is ${fmtSize(file.size)}; the limit is 1 GB.` });
       return;
     }
+    // Kick off ChatGPT-style background upload immediately in parallel with local probe + IndexedDB save.
+    void startEagerUpload(a.id, file, a.kind).catch(() => undefined);
     const media = kind === 'image' ? undefined : await probe(file, kind).catch((e: Error) => {
       throw new Error(`Can't be decoded: ${e.message}`);
     });
@@ -145,6 +234,9 @@ export async function processAttachment(file: File, a: Attachment, patch: (p: Pa
     patch({ assetId: asset.id, media, dataUrl, progress: undefined });
   } catch (e) {
     patch({ progress: undefined, error: (e as Error).message || 'It could not be read.' });
+  } finally {
+    // Keep upload listener alive if background upload is still running.
+    if (!INFLIGHT_UPLOADS.has(a.id)) unsub();
   }
 }
 
@@ -164,8 +256,12 @@ const fmtDur = (s?: number) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s
 function useAssetUrl(a: Attachment) {
   const [url, setUrl] = useState<string | null | undefined>(a.dataUrl || a.url);
   useEffect(() => {
-    if (a.dataUrl || a.url || !a.assetId) {
-      setUrl(a.dataUrl || a.url || null);
+    if (a.dataUrl) {
+      setUrl(a.dataUrl);
+      return;
+    }
+    if (!a.assetId) {
+      setUrl(a.url || null);
       return;
     }
     let live = true;
@@ -174,9 +270,9 @@ function useAssetUrl(a: Attachment) {
       (s) => {
         if (!live) return;
         if (s) setUrl((made = URL.createObjectURL(s.blob)));
-        else setUrl(null);
+        else setUrl(a.url || null);
       },
-      () => live && setUrl(null),
+      () => live && setUrl(a.url || null),
     );
     return () => {
       live = false;
@@ -186,26 +282,44 @@ function useAssetUrl(a: Attachment) {
   return url;
 }
 
-export function AttachmentChip({ a, onRemove, onRole }: { a: Attachment; onRemove?: () => void; onRole?: (r: AssetRole) => void }) {
+export function AttachmentChip({
+  a,
+  onRemove,
+  onRole,
+  onRetryUpload,
+}: {
+  a: Attachment;
+  onRemove?: () => void;
+  onRole?: (r: AssetRole) => void;
+  onRetryUpload?: () => void;
+}) {
   const kind = mediaKind(a);
   const url = useAssetUrl(a);
   const Icon = kind === 'audio' ? FileAudio : kind === 'video' ? Film : FileText;
-  const busy = a.progress != null;
+  const localBusy = a.progress != null;
+  const cloudUploading = a.uploadStatus === 'uploading';
+  const busy = localBusy || cloudUploading;
+  const pct = cloudUploading ? (a.uploadProgress ?? 0) : Math.round((a.progress ?? 0) * 100);
   const roles = kind ? ROLES_FOR[kind] : [];
   return (
-    <div className={`hairline group relative flex w-56 shrink-0 animate-pop flex-col gap-1.5 overflow-hidden rounded-lg border bg-raised/60 p-1.5 ${a.error ? '!border-err/50' : ''}`}>
+    <div className={`hairline group relative flex w-64 shrink-0 animate-pop flex-col gap-1.5 overflow-hidden rounded-lg border bg-raised/60 p-1.5 ${a.error || a.uploadStatus === 'error' ? '!border-err/50' : ''}`}>
       <div className="flex items-center gap-2 pr-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-bg">
-          {busy ? (
+        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-bg">
+          {kind === 'image' && url ? (
+            <img src={url} alt="" className={`h-full w-full object-cover ${busy ? 'opacity-60' : ''}`} />
+          ) : kind === 'video' && url ? (
+            <video src={url} muted className={`h-full w-full object-cover ${busy ? 'opacity-60' : ''}`} />
+          ) : busy ? (
             <Loader2 size={14} className="animate-spin text-accent" />
           ) : a.error ? (
             <AlertTriangle size={14} className="text-err" />
-          ) : kind === 'image' && url ? (
-            <img src={url} alt="" className="h-full w-full object-cover" />
-          ) : kind === 'video' && url ? (
-            <video src={url} muted className="h-full w-full object-cover" />
           ) : (
             <Icon size={16} className={kind === 'audio' ? 'text-accent' : 'text-dim'} />
+          )}
+          {busy && (kind === 'image' || kind === 'video') && url && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+              <Loader2 size={14} className="animate-spin text-white" />
+            </div>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -216,21 +330,30 @@ export function AttachmentChip({ a, onRemove, onRole }: { a: Attachment; onRemov
             <span className="truncate">
               {fmtSize(a.size)}
               {a.media?.duration ? ` · ${fmtDur(a.media.duration)}` : ''}
-              {a.media?.width ? ` · ${a.media.width}×${a.media.height}` : ''}
+              {cloudUploading ? ` · ${pct}%` : localBusy ? ` · ${pct}%` : a.uploadStatus === 'uploaded' ? ' · Ready' : ''}
             </span>
-            {a.uploadStatus === 'uploading' && <Loader2 size={10} className="animate-spin text-accent" />}
-            {a.uploadStatus === 'uploaded' && <CheckCircle2 size={10} className="text-ok" />}
+            {a.uploadStatus === 'uploaded' && <CheckCircle2 size={10} className="shrink-0 text-ok" />}
             {a.uploadStatus === 'error' && (
               <span title={a.uploadError}>
-                <AlertCircle size={10} className="text-err" />
+                <AlertCircle size={10} className="shrink-0 text-err" />
               </span>
             )}
           </div>
         </div>
       </div>
       {busy && (
-        <div className="h-1 overflow-hidden rounded-full bg-line/10" role="progressbar" aria-valuenow={Math.round((a.progress ?? 0) * 100)} aria-label={`Saving ${a.name}`}>
-          <div className="h-full bg-accent transition-[width] duration-150" style={{ width: `${(a.progress ?? 0) * 100}%` }} />
+        <div className="h-1 overflow-hidden rounded-full bg-line/10" role="progressbar" aria-valuenow={pct} aria-label={`${cloudUploading ? 'Uploading' : 'Reading'} ${a.name}`}>
+          <div className="h-full bg-accent transition-[width] duration-150" style={{ width: `${Math.max(4, pct)}%` }} />
+        </div>
+      )}
+      {a.uploadStatus === 'error' && !a.error && (
+        <div className="flex items-center justify-between gap-2 text-[10.5px] leading-[1.3] text-err">
+          <span className="truncate" title={a.uploadError}>{a.uploadError || 'Upload failed'}</span>
+          {onRetryUpload && (
+            <button onClick={onRetryUpload} className="inline-flex shrink-0 items-center gap-0.5 rounded bg-err/10 px-1.5 py-0.5 font-mono text-[9.5px] hover:bg-err/20">
+              <RotateCw size={9} /> Retry
+            </button>
+          )}
         </div>
       )}
       {a.error && <p className="text-[10.5px] leading-[1.4] text-err">{a.error}</p>}
@@ -277,7 +400,21 @@ export function AttachmentChip({ a, onRemove, onRole }: { a: Attachment; onRemov
 export function AttachmentPreview({ a }: { a: Attachment }) {
   const kind = mediaKind(a);
   const url = useAssetUrl(a);
-  const badge = a.role && <span className="mt-1 block font-mono text-[10px] text-faint">{ROLE_LABEL[a.role]} · {a.name}</span>;
+  const uploading = a.uploadStatus === 'uploading';
+  const pct = a.uploadProgress ?? 0;
+  const badge = (
+    <span className="mt-1 flex items-center gap-1.5 font-mono text-[10px] text-faint">
+      {a.role && <span>{ROLE_LABEL[a.role]} ·</span>}
+      <span className="truncate">{a.name}</span>
+      {uploading && <span className="text-accent">· Uploading {pct}%</span>}
+      {a.uploadStatus === 'uploaded' && <CheckCircle2 size={10} className="shrink-0 text-ok" />}
+      {a.uploadStatus === 'error' && (
+        <span title={a.uploadError}>
+          <AlertCircle size={10} className="shrink-0 text-err" />
+        </span>
+      )}
+    </span>
+  );
   if (a.error || (kind && !a.dataUrl && !a.url && a.assetId && url === null)) {
     return (
       <div className="hairline flex max-w-xs gap-2 rounded-lg border border-err/40 p-2 text-[11.5px] leading-[1.45] text-err">
@@ -288,8 +425,42 @@ export function AttachmentPreview({ a }: { a: Attachment }) {
       </div>
     );
   }
-  if (kind === 'image' && url) return <div><img src={url} alt={a.name} className="hairline max-h-72 rounded-lg border object-contain" />{badge}</div>;
-  if (kind === 'video' && url) return <div><video src={url} controls preload="metadata" className="hairline max-h-72 rounded-lg border" />{badge}</div>;
+  const uploadOverlay = uploading ? (
+    <div className="absolute inset-x-2 bottom-2 rounded-md bg-black/75 px-2.5 py-1.5 text-[10.5px] text-white backdrop-blur-sm">
+      <div className="mb-1 flex items-center justify-between gap-2 font-mono">
+        <span className="inline-flex items-center gap-1">
+          <Loader2 size={10} className="animate-spin text-accent" />
+          Uploading…
+        </span>
+        <span>{pct}%</span>
+      </div>
+      <div className="h-1 overflow-hidden rounded-full bg-white/20">
+        <div className="h-full bg-accent transition-[width] duration-150" style={{ width: `${Math.max(4, pct)}%` }} />
+      </div>
+    </div>
+  ) : null;
+  if (kind === 'image' && url) {
+    return (
+      <div>
+        <div className="relative inline-block overflow-hidden rounded-lg">
+          <img src={url} alt={a.name} className="hairline max-h-72 rounded-lg border object-contain" />
+          {uploadOverlay}
+        </div>
+        {badge}
+      </div>
+    );
+  }
+  if (kind === 'video' && url) {
+    return (
+      <div>
+        <div className="relative inline-block overflow-hidden rounded-lg">
+          <video src={url} controls preload="metadata" className="hairline max-h-72 rounded-lg border" />
+          {uploadOverlay}
+        </div>
+        {badge}
+      </div>
+    );
+  }
   if (kind === 'audio' && url) {
     return (
       <div className="hairline flex flex-col gap-1 rounded-lg border bg-raised/60 p-2">
@@ -298,6 +469,11 @@ export function AttachmentPreview({ a }: { a: Attachment }) {
           <span className="truncate font-medium text-ink">{a.name}</span>
         </div>
         <audio src={url} controls className="w-64 max-w-full" />
+        {uploading && (
+          <div className="h-1 overflow-hidden rounded-full bg-line/10">
+            <div className="h-full bg-accent transition-[width] duration-150" style={{ width: `${Math.max(4, pct)}%` }} />
+          </div>
+        )}
         {badge}
       </div>
     );

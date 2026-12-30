@@ -272,7 +272,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
           )}
 
         {messages.length === 0 ? (
-          <div className="scroll-thin flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10 sm:px-6">
+          <div className="scroll-thin flex flex-1 flex-col items-center justify-start overflow-y-auto px-4 pb-10 pt-16 sm:justify-center sm:px-6 sm:py-10">
             <div className="w-full max-w-[760px]">
               <div className="label-mono mb-5 flex items-center gap-2">
                 <span className={`h-1.5 w-1.5 rounded-full ${provider.state === 'connected' ? 'bg-ok' : provider.state === 'checking' ? 'bg-faint' : provider.state === 'key_rejected' ? 'bg-err' : 'bg-warn'}`} />

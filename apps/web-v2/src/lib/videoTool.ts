@@ -74,7 +74,11 @@ async function attachmentBlob(a: Attachment): Promise<Blob | null> {
 }
 
 /** Turns the images and the timing-reference video the user attached in chat into scene images and a measured reference. */
-export async function prepareMedia(attachments: Attachment[], signal: AbortSignal): Promise<VideoMedia> {
+export async function prepareMedia(
+  attachments: Attachment[],
+  signal: AbortSignal,
+  onStatus?: (label: string) => void,
+): Promise<VideoMedia> {
   const notes: string[] = [];
   const images: StageImage[] = [];
   for (const a of attachments.filter((x) => x.error)) notes.push(`${a.name} was not used: ${a.error}`);
@@ -94,83 +98,101 @@ export async function prepareMedia(attachments: Attachment[], signal: AbortSigna
   let grid: VideoBeatGrid | null = null;
   const videos = ok.filter((x) => x.type.startsWith('video/'));
   const video = videos.find((x) => x.role === 'reference') ?? videos.find((x) => x.role !== 'soundtrack');
-  if (video) {
-    const blob = await attachmentBlob(video);
-    if (!blob) notes.push(`${video.name} is no longer stored in this browser; attach it again.`);
-    else
-      try {
-        reference = await analyzeReference(new File([blob], video.name, { type: video.type }), () => undefined, signal);
-      } catch (e) {
-        notes.push(`${video.name}: ${(e as Error).message}`);
-      }
-  }
   const soundSource = ok.find((x) => x.type.startsWith('audio/')) ?? video;
-  if (soundSource && typeof AudioContext !== 'undefined') {
-    const sBlob = await attachmentBlob(soundSource);
-    if (sBlob) {
-      const actx = new AudioContext();
-      try {
-        const analyzed = await analyzeAudio(new File([sBlob], soundSource.name, { type: soundSource.type || 'audio/mpeg' }), actx);
-        grid = beatGrid(analyzed);
-        audioAssetId = soundSource.assetId;
-        audioName = soundSource.name;
-      } catch {
-        // Video had no decodable audio stream; procedural audio fallback will handle sound.
-      } finally {
-        await actx.close().catch(() => undefined);
-      }
-    }
-  }
-  let ingestSummary: VideoMedia['ingest'] = null;
   const serverAssetId = video?.backendAssetId || (video?.assetId?.startsWith('asset-') ? video.assetId : undefined);
-  if (serverAssetId) {
+
+  if (video) onStatus?.(`Loading & measuring ${video.name}…`);
+
+  // Run browser keyframe analysis, audio decode, and server librosa_hpss ingest IN PARALLEL for fast startup.
+  const refTask = (async () => {
+    if (!video) return;
+    const blob = await attachmentBlob(video);
+    if (!blob) {
+      notes.push(`${video.name} is no longer stored in this browser; attach it again.`);
+      return;
+    }
+    try {
+      reference = await analyzeReference(
+        new File([blob], video.name, { type: video.type }),
+        (p) => onStatus?.(`Scanning ${video.name} frames (${Math.round(p * 100)}%)…`),
+        signal,
+      );
+    } catch (e) {
+      notes.push(`${video.name}: ${(e as Error).message}`);
+    }
+  })();
+
+  const audioTask = (async () => {
+    if (!soundSource || typeof AudioContext === 'undefined') return;
+    const sBlob = await attachmentBlob(soundSource);
+    if (!sBlob) return;
+    const actx = new AudioContext();
+    try {
+      const analyzed = await analyzeAudio(new File([sBlob], soundSource.name, { type: soundSource.type || 'audio/mpeg' }), actx);
+      grid = beatGrid(analyzed);
+      audioAssetId = soundSource.assetId;
+      audioName = soundSource.name;
+    } catch {
+      // Video had no decodable audio stream; procedural audio fallback will handle sound.
+    } finally {
+      await actx.close().catch(() => undefined);
+    }
+  })();
+
+  let ingestSummary: VideoMedia['ingest'] = null;
+  const ingestTask = (async () => {
+    if (!serverAssetId) return;
     try {
       const { authHeaders, getBackendUrl } = await import('@/lib/backend');
       const baseUrl = getBackendUrl();
-      if (baseUrl) {
-        const res = await fetch(`${baseUrl}/api/v1/media/ingest`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...authHeaders() },
-          signal,
-          body: JSON.stringify({ assetId: serverAssetId, includeWhisper: false }),
-        });
-        if (res.ok) {
-          const data = (await res.json()) as {
-            audioWav?: string | null;
-            beats?: { bpm?: number; engine?: string; beats?: number[]; percHits?: number[]; energy30fps?: number[]; energy?: number[] };
-            cuts?: { cuts?: number[] };
-            shots?: { start: number; end: number; palette?: string[]; meanLuma?: number }[];
-            meta?: { duration?: number };
-          };
-          const b = data.beats;
-          if (b && typeof b.bpm === 'number' && b.bpm > 0) {
-            grid = {
-              bpm: b.bpm,
-              beats: Array.isArray(b.beats) && b.beats.length ? b.beats : (grid?.beats ?? []),
-              percHits: Array.isArray(b.percHits) ? b.percHits : undefined,
-              energy30fps: Array.isArray(b.energy30fps) ? b.energy30fps : undefined,
-              energy: Array.isArray(b.energy) && b.energy.length ? b.energy : (grid?.energy ?? []),
-              duration: Number(data.meta?.duration || grid?.duration || reference?.duration || 0),
-              downbeats: grid?.downbeats,
-              drops: grid?.drops,
-            };
-            audioAssetId = serverAssetId;
-            audioName = video?.name;
-          }
-          ingestSummary = {
-            bpm: Number(b?.bpm || 0),
-            beatsEngine: b?.engine,
-            cuts: Array.isArray(data.cuts?.cuts) ? data.cuts?.cuts : undefined,
-            shotPalettes: Array.isArray(data.shots)
-              ? data.shots.slice(0, 12).map((s) => ({ start: s.start, end: s.end, palette: s.palette ?? [], meanLuma: Number(s.meanLuma || 0) }))
-              : undefined,
-            audioWav: data.audioWav ?? null,
-          };
-        }
-      }
+      if (!baseUrl) return;
+      const res = await fetch(`${baseUrl}/api/v1/media/ingest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        signal,
+        body: JSON.stringify({ assetId: serverAssetId, includeWhisper: false }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        audioWav?: string | null;
+        beats?: { bpm?: number; engine?: string; beats?: number[]; percHits?: number[]; energy30fps?: number[]; energy?: number[] };
+        cuts?: { cuts?: number[] };
+        shots?: { start: number; end: number; palette?: string[]; meanLuma?: number }[];
+        meta?: { duration?: number };
+      };
+      const b = data.beats;
+      ingestSummary = {
+        bpm: Number(b?.bpm || 0),
+        beatsEngine: b?.engine,
+        cuts: Array.isArray(data.cuts?.cuts) ? data.cuts?.cuts : undefined,
+        shotPalettes: Array.isArray(data.shots)
+          ? data.shots.slice(0, 12).map((s) => ({ start: s.start, end: s.end, palette: s.palette ?? [], meanLuma: Number(s.meanLuma || 0) }))
+          : undefined,
+        audioWav: data.audioWav ?? null,
+      };
+      return { data };
     } catch {
-      /* non-fatal: keep client-side canvas + AudioContext fallback */
+      return undefined;
     }
+  })();
+
+  const [, , ingestRes] = await Promise.all([refTask, audioTask, ingestTask]);
+  const b = ingestRes?.data?.beats;
+  if (b && typeof b.bpm === 'number' && b.bpm > 0) {
+    const prevGrid = grid as VideoBeatGrid | null;
+    const prevRef = reference as Reference | null;
+    grid = {
+      bpm: b.bpm,
+      beats: Array.isArray(b.beats) && b.beats.length ? b.beats : (prevGrid?.beats ?? []),
+      percHits: Array.isArray(b.percHits) ? b.percHits : undefined,
+      energy30fps: Array.isArray(b.energy30fps) ? b.energy30fps : undefined,
+      energy: Array.isArray(b.energy) && b.energy.length ? b.energy : (prevGrid?.energy ?? []),
+      duration: Number(ingestRes?.data?.meta?.duration || prevGrid?.duration || prevRef?.duration || 0),
+      downbeats: prevGrid?.downbeats,
+      drops: prevGrid?.drops,
+    };
+    audioAssetId = serverAssetId;
+    audioName = video?.name;
   }
   return { images, reference, audioAssetId, audioName, grid, ingest: ingestSummary, notes };
 }
@@ -294,7 +316,8 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
   let run: Awaited<ReturnType<typeof test>>;
   let winnerNote = '';
   if (bestOfN > 1) {
-    o.status(`Generating ${bestOfN} diverse candidates (${profile.label} best-of-${bestOfN})`);
+    let completed = 0;
+    o.status(`Generating ${bestOfN} candidates (${profile.label} best-of-${bestOfN} · 0/${bestOfN} done)`);
     const seeds = Array.from({ length: bestOfN }, (_, idx) => idx + 1);
     const candidates: { seed: number; out: MotionCode; run: Awaited<ReturnType<typeof test>>; qaScore: number }[] = [];
     for (let i = 0; i < seeds.length; i += 3) {
@@ -311,9 +334,16 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
             times: times(),
             audio: grid,
           }, o.signal);
-          if (candRun.error) return null;
+          if (candRun.error) {
+            completed++;
+            o.status(`Best-of-${bestOfN} · candidate #${seed} failed render (${completed}/${bestOfN} done)`);
+            return null;
+          }
           const qa = await scoreCapturedFrames(candRun.frames).catch(() => null);
-          return { seed, out: candOut, run: candRun, qaScore: qa?.overall ?? 7.0 };
+          const qaScore = qa?.overall ?? 7.0;
+          completed++;
+          o.status(`Best-of-${bestOfN} · candidate #${seed} scored ${qaScore.toFixed(1)}/10 (${completed}/${bestOfN} done)`);
+          return { seed, out: candOut, run: candRun, qaScore };
         }),
       );
       for (const s of settled) {

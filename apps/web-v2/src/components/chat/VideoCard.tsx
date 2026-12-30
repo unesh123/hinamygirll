@@ -191,8 +191,11 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
         signal: ac.signal,
         onProgress: (progress, label) => setExporting((x) => x && { ...x, progress, label }),
       });
+      if (!blob || blob.size < 1024) {
+        throw new Error('MP4 export produced an empty file. Retry export.');
+      }
       downloadBlob(blob, `hina-${fileSlug(data.title, 'video')}.mp4`);
-      setSaved(`Saved ${W}×${H} MP4${audioBuf ? ' · with audio' : ' · silent'} · ${(blob.size / 1e6).toFixed(1)} MB`);
+      setSaved(`Verified & saved ${W}×${H} MP4${audioBuf ? ' · with audio' : ' · silent'} · ${(blob.size / 1e6).toFixed(1)} MB`);
     } catch (e) {
       if (!ac.signal.aborted) setError((e as Error).message);
     } finally {

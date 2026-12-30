@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUp, Bot, Mic, MicOff, Paperclip, Pause, Play, Square } from 'lucide-react';
-import { AttachmentChip, pendingAttachment, processAttachment } from '@/components/chat/attachments';
+import { AttachmentChip, getPendingFile, pendingAttachment, processAttachment, startEagerUpload } from '@/components/chat/attachments';
 import ModelPicker from '@/components/chat/ModelPicker';
 import type { ProviderStatus } from '@/lib/agent';
 import { DEPTH_OPTIONS, getDepthProfile } from '@/lib/depth';
@@ -228,6 +228,11 @@ export default function Composer(p: Props) {
               a={f}
               onRemove={() => setFiles((x) => x.filter((y) => y.id !== f.id))}
               onRole={film ? undefined : (role) => setFiles((x) => x.map((y) => (y.id === f.id ? { ...y, role, roleGuessed: false } : y)))}
+              onRetryUpload={() => {
+                const raw = getPendingFile(f.id);
+                if (!raw) return;
+                void startEagerUpload(f.id, raw, f.kind).catch(() => undefined);
+              }}
             />
           ))}
         </div>

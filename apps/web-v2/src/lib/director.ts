@@ -272,7 +272,7 @@ interface Ctx {
   artifacts: Artifact[];
   files: Attachment[];
   nextId: () => string;
-  media: () => Promise<VideoMedia>;
+  media: (onStatus?: (label: string) => void) => Promise<VideoMedia>;
   brand: (url: string) => ReturnType<typeof loadBrand>;
 }
 
@@ -687,7 +687,7 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
   if (tool === 'motion_video') {
     const url = (str(args.url, 2000) || ctx.goal.match(/https?:\/\/[^\s<>"')]+/)?.[0] || '').trim();
     const [media, brand] = await Promise.all([
-      ctx.media(),
+      ctx.media((label) => patch({ label })),
       /^https?:\/\//i.test(url) ? ctx.brand(url).catch(() => null) : Promise.resolve(null),
     ]);
     const r = await makeVideo({
@@ -825,7 +825,7 @@ export async function runDirector(
   const wantsRawClipEdit = /\b(edit my|cut my|trim my|splice|montage of my|my clips)\b/i.test(goal);
   const editing = !wantsRecreate && (wantsRawClipEdit || attachments.some((a) => a.role === 'footage' || a.role === 'soundtrack' || a.type.startsWith('audio/')));
   let mediaJob: Promise<VideoMedia> | null = null;
-  const media = () => (mediaJob ??= prepareMedia(attachments, signal));
+  const media = (onStatus?: (label: string) => void) => (mediaJob ??= prepareMedia(attachments, signal, onStatus));
   const brands = new Map<string, ReturnType<typeof loadBrand>>();
   const brand = (url: string) => {
     if (!brands.has(url)) brands.set(url, loadBrand(url, signal));
@@ -836,43 +836,40 @@ export async function runDirector(
   const log: string[] = earlier.length
     ? [`Earlier artifacts from this chat are loaded (${earlier.map((a) => `${a.id} "${a.title}"`).join(', ')}). Revise one by passing its id as "artifact".`]
     : [];
-  // Discover relevant durable user/project memories progressively without blocking offline runs.
+  // Immediately show live startup state before parallel context fetches finish.
+  update((a) => ({
+    ...a,
+    startedAt: a.startedAt ?? Date.now(),
+    thinking: true,
+    live: a.live ?? { reasoning: '', narration: 'Loading workspace, skills & references…', startedAt: Date.now(), chars: 0 },
+  }));
+  const wantsContinue = /\b(continue|resume|keep going|carry on|pick up|finish (?:it|this|that)|don'?t restart|from where)\b/i.test(goal);
+  // Run memory recall, active skills, and resumable run lookup in parallel for fast startup.
+  const [memResult, skillsResult, priorResult] = await Promise.allSettled([
+    goal.trim() ? searchMemories(goal, { projectId: scopeCtx?.projectId, limit: 5, signal }) : Promise.resolve([]),
+    listActiveSkills({ conversationId: scopeCtx?.conversationId, projectId: scopeCtx?.projectId, query: goal, signal }),
+    wantsContinue && scopeCtx?.conversationId ? listDirectorRuns({ conversationId: scopeCtx.conversationId, limit: 6 }) : Promise.resolve([]),
+  ]);
   let activeMemories: MemoryItem[] = [];
-  if (goal.trim()) {
-    try {
-      const memHits = await searchMemories(goal, { projectId: scopeCtx?.projectId, limit: 5, signal });
-      activeMemories = memHits.map((h) => h.record);
-      if (activeMemories.length) {
-        log.push(`Recalled ${activeMemories.length} durable memor${activeMemories.length === 1 ? 'y' : 'ies'} into context.`);
-      }
-    } catch {
-      // Non-fatal when memory endpoint is unreachable.
-    }
+  if (memResult.status === 'fulfilled' && memResult.value.length) {
+    activeMemories = memResult.value.map((h) => h.record);
+    log.push(`Recalled ${activeMemories.length} durable memor${activeMemories.length === 1 ? 'y' : 'ies'} into context.`);
   }
   let activeSkills: Awaited<ReturnType<typeof listActiveSkills>> = [];
-  try {
-    activeSkills = await listActiveSkills({
-      conversationId: scopeCtx?.conversationId,
-      projectId: scopeCtx?.projectId,
-      query: goal,
-      signal,
-    });
-    if (activeSkills.length) {
-      const top = activeSkills.slice(0, 5);
-      const receipts = top.map((s) => ({
-        id: s.resource_id,
-        name: String(s.skill_meta?.name || s.filename),
-        scope: s.skill_scope || 'library',
-        version: s.version ?? 1,
-        stage: 'SUPPLIED_TO_MODEL' as const,
-      }));
-      update((a) => ({ ...a, skillsUsed: receipts }));
-      log.push(
-        `Active skills loaded into prompt context (${receipts.map((r) => `${r.name} [${r.id}, scope=${r.scope}, v${r.version}, stage=${r.stage}]`).join(', ')}).`,
-      );
-    }
-  } catch {
-    // Non-fatal when running offline or when no skills endpoint is reachable.
+  if (skillsResult.status === 'fulfilled' && skillsResult.value.length) {
+    activeSkills = skillsResult.value;
+    const top = activeSkills.slice(0, 5);
+    const receipts = top.map((s) => ({
+      id: s.resource_id,
+      name: String(s.skill_meta?.name || s.filename),
+      scope: s.skill_scope || 'library',
+      version: s.version ?? 1,
+      stage: 'SUPPLIED_TO_MODEL' as const,
+    }));
+    update((a) => ({ ...a, skillsUsed: receipts }));
+    log.push(
+      `Active skills loaded into prompt context (${receipts.map((r) => `${r.name} [${r.id}, scope=${r.scope}, v${r.version}, stage=${r.stage}]`).join(', ')}).`,
+    );
   }
   const finalizeWithSkillAudit = async (outText: string): Promise<string> => {
     if (activeSkills.length) {
@@ -918,32 +915,27 @@ export async function runDirector(
   update((a) => ({ ...a, startedAt: a.startedAt ?? Date.now() }));
 
   // Resume previous unfinished checkpoint cleanly when continuing work (NEVER restart from zero!).
-  const wantsContinue = /\b(continue|resume|keep going|carry on|pick up|finish (?:it|this|that)|don'?t restart|from where)\b/i.test(goal);
   let durableRunId: string | null = null;
   let startStep = 1;
-  if (wantsContinue && scopeCtx?.conversationId) {
-    try {
-      const prior = await listDirectorRuns({ conversationId: scopeCtx.conversationId, limit: 6 });
-      const resumable = prior.find(
-        (r) =>
-          (r.status === 'running' || r.status === 'paused' || r.status === 'interrupted' || r.status === 'failed') &&
-          ((r.plan?.length ?? 0) > 0 || (r.log?.length ?? 0) > 0 || (r.currentStep ?? 0) > 0),
-      );
-      if (resumable) {
-        durableRunId = resumable.runId;
-        if (Array.isArray(resumable.plan) && resumable.plan.length) {
-          plan = resumable.plan.slice(0, 10).map((p) => ({ title: str(p.title, 70), done: p.done === true }));
-          update((a) => ({ ...a, plan }));
-        }
-        if (Array.isArray(resumable.log) && resumable.log.length) {
-          log.push(`RESUMED CHECKPOINT ${resumable.runId} at step ${resumable.currentStep}/${resumable.maxSteps}. Previous work preserved — continue directly from the next unfinished step (do NOT restart from scratch):`);
-          for (const entry of resumable.log.slice(-10)) log.push(String(entry).slice(0, 320));
-        }
-        startStep = Math.min(Math.max(1, (resumable.currentStep || 0) + 1), MAX_STEPS);
-        control?.onStage?.('planning', `Resuming saved run at step ${startStep}/${MAX_STEPS}`);
+  if (wantsContinue && scopeCtx?.conversationId && priorResult.status === 'fulfilled') {
+    const prior = priorResult.value;
+    const resumable = prior.find(
+      (r) =>
+        (r.status === 'running' || r.status === 'paused' || r.status === 'interrupted' || r.status === 'failed') &&
+        ((r.plan?.length ?? 0) > 0 || (r.log?.length ?? 0) > 0 || (r.currentStep ?? 0) > 0),
+    );
+    if (resumable) {
+      durableRunId = resumable.runId;
+      if (Array.isArray(resumable.plan) && resumable.plan.length) {
+        plan = resumable.plan.slice(0, 10).map((p) => ({ title: str(p.title, 70), done: p.done === true }));
+        update((a) => ({ ...a, plan }));
       }
-    } catch {
-      /* offline or unavailable — proceed cleanly with earlier chat artifacts */
+      if (Array.isArray(resumable.log) && resumable.log.length) {
+        log.push(`RESUMED CHECKPOINT ${resumable.runId} at step ${resumable.currentStep}/${resumable.maxSteps}. Previous work preserved — continue directly from the next unfinished step (do NOT restart from scratch):`);
+        for (const entry of resumable.log.slice(-10)) log.push(String(entry).slice(0, 320));
+      }
+      startStep = Math.min(Math.max(1, (resumable.currentStep || 0) + 1), MAX_STEPS);
+      control?.onStage?.('planning', `Resuming saved run at step ${startStep}/${MAX_STEPS}`);
     }
   }
   if (!durableRunId) {
