@@ -18,6 +18,7 @@ from ..deploy.adapters import DeployTarget, build_deploy_manifest, list_deploy_p
 from ..jobs.queue_service import JobKind, get_job_queue
 from ..media.deep_video_analyzer import (
     analyze_video_deep,
+    download_and_analyze_url,
     get_analysis_contact_sheet_path,
     probe_video_ml_capabilities,
 )
@@ -303,6 +304,35 @@ async def video_analysis_contact_sheet(analysis_id: str) -> FileResponse:
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return FileResponse(path=str(path), media_type="image/png", filename=f"{analysis_id}-contact-sheet.png")
+
+
+class DownloadAnalyzeIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    url: str = Field(..., min_length=8, max_length=2000)
+    transcribe: bool = False
+    whisperModel: str = Field(default="tiny", max_length=24)
+
+
+@router.post("/api/v1/video/download-and-analyze")
+@router.post("/v1/video/download-and-analyze")
+async def video_download_and_analyze(body: DownloadAnalyzeIn) -> dict[str, Any]:
+    from .web_tools_router import WebToolError, assert_public_url
+
+    try:
+        safe_url = await assert_public_url(body.url)
+    except WebToolError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    res = await asyncio.to_thread(
+        download_and_analyze_url,
+        url=safe_url,
+        transcribe=body.transcribe,
+        whisper_model=body.whisperModel,
+    )
+    if res.get("status") == "unavailable":
+        raise HTTPException(status_code=503, detail=res.get("reason") or "yt-dlp unavailable")
+    if res.get("status") == "blocked_or_failed":
+        raise HTTPException(status_code=422, detail=res.get("error") or "Could not download public video from URL.")
+    return res
 
 
 # ── Continuous Learning Lessons (wraps existing SQLite FTS5 LessonsStore) ────

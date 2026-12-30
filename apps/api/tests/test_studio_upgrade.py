@@ -142,3 +142,12 @@ def test_build_result_salvages_raw_fenced_and_truncated_html() -> None:
     assert r_trunc["files"][0]["path"] == "index.html"
     assert "</html>" in r_trunc["files"][0]["content"]
 
+
+def test_director_json_repairs_trailing_commas() -> None:
+    from hinaa_api.routers.motion_code_router import _extract_json_obj
+
+    parsed = _extract_json_obj('<think>hmm</think>\n```json\n{"thought":"ok","plan":[{"title":"a","done":true,},],"calls":[],"done":true,}\n```')
+    assert parsed["done"] is True
+    assert parsed["plan"][0]["title"] == "a"
+
+

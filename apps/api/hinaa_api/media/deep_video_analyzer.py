@@ -425,3 +425,65 @@ def get_analysis_contact_sheet_path(analysis_id: str) -> Path:
     if not path.is_file():
         raise FileNotFoundError(f"Contact sheet not found for analysis '{safe_id}'.")
     return path
+
+
+def download_and_analyze_url(
+    *,
+    url: str,
+    transcribe: bool = False,
+    whisper_model: str = "tiny",
+    max_filesize_mb: int = 150,
+    timeout_sec: int = 90,
+) -> dict[str, Any]:
+    """Download a public reel/video via installed yt-dlp (no login/CAPTCHA bypass) and run deep analysis."""
+    import shutil
+
+    yt_dlp_bin = shutil.which("yt-dlp")
+    if not yt_dlp_bin:
+        return {"status": "unavailable", "reason": "yt-dlp is not installed on this server."}
+
+    aid = f"vid-{uuid.uuid4().hex[:12]}"
+    out_dir = _analyses_root() / aid
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_tmpl = str(out_dir / "source.%(ext)s")
+
+    proc = subprocess.run(
+        [
+            yt_dlp_bin,
+            "--no-playlist",
+            "--max-filesize",
+            f"{max(10, min(250, max_filesize_mb))}M",
+            "-f",
+            "mp4/best[ext=mp4]/best",
+            "-o",
+            out_tmpl,
+            url,
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        timeout=max(20, min(180, timeout_sec)),
+    )
+    media_files = [
+        p for p in out_dir.iterdir()
+        if p.is_file() and p.suffix.lower() in {".mp4", ".webm", ".mkv", ".mov", ".m4v"}
+    ]
+    if proc.returncode != 0 or not media_files:
+        err = (proc.stderr or proc.stdout or "").strip()[-400:]
+        return {
+            "status": "blocked_or_failed",
+            "analysis_id": aid,
+            "url": url,
+            "error": err or f"yt-dlp exited with code {proc.returncode}. Platform may require login or restrict public download.",
+        }
+
+    result = analyze_video_deep(
+        video_path=media_files[0],
+        analysis_id=aid,
+        transcribe=transcribe,
+        whisper_model=whisper_model,
+    )
+    result["source_url"] = url
+    result["downloaded_file"] = str(media_files[0])
+    return result
