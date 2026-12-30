@@ -234,6 +234,13 @@ export interface ToolLog {
   progress?: number;
 }
 
+export interface ToolFileDiff {
+  action: 'read' | 'created' | 'edited' | 'ran' | 'built';
+  path: string;
+  added?: number;
+  removed?: number;
+}
+
 export interface ToolCall {
   id: string;
   tool: ToolName;
@@ -247,6 +254,7 @@ export interface ToolCall {
   sources?: WebSource[];
   model?: string;
   log?: ToolLog[];
+  fileDiff?: ToolFileDiff;
 }
 
 export interface AgentStep {

@@ -71,11 +71,21 @@ def _extract_json_obj(text: str) -> dict[str, Any]:
     return parsed
 
 
+def _is_complete_html(html: str) -> bool:
+    """Reject truncated <style>-only blank documents that cut off before <body> or </html>."""
+    s = (html or "").strip()
+    return (
+        len(s) >= 600
+        and bool(re.search(r"<body[\s>]", s, re.I))
+        and bool(re.search(r"</html>", s, re.I))
+    )
+
+
 def _extract_build_result(text: str) -> dict[str, Any]:
     """Parse raw <<<HTML>>> / fenced HTML first, or Build Agent JSON payload.
 
-    Prevents slow reasoning models from wasting 180s failing on strict JSON
-    escaping when emitting a complete multi-page index.html website.
+    Rejects truncated partial HTML missing <body> or </html> so blank white
+    drafts are never silently shipped to the live preview.
     """
     raw = re.sub(r"<think>[\s\S]*?</think>", "", (text or "").lstrip("\ufeff")).strip()
 
@@ -84,14 +94,16 @@ def _extract_build_result(text: str) -> dict[str, Any]:
     if marker_m:
         cand = re.sub(r"^```(?:html|htm)?\s*", "", marker_m.group(1).strip(), flags=re.I)
         cand = re.sub(r"\s*```$", "", cand).strip()
-        if len(cand) >= 100 and re.search(r"<!doctype|<html|<head|<body|<section|<main|<canvas", cand, re.I):
+        if _is_complete_html(cand):
             return {
                 "thought": "Built complete interactive index.html.",
                 "plan": [],
-                "summary": "Built interactive index.html (raw HTML mode)",
+                "summary": f"Built interactive index.html ({len(cand):,} chars)",
                 "files": [{"path": "index.html", "content": cand}],
                 "done": True,
             }
+        if len(cand) >= 100 and re.search(r"<!doctype|<html", cand, re.I):
+            raise ValueError(f"HTML truncated at {len(cand)} chars before <body>/</html>.")
 
     try:
         parsed = _extract_json_obj(raw)
@@ -111,29 +123,30 @@ def _extract_build_result(text: str) -> dict[str, Any]:
     except Exception:
         pass
 
-    # Fallback 1: fenced ```html ... ``` block
+    # Fallback 1: fenced ```html ... ``` block (must contain <body> and </html>)
     html_fence = re.search(r"```(?:html|htm)\s*([\s\S]*?)(?:```|$)", raw, re.I)
-    if html_fence and re.search(r"<!doctype|<html|<head|<body|<canvas", html_fence.group(1), re.I):
+    if html_fence:
         candidate = html_fence.group(1).strip()
-        if len(candidate) >= 120:
+        if _is_complete_html(candidate):
             return {
                 "thought": "Salvaged complete HTML directly from fenced code block.",
                 "plan": [],
-                "summary": "Built interactive index.html (raw HTML mode)",
+                "summary": f"Built interactive index.html ({len(candidate):,} chars)",
                 "files": [{"path": "index.html", "content": candidate}],
                 "done": True,
             }
 
     # Fallback 2: bare <!doctype html>...</html> or <html>...</html> anywhere in output
-    bare_html = re.search(r"(<!doctype\s+html[\s\S]*?(?:</html>|$))", raw, re.I) or re.search(
-        r"(<html[\s\S]*?(?:</html>|$))", raw, re.I
+    bare_html = re.search(r"(<!doctype\s+html[\s\S]*?</html>)", raw, re.I) or re.search(
+        r"(<html[\s\S]*?</html>)", raw, re.I
     )
-    if bare_html and len(bare_html.group(1).strip()) >= 120:
+    if bare_html and _is_complete_html(bare_html.group(1)):
+        candidate = bare_html.group(1).strip()
         return {
             "thought": "Salvaged raw HTML document directly from model output.",
             "plan": [],
-            "summary": "Built interactive index.html (direct HTML salvage)",
-            "files": [{"path": "index.html", "content": bare_html.group(1).strip()}],
+            "summary": f"Built interactive index.html ({len(candidate):,} chars)",
+            "files": [{"path": "index.html", "content": candidate}],
             "done": True,
         }
 
@@ -434,23 +447,27 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 f"CONSOLE AFTER LAST RUN:\n{console_txt or '(no errors or warnings)'}\n\n"
                 f"CURRENT FILES:\n\n{chr(10).join(file_blocks) or '(empty project)'}"
             )
+            # Use low reasoning effort + large output ceiling so reasoning models do NOT burn max_tokens on <think> and truncate HTML!
             raw = await llm.complete_raw_agentic(
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
-                max_tokens=16000,
+                max_tokens=32000,
+                reasoning_effort="low",
             )
             try:
                 result = _extract_build_result(raw)
-            except ValueError:
+            except ValueError as first_err:
                 retry_prompt = (
-                    f"Output the complete, self-contained HTML5 page for:\n{body.goal[:1800]}\n\n"
-                    "Return ONLY:\n<<<HTML\n<!doctype html>\n<html lang=\"en\">...</html>\nHTML>>>\n"
+                    f"Previous attempt failed: {first_err}\n"
+                    f"Output ONE complete, rich, self-contained HTML5 website for:\n{body.goal[:1800]}\n\n"
+                    "Keep CSS tight and modern so you ALWAYS finish all the way to </body></html>. "
+                    "Return ONLY:\n<<<HTML\n<!doctype html>\n<html lang=\"en\">...<body>...</body></html>\nHTML>>>\n"
                     "Zero prose, zero JSON wrapping."
                 )
                 repaired = await llm.complete_raw_agentic(
                     system_prompt=system_prompt,
                     user_prompt=retry_prompt,
-                    max_tokens=16000,
+                    max_tokens=32000,
                     reasoning_effort="low",
                 )
                 result = _extract_build_result(repaired)

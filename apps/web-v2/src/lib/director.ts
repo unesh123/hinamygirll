@@ -753,16 +753,32 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
     lastSummary = str(r.summary, 160) || lastSummary;
     const out = Array.isArray(r.files) ? (r.files as { path?: unknown; content?: unknown }[]) : [];
     const candidate = (out.find((f) => f.path === 'index.html' && typeof f.content === 'string') ?? out.find((f) => typeof f.content === 'string' && /<html|<!doctype/i.test(f.content)))?.content as string | undefined;
-    if (candidate && candidate.trim().length > 120) {
+    const isComplete = Boolean(candidate && candidate.trim().length >= 600 && /<body[\s>]/i.test(candidate) && /<\/html>/i.test(candidate));
+    if (isComplete && candidate) {
       html = candidate;
       files = [{ path: 'index.html', content: candidate }];
-      if (r.done !== false || /<\/html>/i.test(candidate)) break;
+      const newLines = candidate.split('\n').length;
+      const prevLines = prev ? pageHtml(prev).split('\n').length : 0;
+      patch({
+        fileDiff: {
+          action: prev ? 'edited' : 'created',
+          path: 'index.html',
+          added: newLines,
+          removed: prevLines > 0 ? Math.max(0, prevLines - Math.min(prevLines, newLines)) : undefined,
+        },
+      });
+      break;
     }
-    stepLogs.push(lastSummary || `Step ${s} did not emit complete index.html; continuing.`);
+    stepLogs.push(
+      candidate && candidate.trim().length > 100
+        ? `Previous HTML truncated at ${candidate.length} chars before </body></html>. Emit concise CSS and finish all the way to </body></html>.`
+        : lastSummary || `Step ${s} did not emit complete index.html; continuing.`,
+    );
   }
-  if (!html) throw new Error('The page builder returned no index.html.');
+  if (!html) throw new Error('The page builder returned incomplete HTML (truncated before </body></html>).');
   const title = html.match(/<title>([^<]{1,80})<\/title>/i)?.[1]?.trim() || prev?.title || 'Web prototype';
-  return { summary: lastSummary || `${title} built`, artifact: { ...base, title, data: html } };
+  const lineCount = html.split('\n').length;
+  return { summary: `${lastSummary || `${title} built`} · ${lineCount} lines`, artifact: { ...base, title, data: html } };
 }
 
 const MEDIA = /^(image|video|audio)\//;
@@ -1103,10 +1119,40 @@ export async function runDirector(
     }
 
     const stepId = uid();
+    const buildDiff = (tool: ToolName, args: Raw): ToolCall['fileDiff'] => {
+      const p = str(args.path, 80).trim();
+      if (tool === 'computer_read' && p) return { action: 'read', path: p };
+      if (tool === 'computer_write' && p) {
+        const lines = str(args.content, 200_000).split('\n').length;
+        return { action: 'created', path: p, added: lines };
+      }
+      if (tool === 'computer_edit' && p) {
+        const added = str(args.replacement, 100_000).split('\n').length;
+        const removed = str(args.target, 100_000).split('\n').length;
+        return { action: 'edited', path: p, added, removed };
+      }
+      if (tool === 'computer_exec') {
+        return { action: 'ran', path: str(args.command, 48).trim() || 'sandbox command' };
+      }
+      if (tool === 'scaffold_fullstack_app') {
+        return { action: 'built', path: `${str(args.app_name, 32) || 'workspace'} (React + FastAPI)` };
+      }
+      if (tool === 'scaffold_playable_game') {
+        return { action: 'built', path: `${str(args.game_title, 32) || 'game'} (Canvas2D + API)` };
+      }
+      return undefined;
+    };
     const traced: ToolCall[] = calls.map((c) => {
       const occur = toolCounts.get(c.tool) ?? 0;
       toolCounts.set(c.tool, occur + 1);
-      return { id: uid(), tool: c.tool, label: labelFor(c.tool, c.args, artifacts, occur), status: 'running', startedAt: Date.now() };
+      return {
+        id: uid(),
+        tool: c.tool,
+        label: labelFor(c.tool, c.args, artifacts, occur),
+        status: 'running',
+        startedAt: Date.now(),
+        fileDiff: buildDiff(c.tool, c.args),
+      };
     });
     update((a) => ({
       ...a,

@@ -31,18 +31,41 @@ function ScoreBadge({ score }: { score?: number }) {
   );
 }
 
+const DIFF_VERB: Record<NonNullable<ToolCall['fileDiff']>['action'], { label: string; tone: string }> = {
+  read: { label: 'Analyzed', tone: 'text-dim' },
+  created: { label: 'Created', tone: 'text-ok' },
+  edited: { label: 'Edited', tone: 'text-accent' },
+  ran: { label: 'Ran', tone: 'text-warn' },
+  built: { label: 'Scaffolded', tone: 'text-ok' },
+};
+
 function CallRow({ c, now }: { c: ToolCall; now: number }) {
   const running = c.status === 'running';
+  const diff = c.fileDiff;
+  const verb = diff ? DIFF_VERB[diff.action] : null;
   return (
     <li className={`flex items-start gap-2.5 rounded-md px-1.5 py-1 text-[13px] transition-colors duration-200 ${running ? 'bg-accent/[0.05]' : ''}`}>
       <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
         {running ? <Loader2 size={13} className="animate-spin text-accent" /> : c.status === 'done' ? <Check size={13} className="text-ok" /> : <X size={13} className="text-err" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-ink">
-          <Shimmer text={c.label} on={running} />
-          {c.model && <span className="truncate font-mono text-[10px] text-faint">· {c.model}</span>}
-        </span>
+        {diff && verb ? (
+          <span className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
+            <span className={`font-medium ${verb.tone}`}>{verb.label}</span>
+            <span className="inline-flex max-w-full items-center gap-1 rounded border border-line/15 bg-bg/70 px-1.5 py-0.5 font-mono text-[11px] text-ink">
+              <Code2 size={10} className="shrink-0 text-accent" />
+              <span className="truncate">{diff.path}</span>
+            </span>
+            {diff.added != null && diff.added > 0 && <span className="font-mono text-[11px] font-medium text-ok">+{diff.added}</span>}
+            {diff.removed != null && diff.removed > 0 && <span className="font-mono text-[11px] font-medium text-err">-{diff.removed}</span>}
+            {c.model && <span className="truncate font-mono text-[10px] text-faint">· {c.model}</span>}
+          </span>
+        ) : (
+          <span className="flex items-center gap-1.5 text-ink">
+            <Shimmer text={c.label} on={running} />
+            {c.model && <span className="truncate font-mono text-[10px] text-faint">· {c.model}</span>}
+          </span>
+        )}
         {running && !!c.chars && <span className="block font-mono text-micro text-accent/80">writing · {kChars(c.chars)} chars</span>}
         {c.summary && <span className={`block truncate text-micro ${c.status === 'error' ? 'text-err' : 'text-faint'}`}>{c.summary}</span>}
         {!!c.log?.length && <LogRows list={c.log} />}
