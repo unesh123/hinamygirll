@@ -19,6 +19,7 @@ _TASK_SKILLS: dict[str, tuple[str, ...]] = {
     "motion": (
         "MOTION_RULES.md",
         "pop-art-kinetic-60fps/SKILL.md",
+        "curated-studio-resources/SKILL.md",
         "cinema-video-director-craft/SKILL.md",
         "hina-sakuga-director/SKILL.md",
         "remotion-official/SKILL.md",
@@ -27,6 +28,8 @@ _TASK_SKILLS: dict[str, tuple[str, ...]] = {
     ),
     "build": (
         "frontier-ui-design-craft/SKILL.md",
+        "deslop-ui/SKILL.md",
+        "curated-studio-resources/SKILL.md",
         "3d-webgl-game-craft/SKILL.md",
         "perfection-level/SKILL.md",
         "hina-devsecops-auditor/SKILL.md",
@@ -35,10 +38,13 @@ _TASK_SKILLS: dict[str, tuple[str, ...]] = {
         "3d-webgl-game-craft/SKILL.md",
         "perfection-level/SKILL.md",
         "frontier-ui-design-craft/SKILL.md",
+        "deslop-ui/SKILL.md",
     ),
     "director": (
         "perfection-level/SKILL.md",
         "pop-art-kinetic-60fps/SKILL.md",
+        "curated-studio-resources/SKILL.md",
+        "deslop-ui/SKILL.md",
         "hina-zero-hallucination-rag/SKILL.md",
         "cinema-video-director-craft/SKILL.md",
         "frontier-ui-design-craft/SKILL.md",
