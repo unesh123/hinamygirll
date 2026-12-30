@@ -433,7 +433,22 @@ function sequence(ctx, t, shots) {
 const beatPhase = (t, bpm, offset = 0) => { const b = ((t - offset) * bpm) / 60; return { index: Math.floor(b), phase: b - Math.floor(b) }; };
 const beatPulse = (t, bpm, offset = 0, decay = 7) => { const { phase } = beatPhase(t, bpm, offset); return t < offset ? 0 : Math.exp(-decay * phase * (60 / bpm)); };
 
-const HFX = { TAU, clamp, lerp, prog, smooth, bell, hash1, hash2, rng, buffer, blurred, E, cubicBezier, vel, spring, springMotion, squashStretch, applySquash, motionBlur, smear, clusters, isDeva, layoutText, paintText, kineticText, subtitles, phrases, SAFE, lightCone, halation, filmGrain, vignette, transition, sequence, beatPhase, beatPulse, qa };
+let _params = {};
+function setParams(p) { _params = p || {}; }
+function P(key, def, lo, hi) { const v = _params[key]; return typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; }
+function tint(hex, dh = 0, ds = 0, dl = 0) {
+  const n = parseInt(String(hex || '#000000').replace('#', ''), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = ((h * 60 + dh) % 360 + 360) % 360; s = clamp(s + ds); const L = clamp(l + dl);
+  const c = (1 - Math.abs(2 * L - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = L - c / 2;
+  const [R, G, B] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [R, G, B].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+}
+
+const HFX = { TAU, clamp, lerp, prog, smooth, bell, hash1, hash2, rng, buffer, blurred, E, cubicBezier, vel, spring, springMotion, squashStretch, applySquash, motionBlur, smear, clusters, isDeva, layoutText, paintText, kineticText, subtitles, phrases, SAFE, lightCone, halation, filmGrain, vignette, transition, sequence, beatPhase, beatPulse, qa, setParams, P, tint };
 if (typeof module !== 'undefined' && module.exports) module.exports = HFX;
 root.HFX = HFX;
 })(typeof globalThis !== 'undefined' ? globalThis : this);`;

@@ -107,6 +107,44 @@ export function validateBlueprint(bp: HinaBlueprint, input: BlueprintInputPack):
   return { ok: errors.length === 0, errors };
 }
 
+const normTxt = (s: string) => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+const bigrams = (s: string) => {
+  const a = Array.from(s);
+  const o = new Set<string>();
+  for (let i = 0; i < a.length - 1; i++) o.add(a[i] + a[i + 1]);
+  return o;
+};
+const containment = (c: string, hay: string) => {
+  const A = bigrams(c);
+  const B = bigrams(hay);
+  if (!A.size) return hay.includes(c) ? 1 : 0;
+  let k = 0;
+  A.forEach((x) => { if (B.has(x)) k++; });
+  return k / A.size;
+};
+
+/** Flags any blueprint on-screen text missing from OCR boxes and transcript words (anti-hallucination gate). */
+export function groundingCheck(
+  bp: { shots?: { id: string; text?: { id: string; content?: string }[] }[] },
+  pack: { words?: { w: string }[]; shots?: { id: string; frames?: { ocr?: { text: string }[] }[] }[] },
+): { ok: boolean; errors: string[] } {
+  const errors: string[] = [];
+  const words = normTxt((pack.words ?? []).map((w) => w.w).join(' '));
+  for (const sh of bp.shots ?? []) {
+    const ps = (pack.shots ?? []).find((x) => x.id === sh.id);
+    const ocr = normTxt((ps?.frames ?? []).flatMap((f) => (f.ocr ?? []).map((o) => o.text)).join(' '));
+    for (const tx of sh.text ?? []) {
+      const c = normTxt(tx.content ?? '');
+      if (!c) continue;
+      const grounded =
+        (ocr && (ocr.includes(c) || containment(c, ocr) >= 0.6)) ||
+        (words && (words.includes(c) || containment(c, words) >= 0.7));
+      if (!grounded) errors.push(`${tx.id} (${sh.id}): "${tx.content}" not in OCR or transcript; possible invented text`);
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
 export const BLUEPRINT_ANALYZER_PROMPT = `You are HINA's Reference Blueprint Analyzer. Turn measured data + cut keyframes into a strict HinaBlueprint JSON that a code generator can rebuild shot-for-shot. Output ONLY JSON, no prose, no code fences.
 HARD RULES:
 1. shot.start/end MUST equal measured input.cuts. Never invent or shift cuts.

@@ -162,10 +162,13 @@ export function assembleRender(bp: HinaBlueprint, draws: Record<string, string>)
     .filter(Boolean)
     .join('\n  ');
 
-  return `${shots.map((sh) => draws[sh.id] ?? fallbackDraw(sh, bp)).join('\n\n')}
+  return `const P = HFX.P;
+
+${shots.map((sh) => draws[sh.id] ?? fallbackDraw(sh, bp)).join('\n\n')}
 
 function render(k, t, s) {
   const ctx = k.ctx;
+  HFX.setParams(s && s.params);
   HFX.qa.begin(t);
   HFX.sequence(ctx, t, [
     ${shotsSrc}

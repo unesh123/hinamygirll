@@ -1,0 +1,20 @@
+name: harness-eval
+on: [push, pull_request]
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci --prefix apps/web-v2
+      - run: pip install httpx
+      - name: TS Harness v2 golden evals (13 cases)
+        run: node packages/harness/eval.ts
+      - name: Python patcher & sandbox golden evals (7 cases)
+        run: python apps/api/tests/eval_harness.py
