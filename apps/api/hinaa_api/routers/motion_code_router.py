@@ -85,6 +85,11 @@ VISUAL CLARITY & SCENE COMPOSITION (CRITICAL — NEVER OUTPUT CONFUSING OR TEXT-
   * 3D / tech / architecture / product / cosmic / abstract core briefs: combine `k.sky`, `k.cam3d` (smooth orbital camera path `[Math.sin(t*0.5)*6, 1.8+Math.sin(t*0.3), Math.cos(t*0.5)*6]`), `k.grid3d` or `k.starfield3d`, `k.world3d` (`w.prism` pointed crystal cores, `w.torus` gyroscopic rings, `w.cube` voxel/monolith clusters, `w.ribbon` helical energy streams, `w.card` 3D floating telemetry panels), and `k.orbitRings3d`.
   * 2D story / nature / city / character / explainer briefs: combine `k.sky`, `k.layers` (3-4 parallax depth planes), `k.mountains` or `k.cityline`, `k.character2d` (grounded on the floor plane with natural stride speed matching `camX`), `k.particles`, and `k.glassCard` / `k.chartBars` / `k.waveform` when showing metrics or UI.
 - Spatial separation: keep the visual hero (3D core, character, or UI card) in a clear focal zone (e.g. upper-center or center) and place captions/titles in non-overlapping safe bands (e.g. top 16-24% or bottom 74-84% using `k.textBlock(..., {{plate: true}})` when requested). If the user asks for NO text/captions, draw ZERO text or HUD labels.
+- ANTI-SLOP ART DIRECTION (MANDATORY):
+  * NEVER draw stick figures, bare triangle coats, copy-pasted identical square-box houses/buildings, or flat monochromatic grey-blue backgrounds lasting >3s.
+  * Design a deliberate 3-act color-story arc (e.g. cool twilight -> warm amber discovery -> luminous golden/cyan climax) with volumetric light shafts, rim highlights, grounded shadows, drifting atmospheric haze/particles, and organic non-repeating silhouettes.
+  * Typography: prefer bare editorial display type with soft scrim gradient or subtle directional glow — NEVER wrap story subtitles inside plain black rounded-rectangle pill boxes unless explicitly asked for captions/UI cards.
+  * Camera life: never hold a static camera for >1.5s; drive subtle push-ins, parallax drifts, beat-synced micro-shake, or orbital arcs across every scene.
 
 LONG-FORM / 30s-60s BEAT ARCHITECTURE (mandatory)
 - Never build a single static title card for the duration.
@@ -656,9 +661,12 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                 f"{', '.join(f'{t:.2f}s' for t in rev_times)}. Inspect them closely and return score, issues, done, and the improved script."
             )
 
-        user_prompt = "\n\n".join(parts)
+        from ..memory.auto_learn import capture_review_lessons, format_lessons_block, record_auto_lesson
+
+        lessons_block = format_lessons_block(body.prompt or title, k=4)
+        user_prompt = "\n\n".join(parts) + lessons_block
         images = [*ref_imgs, *rev_imgs] or None
-        effort = "low" if body.error else "medium"
+        effort = "low" if body.error else "high"
         req_model = body.model or resolved_model
 
         async def _stream():
@@ -698,6 +706,19 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                     raise ValueError("Model returned script without a render(k, t, s) function.")
                 used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
                 _record_live_outcome(active_settings, mode, used_model)
+                # Automatic Self-Learning: capture concrete critic defects & repaired runtime errors
+                if review and isinstance(parsed.get("issues"), list):
+                    capture_review_lessons(
+                        topic="motion-code-review",
+                        score=parsed.get("score"),
+                        issues=parsed.get("issues") or [],
+                    )
+                if body.error:
+                    record_auto_lesson(
+                        topic="motion-code-repair",
+                        failure_pattern=f"Motion script render error: {str(body.error)[:220]}",
+                        fix_pattern=f"Patched script cleanly: {str(parsed.get('summary') or 'validated render(k,t,s) function')[:200]}",
+                    )
                 yield _sse_frame({"type": "model", "id": used_model, "requested": req_model, "fallback": False, "vision": True})
                 yield _sse_frame({"type": "result", "result": parsed, "model": used_model, "served": used_model})
             except asyncio.CancelledError:
@@ -818,17 +839,12 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             if isinstance(s, dict)
         ]
         user_prompt = build_director_user_prompt(body, resolved_skills)
-        # Retrieve up to 3 verified past lessons from compounding memory so HINA adapts across sessions.
-        lesson_suffix = ""
-        try:
-            from ..memory.lessons import LessonsStore
-            l_store = LessonsStore()
-            hits = l_store.search(last_user_txt, limit=3) if (last_user_txt and hasattr(l_store, "search")) else l_store.list_recent(limit=3)
-            if hits:
-                lines = [f"- [{h.topic}] avoid: {h.failure_pattern[:120]} -> fix: {h.fix_pattern[:180]}" for h in hits[:3]]
-                lesson_suffix = "\n\nVerified past lessons (apply when relevant):\n" + "\n".join(lines)
-        except Exception:
-            lesson_suffix = ""
+        # Automatic Self-Learning: capture user corrections & retrieve relevant past lessons via FTS5.
+        from ..memory.auto_learn import capture_user_feedback_lesson, format_lessons_block
+
+        if last_user_txt:
+            capture_user_feedback_lesson(last_user_txt)
+        lesson_suffix = format_lessons_block(last_user_txt or "video build animation", k=4)
         effective_system = _DIRECTOR_SYSTEM + lesson_suffix
 
         async def _stream():
@@ -839,7 +855,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                     system_prompt=effective_system,
                     user_prompt=user_prompt,
                     max_tokens=8192,
-                    reasoning_effort="medium",
+                    reasoning_effort="high" if body.step <= 2 else "medium",
                 )
             )
             elapsed = 0

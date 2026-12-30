@@ -1030,6 +1030,24 @@ export async function runDirector(
         call.status = 'error';
         call.summary = (res.reason as Error)?.message ?? 'Tool failed';
         log.push(`${tool} FAILED: ${call.summary}`);
+        void (async () => {
+          try {
+            const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+            const base = getBackendUrl();
+            if (!base) return;
+            await fetch(`${base}/api/v1/learning/lessons`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...authHeaders() },
+              body: JSON.stringify({
+                topic: `tool-error:${tool}`,
+                failurePattern: `${tool} failed: ${call.summary.slice(0, 220)}`,
+                fixPattern: `Verify prerequisites and valid arguments before calling ${tool}; never claim success after an error.`,
+              }),
+            });
+          } catch {
+            /* non-fatal */
+          }
+        })();
       }
       call.endedAt = Date.now();
     };

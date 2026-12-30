@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUp, Bot, Mic, MicOff, Paperclip, Pause, Play, Square } from 'lucide-react';
-import { AttachmentChip, mediaKind, pendingAttachment, processAttachment } from '@/components/chat/attachments';
+import { AttachmentChip, pendingAttachment, processAttachment } from '@/components/chat/attachments';
 import ModelPicker from '@/components/chat/ModelPicker';
 import type { ProviderStatus } from '@/lib/agent';
 import type { Attachment, Depth } from '@/lib/types';
@@ -114,8 +114,6 @@ export default function Composer(p: Props) {
     );
   };
   const uploading = files.some((f) => f.progress != null);
-  const videos = files.filter((f) => !f.error && mediaKind(f) === 'video');
-  const ambiguous = videos.length > 1 && videos.some((f) => f.roleGuessed);
 
   const submit = () => {
     const t = text.trim();
@@ -233,11 +231,6 @@ export default function Composer(p: Props) {
             />
           ))}
         </div>
-      )}
-      {ambiguous && (
-        <p className="px-4 pt-2 text-[11.5px] leading-[1.45] text-warn">
-          HINA guessed each video's role from its name. Check the "Use as" boxes so the timing reference, your footage and your song are not mixed up.
-        </p>
       )}
 
       {film && <div className="px-4 pt-3 text-xs text-dim">Offline · Vertical 2D · 3–15 seconds · Optional MP4 for color and pacing</div>}

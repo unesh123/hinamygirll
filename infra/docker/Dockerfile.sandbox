@@ -1,0 +1,26 @@
+FROM node:20-bookworm-slim AS sandbox
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    SANDBOX_PORT=8090
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 python3-pip python3-venv curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --break-system-packages --no-cache-dir pytest
+
+RUN npm install -g typescript esbuild vite
+
+WORKDIR /opt/sandbox
+COPY infra/docker/sandbox_runner.py ./sandbox_runner.py
+RUN mkdir -p /tmp/hina-sandbox-home && chown -R node:node /opt/sandbox /tmp/hina-sandbox-home
+
+# Dedicated unprivileged user (UID 1000) — zero API keys mounted in this container
+USER 1000:1000
+EXPOSE 8090
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:8090/health || exit 1
+
+CMD ["python3", "/opt/sandbox/sandbox_runner.py"]

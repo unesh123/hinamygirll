@@ -380,6 +380,19 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
             log_txt = "\n".join(f"{i + 1}. {s[:300]}" for i, s in enumerate(body.log[-12:]))
             console_txt = "\n".join(line[:300] for line in body.console[-30:])
 
+            from ..memory.auto_learn import format_lessons_block, record_auto_lesson
+
+            if body.console:
+                for line in body.console[-6:]:
+                    txt = str(line or "").strip()
+                    if any(tok in txt.lower() for tok in ("error", "typeerror", "referenceerror", "syntaxerror", "failed")):
+                        record_auto_lesson(
+                            topic="web-build-console",
+                            failure_pattern=f"Build console error: {txt[:200]}",
+                            fix_pattern="Fix runtime/syntax error cleanly before declaring done and verify zero console errors.",
+                        )
+
+            lessons_block = format_lessons_block(body.goal, k=4)
             system_prompt = (
                 "You are HINA Build Agent crafting an award-worthy, production-grade interactive web prototype "
                 "(self-contained HTML5, modern CSS custom properties, and clean vanilla JS in entry file index.html). "
@@ -397,6 +410,7 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 '{"thought":string,"plan":[{"title":string,"done":boolean}],'
                 '"summary":string,"files":[{"path":"index.html","content":string}],"done":boolean}\n'
                 "OR, for large HTML/3D/Three.js apps where JSON escaping risks truncation, reply directly with a single complete ```html ... ``` fenced document containing <!doctype html>...</html>."
+                + lessons_block
             )
             user_prompt = (
                 f"GOAL:\n{body.goal}\n\nSTEP {body.step} of at most {body.maxSteps}.\n\n"

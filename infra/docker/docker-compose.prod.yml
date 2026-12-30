@@ -38,10 +38,13 @@ services:
       HINAA_CORS_ORIGINS: ${HINAA_CORS_ORIGINS:-https://app.example.com}
       PRIMARY_PROVIDER: ${PRIMARY_PROVIDER:-xkiro}
       PRIMARY_MODEL: ${PRIMARY_MODEL:-openai/gpt-6.2-sol}
+      HINAA_SANDBOX_URL: http://sandbox:8090
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      sandbox:
         condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
@@ -50,6 +53,25 @@ services:
         limits:
           cpus: "3.0"
           memory: 4G
+
+  # Isolated Node 20 + TypeScript + Vite + Python/pytest execution sandbox (ZERO API keys / secrets mounted)
+  sandbox:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.sandbox
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    tmpfs:
+      - /tmp:rw,nosuid,size=1g
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
 
 volumes:
   pgdata:

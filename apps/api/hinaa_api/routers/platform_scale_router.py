@@ -347,8 +347,8 @@ class LessonIn(BaseModel):
 @router.get("/v1/learning/lessons")
 async def list_learning_lessons(q: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100)) -> dict[str, Any]:
     store = LessonsStore()
-    if q.strip() and hasattr(store, "search"):
-        records = store.search(q.strip(), limit=limit)
+    if q.strip():
+        records = store.retrieve_lessons(q.strip(), k=limit)
     else:
         records = store.list_recent(limit=limit)
     items = [
