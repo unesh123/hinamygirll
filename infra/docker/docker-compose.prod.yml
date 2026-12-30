@@ -38,7 +38,13 @@ services:
       HINAA_CORS_ORIGINS: ${HINAA_CORS_ORIGINS:-https://app.example.com}
       PRIMARY_PROVIDER: ${PRIMARY_PROVIDER:-xkiro}
       PRIMARY_MODEL: ${PRIMARY_MODEL:-openai/gpt-6.2-sol}
+      HINAA_DATA_DIR: /app/apps/api/data
+      HINAA_ASSET_STORE_DIR: /app/.hinaa/assets
       HINAA_SANDBOX_URL: http://sandbox:8090
+    volumes:
+      - hina_api_data:/app/apps/api/data
+      - hina_state:/app/.hina
+      - hina_assets:/app/.hinaa/assets
     depends_on:
       postgres:
         condition: service_healthy
@@ -75,3 +81,6 @@ services:
 
 volumes:
   pgdata:
+  hina_api_data:
+  hina_state:
+  hina_assets:

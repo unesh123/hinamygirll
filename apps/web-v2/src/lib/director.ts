@@ -916,6 +916,11 @@ export async function runDirector(
 
   const rebuildAttempts = new Map<string, number>();
   const failedCallCounts = new Map<string, number>();
+  const blockedTools = new Set<string>();
+  const errSig = (tool: string, err: string) =>
+    `${tool}::${err.toLowerCase().replace(/asset-[a-z0-9]+/g, 'asset-*').replace(/\d+(\.\d+)?/g, 'N').replace(/\s+/g, ' ').slice(0, 120)}`;
+  const wantsWebResearch = /\b(search|google|look up|research online|find lyrics|find on web|browse)\b/i.test(goal);
+  let fatalMissingAssetMsg = '';
   let consecutiveBuildFails = 0;
   try {
   for (let step = 1; step <= MAX_STEPS; step++) {
@@ -978,6 +983,18 @@ export async function runDirector(
       if (c.tool === 'motion_video' && ((editing && freshFiles.length > 0) || isEdit(c.args.artifact))) return { ...c, tool: 'edit_video' as ToolName };
       return c;
     });
+    // Hard circuit-breaker & remake allowlist enforcement: block repeated broken tools and pointless web searches during video remakes.
+    calls = calls.filter((c) => {
+      if (blockedTools.has(c.tool)) {
+        log.push(`SYSTEM BLOCKED: ${c.tool} already tripped the circuit breaker. Do NOT call it again.`);
+        return false;
+      }
+      if (wantsRecreate && !wantsWebResearch && (c.tool === 'web_search' || c.tool === 'read_url')) {
+        log.push(`SYSTEM BLOCKED: ${c.tool} is disallowed during a video remake (the reference video is the sole source of truth).`);
+        return false;
+      }
+      return true;
+    });
     const thinkMs = Date.now() - t0;
     const trace = { reasoning: reasoning || undefined, thinkMs };
     if (!calls.length && raw.done !== true) {
@@ -1030,11 +1047,15 @@ export async function runDirector(
         call.status = 'error';
         call.summary = (res.reason as Error)?.message ?? 'Tool failed';
         log.push(`${tool} FAILED: ${call.summary}`);
-        const sigKey = `${tool}::${call.summary.toLowerCase().replace(/\s+/g, ' ').slice(0, 120)}`;
+        const sigKey = errSig(tool, call.summary);
         const count = (failedCallCounts.get(sigKey) ?? 0) + 1;
         failedCallCounts.set(sigKey, count);
-        if (count >= 2) {
-          log.push(`SYSTEM CIRCUIT BREAKER: ${tool} failed ${count} times with the exact same error ("${call.summary.slice(0, 120)}"). STOP calling ${tool} with the same inputs — switch approach (e.g. motion_video for code remakes) or explain the blocker honestly.`);
+        if (tool === 'analyze_video_deep' && /404|not found|missing_file/i.test(call.summary)) {
+          blockedTools.add(tool);
+          fatalMissingAssetMsg = "I can't access that uploaded reference video on the server anymore (its file is missing, likely from a previous redeploy). Please re-attach the video so I can analyze its exact cuts, beats, and audio before rebuilding it.";
+        } else if (count >= 2) {
+          blockedTools.add(tool);
+          log.push(`SYSTEM CIRCUIT BREAKER: ${tool} failed ${count} times with the exact same error ("${call.summary.slice(0, 120)}"). ${tool} is now disabled for this run — switch approach or explain the blocker honestly.`);
         }
         void (async () => {
           try {
@@ -1075,6 +1096,16 @@ export async function runDirector(
         }
         applyOutcome(idx, res);
       });
+      if (fatalMissingAssetMsg) {
+        update((a) => ({
+          ...a,
+          thinking: false,
+          live: undefined,
+          endedAt: Date.now(),
+          plan,
+        }));
+        return fatalMissingAssetMsg;
+      }
       if (consecutiveBuildFails >= 2) {
         log.push('SYSTEM GUARD: build_page failed twice consecutively. Do NOT repeat the same huge call — switch to a concise single-file HTML brief, or call scaffold_playable_game / scaffold_fullstack_app.');
       }

@@ -35,9 +35,16 @@ _MOTION_CRAFT = """Motion-design craft standard (After Effects / top-studio leve
 - Palette: one dominant tone, one ink colour with strong contrast, one accent used sparingly."""
 
 _MOTION_CODE_SYSTEM = f"""You are HINA Motion Coder, a senior motion designer who writes After Effects / Claude-grade animation as plain JavaScript for a high-FPS canvas runtime.
-Reply with JSON only, no prose, no code fences:
-{{"thought":"one first-person sentence about the creative direction","title":"short title","summary":"1-2 sentences describing the piece","duration":seconds (optional, 3-60),"palette":{{"bg":"#hex","ink":"#hex","accent":"#hex"}} (optional),"code":"the full script"}}
-When a SELF-REVIEW is requested, also include "score":1-10,"issues":["short concrete problem seen in the frames"],"done":boolean.
+OUTPUT FORMAT (EXACTLY this — NEVER put JavaScript inside a JSON string!):
+<<<MANIFEST
+{{"thought":"one first-person sentence about creative direction","title":"short title","summary":"1-2 sentences","duration":15,"palette":{{"bg":"#0E0E0E","ink":"#F5F5F0","accent":"#FF5A36"}},"score":8,"issues":[],"done":false}}
+MANIFEST>>>
+<<<CODE
+function render(k, t, s) {{
+  ...
+}}
+CODE>>>
+When a SELF-REVIEW is requested, include accurate "score" (1-10), "issues" (short concrete problems seen in the frames), and "done" (boolean) inside <<<MANIFEST ... MANIFEST>>>.
 
 SCRIPT CONTRACT
 - Define function render(k, t, s) that draws ONE frame at time t (seconds). It is called every frame and must be pure in t (seeking anywhere must work).
@@ -214,6 +221,52 @@ Reply with JSON only, no prose, no code fences:
 {"score":number(1-10),"issues":string[](0-5 concrete problems you can see),"fix":{"hook"?:string,"reveal_text"?:string,"texts"?:[{"beat":integer,"beats":integer,"text":string}],"style"?:{"font"?:string,"ink"?:string,"accent"?:string,"grade"?:string}}|null}"""
 
 _DATA_IMAGE_RE = re.compile(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOTALL)
+
+
+def _parse_code_output(raw: str) -> dict[str, Any]:
+    """Parse <<<MANIFEST>>> + <<<CODE>>> output (raw JS, NEVER JSON-escaped), with safe fallbacks."""
+    text = (raw or "").lstrip("\ufeff")
+    manifest_m = re.search(r"<<<MANIFEST\s*([\s\S]*?)\s*MANIFEST>>>", text)
+    code_m = re.search(r"<<<CODE\s*([\s\S]*?)\s*CODE>>>", text)
+
+    code = (code_m.group(1).strip() if code_m else "")
+    if not code:
+        fenced = re.search(
+            r"```(?:js|javascript|ts|mjs)?\s*([\s\S]*?(?:function\s+(?:setup|render)\s*\(|(?:const|let|var)\s+render\s*=)[\s\S]*?)```",
+            text,
+            re.I,
+        )
+        if fenced:
+            code = fenced.group(1).strip()
+    if not code:
+        bare = re.search(r"((?:function\s+setup\s*\([\s\S]*?\n\s*)?function\s+render\s*\([\s\S]+)$", text)
+        if bare:
+            tail = bare.group(1).strip()
+            tail = re.sub(r"```\s*$", "", tail).strip()
+            tail = re.sub(r"\s*CODE>>>[\s\S]*$", "", tail).strip()
+            if len(tail) >= 60:
+                code = tail
+
+    if code:
+        manifest: dict[str, Any] = {}
+        if manifest_m:
+            raw_m = re.sub(r"^```(?:json)?|```$", "", manifest_m.group(1).strip()).strip()
+            try:
+                loaded = json.loads(raw_m)
+                if isinstance(loaded, dict):
+                    manifest = loaded
+            except Exception:
+                manifest = {}
+        if not re.search(r"(?:function\s+render\s*\(|(?:const|let|var)\s+render\s*=)", code):
+            raise ValueError("CODE block is missing a render(k, t, s) function.")
+        return {**manifest, "code": code}
+
+    # Legacy fallback: JSON-wrapped code object
+    parsed = _extract_json_obj(text)
+    code_str = str(parsed.get("code") or "")
+    if not re.search(r"(?:function\s+render\s*\(|(?:const|let|var)\s+render\s*=)", code_str):
+        raise ValueError("Model output did not contain a <<<CODE>>> block with a render(k, t, s) function.")
+    return parsed
 
 
 def _extract_json_obj(text: str) -> dict[str, Any]:
@@ -735,7 +788,25 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                             phase = "thinking" if elapsed <= 12 else "writing"
                             yield _sse_frame({"type": "progress", "phase": phase, "chars": int(elapsed) * 120})
                 raw = await task
-                parsed = _extract_json_obj(raw)
+                try:
+                    parsed = _parse_code_output(raw)
+                except ValueError as parse_err:
+                    yield _sse_frame({"type": "progress", "phase": "writing", "chars": len(raw or "")})
+                    repair_prompt = (
+                        f"Your previous output failed parsing: {parse_err}.\n"
+                        f"Tail of your previous output:\n{(raw or '')[-1500:]}\n\n"
+                        "Return the COMPLETE script again using EXACTLY:\n"
+                        "<<<MANIFEST\n{\"title\":\"...\",\"summary\":\"...\",\"duration\":15,\"palette\":{\"bg\":\"#0E0E0E\",\"ink\":\"#F5F5F0\",\"accent\":\"#FF5A36\"}}\nMANIFEST>>>\n"
+                        "<<<CODE\nfunction render(k, t, s) {\n  ...\n}\nCODE>>>\n"
+                        "Simplify shots if output was truncated; never put code inside JSON."
+                    )
+                    repaired_raw = await llm.complete_raw_agentic(
+                        system_prompt=_MOTION_CODE_SYSTEM,
+                        user_prompt=repair_prompt,
+                        max_tokens=16000,
+                        reasoning_effort="low",
+                    )
+                    parsed = _parse_code_output(repaired_raw)
                 code_str = str(parsed.get("code") or "")
                 if not re.search(r"(?:function\s+render\s*\(|(?:const|let|var)\s+render\s*=)", code_str):
                     raise ValueError("Model returned script without a render(k, t, s) function.")
