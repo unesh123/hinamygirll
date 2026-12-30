@@ -29,25 +29,27 @@ services:
     build:
       context: ../..
       dockerfile: infra/docker/Dockerfile.api
+    restart: unless-stopped
+    env_file:
+      - ../../apps/api/.env.local
     environment:
       DATABASE_URL: postgresql://hina:${POSTGRES_PASSWORD}@postgres:5432/hina
       REDIS_URL: redis://redis:6379/0
       HINAA_CORS_ORIGINS: ${HINAA_CORS_ORIGINS:-https://app.example.com}
-      PRIMARY_PROVIDER: ${PRIMARY_PROVIDER:-openai-responses}
-      PRIMARY_MODEL: ${PRIMARY_MODEL:-gpt-6.2-sol}
+      PRIMARY_PROVIDER: ${PRIMARY_PROVIDER:-xkiro}
+      PRIMARY_MODEL: ${PRIMARY_MODEL:-openai/gpt-6.2-sol}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     deploy:
-      replicas: 2
       resources:
         limits:
-          cpus: "2.0"
-          memory: 2G
+          cpus: "3.0"
+          memory: 4G
 
 volumes:
   pgdata:
