@@ -1,6 +1,6 @@
 ﻿import type { StageImage } from '@/components/motion/code/CodeStage';
 import { webBrand, writeMotionCode, type BrandKit, type MotionCode, type MotionCodeInput, type ModelUse, type TaskProgress } from '@/lib/agent';
-import { assetFile, getAsset } from '@/lib/assetStore';
+import { assetFile, getStoredOrRemoteAsset } from '@/lib/assetStore';
 import type { EditProject } from '@/lib/editTool';
 import type { Artifact, Attachment } from '@/lib/types';
 import { analyzeAudio, beatGrid, type ProceduralAudioPreset } from '@/motion/audio';
@@ -58,7 +58,7 @@ export const isVideoData = (v: unknown): v is VideoData => typeof (v as VideoDat
 
 async function attachmentBlob(a: Attachment): Promise<Blob | null> {
   if (a.assetId) {
-    const s = await getAsset(a.assetId);
+    const s = await getStoredOrRemoteAsset(a.assetId, a.name, a.type);
     if (s) return assetFile(s);
   }
   return a.dataUrl ? (await fetch(a.dataUrl)).blob() : null;

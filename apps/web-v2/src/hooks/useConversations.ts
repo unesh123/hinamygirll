@@ -576,7 +576,7 @@ export function useConversations() {
       ...m,
       run: m.run && {
         ...m.run,
-        events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: `Steer queued: ${clean.slice(0, 80)}`, at: Date.now() }],
+        events: [...m.run.events, { kind: 'steer', detail: `Steer queued: ${clean.slice(0, 140)}`, at: Date.now() }],
       },
     }));
     if (slot.backendRunId) return steerChatRun(slot.backendRunId, clean);

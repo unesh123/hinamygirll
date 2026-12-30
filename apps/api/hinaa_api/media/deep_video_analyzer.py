@@ -89,10 +89,102 @@ def _extract_audio_wav(video_path: Path, ffmpeg_bin: str, out_wav: Path, sr: int
     return proc.returncode == 0 and out_wav.is_file() and out_wav.stat().st_size > 1024
 
 
+def _analyze_audio_numpy_fallback(wav_path: Path) -> dict[str, Any]:
+    """Dependency-free BPM, beat-grid & energy-peak fallback using stdlib wave + numpy."""
+    try:
+        import wave
+        import numpy as np
+
+        with wave.open(str(wav_path), "rb") as wf:
+            sr = wf.getframerate()
+            channels = wf.getnchannels()
+            sampwidth = wf.getsampwidth()
+            raw = wf.readframes(wf.getnframes())
+        if not raw or sr <= 0:
+            return {"status": "empty", "reason": "no_audio_samples"}
+
+        if sampwidth == 2:
+            y = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+        elif sampwidth == 4:
+            y = np.frombuffer(raw, dtype=np.int32).astype(np.float32) / 2147483648.0
+        elif sampwidth == 1:
+            y = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+        else:
+            return {"status": "unsupported", "reason": f"sampwidth_{sampwidth}"}
+
+        if channels > 1:
+            y = y.reshape(-1, channels).mean(axis=1)
+        if y.size < sr // 2:
+            return {"status": "empty", "reason": "audio_too_short"}
+
+        hop = max(1, int(sr * 0.02))  # 20ms frames -> 50 Hz envelope
+        n_frames = y.size // hop
+        framed = y[: n_frames * hop].reshape(n_frames, hop)
+        rms = np.sqrt(np.mean(np.square(framed), axis=1))
+        onset = np.maximum(0.0, np.diff(rms, prepend=rms[0]))
+        onset_std = float(np.std(onset))
+        if onset_std < 1e-6:
+            return {"status": "empty", "reason": "silent_audio"}
+
+        onset_centered = (onset - float(np.mean(onset))) / onset_std
+        env_hz = sr / float(hop)
+        min_lag = max(1, int(env_hz * 60.0 / 180.0))
+        max_lag = min(onset_centered.size - 1, int(env_hz * 60.0 / 60.0))
+        best_lag = min_lag
+        if max_lag > min_lag:
+            ac = np.correlate(onset_centered, onset_centered, mode="full")[onset_centered.size - 1 :]
+            window = ac[min_lag : max_lag + 1]
+            best_lag = min_lag + int(np.argmax(window))
+        bpm_val = round(float(60.0 * env_hz / max(1, best_lag)), 1)
+        period_sec = 60.0 / max(40.0, bpm_val)
+        duration = y.size / float(sr)
+
+        rms_max = float(np.max(rms)) if rms.size else 1.0
+        onset_max = float(np.max(onset)) if onset.size else 1.0
+        rms_norm = [float(v / max(1e-6, rms_max)) for v in rms]
+        onset_norm = [float(v / max(1e-6, onset_max)) for v in onset]
+
+        # Align beat grid to strongest onset in first period
+        first_n = min(onset.size, max(1, int(period_sec * env_hz)))
+        phase_sec = float(int(np.argmax(onset[:first_n]))) / env_hz
+        beat_times: list[float] = []
+        t = phase_sec
+        while t < duration and len(beat_times) < 180:
+            beat_times.append(round(t, 3))
+            t += period_sec
+
+        peaks: list[float] = []
+        ranked = sorted(enumerate(onset_norm), key=lambda kv: kv[1], reverse=True)
+        for idx, score in ranked:
+            if score < 0.45:
+                break
+            ts = round(idx / env_hz, 3)
+            if all(abs(ts - p) >= 1.0 for p in peaks):
+                peaks.append(ts)
+            if len(peaks) >= 10:
+                break
+        peaks.sort()
+
+        return {
+            "status": "ok",
+            "engine": "numpy_fallback",
+            "bpm": bpm_val,
+            "beat_count": len(beat_times),
+            "beat_times_sec": beat_times,
+            "energy_peaks_sec": peaks,
+            "rms_curve": _resample_list(rms_norm, 32),
+            "onset_curve": _resample_list(onset_norm, 32),
+            "peak_amplitude": round(float(np.max(np.abs(y))), 4),
+            "rms_mean": round(float(np.sqrt(np.mean(np.square(y)))), 4),
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"status": "error", "reason": str(exc)[:240]}
+
+
 def _analyze_audio_librosa(wav_path: Path) -> dict[str, Any]:
-    """Extract BPM, beat grid, onset/RMS curves, and top energy drops via librosa."""
+    """Extract BPM, beat grid, onset/RMS curves, and top energy drops via librosa (with pure-numpy fallback)."""
     if not importlib.util.find_spec("librosa"):
-        return {"status": "unavailable", "reason": "librosa_not_installed"}
+        return _analyze_audio_numpy_fallback(wav_path)
     try:
         import librosa
         import numpy as np

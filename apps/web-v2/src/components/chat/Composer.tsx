@@ -72,6 +72,8 @@ export default function Composer(p: Props) {
   const [listening, setListening] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [fileError, setFileError] = useState('');
+  const [steerAck, setSteerAck] = useState('');
+  const steerTimer = useRef<number | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const rec = useRef<InstanceType<SpeechCtor> | null>(null);
@@ -121,6 +123,9 @@ export default function Composer(p: Props) {
       if (t && p.onSteer) {
         p.onSteer(t);
         setText('');
+        setSteerAck('Queued for next step');
+        if (steerTimer.current) window.clearTimeout(steerTimer.current);
+        steerTimer.current = window.setTimeout(() => setSteerAck(''), 4000);
       }
       return;
     }
@@ -265,6 +270,7 @@ export default function Composer(p: Props) {
       />
 
       {fileError && <div className="px-4 text-xs text-err">{fileError}</div>}
+      {steerAck && p.streaming && <div className="px-4 pt-1 text-[11.5px] font-medium text-accent">{steerAck} — HINA will apply it on the next step.</div>}
 
       <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-1">
         <div className="flex min-w-0 flex-1 items-center gap-0.5">
@@ -316,10 +322,11 @@ export default function Composer(p: Props) {
 
         {p.streaming ? (
           <div className="flex shrink-0 items-center gap-1.5">
-            {text.trim() && p.onSteer && (
+            {p.onSteer && (
               <button
                 onClick={submit}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/15 text-accent transition-transform duration-150 active:scale-90"
+                disabled={!text.trim()}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/15 text-accent transition-[transform,opacity] duration-150 active:scale-90 disabled:opacity-35"
                 aria-label="Send steering instruction"
                 title="Steer run (Enter)"
               >

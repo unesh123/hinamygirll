@@ -70,4 +70,33 @@ export async function storeAsset(file: File, onProgress: (p: number) => void): P
 
 export const getAsset = (id: string) => tx<StoredAsset | undefined>('readonly', (s) => s.get(id)).then((a) => a ?? null);
 
+/** Resolves a local IndexedDB asset, falling back to the authenticated backend download endpoint for server-side `asset-...` IDs. */
+export async function getStoredOrRemoteAsset(id: string, name = 'media', type = 'application/octet-stream'): Promise<StoredAsset | null> {
+  const local = await getAsset(id).catch(() => null);
+  if (local) return local;
+  if (!id || !id.startsWith('asset-')) return null;
+  try {
+    const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+    const base = getBackendUrl();
+    if (!base) return null;
+    const res = await fetch(`${base}/api/creative/assets/${encodeURIComponent(id)}/download`, {
+      headers: authHeaders(),
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!blob || blob.size === 0) return null;
+    const resolvedType = (res.headers.get('content-type') || type || blob.type || 'application/octet-stream').split(';')[0].trim();
+    return {
+      id,
+      name,
+      type: resolvedType,
+      size: blob.size,
+      blob,
+      createdAt: Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export const assetFile = (a: StoredAsset) => new File([a.blob], a.name, { type: a.type });

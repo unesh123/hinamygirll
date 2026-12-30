@@ -1,5 +1,5 @@
 ﻿import { planEdit, reviewEdit, type EditPlanInput, type ModelUse } from '@/lib/agent';
-import { assetFile, getAsset } from '@/lib/assetStore';
+import { assetFile, getStoredOrRemoteAsset } from '@/lib/assetStore';
 import type { Artifact, Attachment, ToolCall, ToolLog } from '@/lib/types';
 import { isVideoData, type VideoData } from '@/lib/videoTool';
 import { testRender } from '@/motion/code/headless';
@@ -120,12 +120,12 @@ function describe(tl: EditTimeline) {
   return `${tl.W}x${tl.H} ${tl.duration}s, font ${tl.style.font}, grade ${tl.style.grade}\nSHOTS:\n${shots}\nTEXT:\n${texts}`;
 }
 
-async function loadSources(list: { assetId: string; name: string; media?: Attachment['media'] }[]) {
+async function loadSources(list: { assetId: string; name: string; type?: string; media?: Attachment['media'] }[]) {
   const files: File[] = [];
   const sources: EditSource[] = [];
   const missing: string[] = [];
   for (const a of list) {
-    const s = await getAsset(a.assetId);
+    const s = await getStoredOrRemoteAsset(a.assetId, a.name, a.type || 'video/mp4');
     if (!s) {
       missing.push(a.name);
       continue;
@@ -153,11 +153,19 @@ export async function makeEdit(o: Options): Promise<{ summary: string; data: Vid
     newFootage.push(refA);
     notes.push(`No clip was marked as source footage, so ${refA.name} is used as both the timing reference and the picture.`);
   }
+  if (!newFootage.length && !prev) {
+    const anyVideos = ready.filter((x) => x.type.startsWith('video/')).slice(0, 6);
+    if (anyVideos.length) {
+      newFootage.push(...anyVideos);
+      if (!refA) refA = anyVideos[0];
+      notes.push(`Using attached video ${anyVideos.map((v) => v.name).join(', ')} as source footage.`);
+    }
+  }
   if (!newFootage.length && !prev) throw new Error('No source footage to edit. Attach your clips and set "Use as" to Source footage.');
 
   const load = step(prev && !newFootage.length ? 'Reusing the files from your last edit' : 'Loading your files from project storage');
   const footage = newFootage.length
-    ? await loadSources(newFootage.map((a) => ({ assetId: a.assetId!, name: a.name, media: a.media })))
+    ? await loadSources(newFootage.map((a) => ({ assetId: a.assetId!, name: a.name, type: a.type, media: a.media })))
     : await loadSources(prev!.timeline.sources.map((s) => ({ assetId: s.assetId, name: s.name, media: { duration: s.duration, width: s.width, height: s.height } })));
   if (footage.missing.length) {
     load.fail(`${footage.missing.join(', ')} ${footage.missing.length > 1 ? 'are' : 'is'} no longer stored in this browser (site data was cleared or this is another browser). Attach ${footage.missing.length > 1 ? 'them' : 'it'} again.`);
@@ -176,7 +184,7 @@ export async function makeEdit(o: Options): Promise<{ summary: string; data: Vid
   let refInfo: EditContext['reference'] = prev?.timeline.reference ?? null;
   if (refA && (!prev || refA.assetId !== prev.timeline.reference?.assetId)) {
     const s = step(`Analyzing the timing reference ${refA.name}`);
-    const asset = await getAsset(refA.assetId!);
+    const asset = await getStoredOrRemoteAsset(refA.assetId!, refA.name, refA.type);
     if (!asset) {
       s.fail(`${refA.name} is no longer stored in this browser. Attach it again to use its pacing.`);
       refA = undefined;
@@ -204,7 +212,7 @@ export async function makeEdit(o: Options): Promise<{ summary: string; data: Vid
     const source = songA ?? (prev?.timeline.audio ? { assetId: prev.timeline.audio.assetId, name: prev.timeline.audio.name } : (refA ?? newFootage[0]));
     if (source?.assetId) {
       const s = step(`Analyzing the soundtrack ${source.name}`);
-      const asset = await getAsset(source.assetId);
+      const asset = await getStoredOrRemoteAsset(source.assetId, source.name);
       if (!asset) s.fail(`${source.name} is no longer stored in this browser. Attach it again.`);
       else
         try {
