@@ -38,5 +38,7 @@
 !infra/
 !infra/compose/
 !infra/compose/**
+!infra/docker/
+!infra/docker/sandbox_runner.py
 **/node_modules/
 **/dist/
