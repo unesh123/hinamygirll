@@ -1230,7 +1230,57 @@ export async function runDirector(
     if (workIdx.length) {
       control?.onStage?.('executing', `Step ${step} · running ${workIdx.map((i) => calls[i].tool).join(', ')}`);
       const ctx1: Ctx = { goal, model, visionModel, depth: profile.id, signal, artifacts, files: attachments, nextId, media, brand };
-      const settled1 = await Promise.allSettled(workIdx.map((i) => runTool(calls[i].tool, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p), scopeCtx?.projectId, scopeCtx?.conversationId)));
+      const toolTimeoutMs = (t: ToolName) => {
+        if (t === 'read_url' || t === 'web_search' || t === 'recall') return 25_000;
+        if (t === 'build_page' || t === 'code_project') return 155_000;
+        if (t === 'motion_video' || t === 'edit_video' || t === 'motion_title') return 240_000;
+        return 90_000;
+      };
+      const withHardTimeout = <T,>(p: Promise<T>, ms: number, toolName: ToolName): Promise<T> =>
+        new Promise<T>((resolve, reject) => {
+          const timer = window.setTimeout(
+            () => reject(new Error(`${toolName} timed out after ${Math.round(ms / 1000)}s — switching approach instead of hanging.`)),
+            ms,
+          );
+          p.then(
+            (v) => {
+              window.clearTimeout(timer);
+              resolve(v);
+            },
+            (e) => {
+              window.clearTimeout(timer);
+              reject(e);
+            },
+          );
+        });
+      const settled1 = await Promise.allSettled(
+        workIdx.map((i) => {
+          const tName = calls[i].tool;
+          const startedAt = Date.now();
+          // Live heartbeat ticker so long coding steps show active progress every 3s
+          const beat =
+            tName === 'build_page' || tName === 'code_project' || tName === 'motion_video'
+              ? window.setInterval(() => {
+                  const sec = Math.floor((Date.now() - startedAt) / 1000);
+                  patchCall(traced[i].id, {
+                    detail:
+                      tName === 'build_page'
+                        ? `Generating complete HTML/CSS/JS… ${sec}s elapsed (hard cap 155s)`
+                        : tName === 'code_project'
+                          ? `Writing project files… ${sec}s elapsed`
+                          : `Rendering motion code… ${sec}s elapsed`,
+                  });
+                }, 3000)
+              : null;
+          return withHardTimeout(
+            runTool(tName, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p), scopeCtx?.projectId, scopeCtx?.conversationId),
+            toolTimeoutMs(tName),
+            tName,
+          ).finally(() => {
+            if (beat !== null) window.clearInterval(beat);
+          });
+        }),
+      );
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
       settled1.forEach((res, k) => {
         const idx = workIdx[k];

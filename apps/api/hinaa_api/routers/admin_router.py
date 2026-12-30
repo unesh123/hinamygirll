@@ -1082,6 +1082,89 @@ async def cron_scheduler_tick(request: Request) -> dict[str, Any]:
     return get_admin_store().run_scheduler_tick(worker_id="cron")
 
 
+# --- Universal Skills API (Built-in + Internet Importer) ---
+class SkillImportIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    url: str = Field("", max_length=500)
+    name: str = Field("", max_length=100)
+    content: str = Field("", max_length=200_000)
+    tasks: list[str] = Field(default_factory=lambda: ["build", "motion", "game", "director"])
+
+
+@router.get("/api/v1/skills")
+@router.get("/v1/skills")
+async def api_list_skills() -> dict[str, Any]:
+    from ..skills_registry import list_builtin_skills
+
+    items = list_builtin_skills()
+    return {
+        "count": len(items),
+        "builtinCount": sum(1 for x in items if x.get("source") == "builtin"),
+        "importedCount": sum(1 for x in items if x.get("source") == "imported"),
+        "skills": items,
+    }
+
+
+@router.get("/api/v1/skills/content")
+@router.get("/v1/skills/content")
+async def api_get_skill_content(id: str = Query(..., min_length=1, max_length=200)) -> dict[str, Any]:
+    from ..skills_registry import get_skill_content
+
+    info = get_skill_content(id)
+    if not info:
+        raise HTTPException(status_code=404, detail="Skill not found.")
+    return info
+
+
+@router.post("/api/v1/skills/import")
+@router.post("/v1/skills/import")
+async def api_import_skill(request: Request, body: SkillImportIn) -> dict[str, Any]:
+    """Import ANY skill from GitHub repo/blob URL, public raw URL, or pasted Markdown/JSON."""
+    from ..skills_registry import fetch_skill_from_url, save_custom_skill
+
+    # Allow loopback dev, signed-in customer, or admin session; fail closed on anonymous remote writes!
+    if not _is_loopback(request):
+        allowed = False
+        try:
+            _require_admin(request)
+            allowed = True
+        except HTTPException:
+            pass
+        if not allowed:
+            _require_customer(request)
+
+    name = body.name.strip()
+    content = body.content.strip()
+    source_url = body.url.strip()
+    if source_url and not content:
+        try:
+            inferred_name, fetched_text, resolved_url = await fetch_skill_from_url(source_url)
+            name = name or inferred_name
+            content = fetched_text
+            source_url = resolved_url
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not content:
+        raise HTTPException(status_code=400, detail="Provide either a public skill/GitHub URL or paste skill instructions.")
+    try:
+        saved = save_custom_skill(name=name or "imported-skill", content=content, source_url=source_url, tasks=body.tasks)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "skill": saved}
+
+
+@router.delete("/api/v1/skills/{slug}")
+@router.delete("/v1/skills/{slug}")
+async def api_delete_skill(request: Request, slug: str) -> dict[str, Any]:
+    from ..skills_registry import delete_custom_skill
+
+    if not _is_loopback(request):
+        _require_admin(request)
+    if not delete_custom_skill(slug):
+        raise HTTPException(status_code=404, detail="Custom skill not found.")
+    return {"ok": True}
+
+
 # --- Immutable Audit Log ---
 @router.get("/api/v1/admin/audit")
 @router.get("/v1/admin/audit")

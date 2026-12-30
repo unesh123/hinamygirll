@@ -433,7 +433,8 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 "with accessible inline error states, saving submissions locally via localStorage and displaying a clear confirmation banner explaining that data was saved locally to this prototype (never claim external submission or invent official institutional claims).\n"
                 "3. Mobile-first & accessible: use semantic landmarks (<header>, <nav>, <main>, <section>, <footer>), distinct editorial typography, >= 4.5:1 text contrast, "
                 "visible :focus-visible outlines, subtle motion wrapped in @media (prefers-reduced-motion: no-preference), and explicit [Placeholder] badges wherever real photos, fees, deadlines, or accreditations belong.\n"
-                "4. Self-contained reliability: NEVER rely on cdn.tailwindcss.com, broken external image URLs, or alert(); draw distinctive inline SVG/CSS editorial graphics. "
+                "4. Self-contained reliability & STRICT CSS BUDGET: NEVER rely on cdn.tailwindcss.com, broken external image URLs, or alert(); draw crisp inline SVG/CSS editorial graphics. "
+                "CRITICAL: Keep <style> COMPACT (<= 220 lines / <= 6,000 chars, zero repetitive gradients or huge unused rules) so you ALWAYS reach <body> within the first 25% of output and finish cleanly all the way to </body></html>! Target 18KB–30KB total.\n"
                 "Fix console errors first, otherwise complete the entire build cleanly.\n"
                 "OUTPUT FORMAT (STRICT — NEVER put huge HTML inside a JSON string!):\n"
                 "<<<HTML\n<!doctype html>\n<html lang=\"en\">...</html>\nHTML>>>\n"
@@ -447,28 +448,39 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 f"CONSOLE AFTER LAST RUN:\n{console_txt or '(no errors or warnings)'}\n\n"
                 f"CURRENT FILES:\n\n{chr(10).join(file_blocks) or '(empty project)'}"
             )
-            # Use low reasoning effort + large output ceiling so reasoning models do NOT burn max_tokens on <think> and truncate HTML!
-            raw = await llm.complete_raw_agentic(
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                max_tokens=32000,
-                reasoning_effort="low",
-            )
+            # Hard per-attempt timeout (110s) + low reasoning effort + compact CSS budget prevents 20-minute hangs & CSS-only truncation!
+            try:
+                raw = await asyncio.wait_for(
+                    llm.complete_raw_agentic(
+                        system_prompt=system_prompt,
+                        user_prompt=user_prompt,
+                        max_tokens=24000,
+                        reasoning_effort="low",
+                    ),
+                    timeout=110.0,
+                )
+            except asyncio.TimeoutError as tout:
+                raise ValueError("Initial HTML generation timed out after 110s") from tout
+
             try:
                 result = _extract_build_result(raw)
             except ValueError as first_err:
                 retry_prompt = (
                     f"Previous attempt failed: {first_err}\n"
-                    f"Output ONE complete, rich, self-contained HTML5 website for:\n{body.goal[:1800]}\n\n"
-                    "Keep CSS tight and modern so you ALWAYS finish all the way to </body></html>. "
+                    f"Output ONE complete, clean, responsive HTML5 website for:\n{body.goal[:1800]}\n\n"
+                    "STRICT SIZE BUDGET: <= 160 lines of CSS (~4,000 chars), clean semantic sections, inline SVG art, working JS filters/forms/hash routing. "
+                    "Finish ALL the way to </body></html> within ~18,000 chars total.\n"
                     "Return ONLY:\n<<<HTML\n<!doctype html>\n<html lang=\"en\">...<body>...</body></html>\nHTML>>>\n"
                     "Zero prose, zero JSON wrapping."
                 )
-                repaired = await llm.complete_raw_agentic(
-                    system_prompt=system_prompt,
-                    user_prompt=retry_prompt,
-                    max_tokens=32000,
-                    reasoning_effort="low",
+                repaired = await asyncio.wait_for(
+                    llm.complete_raw_agentic(
+                        system_prompt=system_prompt,
+                        user_prompt=retry_prompt,
+                        max_tokens=20000,
+                        reasoning_effort="low",
+                    ),
+                    timeout=110.0,
                 )
                 result = _extract_build_result(repaired)
             used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")

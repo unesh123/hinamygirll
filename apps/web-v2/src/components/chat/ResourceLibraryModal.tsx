@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Archive, BookOpen, Download, Edit3, FileCode2, FileText, FolderOpen, Plus, RotateCcw, Save, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { getBackendUrl } from '@/lib/backend';
 import {
   activateSkill,
   deleteResource,
@@ -51,6 +52,94 @@ export default function ResourceLibraryModal({
   const [editingSkill, setEditingSkill] = useState(false);
   const [editBody, setEditBody] = useState('');
 
+  // Built-in + Internet-imported universal craft skills
+  const [craftSkills, setCraftSkills] = useState<{ id: string; slug?: string; name: string; source: 'builtin' | 'imported'; sourceUrl?: string; chars: number; summary: string }[]>([]);
+  const [selectedSkill, setSelectedSkill] = useState<{ id: string; slug?: string; name: string; source: 'builtin' | 'imported'; sourceUrl?: string; content?: string } | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importUrl, setImportUrl] = useState('');
+  const [importName, setImportName] = useState('');
+  const [importText, setImportText] = useState('');
+  const [importBusy, setImportBusy] = useState(false);
+  const [importMsg, setImportMsg] = useState('');
+
+  const loadCraftSkills = useCallback(async () => {
+    try {
+      const r = await fetch(`${getBackendUrl()}/api/v1/skills`);
+      if (r.ok) {
+        const d = (await r.json()) as { skills?: typeof craftSkills };
+        setCraftSkills(d.skills || []);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCraftSkills();
+  }, [loadCraftSkills]);
+
+  const openCraftSkill = async (sk: (typeof craftSkills)[number]) => {
+    setSelected(null);
+    setSelectedSkill({ ...sk, content: 'Loading skill…' });
+    try {
+      const r = await fetch(`${getBackendUrl()}/api/v1/skills/content?id=${encodeURIComponent(sk.id)}`);
+      if (r.ok) {
+        const d = (await r.json()) as { content?: string };
+        setSelectedSkill({ ...sk, content: d.content || '' });
+      }
+    } catch {
+      setSelectedSkill({ ...sk, content: 'Could not load skill content.' });
+    }
+  };
+
+  const handleImportSkill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setImportMsg('');
+    if (!importUrl.trim() && !importText.trim()) {
+      setError('Paste a GitHub/raw skill URL or skill instructions text.');
+      return;
+    }
+    setImportBusy(true);
+    try {
+      const r = await fetch(`${getBackendUrl()}/api/v1/skills/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          url: importUrl.trim(),
+          name: importName.trim(),
+          content: importText.trim(),
+          tasks: ['build', 'motion', 'game', 'director'],
+        }),
+      });
+      if (!r.ok) {
+        const d = (await r.json().catch(() => ({}))) as { detail?: string };
+        setError(d.detail || 'Could not import skill.');
+        return;
+      }
+      const d = (await r.json()) as { skill: { name: string; chars: number } };
+      setImportMsg(`Imported "${d.skill.name}" (${d.skill.chars.toLocaleString()} chars) — now active on every HINA build & motion task!`);
+      setImportUrl('');
+      setImportName('');
+      setImportText('');
+      setImportOpen(false);
+      await loadCraftSkills();
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const handleDeleteCustomSkill = async (slug: string) => {
+    const r = await fetch(`${getBackendUrl()}/api/v1/skills/${encodeURIComponent(slug)}`, { method: 'DELETE', credentials: 'include' });
+    if (r.ok) {
+      setSelectedSkill(null);
+      await loadCraftSkills();
+    } else {
+      setError('Could not remove imported skill.');
+    }
+  };
+
   const load = useCallback(async () => {
     setError('');
     try {
@@ -72,6 +161,7 @@ export default function ResourceLibraryModal({
   }, [load]);
 
   const openResource = async (rec: ResourceRecord, innerPath?: string) => {
+    setSelectedSkill(null);
     setSelected(rec);
     setViewerPath(innerPath ?? null);
     setViewerText('Loading…');
@@ -196,7 +286,7 @@ export default function ResourceLibraryModal({
                 onClick={() => setTab(t.id)}
                 className={`rounded-md px-2.5 py-1 text-xs ${tab === t.id ? 'bg-surface font-medium text-ink' : 'text-faint hover:text-dim'}`}
               >
-                {t.label}
+                {t.id === 'skill' ? `Skills (${craftSkills.length})` : t.label}
               </button>
             ))}
           </div>
@@ -215,6 +305,45 @@ export default function ResourceLibraryModal({
         </div>
 
         {error && <div className="mx-4 mt-3 rounded-lg border border-err/30 bg-err/10 px-3 py-2 text-xs text-err">{error}</div>}
+        {importMsg && <div className="mx-4 mt-3 rounded-lg border border-ok/30 bg-ok/10 px-3 py-2 text-xs text-ok">{importMsg}</div>}
+
+        {tab === 'skill' && (
+          <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/25 bg-accent/[0.05] px-3 py-2">
+            <span className="text-xs text-dim">
+              <strong className="text-ink">{craftSkills.length} active craft skills</strong> injected automatically into HINA Build, Motion, Game &amp; Director prompts.
+            </span>
+            <button onClick={() => setImportOpen((v) => !v)} className="btn-primary !px-2.5 !py-1 text-xs">
+              <Plus size={12} /> {importOpen ? 'Close Importer' : 'Import Skill from URL / GitHub'}
+            </button>
+          </div>
+        )}
+
+        {tab === 'skill' && importOpen && (
+          <form onSubmit={(e) => void handleImportSkill(e)} className="mx-4 mt-2 grid gap-2 rounded-xl border border-line/15 bg-bg p-3 text-xs sm:grid-cols-2">
+            <input
+              value={importUrl}
+              onChange={(e) => setImportUrl(e.target.value)}
+              placeholder="GitHub repo or raw SKILL.md / JSON URL (e.g. https://github.com/owner/repo)"
+              className="field !py-1.5 !text-xs sm:col-span-2"
+            />
+            <input
+              value={importName}
+              onChange={(e) => setImportName(e.target.value)}
+              placeholder="Skill name (auto-detected from URL if empty)"
+              className="field !py-1.5 !text-xs"
+            />
+            <button type="submit" disabled={importBusy} className="btn-primary justify-center !py-1.5 text-xs">
+              {importBusy ? 'Importing…' : 'Download & Activate Instantly'}
+            </button>
+            <textarea
+              rows={3}
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder="Or paste raw Markdown / instructions / JSON skill text directly here…"
+              className="field !py-1.5 !text-xs sm:col-span-2"
+            />
+          </form>
+        )}
 
         {checkedIds.length > 0 && (
           <div className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2">
@@ -246,6 +375,33 @@ export default function ResourceLibraryModal({
 
         <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[300px_1fr]">
           <div className="hairline scroll-thin overflow-y-auto border-b p-2 md:border-b-0 md:border-r">
+            {tab === 'skill' && craftSkills.length > 0 && (
+              <div className="mb-3">
+                <div className="px-2 pb-1 font-mono text-[9.5px] uppercase tracking-wider text-faint">
+                  Active Craft &amp; Imported ({craftSkills.length})
+                </div>
+                {craftSkills
+                  .filter((sk) => !query.trim() || `${sk.name} ${sk.summary}`.toLowerCase().includes(query.trim().toLowerCase()))
+                  .map((sk) => (
+                    <button
+                      key={sk.id}
+                      onClick={() => void openCraftSkill(sk)}
+                      className={`mb-1 flex w-full items-start gap-2 rounded-lg p-2 text-left transition-colors ${selectedSkill?.id === sk.id ? 'bg-accent/15 text-ink' : 'text-dim hover:bg-line/[0.05]'}`}
+                    >
+                      <Sparkles size={13} className={`mt-0.5 shrink-0 ${sk.source === 'imported' ? 'text-accent' : 'text-ok'}`} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-xs font-medium text-ink">{sk.name}</span>
+                          <span className={`shrink-0 rounded px-1 font-mono text-[8.5px] uppercase ${sk.source === 'imported' ? 'bg-accent/20 text-accent' : 'bg-ok/15 text-ok'}`}>
+                            {sk.source === 'imported' ? 'web' : 'built-in'}
+                          </span>
+                        </div>
+                        <div className="truncate text-[10px] text-faint">{sk.summary}</div>
+                      </div>
+                    </button>
+                  ))}
+              </div>
+            )}
             {loading ? (
               <p className="p-3 text-xs text-faint">Loading resources…</p>
             ) : items.length === 0 ? (
@@ -289,7 +445,32 @@ export default function ResourceLibraryModal({
           </div>
 
           <div className="scroll-thin flex min-h-0 flex-col overflow-y-auto p-4">
-            {!selected ? (
+            {selectedSkill ? (
+              <div className="flex flex-1 flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/10 pb-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Sparkles size={15} className="text-accent" />
+                      <h3 className="font-display text-sm font-semibold text-ink">{selectedSkill.name}</h3>
+                      <span className={`rounded px-1.5 py-0.5 font-mono text-[9.5px] uppercase ${selectedSkill.source === 'imported' ? 'bg-accent/20 text-accent' : 'bg-ok/15 text-ok'}`}>
+                        {selectedSkill.source === 'imported' ? 'Imported from Internet' : 'Built-in Craft Skill'}
+                      </span>
+                    </div>
+                    {selectedSkill.sourceUrl && (
+                      <div className="mt-0.5 truncate font-mono text-[10px] text-faint">{selectedSkill.sourceUrl}</div>
+                    )}
+                  </div>
+                  {selectedSkill.source === 'imported' && selectedSkill.slug && (
+                    <button onClick={() => void handleDeleteCustomSkill(selectedSkill.slug!)} className="btn-ghost !px-2 !py-1 text-xs text-err">
+                      <Trash2 size={12} /> Remove
+                    </button>
+                  )}
+                </div>
+                <pre className="scroll-thin flex-1 overflow-auto whitespace-pre-wrap rounded-xl border border-line/10 bg-bg p-3 font-mono text-[11px] leading-relaxed text-dim">
+                  {selectedSkill.content}
+                </pre>
+              </div>
+            ) : !selected ? (
               <div className="flex flex-1 items-center justify-center text-xs text-faint">
                 Select a resource to inspect, read full content, browse ZIP files, or activate a skill.
               </div>

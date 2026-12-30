@@ -341,12 +341,14 @@ function MainCustomerApp() {
 
 export default function App() {
   const path = typeof window !== 'undefined' ? window.location.pathname : '/';
-  const isAdminRoute = /^\/admin(\/|$)/i.test(path);
+  const configuredAdminPath = String(import.meta.env.VITE_ADMIN_PATH ?? '/admin').trim().replace(/\/+$/, '') || '/admin';
+  const normalizedTarget = configuredAdminPath.startsWith('/') ? configuredAdminPath : `/${configuredAdminPath}`;
+  const isAdminRoute = path.toLowerCase() === normalizedTarget.toLowerCase() || path.toLowerCase().startsWith(`${normalizedTarget.toLowerCase()}/`);
   useEffect(() => {
-    if (isAdminRoute && path !== '/admin') {
-      window.history.replaceState(null, '', '/admin' + window.location.search + window.location.hash);
+    if (isAdminRoute && path !== normalizedTarget) {
+      window.history.replaceState(null, '', normalizedTarget + window.location.search + window.location.hash);
     }
-  }, [isAdminRoute, path]);
+  }, [isAdminRoute, path, normalizedTarget]);
   if (isAdminRoute) {
     return (
       <Suspense
