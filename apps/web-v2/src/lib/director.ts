@@ -313,16 +313,39 @@ async function runWebTool(tool: ToolName, args: Raw, ctx: Ctx): Promise<ToolResu
 }
 
 async function runResourceTool(tool: ToolName, args: Raw, ctx: Ctx): Promise<ToolResult> {
-  if (tool === 'list_resources' || tool === 'list_skills') {
+  if (tool === 'list_skills') {
+    const { getBackendUrl } = await import('@/lib/backend');
+    const [uploaded, craftRes] = await Promise.all([
+      listResources({ skillOnly: true, q: str(args.query, 120) || undefined }).catch(() => []),
+      fetch(`${getBackendUrl()}/api/v1/skills`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{
+        skills?: { id: string; name: string; source: string; summary: string }[];
+      } | null>,
+    ]);
+    const craft = craftRes?.skills ?? [];
+    const lines: string[] = [];
+    for (const sk of craft.slice(0, 30)) {
+      lines.push(`- ${sk.name} [${sk.source}] — ${sk.summary}`);
+    }
+    for (const r of uploaded.slice(0, 15)) {
+      lines.push(`- ${r.resource_id} | ${r.original_filename} | skill=${r.skill_state}`);
+    }
+    const total = craft.length + uploaded.length;
+    if (!total) return { summary: 'No skills installed' };
+    return {
+      summary: `${total} active skill${total === 1 ? '' : 's'} (${craft.length} craft, ${uploaded.length} uploaded)`,
+      notes: `list_skills:\n${untrusted(lines.join('\n'))}`,
+    };
+  }
+  if (tool === 'list_resources') {
     const items = await listResources({
-      skillOnly: tool === 'list_skills',
+      skillOnly: false,
       q: str(args.query, 120) || undefined,
       category: str(args.category, 40) || undefined,
     });
-    if (!items.length) return { summary: tool === 'list_skills' ? 'No skills installed' : 'No saved resources found' };
+    if (!items.length) return { summary: 'No saved resources found' };
     const lines = items.slice(0, 20).map((r) => `- ${r.resource_id} | ${r.original_filename} | ${r.category} | ${r.status}${r.skill_state !== 'none' ? ` | skill=${r.skill_state}` : ''} | ${r.extracted_length} chars`);
     return {
-      summary: `${items.length} ${tool === 'list_skills' ? 'skill' : 'resource'}${items.length === 1 ? '' : 's'}`,
+      summary: `${items.length} resource${items.length === 1 ? '' : 's'}`,
       notes: `${tool}:\n${untrusted(lines.join('\n'))}`,
     };
   }
