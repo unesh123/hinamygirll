@@ -1553,12 +1553,26 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
     @router.post("/api/v1/media/ingest")
     @router.post("/v1/media/ingest")
     async def media_ingest_endpoint(body: dict[str, Any]) -> dict[str, Any]:
-        from ..media.media_ingest import ingest_reference_video
+        from ..media.asset_preflight import resolve_asset_preflight
+        from ..media.media_ingest import ingest_reference_video, load_ingested_analysis
 
         video_path = str(body.get("videoPath") or "").strip()
         asset_id = str(body.get("assetId") or "").strip() or None
+        if asset_id and not bool(body.get("force", False)):
+            cached = load_ingested_analysis(asset_id)
+            if cached:
+                return {**cached, "cached": True}
+        if not video_path and asset_id:
+            preflight = resolve_asset_preflight(asset_id)
+            if preflight.get("ok") and preflight.get("path"):
+                video_path = str(preflight["path"])
+            else:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"Video asset '{asset_id}' not found on server.",
+                )
         if not video_path:
-            raise HTTPException(status_code=400, detail="videoPath is required.")
+            raise HTTPException(status_code=400, detail="videoPath or assetId is required.")
         try:
             result = await asyncio.to_thread(
                 ingest_reference_video,

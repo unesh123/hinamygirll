@@ -110,7 +110,7 @@ function modelsFromProviders(entries: ApiProviderEntry[]): {
       primaryMessage = p.userMessage;
       if (p.id === 'xkiro' || caps.includes('via-xkiro-proxy') || (p.userMessage ?? '').toLowerCase().includes('via xkiro proxy')) {
         viaProxy = true;
-        proxyLabel = 'via xKiro proxy';
+        proxyLabel = 'HINA Cloud';
       }
     }
     const usable = p.state === 'healthy' || p.state === 'ready';

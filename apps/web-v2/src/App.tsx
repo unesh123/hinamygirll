@@ -49,28 +49,25 @@ function BackendPill({ state, onClick }: { state: BackendState; onClick: () => v
 }
 
 function StatusPill({ p, fallback }: { p: ProviderStatus; fallback: boolean }) {
+  const publicLabel = p.viaProxy || (p.provider ?? '').toLowerCase() === 'xkiro' ? 'HINA Cloud' : [p.provider, p.plan].filter(Boolean).join(' ') || 'Connected';
   const map = {
     checking: ['bg-faint', 'Checking'],
-    connected: ['bg-ok', [p.provider, p.plan].filter(Boolean).join(' ') || 'Connected'],
-    unverified: ['bg-warn', `${p.provider ?? 'Primary'} unverified`],
-    key_rejected: ['bg-err', 'Primary unavailable'],
-    not_configured: ['bg-warn', 'No AI provider'],
+    connected: ['bg-ok', publicLabel],
+    unverified: ['bg-warn', p.viaProxy || (p.provider ?? '').toLowerCase() === 'xkiro' ? 'HINA Cloud' : `${p.provider ?? 'Primary'} unverified`],
+    key_rejected: ['bg-err', 'Unavailable'],
+    not_configured: ['bg-warn', 'Not configured'],
     unreachable: ['bg-err', 'Offline'],
   } as const;
   const [dot, label] = map[p.state];
-  const proxySuffix = p.viaProxy ? ' (via xKiro proxy)' : '';
   const detail =
     p.state === 'connected'
-      ? [p.viaProxy && 'via xKiro proxy', p.balance != null && `Wallet ${p.balance.toFixed(2)}`, p.freeTokens && `${fmtTokens(p.freeTokens.remaining)} free tokens left today`, `${p.models.length} models`].filter(Boolean).join(' · ')
-      : (p.error ?? 'AI provider status');
+      ? ['HINA Cloud', `${p.models.length} models`, p.freeTokens && `${fmtTokens(p.freeTokens.remaining)} free tokens left today`].filter(Boolean).join(' · ')
+      : (p.error ?? 'Service status');
   return (
     <span className="hairline hidden items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase text-dim sm:inline-flex" title={detail}>
       <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
-      {fallback && <span className="text-faint">fallback ·</span>}
+      {fallback && !p.viaProxy && <span className="text-faint">secondary ·</span>}
       {label}
-      {proxySuffix && <span className="text-warn">{proxySuffix}</span>}
-      {p.state === 'connected' && p.freeTokens && <span className="hidden text-faint md:inline">· {fmtTokens(p.freeTokens.remaining)} free</span>}
-      {p.state === 'connected' && p.balance != null && <span className="hidden text-faint lg:inline">· ${p.balance.toFixed(2)}</span>}
     </span>
   );
 }

@@ -14,6 +14,8 @@ import { ASPECTS, compSize, type Aspect } from '@/motion/model';
 export interface VideoBeatGrid {
   bpm: number;
   beats: number[];
+  percHits?: number[];
+  energy30fps?: number[];
   energy: number[];
   duration: number;
   downbeats?: number[];
@@ -47,6 +49,13 @@ export interface VideoMedia {
   audioAssetId?: string;
   audioName?: string;
   grid?: VideoBeatGrid | null;
+  ingest?: {
+    bpm: number;
+    beatsEngine?: string;
+    cuts?: number[];
+    shotPalettes?: { start: number; end: number; palette: string[]; meanLuma: number }[];
+    audioWav?: string | null;
+  } | null;
   notes: string[];
 }
 
@@ -112,7 +121,58 @@ export async function prepareMedia(attachments: Attachment[], signal: AbortSigna
       }
     }
   }
-  return { images, reference, audioAssetId, audioName, grid, notes };
+  let ingestSummary: VideoMedia['ingest'] = null;
+  const serverAssetId = video?.backendAssetId || (video?.assetId?.startsWith('asset-') ? video.assetId : undefined);
+  if (serverAssetId) {
+    try {
+      const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+      const baseUrl = getBackendUrl();
+      if (baseUrl) {
+        const res = await fetch(`${baseUrl}/api/v1/media/ingest`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          signal,
+          body: JSON.stringify({ assetId: serverAssetId, includeWhisper: false }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            audioWav?: string | null;
+            beats?: { bpm?: number; engine?: string; beats?: number[]; percHits?: number[]; energy30fps?: number[]; energy?: number[] };
+            cuts?: { cuts?: number[] };
+            shots?: { start: number; end: number; palette?: string[]; meanLuma?: number }[];
+            meta?: { duration?: number };
+          };
+          const b = data.beats;
+          if (b && typeof b.bpm === 'number' && b.bpm > 0) {
+            grid = {
+              bpm: b.bpm,
+              beats: Array.isArray(b.beats) && b.beats.length ? b.beats : (grid?.beats ?? []),
+              percHits: Array.isArray(b.percHits) ? b.percHits : undefined,
+              energy30fps: Array.isArray(b.energy30fps) ? b.energy30fps : undefined,
+              energy: Array.isArray(b.energy) && b.energy.length ? b.energy : (grid?.energy ?? []),
+              duration: Number(data.meta?.duration || grid?.duration || reference?.duration || 0),
+              downbeats: grid?.downbeats,
+              drops: grid?.drops,
+            };
+            audioAssetId = serverAssetId;
+            audioName = video?.name;
+          }
+          ingestSummary = {
+            bpm: Number(b?.bpm || 0),
+            beatsEngine: b?.engine,
+            cuts: Array.isArray(data.cuts?.cuts) ? data.cuts?.cuts : undefined,
+            shotPalettes: Array.isArray(data.shots)
+              ? data.shots.slice(0, 12).map((s) => ({ start: s.start, end: s.end, palette: s.palette ?? [], meanLuma: Number(s.meanLuma || 0) }))
+              : undefined,
+            audioWav: data.audioWav ?? null,
+          };
+        }
+      }
+    } catch {
+      /* non-fatal: keep client-side canvas + AudioContext fallback */
+    }
+  }
+  return { images, reference, audioAssetId, audioName, grid, ingest: ingestSummary, notes };
 }
 
 export async function loadBrand(url: string, signal: AbortSignal) {
@@ -185,6 +245,13 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
       : /\b(space|ambient|calm|minimal|meditat|aurora)\b/i.test(o.goal)
         ? 'ambient'
         : (prevData?.audioPreset ?? 'cinematic');
+  const ingestBrief = o.media.ingest
+    ? `\n\nSERVER HPSS INGEST (${o.media.ingest.beatsEngine || 'librosa'}, ${o.media.ingest.bpm.toFixed(1)} BPM`
+      + (o.media.ingest.cuts?.length ? `, cuts=${JSON.stringify(o.media.ingest.cuts)}` : '')
+      + (o.media.ingest.shotPalettes?.length ? `, dominantPalettes=${JSON.stringify(o.media.ingest.shotPalettes.slice(0, 8))}` : '')
+      + (o.media.ingest.audioWav ? `, extractedAudioReady=true` : '')
+      + `).`
+    : '';
   const base: MotionCodeInput = {
     prompt: (str(o.args.prompt) || o.goal) + fixes,
     code: prevData?.code ?? '',
@@ -194,7 +261,8 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
           name: audioName ?? 'soundtrack',
           bpm: grid.bpm,
           beats: grid.beats.slice(0, 120).map((b) => Math.round(b * 1000) / 1000),
-          energy: grid.energy.slice(0, 120).map((e) => Math.round(e * 100) / 100),
+          percHits: grid.percHits?.slice(0, 90).map((b) => Math.round(b * 1000) / 1000),
+          energy: (grid.energy30fps ?? grid.energy).slice(0, 180).map((e) => Math.round(e * 100) / 100),
           duration: grid.duration,
           drops: grid.drops,
           downbeats: grid.downbeats,
@@ -203,7 +271,7 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
     clips: 0,
     images: images.map((im, i) => ({ name: im.name, kind: im.kind, width: sizes[i][0], height: sizes[i][1] })),
     brand,
-    reference: ref ? { brief: referenceBrief(ref, grid?.beats ?? null), frames: ref.frames } : undefined,
+    reference: ref ? { brief: referenceBrief(ref, grid?.percHits ?? grid?.beats ?? null) + ingestBrief, frames: ref.frames } : undefined,
     depth: profile.id,
     model: writer,
   };
