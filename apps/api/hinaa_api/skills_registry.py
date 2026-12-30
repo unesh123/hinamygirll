@@ -18,6 +18,7 @@ from .runtime_paths import project_root
 _TASK_SKILLS: dict[str, tuple[str, ...]] = {
     "motion": (
         "MOTION_RULES.md",
+        "pop-art-kinetic-60fps/SKILL.md",
         "cinema-video-director-craft/SKILL.md",
         "hina-sakuga-director/SKILL.md",
         "remotion-official/SKILL.md",
@@ -37,6 +38,7 @@ _TASK_SKILLS: dict[str, tuple[str, ...]] = {
     ),
     "director": (
         "perfection-level/SKILL.md",
+        "pop-art-kinetic-60fps/SKILL.md",
         "hina-zero-hallucination-rag/SKILL.md",
         "cinema-video-director-craft/SKILL.md",
         "frontier-ui-design-craft/SKILL.md",
