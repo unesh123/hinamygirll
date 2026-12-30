@@ -435,13 +435,13 @@ class OpenAILLMProvider:
         return self._observed_model or self._model
 
     def _reasoning_effort_for_model(self, model_name: str | None = None) -> str | None:
-        if self._provider_id not in {"openai", "xkiro"}:
+        if self._provider_id not in {"openai", "xkiro", "cx-gateway"}:
             return None
         m = (model_name or self._model or "").strip().lower()
         if "chat-latest" in m or "-luna" in m:
             return None
-        if any(tag in m for tag in ("gpt-6", "gpt-5", "/o1", "/o3", "/o4")) or m in {"o1", "o3", "o4-mini"}:
-            return "medium"
+        if any(tag in m for tag in ("gpt-6", "gpt-5", "/o1", "/o3", "/o4", "claude", "opus", "sonnet", "deepseek", "r1")) or m in {"o1", "o3", "o4-mini"}:
+            return "high"
         return None
 
     async def complete_raw_agentic(
@@ -455,6 +455,7 @@ class OpenAILLMProvider:
         messages: list[dict[str, Any]] | None = None,
         tool_choice: str = "auto",
         reasoning_effort: str | None = None,
+        on_reasoning_delta: Any = None,
     ) -> str:
         """Direct raw completion for bounded coding/studio agent loops with native OpenAI tool_calls + gateway fallback."""
         can_exec, reason, _ = self._circuit_breaker.can_execute()
@@ -464,6 +465,7 @@ class OpenAILLMProvider:
             raise HinaaError(code, reason or f"{self._provider_label()} is currently in cooldown.", status_code, True)
         started = perf_counter()
         use_max_tokens = self._provider_id in {"qwen", "agent-router", "codecraft"} | _GATEWAY_PROVIDERS
+        stream_emitted_reasoning = False
 
         def _image_blocks() -> list[dict[str, Any]]:
             blocks: list[dict[str, Any]] = []
@@ -579,6 +581,11 @@ class OpenAILLMProvider:
                 return content
             reasoning_raw = msg.get("reasoning") or msg.get("reasoning_content")
             if isinstance(reasoning_raw, str) and reasoning_raw.strip():
+                if callable(on_reasoning_delta) and not stream_emitted_reasoning:
+                    try:
+                        on_reasoning_delta(reasoning_raw)
+                    except Exception:
+                        pass
                 # Only salvage reasoning tokens if the model emitted an explicit <tool> or structured JSON payload;
                 # never leak raw internal chain-of-thought prose as a final assistant reply.
                 if re.search(r"<\s*tool\b|\{\s*[\"'](?:action|calls|final|code)[\"']\s*:", reasoning_raw, re.IGNORECASE):
@@ -627,8 +634,15 @@ class OpenAILLMProvider:
                             if isinstance(delta.get("content"), str):
                                 content_parts.append(delta["content"])
                             r_delta = delta.get("reasoning") or delta.get("reasoning_content")
-                            if isinstance(r_delta, str):
+                            if isinstance(r_delta, str) and r_delta:
                                 reasoning_parts.append(r_delta)
+                                if callable(on_reasoning_delta):
+                                    nonlocal stream_emitted_reasoning
+                                    stream_emitted_reasoning = True
+                                    try:
+                                        on_reasoning_delta(r_delta)
+                                    except Exception:
+                                        pass
                             for tc in (delta.get("tool_calls") or []):
                                 if not isinstance(tc, dict):
                                     continue

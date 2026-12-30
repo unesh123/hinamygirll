@@ -110,15 +110,16 @@ function SourceChips({ sources }: { sources: NonNullable<ToolCall['sources']> })
 function ThoughtToggle({ s }: { s: AgentStep }) {
   const [open, setOpen] = useState(false);
   if (!s.thinkMs) return null;
+  const words = s.reasoning ? s.reasoning.trim().split(/\s+/).filter(Boolean).length : 0;
   return (
     <div>
       <button onClick={() => s.reasoning && setOpen((v) => !v)} className={`flex items-center gap-1.5 text-micro text-faint ${s.reasoning ? 'hover:text-ink' : 'cursor-default'}`} aria-expanded={open}>
-        <Brain size={11} />
-        Thought for {fmt(s.thinkMs)}
+        <Brain size={11} className={s.reasoning ? 'text-accent' : undefined} />
+        {s.reasoning ? (open ? 'Hide reasoning' : `Show reasoning · ${fmt(s.thinkMs)}${words ? ` · ${words} words` : ''}`) : `Thought for ${fmt(s.thinkMs)}`}
         {s.reasoning && <ChevronDown size={11} className={`transition-transform duration-[180ms] ${open ? 'rotate-180' : ''}`} />}
       </button>
       {open && s.reasoning && (
-        <div className="scroll-thin mt-1 max-h-48 animate-fade overflow-y-auto whitespace-pre-wrap border-l border-line/10 pl-3 text-[12px] leading-[1.55] text-faint">{s.reasoning}</div>
+        <div className="scroll-thin mt-1.5 max-h-96 animate-fade overflow-y-auto whitespace-pre-wrap rounded-lg border-l-2 border-accent/40 bg-line/[0.02] px-3 py-2 text-[12px] leading-[1.6] text-dim">{s.reasoning}</div>
       )}
     </div>
   );
@@ -130,20 +131,20 @@ function LiveThinking({ live, now }: { live: NonNullable<AgentRun['live']>; now:
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [live.reasoning]);
   const tail = live.reasoning.trim();
+  const words = tail ? tail.split(/\s+/).filter(Boolean).length : 0;
   return (
     <li className="animate-fade">
       <div className="flex items-center gap-2 text-[13px]">
         <Brain size={13} className="text-accent" />
-        <Shimmer text={live.narration ? 'Planning the next move' : tail ? 'Thinking it through' : 'Thinking'} on />
-        <span className="font-mono text-micro text-faint">{fmt(now - live.startedAt)}</span>
+        <Shimmer text={live.narration ? 'Planning the next move' : tail ? 'Extended reasoning' : 'Thinking deeply'} on />
+        <span className="font-mono text-micro text-faint">{fmt(now - live.startedAt)}{words ? ` · ${words} words` : ''}</span>
       </div>
       {tail && (
         <div
           ref={box}
-          className="scroll-thin mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap border-l border-accent/30 pl-3 text-[12px] leading-[1.55] text-faint"
-          style={{ maskImage: 'linear-gradient(to bottom, transparent, black 30%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 30%)' }}
+          className="scroll-thin mt-1.5 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg border-l-2 border-accent/40 bg-line/[0.02] px-3 py-2 text-[12px] leading-[1.6] text-dim"
         >
-          {tail.slice(-1200)}
+          {tail.slice(-6000)}
         </div>
       )}
       {live.narration && (

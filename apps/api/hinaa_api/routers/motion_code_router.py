@@ -680,27 +680,44 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                 "vision": True,
             })
             yield _sse_frame({"type": "progress", "phase": "thinking", "chars": 0})
-            task = asyncio.create_task(
-                llm.complete_raw_agentic(
-                    system_prompt=_MOTION_CODE_SYSTEM,
-                    user_prompt=user_prompt,
-                    max_tokens=16000,
-                    images=images,
-                    reasoning_effort=effort,
-                )
-            )
-            elapsed = 0
+            think_q: asyncio.Queue[str] = asyncio.Queue()
+
+            def _emit_think(chunk: str) -> None:
+                if chunk:
+                    think_q.put_nowait(chunk)
+
+            import inspect as _inspect
+            _llm_kwargs: dict[str, Any] = {
+                "system_prompt": _MOTION_CODE_SYSTEM,
+                "user_prompt": user_prompt,
+                "max_tokens": 24000,
+                "images": images,
+                "reasoning_effort": effort,
+            }
+            if "on_reasoning_delta" in _inspect.signature(llm.complete_raw_agentic).parameters:
+                _llm_kwargs["on_reasoning_delta"] = _emit_think
+            task = asyncio.create_task(llm.complete_raw_agentic(**_llm_kwargs))
+            elapsed = 0.0
+            last_hb = 0.0
             try:
-                while not task.done():
+                while not task.done() or not think_q.empty():
                     if await request.is_disconnected():
                         task.cancel()
                         return
+                    flushed = []
+                    while not think_q.empty():
+                        flushed.append(think_q.get_nowait())
+                    if flushed:
+                        yield _sse_frame({"type": "think", "text": "".join(flushed)})
+                        continue
                     try:
-                        await asyncio.wait_for(asyncio.shield(task), timeout=4.0)
+                        await asyncio.wait_for(asyncio.shield(task), timeout=0.35)
                     except asyncio.TimeoutError:
-                        elapsed += 4
-                        phase = "thinking" if elapsed <= 8 else "writing"
-                        yield _sse_frame({"type": "progress", "phase": phase, "chars": elapsed * 120})
+                        elapsed += 0.35
+                        if elapsed - last_hb >= 4.0:
+                            last_hb = elapsed
+                            phase = "thinking" if elapsed <= 12 else "writing"
+                            yield _sse_frame({"type": "progress", "phase": phase, "chars": int(elapsed) * 120})
                 raw = await task
                 parsed = _extract_json_obj(raw)
                 code_str = str(parsed.get("code") or "")
@@ -853,25 +870,42 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
         async def _stream():
             yield _sse_frame({"type": "model", "id": resolved_model, "skillsUsed": skills_used_receipt})
             yield _sse_frame({"type": "progress", "phase": "thinking", "chars": 0})
-            task = asyncio.create_task(
-                llm.complete_raw_agentic(
-                    system_prompt=effective_system,
-                    user_prompt=user_prompt,
-                    max_tokens=8192,
-                    reasoning_effort="high" if body.step <= 2 else "medium",
-                )
-            )
-            elapsed = 0
+            think_q: asyncio.Queue[str] = asyncio.Queue()
+
+            def _emit_think(chunk: str) -> None:
+                if chunk:
+                    think_q.put_nowait(chunk)
+
+            import inspect as _inspect
+            _llm_kwargs: dict[str, Any] = {
+                "system_prompt": effective_system,
+                "user_prompt": user_prompt,
+                "max_tokens": 12000,
+                "reasoning_effort": "high",
+            }
+            if "on_reasoning_delta" in _inspect.signature(llm.complete_raw_agentic).parameters:
+                _llm_kwargs["on_reasoning_delta"] = _emit_think
+            task = asyncio.create_task(llm.complete_raw_agentic(**_llm_kwargs))
+            elapsed = 0.0
+            last_hb = 0.0
             try:
-                while not task.done():
+                while not task.done() or not think_q.empty():
                     if await request.is_disconnected():
                         task.cancel()
                         return
+                    flushed = []
+                    while not think_q.empty():
+                        flushed.append(think_q.get_nowait())
+                    if flushed:
+                        yield _sse_frame({"type": "think", "text": "".join(flushed)})
+                        continue
                     try:
-                        await asyncio.wait_for(asyncio.shield(task), timeout=4.0)
+                        await asyncio.wait_for(asyncio.shield(task), timeout=0.35)
                     except asyncio.TimeoutError:
-                        elapsed += 4
-                        yield _sse_frame({"type": "progress", "phase": "writing", "chars": 0, "elapsedSeconds": elapsed})
+                        elapsed += 0.35
+                        if elapsed - last_hb >= 4.0:
+                            last_hb = elapsed
+                            yield _sse_frame({"type": "progress", "phase": "writing", "chars": 0, "elapsedSeconds": int(elapsed)})
                 raw = await task
                 try:
                     parsed = _extract_json_obj(raw)

@@ -930,7 +930,7 @@ export async function runDirector(
     let reasoning = '';
     update((a) => ({ ...a, thinking: true, live: { reasoning: '', narration: '', startedAt: t0, chars: 0 } }));
     const onThink = (p: TaskProgress) => {
-      if (p.think) reasoning = (reasoning + p.think).slice(-6000);
+      if (p.think) reasoning = (reasoning + p.think).slice(-24000);
       update((a) => ({
         ...a,
         live: a.live && { ...a.live, reasoning, narration: p.narrate ?? a.live.narration, chars: p.chars || a.live.chars },
