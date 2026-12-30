@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir -r apps/api/requirements.txt
 
 COPY apps/api/hinaa_api ./apps/api/hinaa_api
 COPY skills ./skills
-RUN mkdir -p /app/.hina /app/.hinaa/assets /app/data && chown -R 1000:1000 /app
+RUN mkdir -p /app/.hina /app/.hinaa/assets /app/data /app/apps/api/data/creative_assets && chown -R 1000:1000 /app
 
 USER 1000:1000
 EXPOSE 8000
