@@ -6,6 +6,8 @@
 !apps/api/requirements.txt
 !apps/api/hinaa_api/
 !apps/api/hinaa_api/**
+!skills/
+!skills/**
 !scripts/
 !scripts/start-api-container.py
 **/__pycache__/
