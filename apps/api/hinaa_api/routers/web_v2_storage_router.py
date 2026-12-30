@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..config import Settings, get_settings
@@ -20,6 +21,73 @@ from ..errors import HinaaError
 from ..routing_policy import resolve_user_facing_primary
 
 _LOCK = threading.Lock()
+_SAFE_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,60}$")
+_MAX_PUBLISH_BYTES = 5 * 1024 * 1024
+
+
+def _published_root() -> Path:
+    data_dir = (os.getenv("DATA_DIR") or os.getenv("HINAA_DATA_DIR") or "").strip()
+    base = Path(data_dir) if data_dir else (Path(__file__).resolve().parents[3] / "data")
+    p = base / "published_sites"
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def _slugify_preview(title: str) -> str:
+    clean = re.sub(r"[^a-z0-9]+", "-", (title or "hina-site").lower()).strip("-")[:36] or "hina-site"
+    return f"{clean}-{uuid.uuid4().hex[:6]}"
+
+
+def _publish_site_files(files: list[dict[str, Any]], *, title: str = "hina-site", slug: str = "") -> dict[str, Any]:
+    """Persist a built website safely under `published_sites/<slug>/` for live `/p/<slug>/` hosting."""
+    raw_slug = (slug or "").strip().lower()
+    if raw_slug and not _SAFE_SLUG_RE.match(raw_slug):
+        raw_slug = ""
+    chosen = raw_slug or _slugify_preview(title)
+    root = _published_root().resolve()
+    site_dir = (root / chosen).resolve()
+    try:
+        site_dir.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("Invalid preview slug.") from exc
+    site_dir.mkdir(parents=True, exist_ok=True)
+
+    total_bytes = 0
+    written = 0
+    for f in files[:60]:
+        raw_rel = str(f.get("path") or "").strip().replace("\\", "/")
+        if not raw_rel or raw_rel.startswith("/") or ".." in raw_rel.split("/") or ":" in raw_rel:
+            continue
+        rel = raw_rel[2:] if raw_rel.startswith("./") else raw_rel
+        if not rel or rel.startswith("/") or ".." in rel.split("/"):
+            continue
+        content = str(f.get("content") or "")
+        enc = content.encode("utf-8")
+        total_bytes += len(enc)
+        if total_bytes > _MAX_PUBLISH_BYTES:
+            raise ValueError("Published site exceeds 5 MB limit.")
+        target = (site_dir / rel).resolve()
+        try:
+            target.relative_to(site_dir)
+        except ValueError:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(enc)
+        written += 1
+
+    if written == 0:
+        raise ValueError("No valid files to publish.")
+    # Build public URL using configured app origin when present (fallback to relative path).
+    pub_origin = (os.getenv("PUBLIC_APP_ORIGIN") or os.getenv("HINAA_PUBLIC_APP_URL") or "").strip().rstrip("/")
+    rel_url = f"/p/{chosen}/"
+    return {
+        "ok": True,
+        "slug": chosen,
+        "url": rel_url,
+        "liveUrl": f"{pub_origin}{rel_url}" if pub_origin else rel_url,
+        "bytes": total_bytes,
+        "fileCount": written,
+    }
 
 
 def _storage_path(settings: Settings) -> Path:
@@ -450,6 +518,74 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
         return {"ok": True, "deleted": before - len(db["canvas_runs"])}
 
     # ── Single-engine adapters for Build Agent & Canvas Workflow AI steps ───────
+    @router.post("/api/v1/preview/publish")
+    @router.post("/v1/preview/publish")
+    async def preview_publish(request: Request, body: dict[str, Any]) -> dict[str, Any]:
+        """Publish any HINA-built single-file or multi-file site to a real live `/p/<slug>/` URL."""
+        raw_files = body.get("files") if isinstance(body.get("files"), list) else []
+        html = str(body.get("html") or "")
+        if not raw_files and html:
+            raw_files = [{"path": "index.html", "content": html}]
+        title = str(body.get("title") or "hina-site")[:80]
+        slug = str(body.get("slug") or "")[:64]
+        try:
+            pub = _publish_site_files(raw_files, title=title, slug=slug)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if pub["liveUrl"].startswith("/"):
+            origin = str(request.base_url).rstrip("/")
+            pub["liveUrl"] = f"{origin}{pub['url']}"
+        return pub
+
+    @router.get("/p/{slug}")
+    @router.get("/p/{slug}/")
+    async def serve_published_index(slug: str) -> FileResponse:
+        if not _SAFE_SLUG_RE.match((slug or "").lower()):
+            raise HTTPException(status_code=404, detail="Preview not found.")
+        root = _published_root().resolve()
+        target = (root / slug.lower() / "index.html").resolve()
+        try:
+            target.relative_to(root)
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail="Forbidden.") from exc
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="Preview not found.")
+        return FileResponse(
+            path=target,
+            media_type="text/html; charset=utf-8",
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "Content-Security-Policy": "sandbox allow-scripts allow-forms allow-same-origin allow-popups allow-modals; default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'",
+                "Cache-Control": "public, max-age=60",
+            },
+        )
+
+    @router.get("/p/{slug}/{asset_path:path}")
+    async def serve_published_asset(slug: str, asset_path: str) -> FileResponse:
+        if not _SAFE_SLUG_RE.match((slug or "").lower()):
+            raise HTTPException(status_code=404, detail="Preview not found.")
+        clean_rel = (asset_path or "").replace("\\", "/")
+        if not clean_rel or clean_rel.startswith("/") or ".." in clean_rel.split("/"):
+            raise HTTPException(status_code=400, detail="Invalid asset path.")
+        root = _published_root().resolve()
+        site_dir = (root / slug.lower()).resolve()
+        target = (site_dir / clean_rel).resolve()
+        try:
+            target.relative_to(site_dir)
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail="Forbidden.") from exc
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="Asset not found.")
+        return FileResponse(
+            path=target,
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "Cache-Control": "public, max-age=300",
+            },
+        )
+
     @router.post("/api/v1/build/verify-files")
     @router.post("/v1/build/verify-files")
     async def build_verify_files(body: dict[str, Any]) -> dict[str, Any]:
@@ -597,7 +733,23 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 if fallback_used:
                     llm = retry_llm
             used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
-            return {"result": result, "model": used_model, "dedicatedKeyActive": bool(ded_creds)}
+            preview_info: dict[str, Any] | None = None
+            gen_files = result.get("files") if isinstance(result, dict) else None
+            if isinstance(gen_files, list) and any(str(f.get("path", "")).endswith(".html") for f in gen_files):
+                try:
+                    preview_info = _publish_site_files(gen_files, title=body.goal[:40])
+                    if preview_info["liveUrl"].startswith("/"):
+                        preview_info["liveUrl"] = f"{str(request.base_url).rstrip('/')}{preview_info['url']}"
+                    result["previewUrl"] = preview_info["liveUrl"]
+                    result["summary"] = f"{result.get('summary') or 'Built site'} · Live: {preview_info['liveUrl']}"
+                except Exception:
+                    preview_info = None
+            return {
+                "result": result,
+                "model": used_model,
+                "dedicatedKeyActive": bool(ded_creds),
+                "previewUrl": preview_info["liveUrl"] if preview_info else "",
+            }
         except HinaaError as exc:
             raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
         except Exception as exc:

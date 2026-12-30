@@ -352,6 +352,20 @@ async function runResourceTool(tool: ToolName, args: Raw, ctx: Ctx): Promise<Too
   const rid = str(args.resource_id || args.id, 80).trim();
   if (!rid) throw new Error(`${tool} requires resource_id.`);
   if (tool === 'activate_skill') {
+    const { getBackendUrl } = await import('@/lib/backend');
+    const craftRes = (await fetch(`${getBackendUrl()}/api/v1/skills`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)) as { skills?: { id: string; name: string; source: string }[] } | null;
+    const needle = rid.toLowerCase();
+    const matched = (craftRes?.skills ?? []).find(
+      (s) => s.name.toLowerCase() === needle || s.id.toLowerCase() === needle || s.id.toLowerCase().includes(needle),
+    );
+    if (matched) {
+      return {
+        summary: `${matched.name} active (${matched.source})`,
+        notes: `activate_skill: "${matched.name}" is already active and injected automatically into every Build, Motion, Game & Director prompt.`,
+      };
+    }
     const scope = (['conversation', 'project', 'library'].includes(String(args.scope)) ? args.scope : 'library') as 'conversation' | 'project' | 'library';
     const rec = await activateSkill(rid, scope);
     return { summary: `Activated ${rec.original_filename} (${scope})`, notes: `activate_skill ${rid}: state=${rec.skill_state}, scope=${rec.skill_scope}` };
@@ -801,7 +815,27 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
   if (!html) throw new Error('The page builder returned incomplete HTML (truncated before </body></html>).');
   const title = html.match(/<title>([^<]{1,80})<\/title>/i)?.[1]?.trim() || prev?.title || 'Web prototype';
   const lineCount = html.split('\n').length;
-  return { summary: `${lastSummary || `${title} built`} · ${lineCount} lines`, artifact: { ...base, title, data: html } };
+  let liveUrl = '';
+  try {
+    const { getBackendUrl } = await import('@/lib/backend');
+    const pubR = await fetch(`${getBackendUrl()}/api/v1/preview/publish`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, html }),
+    });
+    if (pubR.ok) {
+      const pd = (await pubR.json()) as { liveUrl?: string; url?: string };
+      liveUrl = pd.liveUrl || (pd.url ? `${getBackendUrl()}${pd.url}` : '');
+    }
+  } catch {
+    /* non-fatal — inline preview still works */
+  }
+  const urlNote = liveUrl ? ` · Live URL: ${liveUrl}` : '';
+  return {
+    summary: `${lastSummary || `${title} built`} · ${lineCount} lines${urlNote}`,
+    notes: liveUrl ? `Live hosted URL for "${title}": ${liveUrl} — include this clickable link in your final answer!` : undefined,
+    artifact: { ...base, title, data: html },
+  };
 }
 
 const MEDIA = /^(image|video|audio)\//;
