@@ -1,0 +1,439 @@
+/**
+ * HINA Deterministic FX Runtime (`HFX`) — injected globally into `playerDoc()`
+ * alongside `hinaRuntime`, so `render(k, t, s)` can call `HFX.*` in live Chat,
+ * Motion Studio, and headless `testRender` with zero external dependencies.
+ *
+ * Contract: output depends only on (arguments, t). Safe for out-of-order seeking.
+ */
+export const HINA_FX_SOURCE = `(function (root) {
+'use strict';
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, t0, t1) => (t1 <= t0 ? (t >= t1 ? 1 : 0) : clamp((t - t0) / (t1 - t0)));
+const smooth = (t, t0, t1) => { const p = prog(t, t0, t1); return p * p * (3 - 2 * p); };
+const bell = p => Math.sin(Math.PI * clamp(p));
+
+/* ---------- deterministic randomness ---------- */
+function hash1(n) { n |= 0; n = Math.imul(n ^ (n >>> 16), 0x7feb352d); n = Math.imul(n ^ (n >>> 15), 0x846ca68b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+const hash2 = (a, b) => hash1(Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263));
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ---------- scratch buffers ---------- */
+const mkCanvas = (w, h) => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
+const HAS_FILTER = typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
+const _bufs = new Map();
+function buffer(key, w, h) {
+  let c = _bufs.get(key);
+  if (!c) { c = mkCanvas(w, h); _bufs.set(key, c); }
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  if (HAS_FILTER) g.filter = 'none';
+  g.clearRect(0, 0, w, h);
+  return { c, g };
+}
+
+/* ---------- easing ---------- */
+function cubicBezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = u => ((ax * u + bx) * u + cx) * u, sy = u => ((ay * u + by) * u + cy) * u, dx = u => (3 * ax * u + 2 * bx) * u + cx;
+  return p => {
+    if (p <= 0) return 0; if (p >= 1) return 1;
+    let u = p;
+    for (let i = 0; i < 8; i++) { const e = sx(u) - p, d = dx(u); if (Math.abs(e) < 1e-6 || Math.abs(d) < 1e-6) break; u -= e / d; }
+    if (Math.abs(sx(u) - p) > 1e-4) { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { u = (lo + hi) / 2; if (sx(u) < p) lo = u; else hi = u; } }
+    return sy(u);
+  };
+}
+const E = {
+  linear: p => p,
+  outCubic: p => 1 - Math.pow(1 - p, 3),
+  inCubic: p => p * p * p,
+  inOutCubic: p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2),
+  outQuint: p => 1 - Math.pow(1 - p, 5),
+  inExpo: p => (p <= 0 ? 0 : Math.pow(2, 10 * p - 10)),
+  outExpo: p => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p)),
+  inOutExpo: p => (p <= 0 ? 0 : p >= 1 ? 1 : p < 0.5 ? Math.pow(2, 20 * p - 10) / 2 : (2 - Math.pow(2, -20 * p + 10)) / 2),
+  outBack: p => { const s = 1.70158; return 1 + (s + 1) * Math.pow(p - 1, 3) + s * Math.pow(p - 1, 2); },
+  editorial: cubicBezier(0.16, 1, 0.3, 1),
+  snap: cubicBezier(0.7, 0, 0.2, 1),
+  bezier: cubicBezier,
+};
+const vel = (f, p, h = 1e-3) => { const a = clamp(p - h), b = clamp(p + h); return (f(b) - f(a)) / (b - a || 1); };
+
+/* ---------- closed-form damped spring ---------- */
+function spring(t, { stiffness = 180, damping = 12, mass = 1, from = 0, to = 1, v0 = 0 } = {}) {
+  if (t <= 0) return { x: from, v: v0 };
+  const w0 = Math.sqrt(stiffness / mass), z = damping / (2 * Math.sqrt(stiffness * mass)), x0 = from - to;
+  let x, v;
+  if (z < 1 - 1e-6) {
+    const wd = w0 * Math.sqrt(1 - z * z), e = Math.exp(-z * w0 * t), A = x0, B = (v0 + z * w0 * x0) / wd;
+    const c = Math.cos(wd * t), s = Math.sin(wd * t);
+    x = e * (A * c + B * s); v = e * (-z * w0 * (A * c + B * s) + wd * (-A * s + B * c));
+  } else if (z <= 1 + 1e-6) {
+    const e = Math.exp(-w0 * t), B = v0 + w0 * x0;
+    x = e * (x0 + B * t); v = e * (B - w0 * (x0 + B * t));
+  } else {
+    const r = Math.sqrt(z * z - 1), r1 = -w0 * (z - r), r2 = -w0 * (z + r);
+    const B = (v0 - r1 * x0) / (r2 - r1), A = x0 - B;
+    x = A * Math.exp(r1 * t) + B * Math.exp(r2 * t); v = A * r1 * Math.exp(r1 * t) + B * r2 * Math.exp(r2 * t);
+  }
+  return { x: to + x, v };
+}
+
+/* ---------- squash & stretch ---------- */
+function squashStretch(v, a, { stretch = 0.25, squash = 0.3, vRef = 4, aRef = 60 } = {}) {
+  const s = 1 + stretch * Math.tanh(Math.abs(v) / vRef) - squash * Math.tanh(Math.max(0, -a) / aRef);
+  const along = clamp(s, 0.45, 2.2);
+  return { along, across: 1 / along };
+}
+function springMotion(t, o = {}) {
+  const k = o.stiffness ?? 180, c = o.damping ?? 12, m = o.mass ?? 1;
+  const { x, v } = spring(t, { ...o, from: 0, to: 1 });
+  const a = (-k * (x - 1) - c * v) / m;
+  return { x, v, a, ...squashStretch(v, a, o.squash) };
+}
+function applySquash(ctx, x, y, angle, along, across) { ctx.translate(x, y); ctx.rotate(angle); ctx.scale(along, across); ctx.rotate(-angle); }
+
+/* ---------- smear frames ---------- */
+function motionBlur(ctx, t, draw, { fps = 30, shutter = 0.5, samples = 6, key = 'mb' } = {}) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const acc = buffer(key + '_acc', W, H), tmp = buffer(key + '_tmp', W, H);
+  for (let i = 0; i < samples; i++) {
+    const ts = t - (shutter / fps) * (samples > 1 ? i / (samples - 1) : 0);
+    tmp.g.setTransform(1, 0, 0, 1, 0, 0); tmp.g.clearRect(0, 0, W, H);
+    draw(tmp.g, ts);
+    acc.g.globalAlpha = 1 / (i + 1); acc.g.drawImage(tmp.c, 0, 0);
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(acc.c, 0, 0); ctx.restore();
+}
+function smear(ctx, x, y, vx, vy, drawAtOrigin, { trail = 0.045, copies = 4, minSpeed = 350 } = {}) {
+  const speed = Math.hypot(vx, vy);
+  if (speed < minSpeed) { ctx.save(); ctx.translate(x, y); drawAtOrigin(ctx); ctx.restore(); return; }
+  const ang = Math.atan2(vy, vx), len = speed * trail;
+  for (let i = copies - 1; i >= 0; i--) {
+    const f = i / copies;
+    ctx.save(); ctx.globalAlpha *= i === 0 ? 1 : 0.4 * (1 - f);
+    ctx.translate(x - Math.cos(ang) * len * f, y - Math.sin(ang) * len * f);
+    ctx.rotate(ang); ctx.scale(1 + Math.min(0.6, len / 400) * (1 - f), 1 - 0.12 * (1 - f)); ctx.rotate(-ang);
+    drawAtOrigin(ctx); ctx.restore();
+  }
+}
+
+/* ---------- script-safe text segmentation (Devanagari + Latin) ---------- */
+const _seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+const MARK = /^[\\u0900-\\u0903\\u093A-\\u094F\\u0951-\\u0957\\u0962\\u0963\\u200C\\u200D]/;
+const isDeva = s => /[\\u0900-\\u097F]/.test(s);
+function clusters(str) {
+  const raw = _seg ? Array.from(_seg.segment(str), s => s.segment) : Array.from(str);
+  const out = [];
+  for (const s of raw) {
+    const prev = out[out.length - 1];
+    if (prev && (/[\\u094D\\u200D]$/.test(prev) || MARK.test(s))) out[out.length - 1] = prev + s;
+    else out.push(s);
+  }
+  return out;
+}
+const fontPx = font => +((/(\\d+(?:\\.\\d+)?)px/.exec(font) || [0, 48])[1]);
+function setTracking(ctx, text, trackingEm = 0, px) {
+  if ('letterSpacing' in ctx) ctx.letterSpacing = isDeva(text) || !trackingEm ? '0px' : (trackingEm * px) + 'px';
+}
+
+/* ---------- layout ---------- */
+const _layout = new Map();
+function layoutText(ctx, text, { font, maxWidth = 1e9, lineHeight = 1.15, balance = true, tracking = 0 } = {}) {
+  const key = [font, maxWidth | 0, lineHeight, balance, tracking, text].join('|');
+  const hit = _layout.get(key);
+  if (hit) return hit;
+  const px = fontPx(font);
+  ctx.save(); ctx.font = font; setTracking(ctx, text, tracking, px);
+  const words = String(text || '').split(/\\s+/).filter(Boolean);
+  const wrap = mw => {
+    const L = []; let cur = '';
+    for (const w of words) { const n = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(n).width > mw) { L.push(cur); cur = w; } else cur = n; }
+    if (cur) L.push(cur); return L;
+  };
+  let lines = wrap(maxWidth);
+  if (balance && lines.length > 1) {
+    let lo = maxWidth * 0.4, hi = maxWidth;
+    for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (wrap(mid).length <= lines.length) hi = mid; else lo = mid; }
+    lines = wrap(hi);
+  }
+  const lh = px * lineHeight;
+  const out = lines.map((s, i) => {
+    const m = ctx.measureText(s); let pre = '';
+    const cls = clusters(s).map(c => { const x = ctx.measureText(pre).width; pre += c; return { s: c, x, w: ctx.measureText(pre).width - x }; });
+    let pos = 0;
+    const ws = s.split(' ').map(w => { const x = ctx.measureText(s.slice(0, pos)).width; pos += w.length + 1; return { s: w, x, w: ctx.measureText(w).width }; });
+    return { s, width: m.width, asc: m.actualBoundingBoxAscent || px * 0.8, desc: m.actualBoundingBoxDescent || px * 0.25, y: i * lh, clusters: cls, words: ws };
+  });
+  ctx.restore();
+  const res = { lines: out, px, lh, height: Math.max(0, out.length - 1) * lh + px * 1.05, width: Math.max(0, ...out.map(l => l.width)) };
+  if (_layout.size > 600) _layout.clear();
+  _layout.set(key, res);
+  return res;
+}
+function paintText(g, s, x, y, st) {
+  if (st.shadow) { g.save(); g.shadowColor = st.shadow.color || 'rgba(0,0,0,0.5)'; g.shadowBlur = st.shadow.blur ?? 18; g.shadowOffsetY = st.shadow.y ?? 4; g.fillStyle = st.color; g.fillText(s, x, y); g.restore(); }
+  if (st.stroke) { g.lineJoin = 'round'; g.miterLimit = 2; g.lineWidth = st.stroke.width; g.strokeStyle = st.stroke.color; g.strokeText(s, x, y); }
+  g.fillStyle = st.color; g.fillText(s, x, y);
+}
+
+/* ---------- QA registry ---------- */
+const qa = { frame: { t: 0, items: [] }, begin(t) { this.frame = { t, items: [] }; }, push(r) { this.frame.items.push(r); } };
+
+/* ---------- kinetic text ---------- */
+function kineticText(ctx, t, sp) {
+  const L = layoutText(ctx, sp.text, sp);
+  const ease = sp.ease || E.editorial, easeOut = sp.easeOut || E.inCubic;
+  const dur = sp.dur ?? 0.6, stg = sp.stagger ?? 0.06, rise = sp.rise ?? 1.05, unit = sp.unit || 'line';
+  const outDur = sp.outDur ?? 0.35, outStg = sp.outStagger ?? 0.03, align = sp.align || 'center';
+  const style = { color: sp.color || '#fff', shadow: sp.shadow, stroke: sp.stroke };
+  const top = sp.y - L.height / 2, pad = L.px * 0.14;
+  let ui = 0, visible = false, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  ctx.save(); ctx.font = sp.font; setTracking(ctx, sp.text, sp.tracking, L.px); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  L.lines.forEach((ln, li) => {
+    const lx = align === 'center' ? sp.x - ln.width / 2 : align === 'right' ? sp.x - ln.width : sp.x;
+    const by = top + ln.y + L.px * 0.8;
+    const box = { x: lx - pad, y: by - ln.asc - pad, w: ln.width + pad * 2, h: ln.asc + ln.desc + pad * 2 };
+    if (unit === 'wipe') {
+      const p = ease(prog(t, sp.start + li * stg, sp.start + li * stg + dur));
+      const q = sp.outStart != null ? easeOut(prog(t, sp.outStart + li * outStg, sp.outStart + li * outStg + outDur)) : 0;
+      if (p <= 0 || q >= 1) return;
+      const f = sp.feather ?? L.px * 0.8, bw = Math.max(2, Math.ceil(box.w)), bh = Math.max(2, Math.ceil(box.h));
+      const b = buffer('kt_wipe', bw, bh);
+      b.g.font = sp.font; setTracking(b.g, sp.text, sp.tracking, L.px); b.g.textBaseline = 'alphabetic';
+      paintText(b.g, ln.s, pad, ln.asc + pad, style);
+      b.g.globalCompositeOperation = 'destination-in';
+      const e = p * (bw + f) - f, gr = b.g.createLinearGradient(e, 0, e + f, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      b.g.fillStyle = gr; b.g.fillRect(0, 0, bw, bh);
+      if (q > 0) {
+        const e2 = q * (bw + f) - f, g2 = b.g.createLinearGradient(e2, 0, e2 + f, 0);
+        g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)');
+        b.g.fillStyle = g2; b.g.fillRect(0, 0, bw, bh);
+      }
+      ctx.drawImage(b.c, box.x, box.y); visible = true;
+    } else {
+      const units = unit === 'line' ? [{ s: ln.s, x: 0 }] : unit === 'word' ? ln.words : ln.clusters;
+      ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+      for (const u of units) {
+        const tIn = sp.start + ui * stg;
+        const p = ease(prog(t, tIn, tIn + dur));
+        const q = sp.outStart != null ? easeOut(prog(t, sp.outStart + ui * outStg, sp.outStart + ui * outStg + outDur)) : 0;
+        ui++;
+        if (p <= 0 || q >= 1) continue;
+        const dy = (1 - p) * L.lh * rise - q * L.lh * rise;
+        paintText(ctx, u.s, lx + u.x, by + dy, style); visible = true;
+      }
+      ctx.restore();
+    }
+    x0 = Math.min(x0, box.x); y0 = Math.min(y0, box.y); x1 = Math.max(x1, box.x + box.w); y1 = Math.max(y1, box.y + box.h);
+  });
+  ctx.restore();
+  const bbox = { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+  if (visible) qa.push({ type: 'text', id: sp.id || String(sp.text).slice(0, 16), role: sp.role || 'headline', text: sp.text, color: style.color, fontPx: L.px, bbox, maxLineChars: Math.max(0, ...L.lines.map(l => l.s.length)), holdSec: (sp.outStart ?? Infinity) - sp.start });
+  return { bbox, visible };
+}
+
+/* ---------- 9:16 editorial subtitles (no pill boxes) ---------- */
+const SAFE = { top: 0.08, bottom: 0.2, left: 0.06, right: 0.06, rightUI: 0.14, rightUIFromY: 0.45 };
+const _phr = new WeakMap();
+function phrases(words, { maxChars = 30, gap = 0.35 } = {}) {
+  const k = maxChars + '|' + gap, c = _phr.get(words); if (c && c.k === k) return c.list;
+  const list = []; let cur = null;
+  words.forEach((w, i) => {
+    const prev = words[i - 1];
+    if (!cur || w.start - prev.end > gap || /[.!?।,;:]$/.test(prev.w) || cur.chars + w.w.length + 1 > maxChars) { cur = { words: [], chars: 0 }; list.push(cur); }
+    cur.words.push(w); cur.chars += w.w.length + 1;
+  });
+  list.forEach((p, i) => { p.start = p.words[0].start; p.end = p.words[p.words.length - 1].end; p.text = p.words.map(w => w.w).join(' '); p.next = list[i + 1]?.start ?? Infinity; });
+  _phr.set(words, { k, list }); return list;
+}
+function subtitles(ctx, t, words, o = {}) {
+  if (!Array.isArray(words) || !words.length) return null;
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const font = o.font || ('800 ' + Math.round(H * 0.034) + 'px "Inter", "Noto Sans Devanagari", sans-serif');
+  const color = o.color || '#FFFFFF', accent = o.accent || '#FFD84A', mode = o.mode || 'reveal';
+  const ph = phrases(words, o).find(p => t >= p.start - 0.1 && t < Math.min(p.end + 0.4, p.next - 0.02));
+  if (!ph) return null;
+  const maxW = o.maxWidth || W * (1 - SAFE.left - SAFE.rightUI) * 0.92;
+  const L = layoutText(ctx, ph.text, { font, maxWidth: maxW, lineHeight: o.lineHeight || 1.12 });
+  const cy = clamp(o.y ?? 0.68, SAFE.top + 0.05, 1 - SAFE.bottom - 0.03) * H;
+  const exitAt = Math.min(ph.end + 0.25, ph.next - 0.14);
+  const out = E.inCubic(prog(t, exitAt, exitAt + 0.14)), inA = E.outCubic(prog(t, ph.start - 0.1, ph.start + 0.05));
+  const alpha = inA * (1 - out), top = cy - L.height / 2 - out * L.px * 0.35;
+  const cx = (SAFE.left + (1 - SAFE.left - SAFE.rightUI) / 2) * W;
+  const style = { stroke: o.stroke === false ? null : { width: Math.max(2, L.px * 0.06), color: 'rgba(0,0,0,0.35)' }, shadow: o.shadow === false ? null : { color: 'rgba(0,0,0,0.55)', blur: L.px * 0.35, y: L.px * 0.06 } };
+  ctx.save(); ctx.globalAlpha *= alpha;
+  const sa = o.scrim ?? 0.28;
+  if (sa > 0) {
+    const y0 = top - L.px * 1.8, y1 = top + L.height + L.px * 1.8, g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,' + sa + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0);
+  }
+  ctx.font = font; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  let gi = 0, bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+  L.lines.forEach(ln => {
+    const lx = cx - ln.width / 2, by = top + ln.y + L.px * 0.8, pad = L.px * 0.16;
+    ctx.save(); ctx.beginPath(); ctx.rect(lx - pad * 2, by - ln.asc - pad, ln.width + pad * 4, ln.asc + ln.desc + pad * 2); ctx.clip();
+    ln.words.forEach(wd => {
+      const w = ph.words[gi++]; if (!w) return;
+      const pIn = E.editorial(prog(t, w.start - 0.06, w.start + 0.2));
+      if (mode === 'reveal' && pIn <= 0) return;
+      const active = t >= w.start && t < w.end, spoken = t >= w.end;
+      const sc = active || (t >= w.start && t < w.start + 0.4) ? spring(t - w.start, { stiffness: 420, damping: 16, from: 0.86, to: 1 }).x : 1;
+      const dy = mode === 'reveal' ? (1 - pIn) * L.lh * 0.7 : 0;
+      ctx.save(); ctx.globalAlpha *= mode === 'highlight' && !active && !spoken ? 0.5 : 1;
+      ctx.translate(lx + wd.x + wd.w / 2, by + dy - L.px * 0.35); ctx.scale(sc, sc); ctx.translate(-wd.w / 2, L.px * 0.35);
+      paintText(ctx, wd.s, 0, 0, { ...style, color: active ? accent : color });
+      ctx.restore();
+    });
+    ctx.restore();
+    bx0 = Math.min(bx0, lx); by0 = Math.min(by0, by - ln.asc); bx1 = Math.max(bx1, lx + ln.width); by1 = Math.max(by1, by + ln.desc);
+  });
+  ctx.restore();
+  qa.push({ type: 'text', id: 'sub@' + ph.start.toFixed(2), role: 'subtitle', text: ph.text, color, fontPx: L.px, bbox: { x: bx0, y: by0, w: Math.max(0, bx1 - bx0), h: Math.max(0, by1 - by0) }, maxLineChars: Math.max(0, ...L.lines.map(l => l.s.length)), holdSec: ph.end - ph.start, wordCount: ph.words.length });
+  return ph;
+}
+
+/* ---------- volumetric light cone ---------- */
+function lightCone(ctx, t, { x, y, angle = Math.PI / 2, spread = 0.38, length = 1500, color = [255, 236, 200], intensity = 0.55, layers = 5, flicker = 0.06, dust = 70, seed = 7 } = {}) {
+  ctx.save(); ctx.globalCompositeOperation = 'screen';
+  const fl = 1 - flicker * (0.5 + 0.5 * Math.sin(t * 13.1 + seed) * Math.sin(t * 7.3 + seed * 0.5));
+  for (let i = 0; i < layers; i++) {
+    const f = (i + 1) / layers, sp = spread * (1.3 - f * 0.8), a = (intensity * fl * (0.25 + 0.75 * f)) / layers;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, length * (0.7 + 0.3 * f));
+    g.addColorStop(0, 'rgba(' + color + ',' + a + ')'); g.addColorStop(0.55, 'rgba(' + color + ',' + (a * 0.35) + ')'); g.addColorStop(1, 'rgba(' + color + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, length, angle - sp / 2, angle + sp / 2); ctx.closePath(); ctx.fill();
+  }
+  const r = rng(seed);
+  for (let i = 0; i < dust; i++) {
+    const u = r(), v = r(), ph = r() * TAU, sz = 0.8 + r() * 2.4;
+    const d = ((u + t * 0.025 * (0.5 + v)) % 1) * length;
+    const off = (v - 0.5) * spread * 0.85 + Math.sin(t * 0.6 + ph) * 0.015;
+    const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.3 + ph));
+    ctx.fillStyle = 'rgba(' + color + ',' + (0.55 * tw * (1 - d / length) * intensity) + ')';
+    ctx.beginPath(); ctx.arc(x + Math.cos(angle + off) * d, y + Math.sin(angle + off) * d, sz, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- blur, halation, film grain, vignette ---------- */
+function blurred(src, px, key) {
+  const w = src.width, h = src.height;
+  if (HAS_FILTER) { const b = buffer(key, w, h); b.g.filter = 'blur(' + px + 'px)'; b.g.drawImage(src, 0, 0); b.g.filter = 'none'; return b.c; }
+  let cur = src, cw = w, ch = h, lvl = 0;
+  while (px > 1.5 && cw > 8 && ch > 8) { cw >>= 1; ch >>= 1; const b = buffer(key + '_d' + (lvl++), cw, ch); b.g.drawImage(cur, 0, 0, cw, ch); cur = b.c; px /= 2; }
+  const o = buffer(key, w, h); o.g.imageSmoothingQuality = 'high'; o.g.drawImage(cur, 0, 0, w, h); return o.c;
+}
+function halation(ctx, { threshold = 0.75, radius = 0.022, strength = 0.5, tint = [255, 80, 35], bloom = 0.3, scale = 0.25 } = {}) {
+  const W = ctx.canvas.width, H = ctx.canvas.height, w = Math.max(8, Math.round(W * scale)), h = Math.max(8, Math.round(H * scale));
+  const s = buffer('hal_s', w, h); s.g.drawImage(ctx.canvas, 0, 0, w, h);
+  const img = s.g.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const L = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+    const m = Math.pow(clamp((L - threshold) / (1 - threshold)), 2);
+    d[i] = (tint[0] * (1 - bloom) + d[i] * bloom) * m;
+    d[i + 1] = (tint[1] * (1 - bloom) + d[i + 1] * bloom) * m;
+    d[i + 2] = (tint[2] * (1 - bloom) + d[i + 2] * bloom) * m;
+    d[i + 3] = 255;
+  }
+  s.g.putImageData(img, 0, 0);
+  const bl = blurred(s.c, radius * H * scale, 'hal_b');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = strength; ctx.drawImage(bl, 0, 0, W, H); ctx.restore();
+}
+const _grain = new Map();
+function grainTile(seed, size, idx) {
+  const key = seed + '_' + size + '_' + idx; let c = _grain.get(key); if (c) return c;
+  c = mkCanvas(size, size); const g = c.getContext('2d'), img = g.createImageData(size, size), r = rng(seed * 977 + idx * 131);
+  for (let i = 0; i < size * size; i++) { const v = 128 + ((r() + r() + r() - 1.5) / 1.5) * 127; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+  g.putImageData(img, 0, 0); _grain.set(key, c); return c;
+}
+function filmGrain(ctx, t, { fps = 24, fine = 0.08, coarse = 0.05, seed = 1, tiles = 6, size = 256 } = {}) {
+  const W = ctx.canvas.width, H = ctx.canvas.height, f = Math.floor(t * fps + 1e-6);
+  ctx.save(); ctx.globalCompositeOperation = 'overlay';
+  [[fine, 1, 0], [coarse, 2.2, 101]].forEach(([amt, sc, salt]) => {
+    if (amt <= 0) return;
+    const tile = grainTile(seed + salt, size, f % tiles), ox = Math.floor(hash2(f, 3 + salt) * size), oy = Math.floor(hash2(f, 7 + salt) * size);
+    ctx.setTransform(sc, 0, 0, sc, -ox, -oy); ctx.globalAlpha = amt; ctx.fillStyle = ctx.createPattern(tile, 'repeat'); ctx.fillRect(0, 0, (W + ox) / sc + 2, (H + oy) / sc + 2);
+  });
+  ctx.restore();
+}
+function vignette(ctx, { amount = 0.35, softness = 0.65 } = {}) {
+  const W = ctx.canvas.width, H = ctx.canvas.height, R = Math.hypot(W, H) / 2;
+  const g = ctx.createRadialGradient(W / 2, H / 2, R * (1 - softness), W / 2, H / 2, R);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + amount + ')');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+}
+
+/* ---------- transitions & shot sequencer ---------- */
+function dirBlur(src, dx, dy, len, n, key) {
+  const b = buffer(key, src.width, src.height);
+  for (let i = 0; i < n; i++) { const o = (n > 1 ? i / (n - 1) - 0.5 : 0) * len; b.g.globalAlpha = 1 / (i + 1); b.g.drawImage(src, dx * o, dy * o); }
+  return b.c;
+}
+function zoomBlur(src, amt, n, key) {
+  const W = src.width, H = src.height, b = buffer(key, W, H);
+  for (let i = 0; i < n; i++) { const s = 1 + amt * (i / Math.max(1, n - 1)); b.g.globalAlpha = 1 / (i + 1); b.g.drawImage(src, (W - W * s) / 2, (H - H * s) / 2, W * s, H * s); }
+  return b.c;
+}
+const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+function transition(ctx, p, drawA, drawB, type = 'whipPan', o = {}) {
+  const W = ctx.canvas.width, H = ctx.canvas.height; p = clamp(p);
+  const A = buffer('tr_a', W, H), B = buffer('tr_b', W, H); drawA(A.g); drawB(B.g);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (type === 'whipPan') {
+    const [dx, dy] = DIRS[o.direction || 'left'], D = dx ? W : H, ease = E.inOutExpo, e = ease(p);
+    const len = Math.min((o.maxBlur ?? 0.35) * D, vel(ease, p) * D * 0.05);
+    const n = len > 4 ? Math.min(14, 4 + Math.round(len / 40)) : 1;
+    const a = n > 1 ? dirBlur(A.c, dx, dy, len, n, 'tr_ab') : A.c;
+    const b = n > 1 ? dirBlur(B.c, dx, dy, len, n, 'tr_bb') : B.c;
+    ctx.drawImage(a, dx * e * D, dy * e * D); ctx.drawImage(b, dx * (e - 1) * D, dy * (e - 1) * D);
+  } else if (type === 'zoomThrough') {
+    const pa = clamp(p / 0.55), pb = clamp((p - 0.45) / 0.55), mix = smooth(p, 0.42, 0.58);
+    const sA = 1 + (o.depth ?? 2.5) * E.inExpo(pa), sB = 1 + 0.6 * (1 - E.outExpo(pb));
+    const put = (src, s, amt, key, alpha) => { const img = amt > 0.01 ? zoomBlur(src, amt, 8, key) : src; ctx.globalAlpha = alpha; ctx.drawImage(img, (W - W * s) / 2, (H - H * s) / 2, W * s, H * s); };
+    put(B.c, sB, 0.22 * (1 - E.outExpo(pb)), 'tr_bz', 1);
+    if (mix < 1) put(A.c, sA, 0.28 * E.inExpo(pa), 'tr_az', 1 - mix);
+    const fl = (o.flash ?? 0.35) * bell(prog(p, 0.4, 0.6));
+    if (fl > 0) { ctx.globalAlpha = fl; ctx.fillStyle = o.flashColor || '#fff'; ctx.fillRect(0, 0, W, H); }
+  } else if (type === 'maskWipe') {
+    ctx.drawImage(A.c, 0, 0);
+    const D = Math.hypot(W, H), e = lerp(-D / 2, D / 2, E.inOutCubic(p)), ang = ((o.angleDeg ?? 15) * Math.PI) / 180;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(ang); ctx.beginPath(); ctx.rect(-D / 2, -D / 2, e + D / 2, D);
+    if (o.edgeColor) { ctx.fillStyle = o.edgeColor; ctx.fillRect(e - (o.edgeWidth ?? 10), -D / 2, o.edgeWidth ?? 10, D); }
+    ctx.restore(); ctx.clip(); ctx.drawImage(B.c, 0, 0);
+  } else if (type === 'flash') {
+    ctx.drawImage(p < 0.5 ? A.c : B.c, 0, 0); ctx.globalAlpha = bell(p); ctx.fillStyle = o.flashColor || '#fff'; ctx.fillRect(0, 0, W, H);
+  } else if (type === 'crossDissolve') {
+    ctx.drawImage(A.c, 0, 0); ctx.globalAlpha = E.inOutCubic(p); ctx.drawImage(B.c, 0, 0);
+  } else {
+    ctx.drawImage(p < 0.5 ? A.c : B.c, 0, 0);
+  }
+  ctx.restore();
+}
+function sequence(ctx, t, shots) {
+  if (!Array.isArray(shots) || !shots.length) return { index: -1, transition: null };
+  for (let i = 0; i < shots.length - 1; i++) {
+    const s = shots[i], n = shots[i + 1], tr = s.out;
+    if (!tr || tr.type === 'hardCut' || tr.type === 'none' || !(tr.durSec > 0)) continue;
+    const a = s.end - tr.durSec / 2, b = s.end + tr.durSec / 2;
+    if (t >= a && t < b) { transition(ctx, (t - a) / (b - a), g => s.draw(g, t - s.start), g => n.draw(g, Math.max(0, t - n.start)), tr.type, tr); return { index: i, transition: tr.type }; }
+  }
+  let i = shots.findIndex(s => t >= s.start && t < s.end);
+  if (i < 0) i = shots.length - 1;
+  shots[i].draw(ctx, Math.max(0, t - shots[i].start));
+  return { index: i, transition: null };
+}
+const beatPhase = (t, bpm, offset = 0) => { const b = ((t - offset) * bpm) / 60; return { index: Math.floor(b), phase: b - Math.floor(b) }; };
+const beatPulse = (t, bpm, offset = 0, decay = 7) => { const { phase } = beatPhase(t, bpm, offset); return t < offset ? 0 : Math.exp(-decay * phase * (60 / bpm)); };
+
+const HFX = { TAU, clamp, lerp, prog, smooth, bell, hash1, hash2, rng, buffer, blurred, E, cubicBezier, vel, spring, springMotion, squashStretch, applySquash, motionBlur, smear, clusters, isDeva, layoutText, paintText, kineticText, subtitles, phrases, SAFE, lightCone, halation, filmGrain, vignette, transition, sequence, beatPhase, beatPulse, qa };
+if (typeof module !== 'undefined' && module.exports) module.exports = HFX;
+root.HFX = HFX;
+})(typeof globalThis !== 'undefined' ? globalThis : this);`;

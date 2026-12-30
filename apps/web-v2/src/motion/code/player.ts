@@ -1,9 +1,10 @@
+import { HINA_FX_SOURCE } from '@/motion/code/hinaFx';
 import { hinaRuntime } from '@/motion/code/runtime';
 
 const FONTS =
-  'https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,500..900;1,500..900&family=Space+Grotesk:wght@300..700&family=Syne:wght@500..800&display=swap';
+  'https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600;700;800;900&family=Playfair+Display:ital,wght@0,500..900;1,500..900&family=Space+Grotesk:wght@300..700&family=Syne:wght@500..800&display=swap';
 
-export const CODE_FONTS = ['Space Grotesk', 'Inter', 'Anton', 'Bebas Neue', 'Playfair Display', 'Syne', 'JetBrains Mono'];
+export const CODE_FONTS = ['Space Grotesk', 'Inter', 'Noto Sans Devanagari', 'Anton', 'Bebas Neue', 'Playfair Display', 'Syne', 'JetBrains Mono'];
 
 // Scripts can draw, but never reach the network, storage, or the app around them.
 const CSP = [
@@ -23,6 +24,7 @@ export function playerDoc() {
 canvas{display:block;max-width:100%;max-height:100%;aspect-ratio:var(--ar,9/16);height:100%;object-fit:contain}</style></head>
 <body><canvas id="c" width="720" height="1280"></canvas>
 <svg width="0" height="0" style="position:absolute"><filter id="r"><feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter><filter id="b"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></svg>
+<script>${HINA_FX_SOURCE}</script>
 <script>(${hinaRuntime.toString()})();</script></body></html>`;
 }
 

@@ -6,6 +6,7 @@ import type { Artifact, Attachment } from '@/lib/types';
 import { analyzeAudio, beatGrid, type ProceduralAudioPreset } from '@/motion/audio';
 import { brandFonts, brandImages, guessKind, imageSize, imagesToData, sized, stageBrand, type ImageData } from '@/motion/code/assets';
 import { testRender } from '@/motion/code/headless';
+import { scoreCapturedFrames } from '@/motion/code/hinaQa';
 import { analyzeReference, referenceBrief, type Reference } from '@/motion/code/reference';
 import { ASPECTS, compSize, type Aspect } from '@/motion/model';
 
@@ -215,12 +216,25 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
   let issues: string[] = [];
   let frames = run.frames;
   for (let round = 1; canSee && round <= MAX_REVIEWS; round++) {
-    o.status(`Watching her render and scoring it · round ${round}`);
-    const rev = await write({ code: out.code, review: { round, frames } });
-    score = rev.score;
-    issues = rev.issues;
-    if (rev.done || (rev.score ?? 0) >= 9 || rev.code === out.code || round === MAX_REVIEWS) break;
-    o.status(`Polishing from her own notes · round ${round}`);
+    o.status(`Measuring & scoring rendered frames · round ${round}`);
+    const qa = await scoreCapturedFrames(frames).catch(() => null);
+    const qaNotes = qa && !qa.pass
+      ? `\n\nDETERMINISTIC VISUAL QA (overall ${qa.overall}/10, pass=${qa.pass}, categories=${JSON.stringify(qa.categories)}):\n`
+        + qa.findings.slice(0, 6).map((f) => `- t=${f.t.toFixed(2)}s [${f.category} ${f.score}/10] ${f.metric}=${JSON.stringify(f.value)} target=${JSON.stringify(f.target)} fix=${JSON.stringify(f.fix)}`).join('\n')
+      : '';
+    const rev = await write({
+      code: out.code,
+      prompt: (qaNotes ? base.prompt + qaNotes : base.prompt),
+      review: { round, frames },
+    });
+    const rawScore = rev.score;
+    score = qa ? (rawScore != null ? Math.min(rawScore, qa.overall) : qa.overall) : rawScore;
+    issues = [
+      ...(qa?.findings.slice(0, 3).map((f) => `t=${f.t.toFixed(2)}s [${f.category} ${f.score}/10]: ${f.metric}`) ?? []),
+      ...rev.issues,
+    ].slice(0, 6);
+    if ((qa?.pass !== false && (rev.done || (score ?? 0) >= 8.5)) || rev.code === out.code || round === MAX_REVIEWS) break;
+    o.status(`Polishing from deterministic QA notes · round ${round}`);
     const prevComp = comp;
     adopt(rev);
     const next = await test(rev.code);

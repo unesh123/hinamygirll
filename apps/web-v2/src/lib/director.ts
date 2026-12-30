@@ -915,6 +915,7 @@ export async function runDirector(
   signal.addEventListener('abort', onAbort, { once: true });
 
   const rebuildAttempts = new Map<string, number>();
+  const failedCallCounts = new Map<string, number>();
   let consecutiveBuildFails = 0;
   try {
   for (let step = 1; step <= MAX_STEPS; step++) {
@@ -1029,6 +1030,12 @@ export async function runDirector(
         call.status = 'error';
         call.summary = (res.reason as Error)?.message ?? 'Tool failed';
         log.push(`${tool} FAILED: ${call.summary}`);
+        const sigKey = `${tool}::${call.summary.toLowerCase().replace(/\s+/g, ' ').slice(0, 120)}`;
+        const count = (failedCallCounts.get(sigKey) ?? 0) + 1;
+        failedCallCounts.set(sigKey, count);
+        if (count >= 2) {
+          log.push(`SYSTEM CIRCUIT BREAKER: ${tool} failed ${count} times with the exact same error ("${call.summary.slice(0, 120)}"). STOP calling ${tool} with the same inputs — switch approach (e.g. motion_video for code remakes) or explain the blocker honestly.`);
+        }
         void (async () => {
           try {
             const { authHeaders, getBackendUrl } = await import('@/lib/backend');
