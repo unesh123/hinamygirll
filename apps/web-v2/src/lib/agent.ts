@@ -803,9 +803,12 @@ export async function listBackendConversations(): Promise<Conversation[] | null>
   }
 }
 
+let _syncAuthBlocked = false;
+
 export async function syncBackendConversation(conv: Conversation): Promise<void> {
+  if (_syncAuthBlocked) return;
   try {
-    await fetch(`${apiBase()}/api/v1/conversations/${encodeURIComponent(conv.id)}/sync`, {
+    const res = await fetch(`${apiBase()}/api/v1/conversations/${encodeURIComponent(conv.id)}/sync`, {
       method: 'POST',
       headers: jsonHeaders(),
       body: JSON.stringify({
@@ -846,6 +849,7 @@ export async function syncBackendConversation(conv: Conversation): Promise<void>
         })),
       }),
     });
+    if (res.status === 401 || res.status === 403) _syncAuthBlocked = true;
   } catch {
     /* keep local state if offline */
   }

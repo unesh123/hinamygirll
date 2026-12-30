@@ -11,7 +11,7 @@ const MAX_INLINE = 10 * 1024 * 1024;
 const MAX_MEDIA = 1024 * 1024 * 1024;
 
 export const ROLE_LABEL: Record<AssetRole, string> = {
-  reference: 'Timing reference',
+  reference: 'Reference',
   footage: 'Source footage',
   soundtrack: 'Soundtrack',
   logo: 'Logo',
@@ -57,7 +57,7 @@ export function guessRole(a: Pick<Attachment, 'type' | 'name'>): AssetRole | und
   if (kind !== 'video') return undefined;
   if (/\b(ref|reference|style|template|timing|pacing)\b|death.?note|amv|inspo/.test(n)) return 'reference';
   if (/\b(song|music|audio|track|soundtrack|beat|sound)\b/.test(n)) return 'soundtrack';
-  return 'footage';
+  return 'reference';
 }
 
 const readAs = (file: File, mode: 'text' | 'url') =>
