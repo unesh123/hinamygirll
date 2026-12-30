@@ -462,16 +462,54 @@ export default function AgentRunView({ agent, running, ...open }: Props) {
               </div>
             )}
             {agent.plan.length > 0 && (
-              <ul className="mb-3 space-y-1">
-                {agent.plan.map((p, i) => (
-                  <li key={i} className="flex items-center gap-2 text-[13px]">
-                    <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${p.done ? 'border-ok bg-ok/15' : 'border-line/25'}`}>
-                      {p.done && <Check size={9} className="text-ok" />}
-                    </span>
-                    <span className={p.done ? 'text-dim line-through decoration-line/30' : 'text-ink'}>{p.title}</span>
-                  </li>
-                ))}
+              <ul className="mb-3 space-y-1.5">
+                {agent.plan.map((p, i) => {
+                  const firstPending = agent.plan.findIndex((x) => !x.done);
+                  const isActive = running && !p.done && (p.status === 'in_progress' || i === firstPending);
+                  const isFailed = p.status === 'failed';
+                  return (
+                    <li key={i} className="flex items-center gap-2 text-[13px]" title={p.title}>
+                      <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                          p.done
+                            ? 'border-ok/60 bg-ok/15'
+                            : isFailed
+                              ? 'border-err/60 bg-err/15'
+                              : isActive
+                                ? 'border-accent/60 bg-accent/15'
+                                : 'border-line/25'
+                        }`}
+                      >
+                        {p.done ? (
+                          <Check size={10} className="text-ok" />
+                        ) : isFailed ? (
+                          <X size={10} className="text-err" />
+                        ) : isActive ? (
+                          <Loader2 size={10} className="animate-spin text-accent" />
+                        ) : null}
+                      </span>
+                      <span className={`truncate ${p.done ? 'text-dim' : isActive ? 'font-medium text-ink' : isFailed ? 'text-err' : 'text-faint'}`}>
+                        {p.title}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
+            )}
+            {!!agent.acceptance?.length && (
+              <div className="mb-3 flex flex-wrap items-center gap-1.5" data-testid="acceptance-checks">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-faint">Checks:</span>
+                {agent.acceptance.map((ck, idx) => (
+                  <span
+                    key={idx}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] ${ck.passed ? 'border-ok/30 bg-ok/10 text-ok' : 'border-warn/30 bg-warn/10 text-warn'}`}
+                    title={ck.detail ? `${ck.label}: ${ck.detail}` : ck.label}
+                  >
+                    {ck.passed ? <Check size={9} /> : <span className="h-1.5 w-1.5 rounded-full bg-warn" />}
+                    {ck.label}{ck.detail ? ` (${ck.detail})` : ''}
+                  </span>
+                ))}
+              </div>
             )}
             <ol className="space-y-2.5">
               {agent.steps.map((s, i) => (

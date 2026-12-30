@@ -29,7 +29,42 @@ import {
   type WebSource,
 } from '@/lib/types';
 
-const MAX_STEPS = 10;
+const MAX_STEPS = 20;
+
+function evaluateAcceptance(
+  goal: string,
+  plan: AgentRun['plan'],
+  artifacts: Artifact[],
+  log: string[],
+): { label: string; passed: boolean; detail?: string }[] {
+  const needsArtifact = /\b(build|create|make|design|website|site|app|game|video|mp4|motion|animation|dashboard|portal|prototype)\b/i.test(goal);
+  const checks: { label: string; passed: boolean; detail?: string }[] = [];
+  if (needsArtifact) {
+    checks.push({
+      label: 'Deliverable artifact created',
+      passed: artifacts.length > 0,
+      detail: artifacts.length > 0 ? `${artifacts.length} artifact(s)` : 'none yet',
+    });
+    const scored = artifacts.filter((a) => typeof a.score === 'number');
+    const worst = scored.length ? Math.min(...scored.map((a) => a.score as number)) : undefined;
+    checks.push({
+      label: 'Reviewed at 8.5+/10 quality',
+      passed: scored.length > 0 && (worst ?? 0) >= 8.5,
+      detail: worst != null ? `lowest ${worst}/10` : 'not reviewed yet',
+    });
+  }
+  if (/\b(test|pytest|verify|full-?stack|repo|backend)\b/i.test(goal)) {
+    const verified = log.some((l) => /verify_project_build.*passed=true|pytest_exit=0|code_project/i.test(l));
+    checks.push({ label: 'Tests & build verified', passed: verified, detail: verified ? 'verified' : 'pending' });
+  }
+  const hasUnrecoveredFail = log.slice(-4).some((l) => /FAILED:/i.test(l));
+  checks.push({ label: 'No unresolved recent tool error', passed: !hasUnrecoveredFail });
+  if (plan.length > 0) {
+    const doneN = plan.filter((p) => p.done).length;
+    checks.push({ label: 'Plan steps complete', passed: doneN === plan.length, detail: `${doneN}/${plan.length}` });
+  }
+  return checks;
+}
 const TOOLS: ToolName[] = [
   'edit_video', 'motion_video', 'motion_title', 'storyboard', 'build_page', 'code_project',
   'list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill',
@@ -1040,9 +1075,11 @@ export async function runDirector(
 
     const doneSteps = traced.map((c) => ({ ...c }));
     const snapshot = artifacts.filter((a) => touched.has(a.id));
+    const acceptance = evaluateAcceptance(goal, plan, snapshot, log);
     update((a) => ({
       ...a,
       artifacts: snapshot,
+      acceptance,
       steps: a.steps.map((s) => (s.id === stepId ? { ...s, calls: s.calls.map((c, i) => ({ ...c, ...doneSteps[i] })) } : s)),
     }));
     persistCheckpoint({

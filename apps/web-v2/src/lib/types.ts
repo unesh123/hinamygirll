@@ -283,10 +283,17 @@ export interface SkillUseReceipt {
   stage?: SkillLifecycleStage;
 }
 
+export interface AcceptanceCheck {
+  label: string;
+  passed: boolean;
+  detail?: string;
+}
+
 export interface AgentRun {
-  plan: { title: string; done: boolean }[];
+  plan: { title: string; done: boolean; status?: 'pending' | 'in_progress' | 'done' | 'failed' }[];
   steps: AgentStep[];
   artifacts: Artifact[];
+  acceptance?: AcceptanceCheck[];
   skillsUsed?: SkillUseReceipt[];
   thinking: boolean;
   live?: { reasoning: string; narration: string; startedAt: number; chars: number };

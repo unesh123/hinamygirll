@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide-react';
+import { Check, Loader2, MessageSquare, Pencil, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide-react';
 import type { ConversationsApi } from '@/hooks/useConversations';
 import type { Conversation } from '@/lib/types';
 
@@ -8,7 +8,7 @@ const group = (ts: number) => {
   return d < 1 ? 'Today' : d < 7 ? 'This week' : 'Earlier';
 };
 
-function Row({ c, active, onSelect, api }: { c: Conversation; active: boolean; onSelect: () => void; api: ConversationsApi }) {
+function Row({ c, active, running, onSelect, api }: { c: Conversation; active: boolean; running: boolean; onSelect: () => void; api: ConversationsApi }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(c.title);
   const [confirm, setConfirm] = useState(false);
@@ -33,8 +33,9 @@ function Row({ c, active, onSelect, api }: { c: Conversation; active: boolean; o
   return (
     <div className={`group relative flex items-center rounded-md transition-colors duration-[120ms] ${active ? 'bg-line/[0.07] text-ink' : 'text-dim hover:bg-line/[0.04] hover:text-ink'}`}>
       {active && <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent" />}
-      <button onClick={onSelect} className="min-w-0 flex-1 truncate px-2.5 py-1.5 text-left text-[13px]" title={c.title}>
-        {c.title}
+      <button onClick={onSelect} className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-left text-[13px]" title={c.title}>
+        <span className="min-w-0 flex-1 truncate">{c.title}</span>
+        {running && <Loader2 size={12} className="shrink-0 animate-spin text-accent" aria-label="Running" />}
       </button>
       {confirm ? (
         <div className="flex shrink-0 items-center gap-0.5 pr-1">
@@ -125,6 +126,7 @@ export default function Sidebar({ api, onPicked }: { api: ConversationsApi; onPi
                 c={c}
                 api={api}
                 active={api.active?.id === c.id}
+                running={Boolean(api.streamingIds?.[c.id])}
                 onSelect={() => {
                   api.select(c.id);
                   onPicked();

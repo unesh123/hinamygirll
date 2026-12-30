@@ -56,21 +56,27 @@ const titleFrom = (text: string) => {
   return t.length > 48 ? t.slice(0, 46) + '…' : t || 'Untitled session';
 };
 
+interface RunSlot {
+  msgId: string;
+  ctrl: AbortController;
+  backendRunId: string | null;
+  paused: boolean;
+  resumeWaiters: Array<() => void>;
+  steerQueue: string[];
+}
+
 export function useConversations() {
   const [conversations, setConversations] = useState<Conversation[]>(() => load<Conversation[]>(KEY, []));
   const [activeId, setActiveId] = useState<string | null>(() => conversations[0]?.id ?? null);
-  const [streamingId, setStreamingId] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const backendRunRef = useRef<string | null>(null);
-  const activeRunTargetRef = useRef<{ convId: string; msgId: string } | null>(null);
-  const directorPausedRef = useRef(false);
-  const directorResumeWaitersRef = useRef<Array<() => void>>([]);
-  const directorSteerRef = useRef<string[]>([]);
+  const [streamingIds, setStreamingIds] = useState<Record<string, string>>({});
+  const runsRef = useRef<Map<string, RunSlot>>(new Map());
   const pending = useRef('');
   const frame = useRef<number | null>(null);
+  const streamingId = activeId ? (streamingIds[activeId] ?? null) : null;
+  const anyStreaming = Object.keys(streamingIds).length > 0;
 
   useEffect(() => {
-    if (!streamingId) {
+    if (!anyStreaming) {
       save(KEY, persistable(conversations));
       const cur = conversations.find((c) => c.id === activeId);
       if (cur && cur.messages.length > 0) {
@@ -78,7 +84,7 @@ export function useConversations() {
         void syncBackendConversation({ ...cur, projectId });
       }
     }
-  }, [conversations, streamingId, activeId]);
+  }, [conversations, anyStreaming, activeId]);
 
   useEffect(() => {
     let alive = true;
@@ -132,11 +138,25 @@ export function useConversations() {
       setConversations((cs) =>
         cs.map((c) => (c.id === convId ? { ...c, messages: [...history, assistant], updatedAt: Date.now() } : c)),
       );
-      setStreamingId(assistantId);
-      backendRunRef.current = null;
-
+      // Abort any prior run inside THIS same conversation only (other conversations stay running in parallel).
+      const prevSlot = runsRef.current.get(convId);
+      if (prevSlot) {
+        prevSlot.paused = false;
+        prevSlot.resumeWaiters.splice(0).forEach((fn) => fn());
+        if (prevSlot.backendRunId) void cancelChatRun(prevSlot.backendRunId);
+        prevSlot.ctrl.abort();
+      }
       const ctrl = new AbortController();
-      abortRef.current = ctrl;
+      const slot: RunSlot = {
+        msgId: assistantId,
+        ctrl,
+        backendRunId: null,
+        paused: false,
+        resumeWaiters: [],
+        steerQueue: [],
+      };
+      runsRef.current.set(convId, slot);
+      setStreamingIds((prev) => ({ ...prev, [convId]: assistantId }));
       let sawCompleted = false;
       let sawError = false;
       let sawPartial = false;
@@ -189,9 +209,6 @@ export function useConversations() {
           return;
         }
         if (agentMode) {
-          activeRunTargetRef.current = { convId, msgId: assistantId };
-          directorPausedRef.current = false;
-          directorSteerRef.current = [];
           pushEvent({ kind: 'stage', stage: 'understanding', detail: 'Studio Director · planning with tools', at: Date.now() });
           const projectId = load<string>('hina.activeProjectId', 'default');
           const final = await runDirector(
@@ -203,15 +220,15 @@ export function useConversations() {
             { conversationId: convId, projectId },
             {
               waitWhilePaused: async () => {
-                while (directorPausedRef.current && !ctrl.signal.aborted) {
+                while (slot.paused && !ctrl.signal.aborted) {
                   await new Promise<void>((resolve) => {
-                    directorResumeWaitersRef.current.push(resolve);
+                    slot.resumeWaiters.push(resolve);
                   });
                 }
               },
               drainSteer: () => {
-                const items = [...directorSteerRef.current];
-                directorSteerRef.current = [];
+                const items = [...slot.steerQueue];
+                slot.steerQueue = [];
                 return items;
               },
               onStage: (stage, detail) => {
@@ -219,8 +236,6 @@ export function useConversations() {
               },
             },
           );
-          activeRunTargetRef.current = null;
-          directorPausedRef.current = false;
           pushEvent({ kind: 'stage', stage: 'completed', at: Date.now() });
           patchMessage(convId, assistantId, (m) => ({
             ...m,
@@ -235,7 +250,7 @@ export function useConversations() {
           { conversationId: convId, model, depth, approvedModels, signal: ctrl.signal },
           {
             onMeta: (meta) => {
-              if (meta.backendRunId) backendRunRef.current = meta.backendRunId;
+              if (meta.backendRunId) slot.backendRunId = meta.backendRunId;
               patchMessage(convId, assistantId, (m) => ({
                 ...m,
                 run:
@@ -354,9 +369,15 @@ export function useConversations() {
       } finally {
         if (frame.current != null) cancelAnimationFrame(frame.current);
         frame.current = null;
-        abortRef.current = null;
-        backendRunRef.current = null;
-        setStreamingId(null);
+        if (runsRef.current.get(convId)?.msgId === assistantId) {
+          runsRef.current.delete(convId);
+        }
+        setStreamingIds((prev) => {
+          if (prev[convId] !== assistantId) return prev;
+          const next = { ...prev };
+          delete next[convId];
+          return next;
+        });
       }
     },
     [patchMessage],
@@ -504,73 +525,68 @@ export function useConversations() {
   );
 
   const stop = useCallback(() => {
-    directorPausedRef.current = false;
-    directorResumeWaitersRef.current.splice(0).forEach((fn) => fn());
-    activeRunTargetRef.current = null;
-    const rid = backendRunRef.current;
-    if (rid) void cancelChatRun(rid);
-    abortRef.current?.abort();
-  }, []);
+    const slot = activeId ? runsRef.current.get(activeId) : undefined;
+    if (!slot) return;
+    slot.paused = false;
+    slot.resumeWaiters.splice(0).forEach((fn) => fn());
+    if (slot.backendRunId) void cancelChatRun(slot.backendRunId);
+    slot.ctrl.abort();
+  }, [activeId]);
 
   const pause = useCallback(async () => {
-    directorPausedRef.current = true;
-    const target = activeRunTargetRef.current;
-    if (target) {
-      patchMessage(target.convId, target.msgId, (m) => ({
-        ...m,
-        run: m.run && {
-          ...m.run,
-          paused: true,
-          events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: 'Paused by user — click Resume or send a steer note', at: Date.now() }],
-        },
-      }));
-    }
-    const rid = backendRunRef.current;
-    if (rid) await pauseChatRun(rid);
-  }, [patchMessage]);
+    if (!activeId) return;
+    const slot = runsRef.current.get(activeId);
+    if (!slot) return;
+    slot.paused = true;
+    patchMessage(activeId, slot.msgId, (m) => ({
+      ...m,
+      run: m.run && {
+        ...m.run,
+        paused: true,
+        events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: 'Paused by user — click Resume or send a steer note', at: Date.now() }],
+      },
+    }));
+    if (slot.backendRunId) await pauseChatRun(slot.backendRunId);
+  }, [activeId, patchMessage]);
 
   const resume = useCallback(async () => {
-    directorPausedRef.current = false;
-    directorResumeWaitersRef.current.splice(0).forEach((fn) => fn());
-    const target = activeRunTargetRef.current;
-    if (target) {
-      patchMessage(target.convId, target.msgId, (m) => ({
-        ...m,
-        run: m.run && {
-          ...m.run,
-          paused: false,
-          events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: 'Resumed by user', at: Date.now() }],
-        },
-      }));
-    }
-    const rid = backendRunRef.current;
-    if (rid) await resumeChatRun(rid);
-  }, [patchMessage]);
+    if (!activeId) return;
+    const slot = runsRef.current.get(activeId);
+    if (!slot) return;
+    slot.paused = false;
+    slot.resumeWaiters.splice(0).forEach((fn) => fn());
+    patchMessage(activeId, slot.msgId, (m) => ({
+      ...m,
+      run: m.run && {
+        ...m.run,
+        paused: false,
+        events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: 'Resumed by user', at: Date.now() }],
+      },
+    }));
+    if (slot.backendRunId) await resumeChatRun(slot.backendRunId);
+  }, [activeId, patchMessage]);
 
   const steer = useCallback(async (text: string) => {
     const clean = text.trim();
-    if (!clean) return false;
-    const target = activeRunTargetRef.current;
-    if (target) {
-      directorSteerRef.current.push(clean);
-      patchMessage(target.convId, target.msgId, (m) => ({
-        ...m,
-        run: m.run && {
-          ...m.run,
-          events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: `Steer queued: ${clean.slice(0, 80)}`, at: Date.now() }],
-        },
-      }));
-      return true;
-    }
-    const rid = backendRunRef.current;
-    if (!rid) return false;
-    return steerChatRun(rid, clean);
-  }, [patchMessage]);
+    if (!clean || !activeId) return false;
+    const slot = runsRef.current.get(activeId);
+    if (!slot) return false;
+    slot.steerQueue.push(clean);
+    patchMessage(activeId, slot.msgId, (m) => ({
+      ...m,
+      run: m.run && {
+        ...m.run,
+        events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: `Steer queued: ${clean.slice(0, 80)}`, at: Date.now() }],
+      },
+    }));
+    if (slot.backendRunId) return steerChatRun(slot.backendRunId, clean);
+    return true;
+  }, [activeId, patchMessage]);
 
   const resolveApproval = useCallback(
     async (convId: string, msgId: string, approvalId: string, approved: boolean, argumentsHash?: string) => {
       const target = conversations.find((c) => c.id === convId)?.messages.find((m) => m.id === msgId);
-      const rid = target?.run?.backendRunId || backendRunRef.current;
+      const rid = target?.run?.backendRunId || runsRef.current.get(convId)?.backendRunId;
       if (rid) {
         await approveChatRun(rid, { approvalId, argumentsHash, approved });
       }
@@ -593,6 +609,7 @@ export function useConversations() {
     conversations,
     active,
     streamingId,
+    streamingIds,
     select: setActiveId,
     newConversation: () => setActiveId(null),
     remove: (id: string) => {
