@@ -624,7 +624,12 @@ export async function runDirector(
         raw = asObject((await directorStep(input, signal, onThink)).result);
         if (parseCalls(raw).length || raw.done === true) break;
       } catch (e) {
-        if (signal.aborted || attempt === 1) throw e;
+        const msg = String((e as Error)?.message ?? '').toLowerCase();
+        const fatal =
+          signal.aborted ||
+          attempt === 1 ||
+          /400|401|403|denylist|not approved|unapproved|unavailable|api[_ ]key|missing/.test(msg);
+        if (fatal) throw e;
       }
     }
 

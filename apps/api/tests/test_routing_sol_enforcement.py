@@ -312,3 +312,51 @@ def test_databricks_without_base_url_fails_clearly() -> None:
         resolve_user_facing_primary("databricks", "databricks-gpt-oss-120b", settings, lambda *_: None)
     assert exc_info.value.code == "PROVIDER_UNAVAILABLE"
 
+
+@pytest.mark.asyncio
+async def test_adaptionlabs_omits_reasoning_effort_and_retries_on_400() -> None:
+    import json
+    import httpx
+    from hinaa_api.providers.openai_llm import OpenAILLMProvider
+
+    seen_payloads: list[dict] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        body = json.loads(req.content.decode("utf-8"))
+        seen_payloads.append(body)
+        if "reasoning_effort" in body:
+            return httpx.Response(400, json={"error": {"message": "unsupported reasoning_effort"}})
+        return httpx.Response(
+            200,
+            json={
+                "model": body.get("model"),
+                "choices": [{"message": {"content": '{"thought":"ok","plan":[],"calls":[],"done":true,"final":"hi"}'}}],
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+    orig_client = httpx.AsyncClient
+
+    def patched_client(*args, **kwargs):
+        kwargs["transport"] = transport
+        return orig_client(*args, **kwargs)
+
+    from unittest.mock import patch
+
+    p = OpenAILLMProvider(
+        "pt-test",
+        "deepseek-v4.1-flash-1017",
+        base_url="https://api.prod.adaptionlabs.ai/api/v1",
+        provider_id="adaptionlabs",
+    )
+    with patch("hinaa_api.providers.openai_llm.httpx.AsyncClient", side_effect=patched_client):
+        out = await p.complete_raw_agentic(
+            system_prompt="Reply JSON.",
+            user_prompt="hi",
+            max_tokens=1024,
+            reasoning_effort="medium",
+        )
+    assert '"done":true' in out
+    assert len(seen_payloads) == 1
+    assert "reasoning_effort" not in seen_payloads[0]
+

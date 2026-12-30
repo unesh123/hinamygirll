@@ -506,9 +506,9 @@ class OpenAILLMProvider:
                     "temperature": self._effective_temperature(0.2),
                     ("max_tokens" if use_max_tokens else "max_completion_tokens"): max_tokens,
                 }
-                effort = reasoning_effort or self._reasoning_effort_for_model(str(payload["model"]))
-                if effort:
-                    payload["reasoning_effort"] = effort
+                model_effort = self._reasoning_effort_for_model(str(payload["model"]))
+                if model_effort is not None:
+                    payload["reasoning_effort"] = reasoning_effort or model_effort
                 return payload
 
             if img_blocks:
@@ -529,9 +529,9 @@ class OpenAILLMProvider:
             if include_tools and tool_schemas:
                 payload["tools"] = tool_schemas
                 payload["tool_choice"] = choice_mode
-            effort = reasoning_effort or self._reasoning_effort_for_model(str(payload["model"]))
-            if effort:
-                payload["reasoning_effort"] = effort
+            model_effort = self._reasoning_effort_for_model(str(payload["model"]))
+            if model_effort is not None:
+                payload["reasoning_effort"] = reasoning_effort or model_effort
             return payload
 
         def _extract_native_decision(msg: dict[str, Any]) -> str:
@@ -579,9 +579,9 @@ class OpenAILLMProvider:
                 return content
             reasoning_raw = msg.get("reasoning") or msg.get("reasoning_content")
             if isinstance(reasoning_raw, str) and reasoning_raw.strip():
-                # Only salvage reasoning tokens if the model emitted an explicit <tool> or action JSON block;
+                # Only salvage reasoning tokens if the model emitted an explicit <tool> or structured JSON payload;
                 # never leak raw internal chain-of-thought prose as a final assistant reply.
-                if re.search(r"<\s*tool\b|\{\s*[\"']action[\"']\s*:", reasoning_raw, re.IGNORECASE):
+                if re.search(r"<\s*tool\b|\{\s*[\"'](?:action|calls|final|code)[\"']\s*:", reasoning_raw, re.IGNORECASE):
                     return reasoning_raw
             return ""
 
@@ -665,8 +665,14 @@ class OpenAILLMProvider:
         try:
             for key_idx in range(num_keys):
                 active_choice = req_choice if use_tools else "auto"
+                req_payload = _build_payload(use_vision, use_tools, active_choice)
                 async with _pooled_client() as client:
-                    response, data = await _send_req(client, _build_payload(use_vision, use_tools, active_choice))
+                    response, data = await _send_req(client, req_payload)
+                if "reasoning_effort" in req_payload and response.status_code in {400, 422}:
+                    # Gateway rejected reasoning_effort for this model; strip and retry once cleanly.
+                    retry_payload = {k: v for k, v in req_payload.items() if k != "reasoning_effort"}
+                    async with _pooled_client() as client:
+                        response, data = await _send_req(client, retry_payload)
                 if use_tools and active_choice == "required" and response.status_code in {400, 404, 415, 422, 501}:
                     # Gateway rejected tool_choice='required'; downgrade to 'auto' while keeping native tools.
                     active_choice = "auto"
@@ -1098,9 +1104,9 @@ class OpenAILLMProvider:
                 return content
             reasoning_raw = msg.get("reasoning") or msg.get("reasoning_content")
             if isinstance(reasoning_raw, str) and reasoning_raw.strip():
-                # Only salvage reasoning tokens if the model emitted an explicit <tool> or action JSON block;
+                # Only salvage reasoning tokens if the model emitted an explicit <tool> or structured JSON payload;
                 # never leak raw internal chain-of-thought prose as a final assistant reply.
-                if re.search(r"<\s*tool\b|\{\s*[\"']action[\"']\s*:", reasoning_raw, re.IGNORECASE):
+                if re.search(r"<\s*tool\b|\{\s*[\"'](?:action|calls|final|code)[\"']\s*:", reasoning_raw, re.IGNORECASE):
                     return reasoning_raw
             return ""
         if last_resp is not None:
