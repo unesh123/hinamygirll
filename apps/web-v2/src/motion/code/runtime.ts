@@ -1483,36 +1483,75 @@ export function hinaRuntime() {
       },
       card: (o: any = {}) => {
         const hw = (o.w ?? 2.2) / 2, hh = (o.h ?? 1.35) / 2;
-        const pos: V3 = o.pos ?? [0, 0, 0], rot: V3 = o.rot ?? [0, 0, 0];
-        const corners: V3[] = [[-hw, hh, 0], [hw, hh, 0], [hw, -hh, 0], [-hw, -hh, 0]].map((c) => vAdd(rotEuler(c as V3, rot[0], rot[1], rot[2]), pos));
-        const proj = corners.map((c) => project3d(cam, c[0], c[1], c[2]));
-        if (proj.some((p) => !p.visible)) return;
+        const pos: V3 = o.pos ?? [0, 0, 0];
+        const cp = project3d(cam, pos[0], pos[1], pos[2]);
+        if (!cp.visible) return;
+        const billboard = o.billboard !== false;
+        let proj: any[] = [];
+        let cw = 0, ch = 0, cx = cp.x, cy = cp.y;
+        if (billboard) {
+          cw = Math.max(48, (o.w ?? 2.2) * cp.scale);
+          ch = Math.max(30, (o.h ?? 1.35) * cp.scale);
+          proj = [
+            { x: cx - cw / 2, y: cy - ch / 2, z: cp.z },
+            { x: cx + cw / 2, y: cy - ch / 2, z: cp.z },
+            { x: cx + cw / 2, y: cy + ch / 2, z: cp.z },
+            { x: cx - cw / 2, y: cy + ch / 2, z: cp.z },
+          ];
+        } else {
+          const rot: V3 = o.rot ?? [0, 0, 0];
+          const corners: V3[] = [[-hw, hh, 0], [hw, hh, 0], [hw, -hh, 0], [-hw, -hh, 0]].map((c) => vAdd(rotEuler(c as V3, rot[0], rot[1], rot[2]), pos));
+          proj = corners.map((c) => project3d(cam, c[0], c[1], c[2]));
+          if (proj.some((p) => !p.visible)) return;
+          cx = (proj[0].x + proj[2].x) * 0.5;
+          cy = (proj[0].y + proj[2].y) * 0.5;
+          cw = Math.hypot(proj[1].x - proj[0].x, proj[1].y - proj[0].y);
+          ch = Math.hypot(proj[3].x - proj[0].x, proj[3].y - proj[0].y);
+          const area = Math.abs((proj[1].x - proj[0].x) * (proj[3].y - proj[0].y) - (proj[1].y - proj[0].y) * (proj[3].x - proj[0].x));
+          if (area < 900 || cw < 32 || ch < 20) return;
+        }
         const cz = (proj[0].z + proj[1].z + proj[2].z + proj[3].z) * 0.25;
         queue.push({
           depth: cz,
           draw: () => {
             ctx.save();
-            ctx.globalAlpha = o.alpha ?? 0.9;
+            ctx.globalAlpha = o.alpha ?? 0.92;
+            const accent = o.accent ?? kit.palette.accent;
+            ctx.beginPath();
+            if (billboard) {
+              const rad = Math.min(18, ch * 0.18);
+              const x0 = cx - cw / 2, y0 = cy - ch / 2;
+              ctx.moveTo(x0 + rad, y0);
+              ctx.lineTo(x0 + cw - rad, y0);
+              ctx.quadraticCurveTo(x0 + cw, y0, x0 + cw, y0 + rad);
+              ctx.lineTo(x0 + cw, y0 + ch - rad);
+              ctx.quadraticCurveTo(x0 + cw, y0 + ch, x0 + cw - rad, y0 + ch);
+              ctx.lineTo(x0 + rad, y0 + ch);
+              ctx.quadraticCurveTo(x0, y0 + ch, x0, y0 + ch - rad);
+              ctx.lineTo(x0, y0 + rad);
+              ctx.quadraticCurveTo(x0, y0, x0 + rad, y0);
+            } else {
+              ctx.moveTo(proj[0].x, proj[0].y);
+              for (let i = 1; i < 4; i++) ctx.lineTo(proj[i].x, proj[i].y);
+            }
+            ctx.closePath();
             if (o.glow) {
-              ctx.shadowColor = o.accent ?? kit.palette.accent;
+              ctx.shadowColor = accent;
               ctx.shadowBlur = o.glow;
             }
-            ctx.fillStyle = o.color ?? 'rgba(16, 20, 34, 0.82)';
-            ctx.beginPath();
-            ctx.moveTo(proj[0].x, proj[0].y);
-            for (let i = 1; i < 4; i++) ctx.lineTo(proj[i].x, proj[i].y);
-            ctx.closePath();
+            ctx.fillStyle = o.color ?? 'rgba(12, 16, 30, 0.84)';
             ctx.fill();
             ctx.shadowBlur = 0;
-            ctx.strokeStyle = o.border ?? (o.accent ?? kit.palette.accent);
+            ctx.strokeStyle = o.border ?? accent;
             ctx.lineWidth = o.borderWidth ?? 1.8;
             ctx.stroke();
+            ctx.clip();
             if (o.title) {
-              const cx = (proj[0].x + proj[2].x) * 0.5, cy = (proj[0].y + proj[2].y) * 0.5;
-              const pxW = Math.hypot(proj[1].x - proj[0].x, proj[1].y - proj[0].y);
-              const ts = clamp(pxW * 0.12, 11, 56);
-              text(String(o.title), cx, cy - (o.value ? ts * 0.55 : 0), { size: ts, weight: 700, color: kit.palette.ink });
-              if (o.value != null) text(String(o.value), cx, cy + ts * 0.72, { size: ts * 1.15, weight: 800, color: o.accent ?? kit.palette.accent });
+              const padW = cw * 0.82;
+              const ts = Math.min(clamp(ch * 0.22, 9, 28), fit(String(o.title), padW, 700, 'Space Grotesk', 0.04, 28));
+              const vs = o.value != null ? Math.min(clamp(ch * 0.34, 12, 40), fit(String(o.value), padW, 800, 'Space Grotesk', 0.01, 40)) : 0;
+              text(String(o.title), cx, cy - (o.value != null ? ch * 0.16 : 0), { size: ts, weight: 700, color: kit.palette.ink, tracking: 0.04 });
+              if (o.value != null) text(String(o.value), cx, cy + ch * 0.18, { size: vs, weight: 800, color: accent });
             }
             ctx.restore();
           },

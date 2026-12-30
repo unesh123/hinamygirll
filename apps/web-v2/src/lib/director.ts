@@ -10,9 +10,9 @@ import {
   type TaskProgress,
 } from '@/lib/agent';
 import { runCodingProject } from '@/lib/codingTool';
-import { execInProject, listProjectFiles, readProjectFile, writeProjectFile } from '@/lib/computerClient';
+import { editProjectFile, execInProject, grepProjectFiles, listProjectFiles, readProjectFile, writeProjectFile } from '@/lib/computerClient';
 import { callMcpTool, listMcpStatus } from '@/lib/mcpClient';
-import { createAutopilotSchedule, createBrowserTask, createMemory, getBrowserTask, searchMemories, type MemoryItem, type MemoryScope, type MemoryType } from '@/lib/platformClient';
+import { cancelDirectorRun, checkpointDirectorRun, createAutopilotSchedule, createBrowserTask, createDirectorRun, createMemory, getBrowserTask, searchMemories, type MemoryItem, type MemoryScope, type MemoryType } from '@/lib/platformClient';
 import { activateSkill, listActiveSkills, listResources, readResourceContent, verifySkillOutcome } from '@/lib/resourceClient';
 import { makeEdit, revealMove } from '@/lib/editTool';
 import { isVideoData, loadBrand, makeVideo, prepareMedia, type VideoMedia } from '@/lib/videoTool';
@@ -34,13 +34,13 @@ const TOOLS: ToolName[] = [
   'edit_video', 'motion_video', 'motion_title', 'storyboard', 'build_page', 'code_project',
   'list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill',
   'save_memory', 'recall_memory', 'schedule_autopilot',
-  'computer_files', 'computer_read', 'computer_write', 'computer_exec', 'mcp_status', 'mcp_call_tool',
+  'computer_files', 'computer_read', 'computer_write', 'computer_edit', 'computer_grep', 'computer_exec', 'mcp_status', 'mcp_call_tool',
   'browser_task', 'browser_task_status',
   'review', 'web_search', 'read_url', 'recall',
 ];
 const RESOURCE_TOOLS: ToolName[] = ['list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill'];
 const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot', 'browser_task', 'browser_task_status'];
-const COMPUTER_TOOLS: ToolName[] = ['computer_files', 'computer_read', 'computer_write', 'computer_exec', 'mcp_status', 'mcp_call_tool'];
+const COMPUTER_TOOLS: ToolName[] = ['computer_files', 'computer_read', 'computer_write', 'computer_edit', 'computer_grep', 'computer_exec', 'mcp_status', 'mcp_call_tool'];
 const WEB_TOOLS: ToolName[] = ['web_search', 'read_url', 'recall'];
 const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page' | 'code_project', ArtifactKind> = {
   edit_video: 'video',
@@ -182,6 +182,8 @@ function labelFor(tool: ToolName, args: Raw, artifacts: Artifact[]) {
   if (tool === 'computer_files') return `Listing workspace files (${str(args.project_id, 32) || 'active'})`;
   if (tool === 'computer_read') return `Reading ${str(args.path, 60) || 'file'} from workspace`;
   if (tool === 'computer_write') return `Writing ${str(args.path, 60) || 'file'} to workspace`;
+  if (tool === 'computer_edit') return `Editing ${str(args.path, 60) || 'file'} (surgical diff)`;
+  if (tool === 'computer_grep') return `Searching workspace for “${str(args.pattern, 40) || str(args.query, 40)}”`;
   if (tool === 'computer_exec') return `Running “${str(args.command, 50)}” in sandbox`;
   if (tool === 'mcp_status') return 'Checking connected MCP servers & tools';
   if (tool === 'mcp_call_tool') return `Calling MCP tool ${str(args.server, 24)}.${str(args.tool, 32)}`;
@@ -407,6 +409,27 @@ async function runComputerTool(tool: ToolName, args: Raw, projectId?: string, co
     return {
       summary: `Saved ${rel} (${content.length} chars) in “${pid}”`,
       notes: `computer_write [${pid}:${rel}]: wrote ${content.length} chars successfully.`,
+    };
+  }
+  if (tool === 'computer_edit') {
+    const rel = str(args.path, 300).trim();
+    const target = typeof args.target === 'string' ? args.target : '';
+    const replacement = typeof args.replacement === 'string' ? args.replacement : '';
+    if (!rel || !target) throw new Error('computer_edit requires path and exact target text.');
+    const res = await editProjectFile(pid, rel, target, replacement, Boolean(args.replace_all), conversationId);
+    return {
+      summary: `Patched ${res.path} (${res.replacements} replacement${res.replacements === 1 ? '' : 's'})`,
+      notes: `computer_edit [${pid}:${res.path}]: applied ${res.replacements} surgical edit(s); new size ${res.size_bytes}B.`,
+    };
+  }
+  if (tool === 'computer_grep') {
+    const q = (str(args.pattern, 200) || str(args.query, 200)).trim();
+    if (!q) throw new Error('computer_grep requires pattern.');
+    const res = await grepProjectFiles(pid, q, Boolean(args.regex), typeof args.limit === 'number' ? args.limit : 60);
+    const lines = res.matches.slice(0, 50).map((m) => `${m.path}:${m.line}: ${m.text}`);
+    return {
+      summary: `${res.total} match${res.total === 1 ? '' : 'es'} across ${res.files_scanned} file(s)`,
+      notes: `computer_grep [${pid}] /${q}/ (${res.total} matches):\n${untrusted(lines.join('\n') || '(no matches)')}`,
     };
   }
   const cmd = str(args.command, 600).trim();
@@ -713,6 +736,30 @@ export async function runDirector(
   const nextId = () => `a${++counter}`;
   update((a) => ({ ...a, startedAt: a.startedAt ?? Date.now() }));
 
+  // Create a durable server-side checkpointed Director run (best-effort so offline mode keeps working).
+  let durableRunId: string | null = null;
+  try {
+    const created = await createDirectorRun({
+      goal,
+      conversationId: scopeCtx?.conversationId,
+      projectId: scopeCtx?.projectId,
+      model,
+      maxSteps: MAX_STEPS,
+    });
+    durableRunId = created.runId;
+  } catch {
+    durableRunId = null;
+  }
+  const persistCheckpoint = (patch: Parameters<typeof checkpointDirectorRun>[1]) => {
+    if (!durableRunId) return;
+    void checkpointDirectorRun(durableRunId, patch).catch(() => {});
+  };
+  const onAbort = () => {
+    if (durableRunId) void cancelDirectorRun(durableRunId);
+  };
+  signal.addEventListener('abort', onAbort, { once: true });
+
+  try {
   for (let step = 1; step <= MAX_STEPS; step++) {
     if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
     const t0 = Date.now();
@@ -857,15 +904,36 @@ export async function runDirector(
       artifacts: snapshot,
       steps: a.steps.map((s) => (s.id === stepId ? { ...s, calls: s.calls.map((c, i) => ({ ...c, ...doneSteps[i] })) } : s)),
     }));
+    persistCheckpoint({
+      status: 'running',
+      currentStep: step,
+      plan,
+      log,
+      artifacts: snapshot.map(digest),
+    });
 
     if (raw.done === true && (!calls.length || step === MAX_STEPS)) {
       update((a) => ({ ...a, endedAt: Date.now(), plan: a.plan.map((p) => ({ ...p, done: true })) }));
-      return finalizeWithSkillAudit(str(raw.final, 12000) || 'Done.');
+      const finalOut = await finalizeWithSkillAudit(str(raw.final, 12000) || 'Done.');
+      persistCheckpoint({ status: 'completed', currentStep: step, plan: plan.map((p) => ({ ...p, done: true })), log, artifacts: snapshot.map(digest), final: finalOut });
+      return finalOut;
     }
   }
 
   update((a) => ({ ...a, endedAt: Date.now() }));
-  return finalizeWithSkillAudit(summary(artifacts.filter((a) => touched.has(a.id))));
+  const summaryOut = await finalizeWithSkillAudit(summary(artifacts.filter((a) => touched.has(a.id))));
+  persistCheckpoint({ status: 'completed', currentStep: MAX_STEPS, plan, log, artifacts: artifacts.filter((a) => touched.has(a.id)).map(digest), final: summaryOut });
+  return summaryOut;
+  } catch (err) {
+    if (signal.aborted) {
+      if (durableRunId) void cancelDirectorRun(durableRunId);
+    } else {
+      persistCheckpoint({ status: 'failed', error: String((err as Error)?.message ?? err).slice(0, 600), log });
+    }
+    throw err;
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
 }
 
 function summary(artifacts: Artifact[]) {

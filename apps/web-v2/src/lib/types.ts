@@ -203,6 +203,8 @@ export type ToolName =
   | 'computer_files'
   | 'computer_read'
   | 'computer_write'
+  | 'computer_edit'
+  | 'computer_grep'
   | 'computer_exec'
   | 'mcp_status'
   | 'mcp_call_tool'

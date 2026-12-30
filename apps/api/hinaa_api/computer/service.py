@@ -277,6 +277,92 @@ class PersistentComputerService:
             "content": text,
         }
 
+    def edit_file(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        project_id: str,
+        rel_path: str,
+        target: str,
+        replacement: str,
+        replace_all: bool = False,
+        conversation_id: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Exact surgical search/replace edit (Claude-Code style, avoids full-file rewrites)."""
+        if not target:
+            raise ValueError("Target text must be non-empty.")
+        current = self.read_file(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            rel_path=rel_path,
+        )
+        content = current["content"]
+        count = content.count(target)
+        if count == 0:
+            raise ValueError(f"Target string not found in '{rel_path}'. Read the file first and match exact whitespace.")
+        if count > 1 and not replace_all:
+            raise ValueError(
+                f"Target string matched {count} times in '{rel_path}'. Provide more surrounding context or set replace_all=true."
+            )
+        updated = content.replace(target, replacement) if replace_all else content.replace(target, replacement, 1)
+        saved = self.write_file(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            rel_path=rel_path,
+            content=updated,
+            conversation_id=conversation_id,
+        )
+        return {**saved, "replacements": count if replace_all else 1}
+
+    def grep_files(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        project_id: str,
+        pattern: str,
+        is_regex: bool = False,
+        max_results: int = 80,
+    ) -> dict[str, Any]:
+        """Fast scoped search across text files inside the project workspace."""
+        import re as _re
+
+        q = (pattern or "").strip()
+        if not q:
+            raise ValueError("Search pattern must be non-empty.")
+        flags = _re.IGNORECASE
+        compiled = _re.compile(q if is_regex else _re.escape(q), flags)
+        skip_dirs = {".git", "node_modules", "__pycache__", ".venv", "dist", "build"}
+        fdir = self._files_dir(tenant_id, user_id, project_id)
+        matches: list[dict[str, Any]] = []
+        files_scanned = 0
+        limit = max(1, min(200, int(max_results or 80)))
+        for p in sorted(fdir.rglob("*")):
+            if len(matches) >= limit:
+                break
+            if not p.is_file():
+                continue
+            rel_parts = p.relative_to(fdir).parts
+            if any(part in skip_dirs for part in rel_parts):
+                continue
+            if p.stat().st_size > 1_000_000:
+                continue
+            raw = p.read_bytes()
+            if b"\x00" in raw[:2048]:
+                continue
+            files_scanned += 1
+            text = raw.decode("utf-8", errors="replace")
+            rel_str = p.relative_to(fdir).as_posix()
+            for lineno, line in enumerate(text.splitlines(), start=1):
+                if compiled.search(line):
+                    matches.append({"path": rel_str, "line": lineno, "text": line[:240]})
+                    if len(matches) >= limit:
+                        break
+        return {"pattern": q, "files_scanned": files_scanned, "total": len(matches), "matches": matches}
+
     def delete_path(self, *, tenant_id: str, user_id: str, project_id: str, rel_path: str) -> dict[str, Any]:
         fdir = self._files_dir(tenant_id, user_id, project_id)
         target = self._resolve_file(fdir, rel_path)

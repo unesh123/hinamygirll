@@ -228,3 +228,69 @@ export async function getBrowserTask(taskId: string): Promise<BrowserTaskSummary
     'Get browser task',
   );
 }
+
+export interface DurableDirectorRun {
+  runId: string;
+  conversationId?: string | null;
+  projectId: string;
+  goal: string;
+  model?: string | null;
+  status: 'running' | 'paused' | 'interrupted' | 'completed' | 'failed' | 'cancelled';
+  resumable?: boolean;
+  currentStep: number;
+  maxSteps: number;
+  checkpointSeq: number;
+  error?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export async function createDirectorRun(input: {
+  goal: string;
+  conversationId?: string;
+  projectId?: string;
+  model?: string;
+  maxSteps?: number;
+}): Promise<DurableDirectorRun> {
+  const d = await jsonOrThrow<{ run: DurableDirectorRun }>(
+    await fetch(api('/api/v1/director/runs'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(input),
+    }),
+    'Create durable director run',
+  );
+  return d.run;
+}
+
+export async function checkpointDirectorRun(
+  runId: string,
+  patch: {
+    status?: DurableDirectorRun['status'];
+    currentStep?: number;
+    model?: string;
+    plan?: unknown[];
+    steps?: unknown[];
+    log?: string[];
+    artifacts?: unknown[];
+    final?: string;
+    error?: string;
+  },
+): Promise<DurableDirectorRun> {
+  const d = await jsonOrThrow<{ run: DurableDirectorRun }>(
+    await fetch(api(`/api/v1/director/runs/${encodeURIComponent(runId)}`), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(patch),
+    }),
+    'Checkpoint director run',
+  );
+  return d.run;
+}
+
+export async function cancelDirectorRun(runId: string): Promise<void> {
+  await fetch(api(`/api/v1/director/runs/${encodeURIComponent(runId)}/cancel`), {
+    method: 'POST',
+    headers: authHeaders(),
+  }).catch(() => {});
+}

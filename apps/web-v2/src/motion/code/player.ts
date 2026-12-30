@@ -92,24 +92,24 @@ function render(k, t, s) {
         emissive: 0.25,
       });
     }
-    // 3D floating telemetry glass cards
+    // 3D floating telemetry glass cards (billboarded inside safe vertical margins)
     w.card({
-      pos: [-2.45, 1.15 + Math.sin(t * 1.3) * 0.12, 0.6],
-      rot: [0, 0.38, 0],
-      w: 2.0,
-      h: 1.1,
+      pos: [-1.55, 1.35 + Math.sin(t * 1.3) * 0.12, 0.45],
+      w: 1.75,
+      h: 0.92,
       title: 'DEPTH ENGINE',
       value: '60 FPS',
       accent: '#38bdf8',
+      glow: 14,
     });
     w.card({
-      pos: [2.45, -0.75 + Math.cos(t * 1.3) * 0.12, 0.6],
-      rot: [0, -0.38, 0],
-      w: 2.0,
-      h: 1.1,
+      pos: [1.55, -1.05 + Math.cos(t * 1.3) * 0.12, 0.45],
+      w: 1.75,
+      h: 0.92,
       title: 'Z-SORT MESH',
       value: 'ACTIVE',
       accent: k.palette.accent,
+      glow: 14,
     });
   });
 
@@ -176,8 +176,7 @@ function render(k, t, s) {
     },
     {
       z: 1.32,
-      blur: 2.5,
-      alpha: 0.7,
+      alpha: 0.72,
       draw: () => k.particles(t, { count: 48, size: 4.5, speed: 50, color: '#ffdca8', glow: 12 }),
     },
   ]);

@@ -34,6 +34,14 @@ class FileWritePayload(BaseModel):
     conversation_id: Optional[str] = None
 
 
+class FileEditPayload(BaseModel):
+    path: str
+    target: str
+    replacement: str = ""
+    replace_all: bool = False
+    conversation_id: Optional[str] = None
+
+
 class MkdirPayload(BaseModel):
     path: str
 
@@ -132,6 +140,54 @@ async def write_project_file(project_id: str, request: Request, payload: FileWri
         return {"status": "ok", "file": saved}
     except InsufficientStorageError as exc:
         raise HTTPException(status_code=507, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.patch("/api/computer/projects/{project_id}/file")
+@router.patch("/v1/computer/projects/{project_id}/file")
+async def edit_project_file(project_id: str, request: Request, payload: FileEditPayload) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        saved = _svc(request).edit_file(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            rel_path=payload.path,
+            target=payload.target,
+            replacement=payload.replacement,
+            replace_all=payload.replace_all,
+            conversation_id=payload.conversation_id,
+        )
+        return {"status": "ok", "file": saved}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except InsufficientStorageError as exc:
+        raise HTTPException(status_code=507, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/computer/projects/{project_id}/grep")
+@router.get("/v1/computer/projects/{project_id}/grep")
+async def grep_project_files(
+    project_id: str,
+    request: Request,
+    q: str = Query(..., min_length=1),
+    regex: bool = Query(False),
+    limit: int = Query(80, ge=1, le=200),
+) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        res = _svc(request).grep_files(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            pattern=q,
+            is_regex=regex,
+            max_results=limit,
+        )
+        return {"status": "ok", **res}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

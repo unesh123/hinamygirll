@@ -129,6 +129,8 @@ Tools (each call runs in parallel with the others in the same step):
 - computer_files {{project_id?}}: lists files in HINA's Persistent Personal Computer workspace (defaults to active project).
 - computer_read {{path, project_id?}}: reads a file from HINA's Persistent Personal Computer workspace.
 - computer_write {{path, content, project_id?}}: writes/updates a real file in HINA's Persistent Personal Computer workspace.
+- computer_edit {{path, target, replacement, replace_all?, project_id?}}: applies an exact surgical search/replace patch inside a workspace file (prefer this over rewriting whole files!).
+- computer_grep {{pattern, regex?, limit?, project_id?}}: searches across text files in the workspace and returns exact path:line matches.
 - computer_exec {{command, project_id?}}: executes a command inside the workspace's isolated Docker sandbox and returns real exit_code, stdout, stderr, and backend receipt (fails closed if Docker is unavailable; never silently runs on host).
 - mcp_status {{}}: lists connected external MCP servers and their live discovered tools.
 - mcp_call_tool {{server, tool, arguments?}}: executes a discovered tool on an enabled trusted MCP server (untrusted servers fail closed with TOOL_CONFIRMATION_REQUIRED — never bypass).
@@ -157,7 +159,7 @@ Rules:
 8. Write thought as a short, first-person, present-tense narration of the next action.
 {_MOTION_CRAFT}
 Reply with JSON only, no prose, no code fences:
-{{"thought":string(1-2 sentences),"plan":[{{"title":string(<=70),"done":boolean}}](0-8 items),"calls":[{{"tool":"edit_video"|"motion_video"|"motion_title"|"storyboard"|"build_page"|"code_project"|"computer_files"|"computer_read"|"computer_write"|"computer_exec"|"mcp_status"|"mcp_call_tool"|"browser_task"|"browser_task_status"|"list_resources"|"read_resource"|"read_archive_file"|"list_skills"|"activate_skill"|"save_memory"|"recall_memory"|"schedule_autopilot"|"review"|"web_search"|"read_url"|"recall","args":object}}](0-5),"done":boolean,"final":string(Markdown, only when done)}}"""
+{{"thought":string(1-2 sentences),"plan":[{{"title":string(<=70),"done":boolean}}](0-8 items),"calls":[{{"tool":"edit_video"|"motion_video"|"motion_title"|"storyboard"|"build_page"|"code_project"|"computer_files"|"computer_read"|"computer_write"|"computer_edit"|"computer_grep"|"computer_exec"|"mcp_status"|"mcp_call_tool"|"browser_task"|"browser_task_status"|"list_resources"|"read_resource"|"read_archive_file"|"list_skills"|"activate_skill"|"save_memory"|"recall_memory"|"schedule_autopilot"|"review"|"web_search"|"read_url"|"recall","args":object}}](0-5),"done":boolean,"final":string(Markdown, only when done)}}"""
 
 _REVIEW_SYSTEM = f"""You are an exacting creative critic (senior motion designer, film director and web designer). Score the artifact 1-10 against the goal and professional craft standards.
 Be strict: 9-10 only for work a top studio would ship.
@@ -432,6 +434,20 @@ class VisualVerifyIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
     html: str = Field(..., min_length=10, max_length=150000)
     includeScreenshots: bool = False
+
+
+class RenderScriptMp4In(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    code: str = Field(..., min_length=20, max_length=80000)
+    title: str = Field(default="HINA STUDIO", max_length=80)
+    subtitle: str = Field(default="", max_length=160)
+    width: int = Field(default=1080, ge=320, le=1920)
+    height: int = Field(default=1920, ge=320, le=1920)
+    fps: int = Field(default=30, ge=12, le=60)
+    duration: float = Field(default=5.0, ge=1.0, le=60.0)
+    bpm: float = Field(default=120.0, ge=60.0, le=180.0)
+    audioStyle: str = Field(default="cinematic")
+    palette: dict[str, str] | None = None
 
 
 def _verify_page_desktop_and_mobile(html: str) -> tuple[dict[str, Any], list[tuple[str, bytes]]]:
@@ -864,6 +880,47 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"Visual browser check failed: {exc}") from exc
 
+    @router.post("/api/v1/motion/render-script-mp4")
+    @router.post("/v1/motion/render-script-mp4")
+    async def render_script_mp4(body: RenderScriptMp4In) -> Response:
+        """Render any HINA `render(k, t, s)` script server-side via headless Chromium + FFmpeg to verified bt709 MP4."""
+        from ..motion_code_mode.headless_mp4 import render_script_to_mp4_sync
+
+        safe_slug = re.sub(r"[^a-z0-9]+", "-", (body.title or "hina-motion").lower()).strip("-") or "hina-motion"
+        try:
+            with tempfile.TemporaryDirectory(prefix="hina_api_mp4_") as td:
+                out_path = Path(td) / f"{safe_slug}.mp4"
+                receipt = await asyncio.to_thread(
+                    render_script_to_mp4_sync,
+                    code=body.code,
+                    out_path=out_path,
+                    width=body.width,
+                    height=body.height,
+                    fps=body.fps,
+                    duration=body.duration,
+                    title=body.title,
+                    subtitle=body.subtitle,
+                    palette=body.palette,
+                    bpm=body.bpm,
+                    audio_style=body.audioStyle,
+                )
+                mp4_bytes = out_path.read_bytes()
+            return Response(
+                content=mp4_bytes,
+                media_type="video/mp4",
+                headers={
+                    "Content-Disposition": f'attachment; filename="{safe_slug}.mp4"',
+                    "X-HINA-Video-Width": str(receipt.get("width", body.width)),
+                    "X-HINA-Video-Height": str(receipt.get("height", body.height)),
+                    "X-HINA-Video-Duration": str(receipt.get("duration", body.duration)),
+                    "X-HINA-Color-Space": str(receipt.get("color_space") or "bt709"),
+                    "X-HINA-Audio-Channels": str(receipt.get("audio_channels", 0)),
+                    "X-HINA-Nonblank": "true" if receipt.get("nonblank_verified") else "false",
+                },
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Server-side MP4 render failed: {exc}") from exc
+
     @router.post("/api/v1/director/review")
     @router.post("/v1/director/review")
     async def director_review(body: DirectorReviewIn) -> dict[str, Any]:
@@ -1109,7 +1166,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                         await asyncio.wait_for(asyncio.shield(task), timeout=4.0)
                     except asyncio.TimeoutError:
                         elapsed += 4
-                        yield _sse_frame({"type": "progress", "phase": "writing", "chars": elapsed * 90})
+                        yield _sse_frame({"type": "progress", "phase": "writing", "chars": 0, "elapsedSeconds": elapsed})
                 raw = await task
                 parsed = _extract_json_obj(raw)
                 used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
@@ -1166,7 +1223,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                         await asyncio.wait_for(asyncio.shield(task), timeout=4.0)
                     except asyncio.TimeoutError:
                         elapsed += 4
-                        yield _sse_frame({"type": "progress", "phase": "writing", "chars": elapsed * 70})
+                        yield _sse_frame({"type": "progress", "phase": "writing", "chars": 0, "elapsedSeconds": elapsed})
                 raw = await task
                 parsed = _extract_json_obj(raw)
                 used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")

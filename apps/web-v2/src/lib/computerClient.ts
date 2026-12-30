@@ -159,6 +159,40 @@ export async function writeProjectFile(projectId: string, path: string, content:
   );
 }
 
+export async function editProjectFile(
+  projectId: string,
+  path: string,
+  target: string,
+  replacement: string,
+  replaceAll = false,
+  conversationId?: string | null,
+): Promise<{ path: string; size_bytes: number; replacements: number }> {
+  const d = await jsonOrThrow<{ file: { path: string; size_bytes: number; replacements: number } }>(
+    await fetch(api(`/v1/computer/projects/${encodeURIComponent(projectId)}/file`), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ path, target, replacement, replace_all: replaceAll, conversation_id: conversationId || undefined }),
+    }),
+    'Edit file',
+  );
+  return d.file;
+}
+
+export async function grepProjectFiles(
+  projectId: string,
+  query: string,
+  regex = false,
+  limit = 60,
+): Promise<{ files_scanned: number; total: number; matches: { path: string; line: number; text: string }[] }> {
+  const qs = new URLSearchParams({ q: query, regex: regex ? 'true' : 'false', limit: String(limit) });
+  return jsonOrThrow(
+    await fetch(api(`/v1/computer/projects/${encodeURIComponent(projectId)}/grep?${qs.toString()}`), {
+      headers: authHeaders(),
+    }),
+    'Grep project files',
+  );
+}
+
 export async function deleteProjectFile(projectId: string, path: string): Promise<void> {
   await jsonOrThrow(
     await fetch(api(`/v1/computer/projects/${encodeURIComponent(projectId)}/file?path=${encodeURIComponent(path)}`), {
