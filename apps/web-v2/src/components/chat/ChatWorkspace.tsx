@@ -113,7 +113,7 @@ export default function ChatWorkspace({ api, provider, onOpenMotion, onOpenCinem
       } else if (id === 'motion') onOpenMotion(clean || 'HINA');
       else if (id === 'cinema') onOpenCinema(clean);
       else if (id === 'memory' || id === 'autopilot') setPlatformOpen(true);
-      else if (id === 'deep' || id === 'balanced' || id === 'fast') setDepth(id);
+      else if (id === 'persistent' || id === 'max' || id === 'ultra' || id === 'deep' || id === 'balanced' || id === 'fast') setDepth(id);
       else if (id === 'new') api.newConversation();
       else if (id === 'theme') onToggleTheme();
     },

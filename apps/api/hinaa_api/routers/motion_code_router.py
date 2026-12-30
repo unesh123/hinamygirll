@@ -400,6 +400,8 @@ class MotionCodeStepIn(BaseModel):
     brand: dict[str, Any] | None = None
     reference: dict[str, Any] | None = None
     review: dict[str, Any] | None = None
+    depth: str | None = Field(default=None, max_length=24)
+    variantSeed: int | None = Field(default=None, ge=0, le=99)
     model: str | None = None
 
 
@@ -444,8 +446,9 @@ class DirectorStepIn(BaseModel):
     activeMemories: list[dict[str, Any]] = Field(default_factory=list)
     conversationId: str | None = None
     projectId: str | None = None
-    step: int = Field(default=1, ge=1, le=20)
-    maxSteps: int = Field(default=8, ge=1, le=20)
+    step: int = Field(default=1, ge=1, le=500)
+    maxSteps: int = Field(default=12, ge=1, le=500)
+    depth: str | None = Field(default=None, max_length=24)
     model: str | None = None
 
 
@@ -730,14 +733,30 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                 f"{', '.join(f'{t:.2f}s' for t in rev_times)}. Inspect them closely and return score, issues, done, and the improved script."
             )
 
+        from ..depth_profiles import get_depth_profile
         from ..memory.auto_learn import capture_review_lessons, format_lessons_block, record_auto_lesson
+        from ..memory.shot_examples import format_examples_block, save_shot_example
         from ..skills_registry import load_craft_skills_for_task
 
-        skills_block = load_craft_skills_for_task("motion", query=body.prompt or title, max_chars=7500)
-        lessons_block = format_lessons_block(body.prompt or title, k=4)
-        user_prompt = "\n\n".join(parts) + skills_block + lessons_block
+        profile = get_depth_profile(body.depth)
+        aspect_hint = "9:16" if height > width else ("1:1" if width == height else "16:9")
+        skills_block = load_craft_skills_for_task("motion", query=body.prompt or title, max_chars=profile.skill_budget_chars)
+        lessons_block = format_lessons_block(body.prompt or title, k=profile.lessons_k)
+        examples_block = format_examples_block(body.prompt or title, aspect=aspect_hint, k=profile.examples_k)
+        variant_note = ""
+        if body.variantSeed:
+            styles = [
+                "Use bold asymmetric editorial typography with crisp negative space and razor-sharp snap cuts.",
+                "Use kinetic layered depth planes, warm halation bloom, and rhythmic spring-overshoot choreography.",
+                "Use poster-scale contrast typography with high-energy beat-synced whip-pan transitions and geometric motifs.",
+                "Use moody cinema lighting cones, delicate film grain, and emotional slow-burn mask-wipe reveals.",
+                "Use avant-garde Swiss grid typography with dramatic scale jumps and counter-scrolling accent bars.",
+            ]
+            variant_note = f"\n\nCANDIDATE VARIANT #{body.variantSeed} DIRECTION: {styles[(body.variantSeed - 1) % len(styles)]}"
+        user_prompt = "\n\n".join(parts) + variant_note + examples_block + skills_block + lessons_block
         images = [*ref_imgs, *rev_imgs] or None
-        effort = "low" if body.error else "high"
+        effort = "low" if body.error else profile.effort
+        motion_max_tokens = profile.motion_max_tokens
         req_model = body.model or resolved_model
 
         async def _stream():
@@ -759,7 +778,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             _llm_kwargs: dict[str, Any] = {
                 "system_prompt": _MOTION_CODE_SYSTEM,
                 "user_prompt": user_prompt,
-                "max_tokens": 24000,
+                "max_tokens": motion_max_tokens,
                 "images": images,
                 "reasoning_effort": effort,
             }
@@ -824,6 +843,15 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                         topic="motion-code-repair",
                         failure_pattern=f"Motion script render error: {str(body.error)[:220]}",
                         fix_pattern=f"Patched script cleanly: {str(parsed.get('summary') or 'validated render(k,t,s) function')[:200]}",
+                    )
+                if review and isinstance(parsed.get("score"), (int, float)) and float(parsed["score"]) >= 8.5:
+                    save_shot_example(
+                        title=str(parsed.get("title") or title or "Verified Shot"),
+                        prompt=body.prompt or "",
+                        code=code_str,
+                        qa_score=float(parsed["score"]),
+                        aspect=aspect_hint,
+                        duration=float(parsed.get("duration") or duration),
                     )
                 yield _sse_frame({"type": "model", "id": used_model, "requested": req_model, "fallback": False, "vision": True})
                 yield _sse_frame({"type": "result", "result": parsed, "model": used_model, "served": used_model})
@@ -946,13 +974,25 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
         ]
         user_prompt = build_director_user_prompt(body, resolved_skills)
         # Automatic Self-Learning: capture user corrections & retrieve relevant past lessons via FTS5.
+        from ..depth_profiles import get_depth_profile
         from ..memory.auto_learn import capture_user_feedback_lesson, format_lessons_block
         from ..skills_registry import builtin_skills_catalog_line
 
+        dir_profile = get_depth_profile(body.depth)
         if last_user_txt:
             capture_user_feedback_lesson(last_user_txt)
-        lesson_suffix = format_lessons_block(last_user_txt or "video build animation", k=4)
-        effective_system = _DIRECTOR_SYSTEM + builtin_skills_catalog_line() + lesson_suffix
+        lesson_suffix = format_lessons_block(last_user_txt or "video build animation", k=dir_profile.lessons_k)
+        depth_suffix = (
+            f"\n\nEXECUTION DEPTH: {dir_profile.id.upper()} "
+            f"(maxSteps={body.maxSteps}, qaTarget={dir_profile.qa_target}/10, bestOfN={dir_profile.best_of_n}, "
+            f"maxRebuilds={dir_profile.max_rebuilds}). "
+            + (
+                "PERSISTENT/DEEP MODE ACTIVE: Do NOT rush or declare done early. Plan thoroughly, verify every artifact with tools, inspect rendered output, and keep refining until quality meets or exceeds the QA target or you hit a real blocker."
+                if dir_profile.id in {"ultra", "max", "persistent"}
+                else "Keep work thorough, honest, and verified."
+            )
+        )
+        effective_system = _DIRECTOR_SYSTEM + builtin_skills_catalog_line() + lesson_suffix + depth_suffix
 
         async def _stream():
             yield _sse_frame({"type": "model", "id": resolved_model, "skillsUsed": skills_used_receipt})
@@ -967,8 +1007,8 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             _llm_kwargs: dict[str, Any] = {
                 "system_prompt": effective_system,
                 "user_prompt": user_prompt,
-                "max_tokens": 12000,
-                "reasoning_effort": "high",
+                "max_tokens": dir_profile.director_max_tokens,
+                "reasoning_effort": dir_profile.effort,
             }
             if "on_reasoning_delta" in _inspect.signature(llm.complete_raw_agentic).parameters:
                 _llm_kwargs["on_reasoning_delta"] = _emit_think
@@ -1416,5 +1456,42 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                 yield _sse_frame({"type": "error", "message": str(exc)})
 
         return StreamingResponse(_stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @router.get("/api/v1/motion/examples")
+    @router.get("/v1/motion/examples")
+    async def get_motion_examples(q: str | None = None, aspect: str | None = None, limit: int = 20) -> dict[str, Any]:
+        from ..memory.shot_examples import list_shot_examples, retrieve_shot_examples
+
+        if q and q.strip():
+            items = retrieve_shot_examples(q.strip(), aspect=aspect, k=max(1, min(12, int(limit))))
+        else:
+            items = list_shot_examples(limit=limit)
+        return {"examples": items, "count": len(items)}
+
+    @router.post("/api/v1/motion/examples")
+    @router.post("/v1/motion/examples")
+    async def post_motion_example(body: dict[str, Any]) -> dict[str, Any]:
+        from ..memory.shot_examples import save_shot_example
+
+        saved = save_shot_example(
+            title=str(body.get("title") or "Verified Shot"),
+            prompt=str(body.get("prompt") or ""),
+            code=str(body.get("code") or ""),
+            qa_score=float(body.get("qaScore") or 0),
+            aspect=str(body.get("aspect") or "9:16"),
+            duration=float(body.get("duration") or 10.0),
+            anim_type=str(body.get("animType") or "kinetic"),
+            energy=str(body.get("energy") or "medium"),
+            tags=str(body.get("tags") or ""),
+        )
+        return {"saved": bool(saved), "example": saved}
+
+    @router.get("/api/v1/depth-profiles")
+    @router.get("/v1/depth-profiles")
+    async def get_depth_profiles() -> dict[str, Any]:
+        from dataclasses import asdict
+        from ..depth_profiles import DEPTH_PROFILES
+
+        return {"profiles": {k: asdict(v) for k, v in DEPTH_PROFILES.items()}}
 
     return router

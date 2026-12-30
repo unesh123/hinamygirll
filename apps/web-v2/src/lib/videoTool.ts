@@ -1,8 +1,9 @@
 ﻿import type { StageImage } from '@/components/motion/code/CodeStage';
 import { webBrand, writeMotionCode, type BrandKit, type MotionCode, type MotionCodeInput, type ModelUse, type TaskProgress } from '@/lib/agent';
 import { assetFile, getStoredOrRemoteAsset } from '@/lib/assetStore';
+import { getDepthProfile } from '@/lib/depth';
 import type { EditProject } from '@/lib/editTool';
-import type { Artifact, Attachment } from '@/lib/types';
+import type { Artifact, Attachment, Depth } from '@/lib/types';
 import { analyzeAudio, beatGrid, type ProceduralAudioPreset } from '@/motion/audio';
 import { brandFonts, brandImages, guessKind, imageSize, imagesToData, sized, stageBrand, type ImageData } from '@/motion/code/assets';
 import { testRender } from '@/motion/code/headless';
@@ -50,8 +51,6 @@ export interface VideoMedia {
 }
 
 type Raw = Record<string, unknown>;
-const MAX_REPAIRS = 2;
-const MAX_REVIEWS = 3;
 const FRAMES = 8;
 const FALLBACK = { bg: '#0b0b0d', ink: '#f4f3ef', accent: '#ff5a36' };
 
@@ -127,6 +126,7 @@ interface Options {
   prev?: Artifact;
   model: string;
   visionModel: string | null;
+  depth?: Depth;
   media: VideoMedia;
   brand: { kit: BrandKit; images: StageImage[] } | null;
   signal: AbortSignal;
@@ -139,6 +139,9 @@ const str = (v: unknown, n = 4000) => (typeof v === 'string' ? v.slice(0, n) : '
 
 /** Writes a Code-mode animation, test-renders it, repairs errors, then watches its own frames and polishes it. */
 export async function makeVideo(o: Options): Promise<{ summary: string; data: VideoData; score?: number }> {
+  const profile = getDepthProfile(o.depth);
+  const MAX_REPAIRS = profile.maxRepairs;
+  const MAX_REVIEWS = profile.maxReviews;
   const prevData = isVideoData(o.prev?.data) ? o.prev.data : null;
   const kit = o.brand?.kit ?? prevData?.kit ?? null;
   const images = [...(o.brand?.images ?? []), ...o.media.images].slice(0, 12);
@@ -183,6 +186,7 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
     images: images.map((im, i) => ({ name: im.name, kind: im.kind, width: sizes[i][0], height: sizes[i][1] })),
     brand,
     reference: ref ? { brief: referenceBrief(ref, null), frames: ref.frames } : undefined,
+    depth: profile.id,
     model: writer,
   };
   const progress = (p: TaskProgress) => p.chars && o.onChars(p.chars);
@@ -199,11 +203,59 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
   };
   const test = (code: string) => testRender({ code, comp, images, brand, fonts, times: times(), audio: grid }, o.signal);
 
-  o.status(prevData ? 'Rewriting the animation script' : 'Writing the animation script');
-  let out = await write({});
-  adopt(out);
-  o.status('Test-rendering the script');
-  let run = await test(out.code);
+  const bestOfN = !prevData && profile.bestOfN > 1 ? profile.bestOfN : 1;
+  let out: MotionCode;
+  let run: Awaited<ReturnType<typeof test>>;
+  let winnerNote = '';
+  if (bestOfN > 1) {
+    o.status(`Generating ${bestOfN} diverse candidates (${profile.label} best-of-${bestOfN})`);
+    const seeds = Array.from({ length: bestOfN }, (_, idx) => idx + 1);
+    const candidates: { seed: number; out: MotionCode; run: Awaited<ReturnType<typeof test>>; qaScore: number }[] = [];
+    for (let i = 0; i < seeds.length; i += 3) {
+      const batch = seeds.slice(i, i + 3);
+      const settled = await Promise.allSettled(
+        batch.map(async (seed) => {
+          const candOut = await write({ variantSeed: seed });
+          const candRun = await testRender({
+            code: candOut.code,
+            comp: { ...comp, title: candOut.title || comp.title, duration: candOut.duration ?? comp.duration, palette: candOut.palette ?? comp.palette },
+            images,
+            brand,
+            fonts,
+            times: times(),
+            audio: grid,
+          }, o.signal);
+          if (candRun.error) return null;
+          const qa = await scoreCapturedFrames(candRun.frames).catch(() => null);
+          return { seed, out: candOut, run: candRun, qaScore: qa?.overall ?? 7.0 };
+        }),
+      );
+      for (const s of settled) {
+        if (s.status === 'fulfilled' && s.value) candidates.push(s.value);
+      }
+      if (o.signal.aborted) throw new DOMException('Stopped', 'AbortError');
+    }
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => b.qaScore - a.qaScore);
+      const win = candidates[0];
+      out = win.out;
+      run = win.run;
+      adopt(out);
+      winnerNote = `best-of-${bestOfN} winner #${win.seed} (QA ${win.qaScore.toFixed(1)}/10)`;
+      o.status(`Selected ${winnerNote} · entering polish rounds`);
+    } else {
+      out = await write({});
+      adopt(out);
+      o.status('Test-rendering the script');
+      run = await test(out.code);
+    }
+  } else {
+    o.status(prevData ? 'Rewriting the animation script' : 'Writing the animation script');
+    out = await write({});
+    adopt(out);
+    o.status('Test-rendering the script');
+    run = await test(out.code);
+  }
   for (let i = 1; run.error && i <= MAX_REPAIRS; i++) {
     o.status(`Fixing a render error (attempt ${i} of ${MAX_REPAIRS})`);
     out = await write({ code: out.code, error: run.error.message, line: run.error.line });
@@ -216,10 +268,10 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
   let issues: string[] = [];
   let frames = run.frames;
   for (let round = 1; canSee && round <= MAX_REVIEWS; round++) {
-    o.status(`Measuring & scoring rendered frames · round ${round}`);
+    o.status(`Measuring & scoring rendered frames · round ${round}/${MAX_REVIEWS}`);
     const qa = await scoreCapturedFrames(frames).catch(() => null);
     const qaNotes = qa && !qa.pass
-      ? `\n\nDETERMINISTIC VISUAL QA (overall ${qa.overall}/10, pass=${qa.pass}, categories=${JSON.stringify(qa.categories)}):\n`
+      ? `\n\nDETERMINISTIC VISUAL QA (overall ${qa.overall}/10, target=${profile.qaTarget}/10, pass=${qa.pass}, categories=${JSON.stringify(qa.categories)}):\n`
         + qa.findings.slice(0, 6).map((f) => `- t=${f.t.toFixed(2)}s [${f.category} ${f.score}/10] ${f.metric}=${JSON.stringify(f.value)} target=${JSON.stringify(f.target)} fix=${JSON.stringify(f.fix)}`).join('\n')
       : '';
     const rev = await write({
@@ -233,8 +285,8 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
       ...(qa?.findings.slice(0, 3).map((f) => `t=${f.t.toFixed(2)}s [${f.category} ${f.score}/10]: ${f.metric}`) ?? []),
       ...rev.issues,
     ].slice(0, 6);
-    if ((qa?.pass !== false && (rev.done || (score ?? 0) >= 8.5)) || rev.code === out.code || round === MAX_REVIEWS) break;
-    o.status(`Polishing from deterministic QA notes · round ${round}`);
+    if ((qa?.pass !== false && (rev.done || (score ?? 0) >= profile.qaTarget)) || rev.code === out.code || round === MAX_REVIEWS) break;
+    o.status(`Polishing from deterministic QA notes · round ${round}/${MAX_REVIEWS}`);
     const prevComp = comp;
     adopt(rev);
     const next = await test(rev.code);
@@ -244,6 +296,31 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
     }
     out = rev;
     frames = next.frames;
+  }
+
+  // Compound quality over time: save verified high-scoring shots (QA >= 8.5) into the Shot Example Library.
+  if (typeof score === 'number' && score >= 8.5) {
+    void (async () => {
+      try {
+        const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+        const baseUrl = getBackendUrl();
+        if (!baseUrl) return;
+        await fetch(`${baseUrl}/api/v1/motion/examples`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({
+            title: comp.title,
+            prompt: str(o.args.prompt) || o.goal,
+            code: out.code,
+            qaScore: score,
+            aspect,
+            duration: comp.duration,
+          }),
+        });
+      } catch {
+        /* non-fatal */
+      }
+    })();
   }
 
   const data: VideoData = {
@@ -266,6 +343,6 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
     model: use,
   };
   const soundBit = audioName ? `synced to ${audioName}` : audioPreset !== 'none' ? `${audioPreset} stereo score` : 'silent';
-  const bits = [`${comp.duration}s ${aspect}`, soundBit, images.length ? `${images.length} image${images.length > 1 ? 's' : ''}` : '', ref ? 'matched to your reference' : '', kit ? `${kit.name || 'brand'} palette and fonts` : ''].filter(Boolean);
+  const bits = [`${comp.duration}s ${aspect}`, soundBit, winnerNote, images.length ? `${images.length} image${images.length > 1 ? 's' : ''}` : '', ref ? 'matched to your reference' : '', kit ? `${kit.name || 'brand'} palette and fonts` : ''].filter(Boolean);
   return { summary: `${comp.title} · ${bits.join(' · ')}`, data, score };
 }

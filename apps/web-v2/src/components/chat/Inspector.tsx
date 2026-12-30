@@ -4,6 +4,7 @@ import { extractCodeBlocks } from '@/components/chat/Markdown';
 import CodeBlock from '@/components/chat/CodeBlock';
 import SourcesView from '@/components/chat/SourcesView';
 import { RunPipeline, statusColor, statusLabel } from '@/components/chat/RunPipeline';
+import { getDepthProfile } from '@/lib/depth';
 import type { ArtifactRecord, Message, Run } from '@/lib/types';
 
 type Tab = 'run' | 'artifacts' | 'sources';
@@ -21,10 +22,11 @@ function RunView({ run }: { run: Run }) {
   const claims = run.events.filter((e) => e.kind === 'ledger' && e.claim).map((e) => e.claim!);
   const renderEv = [...run.events].reverse().find((e) => e.kind === 'render' && e.render)?.render;
 
+  const dp = getDepthProfile(run.depth);
   const stats: [string, string][] = [
     ['Status', run.paused && run.status === 'running' ? 'Paused' : statusLabel[run.status]],
     ['Model', run.model],
-    ['Depth', run.depth],
+    ['Depth', `${dp.label} (${dp.maxSteps}st · Bo${dp.bestOfN})`],
     ['Duration', `${dur.toFixed(2)}s`],
     ['Stream frames', String(run.chunks)],
     ['Tokens in / out', usage ? `${usage.input} / ${usage.output}` : '—'],

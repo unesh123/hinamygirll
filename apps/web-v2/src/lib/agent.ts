@@ -1015,6 +1015,7 @@ export interface AgentStepInput {
   console: string[];
   step: number;
   maxSteps: number;
+  depth?: Depth;
   model: string;
 }
 
@@ -1109,6 +1110,7 @@ export interface DirectorInput {
   projectId?: string;
   step: number;
   maxSteps: number;
+  depth?: Depth;
   model: string;
 }
 
@@ -1132,6 +1134,8 @@ export interface MotionCodeInput {
   brand?: { name: string; tagline: string; headlines: string[]; url: string; fonts: { display: string | null; body: string | null } } | null;
   reference?: { brief: string; frames: { t: number; url: string }[] };
   review?: { round: number; frames: { t: number; url: string }[] };
+  depth?: Depth;
+  variantSeed?: number;
   model: string;
 }
 

@@ -183,8 +183,8 @@ class BuildAgentStepIn(BaseModel):
     plan: list[dict[str, Any]] = Field(default_factory=list)
     log: list[str] = Field(default_factory=list)
     console: list[str] = Field(default_factory=list)
-    step: int = Field(default=1, ge=1, le=200)
-    maxSteps: int = Field(default=8, ge=1, le=200)
+    step: int = Field(default=1, ge=1, le=500)
+    maxSteps: int = Field(default=8, ge=1, le=500)
     model: str | None = None
 
 

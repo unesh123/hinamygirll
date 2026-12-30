@@ -113,7 +113,7 @@ class DirectorRunStore:
             "resumable": False,
             "bootId": self._boot_id,
             "currentStep": 0,
-            "maxSteps": max(1, min(30, int(max_steps or 10))),
+            "maxSteps": max(1, min(500, int(max_steps or 10))),
             "plan": [],
             "steps": [],
             "log": [],
@@ -264,7 +264,7 @@ class CreateDirectorRunIn(BaseModel):
     conversationId: str | None = None
     projectId: str | None = None
     model: str | None = None
-    maxSteps: int = Field(default=10, ge=1, le=30)
+    maxSteps: int = Field(default=10, ge=1, le=500)
 
 
 class CheckpointDirectorRunIn(BaseModel):

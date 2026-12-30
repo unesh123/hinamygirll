@@ -235,6 +235,7 @@ export function useConversations() {
                 pushEvent({ kind: 'stage', stage, detail, at: Date.now() });
               },
             },
+            depth,
           );
           pushEvent({ kind: 'stage', stage: 'completed', at: Date.now() });
           patchMessage(convId, assistantId, (m) => ({

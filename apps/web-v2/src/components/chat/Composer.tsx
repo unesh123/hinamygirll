@@ -3,6 +3,7 @@ import { ArrowUp, Bot, Mic, MicOff, Paperclip, Pause, Play, Square } from 'lucid
 import { AttachmentChip, pendingAttachment, processAttachment } from '@/components/chat/attachments';
 import ModelPicker from '@/components/chat/ModelPicker';
 import type { ProviderStatus } from '@/lib/agent';
+import { DEPTH_OPTIONS, getDepthProfile } from '@/lib/depth';
 import type { Attachment, Depth } from '@/lib/types';
 
 export interface SlashCommand {
@@ -20,18 +21,17 @@ export const SLASH: SlashCommand[] = [
   { id: 'cinema', label: '/cinema', hint: 'Open a film brief in HINA Cinema', takesArg: true },
   { id: 'memory', label: '/memory', hint: 'Open Long-Term Memory & Autopilot Hub' },
   { id: 'autopilot', label: '/autopilot', hint: 'Schedule recurring background work' },
-  { id: 'deep', label: '/deep', hint: 'Maximum reasoning, longest answers' },
-  { id: 'balanced', label: '/balanced', hint: 'Default response depth' },
-  { id: 'fast', label: '/fast', hint: 'Short, quick answers' },
+  { id: 'persistent', label: '/persistent', hint: '240 steps · checkpointed · best-of-5 · QA 9.5 (high token use)' },
+  { id: 'max', label: '/max', hint: '96 steps · best-of-5 · 8 reviews · QA 9.3 (high token use)' },
+  { id: 'ultra', label: '/ultra', hint: '48 steps · best-of-3 · 5 reviews · QA 9.0 (high token use)' },
+  { id: 'deep', label: '/deep', hint: 'High reasoning · 24 steps · 3 reviews · QA 8.5' },
+  { id: 'balanced', label: '/balanced', hint: 'Default · 12 steps · 2 reviews' },
+  { id: 'fast', label: '/fast', hint: 'Quick pass · 6 steps · 1 review' },
   { id: 'new', label: '/new', hint: 'Start a new session' },
   { id: 'theme', label: '/theme', hint: 'Toggle light and dark' },
 ];
 
-const DEPTHS: { id: Depth; label: string }[] = [
-  { id: 'fast', label: 'Fast' },
-  { id: 'balanced', label: 'Balanced' },
-  { id: 'deep', label: 'Deep' },
-];
+const DEPTHS = DEPTH_OPTIONS;
 
 type SpeechCtor = new () => {
   continuous: boolean;
@@ -264,6 +264,11 @@ export default function Composer(p: Props) {
 
       {fileError && <div className="px-4 text-xs text-err">{fileError}</div>}
       {steerAck && p.streaming && <div className="px-4 pt-1 text-[11.5px] font-medium text-accent">{steerAck} — HINA will apply it on the next step.</div>}
+      {!film && getDepthProfile(p.depth).highCost && (
+        <div className="px-4 pt-1 text-[11px] text-amber-400/90">
+          {getDepthProfile(p.depth).label}: {getDepthProfile(p.depth).maxSteps} steps · best-of-{getDepthProfile(p.depth).bestOfN} · QA target {getDepthProfile(p.depth).qaTarget}/10 · high token/API usage (Pause/Stop anytime).
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-1">
         <div className="flex min-w-0 flex-1 items-center gap-0.5">
@@ -297,18 +302,29 @@ export default function Composer(p: Props) {
             Agent
           </button>
 
-          <div className="hidden items-center rounded-md bg-line/[0.05] p-0.5 sm:flex" role="radiogroup" aria-label="Response depth">
-            {DEPTHS.map((d) => (
-              <button
-                key={d.id}
-                role="radio"
-                aria-checked={p.depth === d.id}
-                onClick={() => p.setDepth(d.id)}
-                className={`rounded px-2 py-1 text-xs transition-colors duration-[120ms] ${p.depth === d.id ? 'bg-surface text-ink shadow-sm' : 'text-faint hover:text-dim'}`}
-              >
-                {d.label}
-              </button>
-            ))}
+          <div className="hidden items-center gap-0.5 overflow-x-auto rounded-md bg-line/[0.05] p-0.5 sm:flex" role="radiogroup" aria-label="Response depth">
+            {DEPTHS.map((d) => {
+              const active = p.depth === d.id;
+              const tierCls = active
+                ? d.persistent
+                  ? 'bg-amber-500/20 text-amber-300 shadow-sm'
+                  : d.highCost
+                    ? 'bg-accent/20 text-accent shadow-sm'
+                    : 'bg-surface text-ink shadow-sm'
+                : 'text-faint hover:text-dim';
+              return (
+                <button
+                  key={d.id}
+                  role="radio"
+                  aria-checked={active}
+                  title={d.hint}
+                  onClick={() => p.setDepth(d.id)}
+                  className={`shrink-0 rounded px-1.5 py-1 text-[11.5px] font-medium transition-colors duration-[120ms] ${tierCls}`}
+                >
+                  {d.shortLabel}
+                </button>
+              );
+            })}
           </div>
           </>}
         </div>

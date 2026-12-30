@@ -36,10 +36,15 @@ from ..routing_policy import (
 
 logger = logging.getLogger(__name__)
 
+from ..depth_profiles import DepthTier
+
 _DEPTH_TO_EFFORT: dict[str, Literal["low", "medium", "high"]] = {
     "fast": "low",
     "balanced": "medium",
     "deep": "high",
+    "ultra": "high",
+    "max": "high",
+    "persistent": "high",
 }
 
 _VERIFY_TOOL_NAMES = {
@@ -94,7 +99,7 @@ class ChatV2Request(BaseModel):
         validation_alias=AliasChoices("model", "brainModel"),
     )
     providerMode: str | None = None
-    depth: Literal["fast", "balanced", "deep"] = "balanced"
+    depth: DepthTier = "balanced"
     reasoningEffort: Literal["low", "medium", "high"] | None = Field(
         default=None,
         validation_alias=AliasChoices("reasoningEffort", "reasoning_effort"),

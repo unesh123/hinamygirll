@@ -17,25 +17,26 @@ import { activateSkill, listActiveSkills, listResources, readResourceContent, ve
 import { makeEdit, revealMove } from '@/lib/editTool';
 import { isVideoData, loadBrand, makeVideo, prepareMedia, type VideoMedia } from '@/lib/videoTool';
 import { PRESET_BRIEF } from '@/motion/model';
+import { getDepthProfile } from '@/lib/depth';
 import {
   uid,
   type AgentRun,
   type Artifact,
   type ArtifactKind,
   type Attachment,
+  type Depth,
   type Message,
   type ToolCall,
   type ToolName,
   type WebSource,
 } from '@/lib/types';
 
-const MAX_STEPS = 20;
-
 function evaluateAcceptance(
   goal: string,
   plan: AgentRun['plan'],
   artifacts: Artifact[],
   log: string[],
+  qaTarget = 8.5,
 ): { label: string; passed: boolean; detail?: string }[] {
   const needsArtifact = /\b(build|create|make|design|website|site|app|game|video|mp4|motion|animation|dashboard|portal|prototype)\b/i.test(goal);
   const checks: { label: string; passed: boolean; detail?: string }[] = [];
@@ -48,8 +49,8 @@ function evaluateAcceptance(
     const scored = artifacts.filter((a) => typeof a.score === 'number');
     const worst = scored.length ? Math.min(...scored.map((a) => a.score as number)) : undefined;
     checks.push({
-      label: 'Reviewed at 8.5+/10 quality',
-      passed: scored.length > 0 && (worst ?? 0) >= 8.5,
+      label: `Reviewed at ${qaTarget}+/10 quality`,
+      passed: scored.length > 0 && (worst ?? 0) >= qaTarget,
       detail: worst != null ? `lowest ${worst}/10` : 'not reviewed yet',
     });
   }
@@ -246,6 +247,7 @@ interface Ctx {
   goal: string;
   model: string;
   visionModel: string | null;
+  depth: Depth;
   signal: AbortSignal;
   artifacts: Artifact[];
   files: Attachment[];
@@ -674,6 +676,7 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
       prev,
       model: ctx.model,
       visionModel: ctx.visionModel,
+      depth: ctx.depth,
       media,
       brand,
       signal: ctx.signal,
@@ -782,7 +785,10 @@ export async function runDirector(
   visionModel: string | null = null,
   scopeCtx?: DirectorScopeContext,
   control?: DirectorControl,
+  depth: Depth = 'balanced',
 ): Promise<string> {
+  const profile = getDepthProfile(depth);
+  const MAX_STEPS = profile.maxSteps;
   const recent = history.slice(-8);
   const conversation = recent.map((m) => ({ role: m.role, content: withAttachments(m) }));
   const attachments: Attachment[] = (
@@ -953,10 +959,12 @@ export async function runDirector(
       projectId: scopeCtx?.projectId,
       step,
       maxSteps: MAX_STEPS,
+      depth: profile.id,
       model,
     };
     let raw: Raw = {};
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const maxAttempts = Math.max(2, profile.transientRetries + 1);
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
         raw = asObject((await directorStep(input, signal, onThink)).result);
         if (parseCalls(raw).length || raw.done === true) break;
@@ -964,9 +972,12 @@ export async function runDirector(
         const msg = String((e as Error)?.message ?? '').toLowerCase();
         const fatal =
           signal.aborted ||
-          attempt === 1 ||
+          attempt === maxAttempts - 1 ||
           /400|401|403|denylist|not approved|unapproved|unavailable|api[_ ]key|missing/.test(msg);
         if (fatal) throw e;
+        const backoffMs = Math.min(8000, 1200 * (attempt + 1));
+        control?.onStage?.('planning', `Transient error — retrying step ${step} (${attempt + 2}/${maxAttempts})`);
+        await new Promise((r) => setTimeout(r, backoffMs));
       }
     }
 
@@ -1085,7 +1096,7 @@ export async function runDirector(
 
     if (workIdx.length) {
       control?.onStage?.('executing', `Step ${step} · running ${workIdx.map((i) => calls[i].tool).join(', ')}`);
-      const ctx1: Ctx = { goal, model, visionModel, signal, artifacts, files: attachments, nextId, media, brand };
+      const ctx1: Ctx = { goal, model, visionModel, depth: profile.id, signal, artifacts, files: attachments, nextId, media, brand };
       const settled1 = await Promise.allSettled(workIdx.map((i) => runTool(calls[i].tool, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p), scopeCtx?.projectId, scopeCtx?.conversationId)));
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
       settled1.forEach((res, k) => {
@@ -1115,7 +1126,7 @@ export async function runDirector(
     // Wave 2: reviews execute against the freshly updated artifact list.
     if (reviewIdx.length) {
       control?.onStage?.('inspecting', `Step ${step} · scoring & inspecting rendered output`);
-      const ctx2: Ctx = { goal, model, visionModel, signal, artifacts, files: attachments, nextId, media, brand };
+      const ctx2: Ctx = { goal, model, visionModel, depth: profile.id, signal, artifacts, files: attachments, nextId, media, brand };
       const settled2 = await Promise.allSettled(
         reviewIdx.map((i) => {
           const origArgs = calls[i].args;
@@ -1132,7 +1143,7 @@ export async function runDirector(
 
     const doneSteps = traced.map((c) => ({ ...c }));
     const snapshot = artifacts.filter((a) => touched.has(a.id));
-    const acceptance = evaluateAcceptance(goal, plan, snapshot, log);
+    const acceptance = evaluateAcceptance(goal, plan, snapshot, log, profile.qaTarget);
     update((a) => ({
       ...a,
       artifacts: snapshot,
@@ -1147,20 +1158,20 @@ export async function runDirector(
       artifacts: snapshot.map(digest),
     });
 
-    // Quality gate: refuse premature completion if a freshly built artifact scored below 8.5 and rebuild budget remains.
+    // Quality gate: refuse premature completion if a freshly built artifact scored below the depth tier QA target and rebuild budget remains.
     const lowArtifact = snapshot.find(
       (a) =>
         (a.kind === 'page' || a.kind === 'motion' || a.kind === 'storyboard') &&
         typeof a.score === 'number' &&
-        a.score < 8.5 &&
-        (rebuildAttempts.get(a.id) ?? 0) < 2,
+        a.score < profile.qaTarget &&
+        (rebuildAttempts.get(a.id) ?? 0) < profile.maxRebuilds,
     );
     if (raw.done === true && lowArtifact && step < MAX_STEPS) {
       const n = (rebuildAttempts.get(lowArtifact.id) ?? 0) + 1;
       rebuildAttempts.set(lowArtifact.id, n);
-      const fixTxt = (lowArtifact.fixes ?? []).slice(0, 6).join(' | ') || 'Lift visual polish, contrast, hierarchy, and responsive layout to 9+/10.';
-      log.push(`AUTO-REBUILD GATE (${n}/2): "${lowArtifact.title}" [${lowArtifact.id}] scored ${lowArtifact.score}/10 (< 8.5). Rebuild & upgrade it now addressing: ${fixTxt}`);
-      control?.onStage?.('refining', `Rebuilding “${lowArtifact.title}” (${lowArtifact.score}/10 → target 9+)`);
+      const fixTxt = (lowArtifact.fixes ?? []).slice(0, 6).join(' | ') || `Lift visual polish, contrast, hierarchy, and responsive layout to ${profile.qaTarget}+/10.`;
+      log.push(`AUTO-REBUILD GATE (${n}/${profile.maxRebuilds}, ${profile.id.toUpperCase()}): "${lowArtifact.title}" [${lowArtifact.id}] scored ${lowArtifact.score}/10 (< ${profile.qaTarget}). Rebuild & upgrade it now addressing: ${fixTxt}`);
+      control?.onStage?.('refining', `Rebuilding “${lowArtifact.title}” (${lowArtifact.score}/10 → target ${profile.qaTarget}+)`);
       continue;
     }
 

@@ -322,6 +322,6 @@ export interface Conversation {
   messagesLoaded?: boolean;
 }
 
-export type Depth = 'fast' | 'balanced' | 'deep';
+export type Depth = 'fast' | 'balanced' | 'deep' | 'ultra' | 'max' | 'persistent';
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
