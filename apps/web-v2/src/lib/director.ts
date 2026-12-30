@@ -10,6 +10,8 @@ import {
   type TaskProgress,
 } from '@/lib/agent';
 import { runCodingProject } from '@/lib/codingTool';
+import { execInProject, listProjectFiles, readProjectFile, writeProjectFile } from '@/lib/computerClient';
+import { listMcpStatus } from '@/lib/mcpClient';
 import { createAutopilotSchedule, createMemory, searchMemories, type MemoryItem, type MemoryScope, type MemoryType } from '@/lib/platformClient';
 import { activateSkill, listActiveSkills, listResources, readResourceContent, verifySkillOutcome } from '@/lib/resourceClient';
 import { makeEdit, revealMove } from '@/lib/editTool';
@@ -32,10 +34,12 @@ const TOOLS: ToolName[] = [
   'edit_video', 'motion_video', 'motion_title', 'storyboard', 'build_page', 'code_project',
   'list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill',
   'save_memory', 'recall_memory', 'schedule_autopilot',
+  'computer_files', 'computer_read', 'computer_write', 'computer_exec', 'mcp_status',
   'review', 'web_search', 'read_url', 'recall',
 ];
 const RESOURCE_TOOLS: ToolName[] = ['list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill'];
 const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot'];
+const COMPUTER_TOOLS: ToolName[] = ['computer_files', 'computer_read', 'computer_write', 'computer_exec', 'mcp_status'];
 const WEB_TOOLS: ToolName[] = ['web_search', 'read_url', 'recall'];
 const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page' | 'code_project', ArtifactKind> = {
   edit_video: 'video',
@@ -174,6 +178,11 @@ function labelFor(tool: ToolName, args: Raw, artifacts: Artifact[]) {
   if (tool === 'save_memory') return `Saving durable ${str(args.scope, 20) || 'user'} memory`;
   if (tool === 'recall_memory') return `Searching durable memory for “${str(args.query, 60)}”`;
   if (tool === 'schedule_autopilot') return `Scheduling Autopilot job “${str(args.name, 60)}”`;
+  if (tool === 'computer_files') return `Listing workspace files (${str(args.project_id, 32) || 'active'})`;
+  if (tool === 'computer_read') return `Reading ${str(args.path, 60) || 'file'} from workspace`;
+  if (tool === 'computer_write') return `Writing ${str(args.path, 60) || 'file'} to workspace`;
+  if (tool === 'computer_exec') return `Running “${str(args.command, 50)}” in sandbox`;
+  if (tool === 'mcp_status') return 'Checking connected MCP servers & tools';
   const noun = tool === 'motion_title' ? 'motion title' : tool === 'storyboard' ? 'storyboard' : 'web page';
   return `${verb} ${noun}${target ? ` “${target.title}”` : ''}`;
 }
@@ -313,10 +322,63 @@ async function runPlatformTool(tool: ToolName, args: Raw, ctx: Ctx, projectId?: 
   };
 }
 
-async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<ToolCall>) => void, projectId?: string): Promise<ToolResult> {
+async function runComputerTool(tool: ToolName, args: Raw, projectId?: string, conversationId?: string): Promise<ToolResult> {
+  if (tool === 'mcp_status') {
+    const st = await listMcpStatus();
+    if (!st.servers.length) {
+      return { summary: 'No MCP servers configured', notes: 'mcp_status: 0 servers configured. User can add HTTP/stdio servers via Chat -> MCP.' };
+    }
+    const lines = st.servers.map(
+      (s) => `- ${s.name} [${s.state}, ${s.transport}, ${s.toolCount} tools]: ${s.tools.slice(0, 12).join(', ') || '(none)'}${s.last_error ? ` | err: ${s.last_error}` : ''}`,
+    );
+    return {
+      summary: `${st.counts.connected ?? 0}/${st.total} MCP connected`,
+      notes: `mcp_status:\n${lines.join('\n')}`,
+    };
+  }
+  const pid = (str(args.project_id, 64).trim() || projectId || 'default').replace(/[^a-zA-Z0-9_-]/g, '-');
+  if (tool === 'computer_files') {
+    const res = await listProjectFiles(pid);
+    const paths = res.files.slice(0, 80).map((f) => `${f.type === 'dir' ? '[dir]' : `${f.size_bytes}B`} ${f.path}`);
+    return {
+      summary: `${res.files.length} entries in “${pid}”`,
+      notes: `computer_files [${pid}] (${res.files.length} entries):\n${paths.join('\n') || '(empty workspace)'}`,
+    };
+  }
+  if (tool === 'computer_read') {
+    const rel = str(args.path, 300).trim();
+    if (!rel) throw new Error('computer_read requires path.');
+    const f = await readProjectFile(pid, rel);
+    return {
+      summary: `Read ${f.path} (${f.size_bytes}B)`,
+      notes: `computer_read [${pid}:${f.path}]:\n${untrusted(f.content.slice(0, 16000))}`,
+    };
+  }
+  if (tool === 'computer_write') {
+    const rel = str(args.path, 300).trim();
+    if (!rel) throw new Error('computer_write requires path.');
+    const content = typeof args.content === 'string' ? args.content : '';
+    await writeProjectFile(pid, rel, content, conversationId);
+    return {
+      summary: `Saved ${rel} (${content.length} chars) in “${pid}”`,
+      notes: `computer_write [${pid}:${rel}]: wrote ${content.length} chars successfully.`,
+    };
+  }
+  const cmd = str(args.command, 600).trim();
+  if (!cmd) throw new Error('computer_exec requires command.');
+  const receipt = await execInProject(pid, cmd, args.require_high_security !== false);
+  const out = [receipt.stdout?.slice(0, 4000), receipt.stderr ? `STDERR:\n${receipt.stderr.slice(0, 2000)}` : ''].filter(Boolean).join('\n');
+  return {
+    summary: `exit ${receipt.exit_code} · ${receipt.backend_type} · ${receipt.duration_ms}ms`,
+    notes: `computer_exec [${pid}] \`${cmd}\` -> exit=${receipt.exit_code}, backend=${receipt.backend_type}, timed_out=${receipt.timed_out}:\n${untrusted(out || '(no output)')}`,
+  };
+}
+
+async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<ToolCall>) => void, projectId?: string, conversationId?: string): Promise<ToolResult> {
   if (WEB_TOOLS.includes(tool)) return runWebTool(tool, args, ctx);
   if (RESOURCE_TOOLS.includes(tool)) return runResourceTool(tool, args, ctx);
   if (PLATFORM_TOOLS.includes(tool)) return runPlatformTool(tool, args, ctx, projectId);
+  if (COMPUTER_TOOLS.includes(tool)) return runComputerTool(tool, args, projectId, conversationId);
   const prev = ctx.artifacts.find((a) => a.id === args.artifact) ?? (tool === 'edit_video' ? lastEdit(ctx.artifacts) : undefined);
   const onChars = (chars: number) => patch({ chars });
   const progress = (p: TaskProgress) => p.chars && onChars(p.chars);
@@ -708,7 +770,7 @@ export async function runDirector(
 
     if (workIdx.length) {
       const ctx1: Ctx = { goal, model, visionModel, signal, artifacts, files: freshFiles, nextId, media, brand };
-      const settled1 = await Promise.allSettled(workIdx.map((i) => runTool(calls[i].tool, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p), scopeCtx?.projectId)));
+      const settled1 = await Promise.allSettled(workIdx.map((i) => runTool(calls[i].tool, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p), scopeCtx?.projectId, scopeCtx?.conversationId)));
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
       settled1.forEach((res, k) => applyOutcome(workIdx[k], res));
     }

@@ -126,6 +126,11 @@ Tools (each call runs in parallel with the others in the same step):
 - storyboard {{brief, artifact?}}: drafts a cinematic shot list (framing, lens, moves, lighting, transitions, durations).
 - build_page {{instruction, artifact?}}: builds or revises a complete, live-previewable interactive single-page or multi-page/hash-routed website, prototype, landing page, or dashboard (`index.html` rendered immediately as an interactive live preview inside HINA Chat and HINA Build).
 - code_project {{goal, test_command?, max_steps?}}: builds, tests, diagnoses, and repairs a multi-file backend/CLI/Python project inside HINA's isolated Docker sandbox.
+- computer_files {{project_id?}}: lists files in HINA's Persistent Personal Computer workspace (defaults to active project).
+- computer_read {{path, project_id?}}: reads a file from HINA's Persistent Personal Computer workspace.
+- computer_write {{path, content, project_id?}}: writes/updates a real file in HINA's Persistent Personal Computer workspace.
+- computer_exec {{command, project_id?}}: executes a command inside the workspace's isolated Docker sandbox and returns real exit_code, stdout, stderr, and backend receipt (fails closed if Docker is unavailable; never silently runs on host).
+- mcp_status {{}}: lists connected external MCP servers and their live discovered tools.
 - list_resources {{category?, query?, skill_only?}}: lists saved documents, ZIP archives, code, and skills in HINA's Universal Resource Library.
 - read_resource {{resource_id, offset?, limit?}}: reads full or paginated extracted text of an uploaded document or skill (`res-*`).
 - read_archive_file {{resource_id, path}}: reads a specific source file inside an uploaded ZIP archive (`res-*`).
@@ -149,7 +154,7 @@ Rules:
 8. Write thought as a short, first-person, present-tense narration of the next action.
 {_MOTION_CRAFT}
 Reply with JSON only, no prose, no code fences:
-{{"thought":string(1-2 sentences),"plan":[{{"title":string(<=70),"done":boolean}}](0-8 items),"calls":[{{"tool":"edit_video"|"motion_video"|"motion_title"|"storyboard"|"build_page"|"code_project"|"list_resources"|"read_resource"|"read_archive_file"|"list_skills"|"activate_skill"|"save_memory"|"recall_memory"|"schedule_autopilot"|"review"|"web_search"|"read_url"|"recall","args":object}}](0-5),"done":boolean,"final":string(Markdown, only when done)}}"""
+{{"thought":string(1-2 sentences),"plan":[{{"title":string(<=70),"done":boolean}}](0-8 items),"calls":[{{"tool":"edit_video"|"motion_video"|"motion_title"|"storyboard"|"build_page"|"code_project"|"computer_files"|"computer_read"|"computer_write"|"computer_exec"|"mcp_status"|"list_resources"|"read_resource"|"read_archive_file"|"list_skills"|"activate_skill"|"save_memory"|"recall_memory"|"schedule_autopilot"|"review"|"web_search"|"read_url"|"recall","args":object}}](0-5),"done":boolean,"final":string(Markdown, only when done)}}"""
 
 _REVIEW_SYSTEM = f"""You are an exacting creative critic (senior motion designer, film director and web designer). Score the artifact 1-10 against the goal and professional craft standards.
 Be strict: 9-10 only for work a top studio would ship.
@@ -730,7 +735,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                         await asyncio.wait_for(asyncio.shield(task), timeout=4.0)
                     except asyncio.TimeoutError:
                         elapsed += 4
-                        yield _sse_frame({"type": "progress", "phase": "writing", "chars": elapsed * 80})
+                        yield _sse_frame({"type": "progress", "phase": "writing", "chars": 0, "elapsedSeconds": elapsed})
                 raw = await task
                 parsed = _extract_json_obj(raw)
                 if not parsed:
