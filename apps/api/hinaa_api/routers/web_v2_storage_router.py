@@ -381,6 +381,7 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
             console_txt = "\n".join(line[:300] for line in body.console[-30:])
 
             from ..memory.auto_learn import format_lessons_block, record_auto_lesson
+            from ..skills_registry import load_craft_skills_for_task
 
             if body.console:
                 for line in body.console[-6:]:
@@ -392,7 +393,8 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                             fix_pattern="Fix runtime/syntax error cleanly before declaring done and verify zero console errors.",
                         )
 
-            lessons_block = format_lessons_block(body.goal, k=4)
+            skills_block = load_craft_skills_for_task("build", query=body.goal, max_chars=5500)
+            lessons_block = format_lessons_block(body.goal, k=4) + skills_block
             system_prompt = (
                 "You are HINA Build Agent crafting an award-worthy, production-grade interactive web prototype "
                 "(self-contained HTML5, modern CSS custom properties, and clean vanilla JS in entry file index.html). "

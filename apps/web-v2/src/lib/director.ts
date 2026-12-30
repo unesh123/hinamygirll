@@ -795,10 +795,9 @@ export async function runDirector(
   const earlier = [...byId.values()];
   const touched = new Set<string>();
   const goal = latestUser?.content ?? '';
-  const wantsRecreate = /\b(recreate|remake|make like|based on the reference|based on this reference|like this reference|in this style|same style|match this)\b/i.test(goal);
-  const keepsOriginal = /\b(exact song|same song|this song|original song|original audio|keep the audio|keep its audio|keep the song|keep its song|same music|exact music|same soundtrack|exact soundtrack)\b/i.test(goal);
-  const hasVideoOrAudio = attachments.some((a) => a.type.startsWith('video/') || a.type.startsWith('audio/'));
-  const editing = (keepsOriginal && hasVideoOrAudio) || (!wantsRecreate && attachments.some((a) => a.role === 'footage' || a.role === 'soundtrack' || a.type.startsWith('audio/')));
+  const wantsRecreate = /\b(recreate|remake|rebuild in code|make in code|code animation|make like|based on the reference|based on this reference|like this reference|in this style|same style|match this)\b/i.test(goal);
+  const wantsRawClipEdit = /\b(edit my|cut my|trim my|splice|montage of my|my clips)\b/i.test(goal);
+  const editing = !wantsRecreate && (wantsRawClipEdit || attachments.some((a) => a.role === 'footage' || a.role === 'soundtrack' || a.type.startsWith('audio/')));
   let mediaJob: Promise<VideoMedia> | null = null;
   const media = () => (mediaJob ??= prepareMedia(attachments, signal));
   const brands = new Map<string, ReturnType<typeof loadBrand>>();
@@ -1058,7 +1057,7 @@ export async function runDirector(
 
     if (workIdx.length) {
       control?.onStage?.('executing', `Step ${step} · running ${workIdx.map((i) => calls[i].tool).join(', ')}`);
-      const ctx1: Ctx = { goal, model, visionModel, signal, artifacts, files: freshFiles, nextId, media, brand };
+      const ctx1: Ctx = { goal, model, visionModel, signal, artifacts, files: attachments, nextId, media, brand };
       const settled1 = await Promise.allSettled(workIdx.map((i) => runTool(calls[i].tool, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p), scopeCtx?.projectId, scopeCtx?.conversationId)));
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
       settled1.forEach((res, k) => {
@@ -1078,7 +1077,7 @@ export async function runDirector(
     // Wave 2: reviews execute against the freshly updated artifact list.
     if (reviewIdx.length) {
       control?.onStage?.('inspecting', `Step ${step} · scoring & inspecting rendered output`);
-      const ctx2: Ctx = { goal, model, visionModel, signal, artifacts, files: freshFiles, nextId, media, brand };
+      const ctx2: Ctx = { goal, model, visionModel, signal, artifacts, files: attachments, nextId, media, brand };
       const settled2 = await Promise.allSettled(
         reviewIdx.map((i) => {
           const origArgs = calls[i].args;

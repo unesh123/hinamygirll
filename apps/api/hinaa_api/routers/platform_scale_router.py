@@ -343,6 +343,15 @@ class LessonIn(BaseModel):
     fixPattern: str = Field(..., min_length=1, max_length=800)
 
 
+@router.get("/api/v1/skills/builtin")
+@router.get("/v1/skills/builtin")
+async def get_builtin_skills() -> dict[str, Any]:
+    from ..skills_registry import list_builtin_skills
+
+    items = list_builtin_skills()
+    return {"status": "ok", "count": len(items), "items": items}
+
+
 @router.get("/api/v1/learning/lessons")
 @router.get("/v1/learning/lessons")
 async def list_learning_lessons(q: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100)) -> dict[str, Any]:

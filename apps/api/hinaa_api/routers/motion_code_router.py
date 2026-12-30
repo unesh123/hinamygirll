@@ -662,9 +662,11 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             )
 
         from ..memory.auto_learn import capture_review_lessons, format_lessons_block, record_auto_lesson
+        from ..skills_registry import load_craft_skills_for_task
 
+        skills_block = load_craft_skills_for_task("motion", query=body.prompt or title, max_chars=7500)
         lessons_block = format_lessons_block(body.prompt or title, k=4)
-        user_prompt = "\n\n".join(parts) + lessons_block
+        user_prompt = "\n\n".join(parts) + skills_block + lessons_block
         images = [*ref_imgs, *rev_imgs] or None
         effort = "low" if body.error else "high"
         req_model = body.model or resolved_model
@@ -841,11 +843,12 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
         user_prompt = build_director_user_prompt(body, resolved_skills)
         # Automatic Self-Learning: capture user corrections & retrieve relevant past lessons via FTS5.
         from ..memory.auto_learn import capture_user_feedback_lesson, format_lessons_block
+        from ..skills_registry import builtin_skills_catalog_line
 
         if last_user_txt:
             capture_user_feedback_lesson(last_user_txt)
         lesson_suffix = format_lessons_block(last_user_txt or "video build animation", k=4)
-        effective_system = _DIRECTOR_SYSTEM + lesson_suffix
+        effective_system = _DIRECTOR_SYSTEM + builtin_skills_catalog_line() + lesson_suffix
 
         async def _stream():
             yield _sse_frame({"type": "model", "id": resolved_model, "skillsUsed": skills_used_receipt})
