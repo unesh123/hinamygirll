@@ -394,8 +394,21 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
     const content = prev.kind === 'page' ? pageHtml(prev) : JSON.stringify(prev.data);
     const r = ((await reviewArtifact(ctx.goal, prev.kind, content, ctx.model, ctx.signal, progress)) ?? {}) as Raw;
     const score = typeof r.score === 'number' ? Math.max(1, Math.min(10, Math.round(r.score * 10) / 10)) : 5;
-    const fixes = Array.isArray(r.fixes) ? r.fixes.filter((x): x is string => typeof x === 'string').slice(0, 5) : [];
-    return { summary: `Scored ${score}/10${fixes.length ? ` · ${fixes.length} fix${fixes.length > 1 ? 'es' : ''}` : ''}`, artifact: { ...prev, score, fixes } };
+    const fixes = Array.isArray(r.fixes) ? r.fixes.filter((x): x is string => typeof x === 'string').slice(0, 6) : [];
+    const vr = r.visualReport && typeof r.visualReport === 'object' ? (r.visualReport as Raw) : null;
+    const visBadge =
+      vr && vr.available
+        ? vr.ok
+          ? ' · Playwright 1440×900 + 390×844 passed'
+          : ` · Playwright caught ${(Array.isArray(vr.defects) ? vr.defects.length : 1)} defect(s)`
+        : '';
+    return {
+      summary: `Scored ${score}/10${visBadge}${fixes.length ? ` · ${fixes.length} fix${fixes.length > 1 ? 'es' : ''}` : ''}`,
+      artifact: { ...prev, score, fixes },
+      notes: vr && vr.available
+        ? `review [${prev.id}]: score=${score}/10${visBadge}${fixes.length ? ` | fixes: ${fixes.join('; ')}` : ''}`
+        : undefined,
+    };
   }
 
   const kind = KIND_OF[tool as keyof typeof KIND_OF];

@@ -425,6 +425,83 @@ class DirectorReviewIn(BaseModel):
     model: str | None = None
 
 
+class VisualVerifyIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    html: str = Field(..., min_length=10, max_length=150000)
+    includeScreenshots: bool = False
+
+
+def _verify_page_desktop_and_mobile(html: str) -> tuple[dict[str, Any], list[tuple[str, bytes]]]:
+    """Render HTML in isolated headless Chromium at 1440x900 and 390x844, returning telemetry + JPEG screenshots."""
+    from ..tools.code_animation_tool import _verify_html_sync
+
+    screenshots: list[tuple[str, bytes]] = []
+    defects: list[str] = []
+    report: dict[str, Any] = {"available": False, "defects": defects}
+
+    with tempfile.TemporaryDirectory(prefix="hina_visrev_") as tmpdir:
+        html_path = Path(tmpdir) / "index.html"
+        html_path.write_text(html, encoding="utf-8")
+
+        def _run_one(label: str, width: int, height: int, mobile: bool, wait_ms: int) -> dict[str, Any]:
+            raw = _verify_html_sync(html_path, wait_ms=wait_ms, width=width, height=height, mobile=mobile)
+            shot_path = raw.pop("_vision_preview_path", None)
+            if shot_path:
+                p = Path(shot_path)
+                try:
+                    if p.exists():
+                        data = p.read_bytes()
+                        if data:
+                            screenshots.append(("image/jpeg", data))
+                finally:
+                    try:
+                        p.unlink(missing_ok=True)
+                    except Exception:
+                        pass
+            errs = list(raw.get("pageErrors") or []) + list(raw.get("consoleErrors") or [])
+            if errs:
+                defects.append(f"{label}: console/JS error(s): {errs[0][:160]}")
+            if raw.get("horizontalOverflow"):
+                sw = int(raw.get("scrollWidth") or 0)
+                iw = int(raw.get("innerWidth") or width)
+                defects.append(f"{label} ({width}px): horizontal overflow ({sw}px > {iw}px)")
+            broken = int(raw.get("brokenImageCount") or 0)
+            if broken > 0:
+                defects.append(f"{label}: {broken} broken <img> element(s)")
+            if raw.get("hasVisualRender") is False:
+                defects.append(f"{label}: blank/flat visual render (lumaStddev={raw.get('lumaStddev')})")
+            if raw.get("brokenTailwind"):
+                defects.append(f"{label}: utility CSS classes (.hidden/.flex) did not apply")
+            if int(raw.get("oversizedIcons") or 0) > 0:
+                defects.append(f"{label}: {raw.get('oversizedIcons')} oversized inline SVG icon(s)")
+            return {
+                "viewport": raw.get("viewport"),
+                "horizontalOverflow": bool(raw.get("horizontalOverflow")),
+                "scrollWidth": raw.get("scrollWidth"),
+                "innerWidth": raw.get("innerWidth"),
+                "brokenImageCount": broken,
+                "interactiveCount": raw.get("interactiveCount", 0),
+                "headingCount": raw.get("headingCount", 0),
+                "textLength": raw.get("textLength", 0),
+                "hasVisualRender": raw.get("hasVisualRender"),
+                "lumaStddev": raw.get("lumaStddev"),
+                "pageErrors": list(raw.get("pageErrors") or [])[:5],
+                "consoleErrors": list(raw.get("consoleErrors") or [])[:5],
+                "ok": raw.get("status") == "success" and not raw.get("horizontalOverflow") and broken == 0 and not errs,
+            }
+
+        desktop = _run_one("Desktop", 1440, 900, False, 400)
+        mobile = _run_one("Mobile", 390, 844, True, 300)
+        report = {
+            "available": True,
+            "desktop": desktop,
+            "mobile": mobile,
+            "defects": list(dict.fromkeys(defects)),
+            "ok": bool(desktop.get("ok") and mobile.get("ok") and not defects),
+        }
+    return report, screenshots
+
+
 class StoryboardDraftIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
     brief: str = Field(..., min_length=1, max_length=8000)
@@ -765,20 +842,82 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
+    @router.post("/api/v1/build/verify-visual")
+    @router.post("/v1/build/verify-visual")
+    async def build_verify_visual(body: VisualVerifyIn) -> dict[str, Any]:
+        """Render generated HTML in isolated headless Chromium (1440x900 + 390x844) and return real telemetry."""
+        try:
+            report, shots = await asyncio.to_thread(_verify_page_desktop_and_mobile, body.html)
+            if body.includeScreenshots and shots:
+                labels = ["desktop", "mobile"]
+                report["screenshots"] = [
+                    {
+                        "viewport": labels[i] if i < len(labels) else f"shot-{i}",
+                        "url": f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}",
+                    }
+                    for i, (mime, raw) in enumerate(shots[:2])
+                ]
+            return report
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Visual browser check failed: {exc}") from exc
+
     @router.post("/api/v1/director/review")
     @router.post("/v1/director/review")
     async def director_review(body: DirectorReviewIn) -> dict[str, Any]:
         try:
             llm, _, resolved_model = _resolve_locked_llm(active_settings, body.model)
+            visual_report: dict[str, Any] | None = None
+            review_images: list[tuple[str, bytes]] | None = None
+            visual_block = ""
+            if body.kind == "page" and re.search(r"<!doctype|<html|<body", body.content, re.IGNORECASE):
+                try:
+                    visual_report, shots = await asyncio.to_thread(_verify_page_desktop_and_mobile, body.content)
+                    if shots:
+                        review_images = shots[:2]
+                    d_tel = visual_report.get("desktop") or {}
+                    m_tel = visual_report.get("mobile") or {}
+                    defect_lines = visual_report.get("defects") or []
+                    visual_block = (
+                        "\n\nREAL PLAYWRIGHT BROWSER INSPECTION (isolated Chromium, 1440x900 + 390x844):\n"
+                        f"- Desktop 1440x900: ok={d_tel.get('ok')}, overflow={d_tel.get('horizontalOverflow')} ({d_tel.get('scrollWidth')}/{d_tel.get('innerWidth')}), "
+                        f"brokenImgs={d_tel.get('brokenImageCount')}, interactive={d_tel.get('interactiveCount')}, headings={d_tel.get('headingCount')}, lumaStddev={d_tel.get('lumaStddev')}\n"
+                        f"- Mobile 390x844: ok={m_tel.get('ok')}, overflow={m_tel.get('horizontalOverflow')} ({m_tel.get('scrollWidth')}/{m_tel.get('innerWidth')}), "
+                        f"brokenImgs={m_tel.get('brokenImageCount')}, interactive={m_tel.get('interactiveCount')}, lumaStddev={m_tel.get('lumaStddev')}\n"
+                        + (
+                            "- REAL DEFECTS DETECTED:\n  * " + "\n  * ".join(defect_lines)
+                            if defect_lines
+                            else "- Real DOM & visual render checks passed with zero overflow, JS errors, or broken images."
+                        )
+                    )
+                except Exception as vis_exc:
+                    visual_report = {"available": False, "error": str(vis_exc)[:240], "defects": []}
+
             raw = await llm.complete_raw_agentic(
                 system_prompt=_REVIEW_SYSTEM,
-                user_prompt=f"GOAL:\n{body.goal}\n\nARTIFACT ({body.kind}):\n{body.content[:40000]}",
+                user_prompt=(
+                    f"GOAL:\n{body.goal}\n\n"
+                    f"ARTIFACT ({body.kind}):\n{body.content[:40000]}"
+                    f"{visual_block}"
+                    + ("\n\nTwo screenshots are attached: 1) Desktop 1440x900, 2) Mobile 390x844. Critique layout, typography, contrast, clipping, spacing, and polish visually." if review_images else "")
+                ),
                 max_tokens=2000,
+                images=review_images,
                 reasoning_effort="medium",
             )
             parsed = _extract_json_obj(raw)
+            if visual_report and visual_report.get("defects"):
+                real_defects = list(visual_report["defects"])
+                try:
+                    raw_score = float(parsed.get("score") or 6.0)
+                except Exception:
+                    raw_score = 6.0
+                parsed["score"] = min(raw_score, 6.5)
+                existing_fixes = parsed.get("fixes") if isinstance(parsed.get("fixes"), list) else []
+                parsed["fixes"] = list(dict.fromkeys([*real_defects, *[str(x) for x in existing_fixes]]))[:6]
+            if visual_report is not None:
+                parsed["visualReport"] = visual_report
             used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
-            return {"result": parsed, "model": used_model}
+            return {"result": parsed, "model": used_model, **({"visualReport": visual_report} if visual_report is not None else {})}
         except HinaaError as exc:
             raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
         except Exception as exc:
