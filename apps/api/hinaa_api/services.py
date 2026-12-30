@@ -1871,6 +1871,33 @@ class ProviderRouter:
                 provider_id="databricks",
                 chat_effort=_REASONING_EFFORT_OVERRIDE_VAR.get(),
             )
+        if mode == "bypassed":
+            if not getattr(self.settings, "allow_manual_uncensored_models", False):
+                raise HinaaError(
+                    "PROVIDER_OPTIN_DISABLED",
+                    "Manual uncensored provider slot is disabled. Set HINAA_ALLOW_MANUAL_UNCENSORED_MODELS=true in apps/api/.env.local.",
+                    403,
+                    user_action_required=True,
+                )
+            bp_key = getattr(self.settings, "bypassed_api_key", None)
+            if not bp_key or not bp_key.get_secret_value():
+                raise HinaaError(
+                    "PROVIDER_UNAVAILABLE",
+                    "Manual opt-in provider 'bypassed' requires BYPASSED_API_KEY in apps/api/.env.local.",
+                    503,
+                    user_action_required=True,
+                )
+            try:
+                model = self.settings.resolve_bypassed_model(brain_model)
+            except ValueError as error:
+                raise HinaaError("PROVIDER_MODEL_NOT_ALLOWED", str(error), 422, user_action_required=True) from error
+            return OpenAILLMProvider(
+                bp_key.get_secret_value(),
+                model,
+                base_url=self.settings.active_bypassed_base_url,
+                provider_id="bypassed",
+                chat_effort=_REASONING_EFFORT_OVERRIDE_VAR.get(),
+            )
         if mode == "coarena":
             self._require_coarena_brain()
             active_coarena_key = self.settings.active_coarena_key

@@ -71,6 +71,82 @@ def _extract_json_obj(text: str) -> dict[str, Any]:
     return parsed
 
 
+def _extract_build_result(text: str) -> dict[str, Any]:
+    """Parse a Build Agent JSON payload, or gracefully salvage raw/fenced HTML output.
+
+    Prevents slow reasoning models (e.g. DeepSeek) from wasting 80-90s failing on
+    strict JSON escaping when they already emitted a complete interactive index.html.
+    """
+    raw = text or ""
+    try:
+        parsed = _extract_json_obj(raw)
+        if isinstance(parsed.get("files"), list) and parsed["files"]:
+            return parsed
+        # Sometimes models put html at top-level key instead of files[]
+        for k in ("html", "content", "code"):
+            val = parsed.get(k)
+            if isinstance(val, str) and re.search(r"<!doctype|<html|<body|<canvas|<script", val, re.I):
+                return {
+                    "thought": str(parsed.get("thought") or "Extracted HTML from model response."),
+                    "plan": parsed.get("plan") if isinstance(parsed.get("plan"), list) else [],
+                    "summary": str(parsed.get("summary") or "Built interactive web page"),
+                    "files": [{"path": "index.html", "content": val}],
+                    "done": True,
+                }
+        return parsed
+    except Exception:
+        pass
+
+    # Fallback 1: fenced ```html ... ``` block
+    html_fence = re.search(r"```(?:html|htm)\s*([\s\S]*?)(?:```|$)", raw, re.I)
+    if html_fence and re.search(r"<!doctype|<html|<head|<body|<canvas", html_fence.group(1), re.I):
+        candidate = html_fence.group(1).strip()
+        if len(candidate) >= 120:
+            return {
+                "thought": "Salvaged complete HTML directly from fenced code block.",
+                "plan": [],
+                "summary": "Built interactive index.html (raw HTML mode)",
+                "files": [{"path": "index.html", "content": candidate}],
+                "done": True,
+            }
+
+    # Fallback 2: bare <!doctype html>...</html> or <html>...</html> anywhere in output
+    bare_html = re.search(r"(<!doctype\s+html[\s\S]*?(?:</html>|$))", raw, re.I) or re.search(
+        r"(<html[\s\S]*?(?:</html>|$))", raw, re.I
+    )
+    if bare_html and len(bare_html.group(1).strip()) >= 120:
+        return {
+            "thought": "Salvaged raw HTML document directly from model output.",
+            "plan": [],
+            "summary": "Built interactive index.html (direct HTML salvage)",
+            "files": [{"path": "index.html", "content": bare_html.group(1).strip()}],
+            "done": True,
+        }
+
+    # Fallback 3: escaped HTML inside a truncated JSON string
+    esc_match = re.search(r'"content"\s*:\s*"(<!doctype[\s\S]+)', raw, re.I)
+    if esc_match:
+        chunk = esc_match.group(1)
+        end_idx = chunk.rfind("</html>")
+        if end_idx < 0:
+            end_idx = chunk.rfind("<\\/html>")
+        if end_idx > 100:
+            snippet = chunk[: end_idx + 7]
+            try:
+                decoded = json.loads('"' + snippet.replace('"', '\\"') + '"')
+            except Exception:
+                decoded = snippet.replace("\\n", "\n").replace("\\t", "\t").replace('\\"', '"').replace("\\/", "/")
+            return {
+                "thought": "Salvaged index.html from truncated JSON response.",
+                "plan": [],
+                "summary": "Built interactive index.html (salvaged from JSON stream)",
+                "files": [{"path": "index.html", "content": decoded}],
+                "done": True,
+            }
+
+    raise ValueError("Model output did not contain a JSON object or valid HTML document")
+
+
 class FavoriteIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
     resource_id: str = Field(..., min_length=1, max_length=200)
@@ -317,9 +393,10 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 "visible :focus-visible outlines, subtle motion wrapped in @media (prefers-reduced-motion: no-preference), and explicit [Placeholder] badges wherever real photos, fees, deadlines, or accreditations belong.\n"
                 "4. Self-contained reliability: NEVER rely on cdn.tailwindcss.com, broken external image URLs, or alert(); draw distinctive inline SVG/CSS editorial graphics. "
                 "Fix console errors first, otherwise complete the entire build cleanly.\n"
-                "Reply with JSON only: "
+                "Reply with EITHER valid JSON ONLY:\n"
                 '{"thought":string,"plan":[{"title":string,"done":boolean}],'
-                '"summary":string,"files":[{"path":"index.html","content":string}],"done":boolean}.'
+                '"summary":string,"files":[{"path":"index.html","content":string}],"done":boolean}\n'
+                "OR, for large HTML/3D/Three.js apps where JSON escaping risks truncation, reply directly with a single complete ```html ... ``` fenced document containing <!doctype html>...</html>."
             )
             user_prompt = (
                 f"GOAL:\n{body.goal}\n\nSTEP {body.step} of at most {body.maxSteps}.\n\n"
@@ -334,7 +411,7 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
                 max_tokens=16000,
             )
             used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
-            return {"result": _extract_json_obj(raw), "model": used_model}
+            return {"result": _extract_build_result(raw), "model": used_model}
         except HinaaError as exc:
             raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
         except Exception as exc:

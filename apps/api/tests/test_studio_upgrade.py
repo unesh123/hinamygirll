@@ -119,3 +119,26 @@ def test_learning_lessons_roundtrip(tmp_path: Path) -> None:
     assert lid > 0
     recent = store.list_recent(limit=5)
     assert any(r.topic == "vite-build" and "static import" in r.fix_pattern for r in recent)
+
+
+def test_build_result_salvages_raw_fenced_and_truncated_html() -> None:
+    from hinaa_api.routers.web_v2_storage_router import _extract_build_result
+
+    sample_html = "<!doctype html><html><head><title>ALTITUDE</title></head><body><canvas id='g'></canvas><script>console.log('ok')</script></body></html>"
+
+    r_fence = _extract_build_result(f"Here you go!\n```html\n{sample_html}\n```")
+    assert r_fence["files"][0]["path"] == "index.html"
+    assert "ALTITUDE" in r_fence["files"][0]["content"]
+
+    r_bare = _extract_build_result(f"Sure, building it now.\n{sample_html}")
+    assert r_bare["files"][0]["path"] == "index.html"
+    assert "<canvas" in r_bare["files"][0]["content"]
+
+    r_top = _extract_build_result('{"summary":"ok","html":"' + sample_html.replace('"', '\\"') + '"}')
+    assert r_top["files"][0]["path"] == "index.html"
+
+    # Truncated JSON string without closing brace
+    r_trunc = _extract_build_result('{"thought":"x","files":[{"path":"index.html","content":"' + sample_html.replace('"', '\\"'))
+    assert r_trunc["files"][0]["path"] == "index.html"
+    assert "</html>" in r_trunc["files"][0]["content"]
+

@@ -62,6 +62,10 @@ export function useConversations() {
   const [streamingId, setStreamingId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const backendRunRef = useRef<string | null>(null);
+  const activeRunTargetRef = useRef<{ convId: string; msgId: string } | null>(null);
+  const directorPausedRef = useRef(false);
+  const directorResumeWaitersRef = useRef<Array<() => void>>([]);
+  const directorSteerRef = useRef<string[]>([]);
   const pending = useRef('');
   const frame = useRef<number | null>(null);
 
@@ -185,6 +189,9 @@ export function useConversations() {
           return;
         }
         if (agentMode) {
+          activeRunTargetRef.current = { convId, msgId: assistantId };
+          directorPausedRef.current = false;
+          directorSteerRef.current = [];
           pushEvent({ kind: 'stage', stage: 'understanding', detail: 'Studio Director · planning with tools', at: Date.now() });
           const projectId = load<string>('hina.activeProjectId', 'default');
           const final = await runDirector(
@@ -194,7 +201,26 @@ export function useConversations() {
             (fn) => patchMessage(convId, assistantId, (m) => (m.agent ? { ...m, agent: fn(m.agent) } : m)),
             visionModel,
             { conversationId: convId, projectId },
+            {
+              waitWhilePaused: async () => {
+                while (directorPausedRef.current && !ctrl.signal.aborted) {
+                  await new Promise<void>((resolve) => {
+                    directorResumeWaitersRef.current.push(resolve);
+                  });
+                }
+              },
+              drainSteer: () => {
+                const items = [...directorSteerRef.current];
+                directorSteerRef.current = [];
+                return items;
+              },
+              onStage: (stage, detail) => {
+                pushEvent({ kind: 'stage', stage, detail, at: Date.now() });
+              },
+            },
           );
+          activeRunTargetRef.current = null;
+          directorPausedRef.current = false;
           pushEvent({ kind: 'stage', stage: 'completed', at: Date.now() });
           patchMessage(convId, assistantId, (m) => ({
             ...m,
@@ -478,27 +504,68 @@ export function useConversations() {
   );
 
   const stop = useCallback(() => {
+    directorPausedRef.current = false;
+    directorResumeWaitersRef.current.splice(0).forEach((fn) => fn());
+    activeRunTargetRef.current = null;
     const rid = backendRunRef.current;
     if (rid) void cancelChatRun(rid);
     abortRef.current?.abort();
   }, []);
 
   const pause = useCallback(async () => {
+    directorPausedRef.current = true;
+    const target = activeRunTargetRef.current;
+    if (target) {
+      patchMessage(target.convId, target.msgId, (m) => ({
+        ...m,
+        run: m.run && {
+          ...m.run,
+          paused: true,
+          events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: 'Paused by user — click Resume or send a steer note', at: Date.now() }],
+        },
+      }));
+    }
     const rid = backendRunRef.current;
     if (rid) await pauseChatRun(rid);
-  }, []);
+  }, [patchMessage]);
 
   const resume = useCallback(async () => {
+    directorPausedRef.current = false;
+    directorResumeWaitersRef.current.splice(0).forEach((fn) => fn());
+    const target = activeRunTargetRef.current;
+    if (target) {
+      patchMessage(target.convId, target.msgId, (m) => ({
+        ...m,
+        run: m.run && {
+          ...m.run,
+          paused: false,
+          events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: 'Resumed by user', at: Date.now() }],
+        },
+      }));
+    }
     const rid = backendRunRef.current;
     if (rid) await resumeChatRun(rid);
-  }, []);
+  }, [patchMessage]);
 
   const steer = useCallback(async (text: string) => {
     const clean = text.trim();
+    if (!clean) return false;
+    const target = activeRunTargetRef.current;
+    if (target) {
+      directorSteerRef.current.push(clean);
+      patchMessage(target.convId, target.msgId, (m) => ({
+        ...m,
+        run: m.run && {
+          ...m.run,
+          events: [...m.run.events, { kind: 'stage', stage: 'executing', detail: `Steer queued: ${clean.slice(0, 80)}`, at: Date.now() }],
+        },
+      }));
+      return true;
+    }
     const rid = backendRunRef.current;
-    if (!clean || !rid) return false;
+    if (!rid) return false;
     return steerChatRun(rid, clean);
-  }, []);
+  }, [patchMessage]);
 
   const resolveApproval = useCallback(
     async (convId: string, msgId: string, approvalId: string, approved: boolean, argumentsHash?: string) => {

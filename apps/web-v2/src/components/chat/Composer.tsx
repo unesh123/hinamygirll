@@ -255,7 +255,7 @@ export default function Composer(p: Props) {
         placeholder={
           film ? (p.streaming ? 'Rendering locally…' : 'Try a sunrise, sunset, sea, city, meadow, rain, space or paper collage…')
           : p.streaming
-            ? 'Steer HINA mid-run… (Enter to steer)'
+            ? (p.paused ? 'Paused — type to steer or click Resume…' : 'Steer HINA mid-run… (Enter to steer)')
             : p.large
               ? 'Describe an idea, a motion, a film, or a piece of software…'
               : 'Message HINA — type / for commands'

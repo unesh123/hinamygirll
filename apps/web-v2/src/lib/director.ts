@@ -733,6 +733,12 @@ export interface DirectorScopeContext {
   projectId?: string;
 }
 
+export interface DirectorControl {
+  waitWhilePaused: () => Promise<void>;
+  drainSteer: () => string[];
+  onStage?: (stage: 'planning' | 'executing' | 'inspecting' | 'refining', detail: string) => void;
+}
+
 export async function runDirector(
   history: Message[],
   model: string,
@@ -740,6 +746,7 @@ export async function runDirector(
   update: (fn: (a: AgentRun) => AgentRun) => void,
   visionModel: string | null = null,
   scopeCtx?: DirectorScopeContext,
+  control?: DirectorControl,
 ): Promise<string> {
   const recent = history.slice(-8);
   const conversation = recent.map((m) => ({ role: m.role, content: withAttachments(m) }));
@@ -871,9 +878,18 @@ export async function runDirector(
   };
   signal.addEventListener('abort', onAbort, { once: true });
 
+  const rebuildAttempts = new Map<string, number>();
+  let consecutiveBuildFails = 0;
   try {
   for (let step = 1; step <= MAX_STEPS; step++) {
+    await control?.waitWhilePaused();
     if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
+    const steers = control?.drainSteer() ?? [];
+    for (const s of steers) {
+      log.push(`USER STEER (HIGH PRIORITY): ${s}`);
+      conversation.push({ role: 'user', content: `[MID-RUN STEER] ${s}` });
+    }
+    control?.onStage?.('planning', `Step ${step}/${MAX_STEPS} · planning next tool calls`);
     const t0 = Date.now();
     let reasoning = '';
     update((a) => ({ ...a, thinking: true, live: { reasoning: '', narration: '', startedAt: t0, chars: 0 } }));
@@ -986,14 +1002,27 @@ export async function runDirector(
     const reviewIdx = calls.map((c, i) => (c.tool === 'review' ? i : -1)).filter((i) => i >= 0);
 
     if (workIdx.length) {
+      control?.onStage?.('executing', `Step ${step} · running ${workIdx.map((i) => calls[i].tool).join(', ')}`);
       const ctx1: Ctx = { goal, model, visionModel, signal, artifacts, files: freshFiles, nextId, media, brand };
       const settled1 = await Promise.allSettled(workIdx.map((i) => runTool(calls[i].tool, calls[i].args, ctx1, (p) => patchCall(traced[i].id, p), scopeCtx?.projectId, scopeCtx?.conversationId)));
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
-      settled1.forEach((res, k) => applyOutcome(workIdx[k], res));
+      settled1.forEach((res, k) => {
+        const idx = workIdx[k];
+        if (calls[idx].tool === 'build_page') {
+          if (res.status === 'fulfilled') consecutiveBuildFails = 0;
+          else consecutiveBuildFails += 1;
+        }
+        applyOutcome(idx, res);
+      });
+      if (consecutiveBuildFails >= 2) {
+        log.push('SYSTEM GUARD: build_page failed twice consecutively. Do NOT repeat the same huge call — switch to a concise single-file HTML brief, or call scaffold_playable_game / scaffold_fullstack_app.');
+      }
+      await control?.waitWhilePaused();
     }
 
     // Wave 2: reviews execute against the freshly updated artifact list.
     if (reviewIdx.length) {
+      control?.onStage?.('inspecting', `Step ${step} · scoring & inspecting rendered output`);
       const ctx2: Ctx = { goal, model, visionModel, signal, artifacts, files: freshFiles, nextId, media, brand };
       const settled2 = await Promise.allSettled(
         reviewIdx.map((i) => {
@@ -1023,6 +1052,23 @@ export async function runDirector(
       log,
       artifacts: snapshot.map(digest),
     });
+
+    // Quality gate: refuse premature completion if a freshly built artifact scored below 8.5 and rebuild budget remains.
+    const lowArtifact = snapshot.find(
+      (a) =>
+        (a.kind === 'page' || a.kind === 'motion' || a.kind === 'storyboard') &&
+        typeof a.score === 'number' &&
+        a.score < 8.5 &&
+        (rebuildAttempts.get(a.id) ?? 0) < 2,
+    );
+    if (raw.done === true && lowArtifact && step < MAX_STEPS) {
+      const n = (rebuildAttempts.get(lowArtifact.id) ?? 0) + 1;
+      rebuildAttempts.set(lowArtifact.id, n);
+      const fixTxt = (lowArtifact.fixes ?? []).slice(0, 6).join(' | ') || 'Lift visual polish, contrast, hierarchy, and responsive layout to 9+/10.';
+      log.push(`AUTO-REBUILD GATE (${n}/2): "${lowArtifact.title}" [${lowArtifact.id}] scored ${lowArtifact.score}/10 (< 8.5). Rebuild & upgrade it now addressing: ${fixTxt}`);
+      control?.onStage?.('refining', `Rebuilding “${lowArtifact.title}” (${lowArtifact.score}/10 → target 9+)`);
+      continue;
+    }
 
     if (raw.done === true && (!calls.length || step === MAX_STEPS)) {
       update((a) => ({ ...a, endedAt: Date.now(), plan: a.plan.map((p) => ({ ...p, done: true })) }));
