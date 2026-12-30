@@ -31,6 +31,7 @@ _MOTION_CRAFT = """Motion-design craft standard (After Effects / top-studio leve
 - Stagger letters or words 3-6 frames apart; hold the finished frame at least 0.6s so it reads.
 - Cut and accent on musical beats; big hits get scale punch, flash or chromatic split; quiet sections breathe.
 - Finish with a look stack: colour grade, subtle film grain (0.15-0.35), vignette (0.3-0.6), optional letterbox for cinema.
+- Higgsfield / After Effects camera language: drive scenes with intentional dolly-in, crash-zoom, orbit, dutch-angle sway, whip-pan with velocity directional blur, rack-focus glow bloom, anticipation -> overshoot -> settle, secondary spring lag on trailing elements, and match-cuts across beat drops.
 - Keep type inside title-safe margins (about 10%); 9:16 content stays clear of the top and bottom 12%.
 - Palette: one dominant tone, one ink colour with strong contrast, one accent used sparingly."""
 

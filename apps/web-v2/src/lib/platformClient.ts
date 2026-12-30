@@ -288,6 +288,23 @@ export async function checkpointDirectorRun(
   return d.run;
 }
 
+export async function listDirectorRuns(input?: {
+  conversationId?: string;
+  status?: string;
+  limit?: number;
+}): Promise<DurableDirectorRun[]> {
+  const qs = new URLSearchParams();
+  if (input?.conversationId) qs.set('conversationId', input.conversationId);
+  if (input?.status) qs.set('status', input.status);
+  if (input?.limit) qs.set('limit', String(input.limit));
+  const d = await jsonOrThrow<{ runs?: DurableDirectorRun[] }>(
+    await fetch(api(`/api/v1/director/runs${qs.toString() ? `?${qs.toString()}` : ''}`), {
+      headers: authHeaders(),
+    }),
+  );
+  return Array.isArray(d.runs) ? d.runs : [];
+}
+
 export async function cancelDirectorRun(runId: string): Promise<void> {
   await fetch(api(`/api/v1/director/runs/${encodeURIComponent(runId)}/cancel`), {
     method: 'POST',
