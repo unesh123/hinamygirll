@@ -223,31 +223,45 @@ Reply with JSON only, no prose, no code fences:
 _DATA_IMAGE_RE = re.compile(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOTALL)
 
 
+_RENDER_FN_RE = re.compile(
+    r"(?:export\s+(?:default\s+)?)?function\s+render\s*\(|(?:const|let|var|window\.)\s*render\s*=",
+    re.I,
+)
+
+
 def _parse_code_output(raw: str) -> dict[str, Any]:
     """Parse <<<MANIFEST>>> + <<<CODE>>> output (raw JS, NEVER JSON-escaped), with safe fallbacks."""
-    text = (raw or "").lstrip("\ufeff")
-    manifest_m = re.search(r"<<<MANIFEST\s*([\s\S]*?)\s*MANIFEST>>>", text)
-    code_m = re.search(r"<<<CODE\s*([\s\S]*?)\s*CODE>>>", text)
+    text = re.sub(r"<think>[\s\S]*?</think>", "", (raw or "").lstrip("\ufeff")).strip()
+    manifest_m = re.search(r"<<<\s*MANIFEST\s*:?\s*([\s\S]*?)\s*(?:MANIFEST\s*>>>|<<<\s*CODE)", text, re.I)
+    code_m = re.search(r"<<<\s*CODE\s*:?\s*([\s\S]*?)\s*(?:CODE\s*>>>|END\s*>>>|$)", text, re.I)
 
     code = (code_m.group(1).strip() if code_m else "")
-    if not code:
+    if code:
+        # Strip accidental markdown code fences inside <<<CODE>>>
+        code = re.sub(r"^```(?:js|javascript|ts|mjs)?\s*", "", code, flags=re.I)
+        code = re.sub(r"\s*```$", "", code).strip()
+        # Normalize `export function render(` -> `function render(` for browser runtime
+        code = re.sub(r"\bexport\s+(?:default\s+)?(?=function\s+render\b)", "", code)
+    if not code or not _RENDER_FN_RE.search(code):
+        code = ""
         fenced = re.search(
-            r"```(?:js|javascript|ts|mjs)?\s*([\s\S]*?(?:function\s+(?:setup|render)\s*\(|(?:const|let|var)\s+render\s*=)[\s\S]*?)```",
+            r"```(?:js|javascript|ts|mjs)?\s*([\s\S]*?(?:function\s+(?:setup|render)\s*\(|(?:const|let|var|window\.)\s*render\s*=)[\s\S]*?)```",
             text,
             re.I,
         )
         if fenced:
             code = fenced.group(1).strip()
-    if not code:
-        bare = re.search(r"((?:function\s+setup\s*\([\s\S]*?\n\s*)?function\s+render\s*\([\s\S]+)$", text)
+    if not code or not _RENDER_FN_RE.search(code):
+        bare = re.search(r"((?:(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=[\s\S]{0,600}\n\s*)?(?:function\s+setup\s*\([\s\S]*?\n\s*)?(?:export\s+)?function\s+render\s*\([\s\S]+)$", text)
         if bare:
             tail = bare.group(1).strip()
             tail = re.sub(r"```\s*$", "", tail).strip()
-            tail = re.sub(r"\s*CODE>>>[\s\S]*$", "", tail).strip()
+            tail = re.sub(r"\s*(?:CODE|END)>>>[\s\S]*$", "", tail).strip()
+            tail = re.sub(r"\bexport\s+(?:default\s+)?(?=function\s+render\b)", "", tail)
             if len(tail) >= 60:
                 code = tail
 
-    if code:
+    if code and _RENDER_FN_RE.search(code):
         manifest: dict[str, Any] = {}
         if manifest_m:
             raw_m = re.sub(r"^```(?:json)?|```$", "", manifest_m.group(1).strip()).strip()
@@ -257,14 +271,18 @@ def _parse_code_output(raw: str) -> dict[str, Any]:
                     manifest = loaded
             except Exception:
                 manifest = {}
-        if not re.search(r"(?:function\s+render\s*\(|(?:const|let|var)\s+render\s*=)", code):
-            raise ValueError("CODE block is missing a render(k, t, s) function.")
         return {**manifest, "code": code}
 
     # Legacy fallback: JSON-wrapped code object
-    parsed = _extract_json_obj(text)
+    try:
+        parsed = _extract_json_obj(text)
+    except ValueError:
+        preview = text[:260].replace("\n", " ")
+        raise ValueError(
+            f"Model output did not contain a <<<CODE>>> block with a render(k, t, s) function (len={len(text)}, head='{preview}')."
+        )
     code_str = str(parsed.get("code") or "")
-    if not re.search(r"(?:function\s+render\s*\(|(?:const|let|var)\s+render\s*=)", code_str):
+    if not _RENDER_FN_RE.search(code_str):
         raise ValueError("Model output did not contain a <<<CODE>>> block with a render(k, t, s) function.")
     return parsed
 
@@ -817,7 +835,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                         "Return the COMPLETE script again using EXACTLY:\n"
                         "<<<MANIFEST\n{\"title\":\"...\",\"summary\":\"...\",\"duration\":15,\"palette\":{\"bg\":\"#0E0E0E\",\"ink\":\"#F5F5F0\",\"accent\":\"#FF5A36\"}}\nMANIFEST>>>\n"
                         "<<<CODE\nfunction render(k, t, s) {\n  ...\n}\nCODE>>>\n"
-                        "Simplify shots if output was truncated; never put code inside JSON."
+                        "Do NOT write prose or long explanations before <<<MANIFEST. Jump straight to <<<MANIFEST and <<<CODE. Simplify shots if output was truncated; never put code inside JSON."
                     )
                     repaired_raw = await llm.complete_raw_agentic(
                         system_prompt=_MOTION_CODE_SYSTEM,
@@ -1493,5 +1511,83 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
         from ..depth_profiles import DEPTH_PROFILES
 
         return {"profiles": {k: asdict(v) for k, v in DEPTH_PROFILES.items()}}
+
+    @router.post("/api/v1/media/ingest")
+    @router.post("/v1/media/ingest")
+    async def media_ingest_endpoint(body: dict[str, Any]) -> dict[str, Any]:
+        from ..media.media_ingest import ingest_reference_video
+
+        video_path = str(body.get("videoPath") or "").strip()
+        asset_id = str(body.get("assetId") or "").strip() or None
+        if not video_path:
+            raise HTTPException(status_code=400, detail="videoPath is required.")
+        try:
+            result = await asyncio.to_thread(
+                ingest_reference_video,
+                video_path,
+                asset_id,
+                include_whisper=bool(body.get("includeWhisper", False)),
+            )
+            return result
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"media_ingest failed: {exc}") from exc
+
+    @router.get("/api/v1/media/ingest/{asset_id}")
+    @router.get("/v1/media/ingest/{asset_id}")
+    async def media_ingest_get(asset_id: str) -> dict[str, Any]:
+        from ..media.media_ingest import load_ingested_analysis
+
+        found = load_ingested_analysis(asset_id)
+        if not found:
+            raise HTTPException(status_code=404, detail=f"No ingested analysis for '{asset_id}'.")
+        return found
+
+    @router.post("/api/v1/media/compose")
+    @router.post("/v1/media/compose")
+    async def media_compose_endpoint(body: dict[str, Any]) -> dict[str, Any]:
+        from ..media.timeline_compositor import compose_timeline_mp4
+
+        blueprint = body.get("blueprint")
+        out_mp4 = str(body.get("outMp4") or "").strip()
+        if not isinstance(blueprint, dict) or not out_mp4:
+            raise HTTPException(status_code=400, detail="blueprint (dict) and outMp4 are required.")
+        try:
+            return await asyncio.to_thread(
+                compose_timeline_mp4,
+                blueprint,
+                out_mp4=out_mp4,
+                music_path=body.get("musicPath"),
+                voice_path=body.get("voicePath"),
+                beats=body.get("beats"),
+                auto_sfx=bool(body.get("autoSfx", True)),
+                expect_audio=bool(body.get("expectAudio", True)),
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"timeline_compositor failed: {exc}") from exc
+
+    @router.post("/api/v1/media/compare")
+    @router.post("/v1/media/compare")
+    async def media_compare_endpoint(body: dict[str, Any]) -> dict[str, Any]:
+        from ..media.ref_compare import build_ref_compare
+
+        ref = str(body.get("referenceMp4") or "").strip()
+        ren = str(body.get("renderMp4") or "").strip()
+        out_png = str(body.get("outSheetPng") or "").strip()
+        if not ref or not ren or not out_png:
+            raise HTTPException(status_code=400, detail="referenceMp4, renderMp4, and outSheetPng are required.")
+        try:
+            return await asyncio.to_thread(
+                build_ref_compare,
+                ref,
+                ren,
+                out_sheet_png=out_png,
+                num_pairs=max(2, min(8, int(body.get("numPairs") or 4))),
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"ref_compare failed: {exc}") from exc
 
     return router

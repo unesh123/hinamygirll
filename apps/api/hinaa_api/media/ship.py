@@ -59,7 +59,7 @@ def mux(frames_dir: str, audio_src: str | None, out: str, fps: float, duration: 
         cmd += ["-i", audio]
     cmd += ["-map", "0:v:0"] + (["-map", "1:a:0"] if audio else [])
     cmd += [
-        "-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd,format=yuv420p",
+        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd,format=yuv420p",
         "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high", "-level:v", "4.1",
         "-pix_fmt", "yuv420p", "-r", str(fps), "-g", str(round(fps * 2)),
         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
