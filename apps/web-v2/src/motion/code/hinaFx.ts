@@ -448,7 +448,230 @@ function tint(hex, dh = 0, ds = 0, dl = 0) {
   return '#' + [R, G, B].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
 }
 
-const HFX = { TAU, clamp, lerp, prog, smooth, bell, hash1, hash2, rng, buffer, blurred, E, cubicBezier, vel, spring, springMotion, squashStretch, applySquash, motionBlur, smear, clusters, isDeva, layoutText, paintText, kineticText, subtitles, phrases, SAFE, lightCone, halation, filmGrain, vignette, transition, sequence, beatPhase, beatPulse, qa, setParams, P, tint };
+const pop = {
+  sunburst(ctx, o = {}) {
+    const cx = o.cx ?? 540, cy = o.cy ?? 960, rays = o.rays ?? 20, R = o.R ?? 1800, rot = o.rot ?? 0;
+    const cA = o.colorA || '#FDC42A', cB = o.colorB || '#F59E0B';
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+    ctx.fillStyle = cB; ctx.fillRect(-R, -R, R * 2, R * 2);
+    ctx.fillStyle = cA;
+    const step = TAU / rays;
+    for (let i = 0; i < rays; i += 2) {
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, i * step, (i + 1) * step); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  },
+  halftone(ctx, o = {}) {
+    const x0 = o.x ?? 0, y0 = o.y ?? 0, w = o.w ?? 1080, h = o.h ?? 1920;
+    const step = o.step ?? 30, maxR = o.maxR ?? 9, color = o.color || 'rgba(0,0,0,0.16)';
+    const radial = !!o.radial, cx = o.cx ?? (x0 + w / 2), cy = o.cy ?? (y0 + h / 2), maxD = Math.hypot(w, h) * 0.52;
+    ctx.save(); ctx.fillStyle = color;
+    for (let y = y0 + step / 2; y < y0 + h; y += step) {
+      const rowOff = (Math.floor((y - y0) / step) % 2) * (step / 2);
+      for (let x = x0 + rowOff; x < x0 + w; x += step) {
+        const d = radial ? clamp(Math.hypot(x - cx, y - cy) / (maxD || 1)) : 0.72;
+        const r = maxR * (radial ? (0.28 + 0.72 * d) : 0.75);
+        if (r > 0.6) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+      }
+    }
+    ctx.restore();
+  },
+  dhakaBorder(ctx, o = {}) {
+    const y = o.y ?? 0, h = o.h ?? 58, W = o.W ?? 1080;
+    const colors = o.colors || ['#501A30', '#CE0E3B', '#FDC42A', '#F5EFE2'];
+    const tw = h * 0.95;
+    ctx.save();
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, y, W, h);
+    ctx.fillStyle = colors[2]; ctx.fillRect(0, y + 3, W, 3); ctx.fillRect(0, y + h - 6, W, 3);
+    for (let x = -tw; x < W + tw; x += tw) {
+      const cx = x + tw / 2, cy = y + h / 2;
+      ctx.fillStyle = colors[1];
+      ctx.beginPath(); ctx.moveTo(cx, y + 8); ctx.lineTo(cx + tw * 0.44, cy); ctx.lineTo(cx, y + h - 8); ctx.lineTo(cx - tw * 0.44, cy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = colors[2];
+      ctx.beginPath(); ctx.moveTo(cx, y + 16); ctx.lineTo(cx + tw * 0.24, cy); ctx.lineTo(cx, y + h - 16); ctx.lineTo(cx - tw * 0.24, cy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = colors[3];
+      ctx.beginPath(); ctx.arc(cx, cy, Math.max(3, h * 0.08), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  },
+  scallopMedallion(ctx, o = {}) {
+    const cx = o.cx ?? 540, cy = o.cy ?? 1060, r = o.r ?? 320, lobes = o.lobes ?? 18, rot = o.rot ?? 0;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+    // Drop shadow
+    ctx.save(); ctx.translate(10, 14);
+    ctx.fillStyle = 'rgba(20,10,20,0.4)';
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const a = (i / 120) * TAU;
+      const rr = r + 24 * Math.abs(Math.sin(a * lobes * 0.5));
+      if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    // Outer white sticker ring
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const a = (i / 120) * TAU;
+      const rr = r + 24 * Math.abs(Math.sin(a * lobes * 0.5));
+      if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+    // Gold border ring
+    ctx.fillStyle = o.outerColor || '#FDC42A';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, TAU); ctx.fill();
+    // Inner disc
+    ctx.fillStyle = o.innerColor || '#1B4DFF';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, TAU); ctx.fill();
+    ctx.restore();
+  },
+  heartStamp(ctx, o = {}) {
+    const cx = o.cx ?? 540, cy = o.cy ?? 960, sz = o.size ?? 320, rot = o.rot ?? 0;
+    const drawHeart = (s) => {
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.35);
+      ctx.bezierCurveTo(-s * 0.62, -s * 0.25, -s * 0.45, -s * 0.72, 0, -s * 0.32);
+      ctx.bezierCurveTo(s * 0.45, -s * 0.72, s * 0.62, -s * 0.25, 0, s * 0.35);
+      ctx.closePath();
+    };
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+    ctx.save(); ctx.translate(10, 14); drawHeart(sz * 1.07); ctx.fillStyle = 'rgba(20,10,18,0.42)'; ctx.fill(); ctx.restore();
+    drawHeart(sz * 1.08); ctx.fillStyle = o.border || '#FFFFFF'; ctx.fill();
+    drawHeart(sz); ctx.fillStyle = o.fill || '#FDC42A'; ctx.fill();
+    ctx.restore();
+  },
+  speechBubble(ctx, o = {}) {
+    const cx = o.cx ?? 540, cy = o.cy ?? 460, w = o.w ?? 640, h = o.h ?? 300, r = o.r ?? 54, rot = o.rot ?? -0.04;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+    const rr = (pad, fill) => {
+      const x = -w / 2 - pad, y = -h / 2 - pad, ww = w + pad * 2, hh = h + pad * 2;
+      ctx.beginPath(); ctx.roundRect(x, y, ww, hh, r + pad * 0.6);
+      ctx.moveTo(-40, h / 2 + pad - 4); ctx.lineTo(-95, h / 2 + pad + 62); ctx.lineTo(35, h / 2 + pad - 4);
+      ctx.fillStyle = fill; ctx.fill();
+    };
+    ctx.save(); ctx.translate(12, 16); rr(14, 'rgba(20,10,18,0.45)'); ctx.restore();
+    rr(14, o.border || '#FFFFFF');
+    rr(0, o.fill || '#E11D48');
+    ctx.restore();
+  },
+  marigoldFlower(ctx, o = {}) {
+    const cx = o.cx ?? 200, cy = o.cy ?? 200, r = o.r ?? 64, rot = o.rot ?? 0;
+    const c1 = o.color || '#FF8C00', c2 = o.inner || '#FFD43B';
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+    for (let ring = 0; ring < 3; ring++) {
+      const cnt = 14 - ring * 3, rr = r * (1 - ring * 0.28);
+      ctx.fillStyle = ring === 2 ? '#D9480F' : (ring === 1 ? c2 : c1);
+      for (let i = 0; i < cnt; i++) {
+        const a = (i / cnt) * TAU + ring * 0.22;
+        ctx.save(); ctx.rotate(a);
+        ctx.beginPath(); ctx.ellipse(rr * 0.62, 0, rr * 0.42, rr * 0.22, 0, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  },
+  stickerText(ctx, text, o = {}) {
+    const x = o.x ?? 540, y = o.y ?? 960, rot = o.rot ?? 0, sc = o.scale ?? 1;
+    const font = o.font || '900 132px "Noto Sans Devanagari", "Nirmala UI", "Inter", sans-serif';
+    const fill = o.fill || '#FFFFFF', stroke = o.stroke || '#FFFFFF', outer = o.outer || '#1C1427';
+    const ow = o.outlineW ?? 22, sx = o.shadowX ?? 9, sy = o.shadowY ?? 12;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
+    ctx.font = font; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+    // Offset drop shadow
+    ctx.lineWidth = ow + 8; ctx.strokeStyle = outer; ctx.strokeText(text, sx, sy);
+    ctx.fillStyle = outer; ctx.fillText(text, sx, sy);
+    // Crisp white die-cut sticker border
+    ctx.lineWidth = ow; ctx.strokeStyle = stroke; ctx.strokeText(text, 0, 0);
+    // Rich fill
+    ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
+    ctx.restore();
+  },
+  nepaliGirlAvatar(ctx, o = {}) {
+    const cx = o.cx ?? 540, cy = o.cy ?? 1080, sc = o.scale ?? 1;
+    const beat = o.beat ?? 0, tilt = o.tilt ?? 0, smile = o.smile ?? 1, blink = !!o.blink;
+    const crown = o.crown !== false;
+    ctx.save();
+    ctx.translate(cx, cy - beat * 12);
+    ctx.rotate(tilt);
+    ctx.scale(sc * (1 + beat * 0.035), sc * (1 + beat * 0.035));
+    // Tight die-cut sticker aura hugging hair + shoulders
+    ctx.save(); ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.ellipse(0, -10, 152, 166, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 200, 192, 134, 0, Math.PI, TAU); ctx.lineTo(192, 286); ctx.lineTo(-192, 286); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // Shoulders & traditional maroon Dhaka shawl (gunyu-cholo / majetro)
+    ctx.fillStyle = '#6E1128';
+    ctx.beginPath(); ctx.ellipse(0, 215, 178, 128, 0, Math.PI, TAU); ctx.lineTo(178, 275); ctx.lineTo(-178, 275); ctx.closePath(); ctx.fill();
+    // Gold Dhaka weave trim on shawl
+    ctx.strokeStyle = '#FDC42A'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(-125, 140); ctx.lineTo(0, 260); ctx.lineTo(125, 140); ctx.stroke();
+    ctx.strokeStyle = '#F5EFE2'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(-115, 134); ctx.lineTo(0, 246); ctx.lineTo(115, 134); ctx.stroke(); ctx.setLineDash([]);
+    // Green pote bead necklace with golden tilahari pendant
+    for (let i = -6; i <= 6; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#1B8A5A' : '#146B46';
+      ctx.beginPath(); ctx.arc(i * 15, 145 + Math.cos(i * 0.25) * 44, 7.5, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = '#FDC42A'; ctx.beginPath(); ctx.ellipse(0, 196, 20, 12, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#E11D48'; ctx.beginPath(); ctx.arc(0, 196, 5, 0, TAU); ctx.fill();
+    // Hair back
+    ctx.fillStyle = '#1B1822';
+    ctx.beginPath(); ctx.ellipse(0, -10, 138, 152, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-108, 72, 46, 86, 0.2, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(108, 72, 46, 86, -0.2, 0, TAU); ctx.fill();
+    // Neck
+    ctx.fillStyle = '#E7B695'; ctx.fillRect(-30, 86, 60, 58);
+    ctx.fillStyle = 'rgba(130,65,45,0.2)'; ctx.beginPath(); ctx.ellipse(0, 92, 34, 16, 0, 0, TAU); ctx.fill();
+    // Face
+    ctx.fillStyle = '#F2C7A8'; ctx.beginPath(); ctx.ellipse(0, -4, 102, 114, 0, 0, TAU); ctx.fill();
+    // Soft rosy blush
+    ctx.fillStyle = 'rgba(235, 90, 110, 0.32)';
+    ctx.beginPath(); ctx.ellipse(-56, 26, 22, 12, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(56, 26, 22, 12, 0, 0, TAU); ctx.fill();
+    // Earrings (gold jhumka)
+    ctx.fillStyle = '#FDC42A';
+    ctx.beginPath(); ctx.arc(-102, 34, 11, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(102, 34, 11, 0, TAU); ctx.fill();
+    // Red Nepali tika / bindi
+    ctx.fillStyle = '#CE0E3B'; ctx.beginPath(); ctx.arc(0, -34, 8, 0, TAU); ctx.fill();
+    // Eyebrows
+    ctx.strokeStyle = '#241B26'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-60, -18); ctx.quadraticCurveTo(-40, -32, -18, -20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(18, -20); ctx.quadraticCurveTo(40, -32, 60, -18); ctx.stroke();
+    // Eyes
+    if (blink) {
+      ctx.strokeStyle = '#1E1622'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-54, 4); ctx.quadraticCurveTo(-38, 12, -22, 4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(22, 4); ctx.quadraticCurveTo(38, 12, 54, 4); ctx.stroke();
+    } else {
+      for (const ex of [-38, 38]) {
+        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.ellipse(ex, 4, 19, 13, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#2B1B17'; ctx.beginPath(); ctx.arc(ex, 4, 10, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(ex - 3.5, 0, 3.6, 0, TAU); ctx.fill();
+      }
+    }
+    // Nose & cheerful smile
+    ctx.strokeStyle = '#C98F70'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 12); ctx.quadraticCurveTo(8, 30, 0, 36); ctx.stroke();
+    ctx.fillStyle = '#E11D48';
+    ctx.beginPath(); ctx.arc(0, 52, 24 * (0.7 + 0.3 * smile), 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.rect(-14, 52, 28, 7); ctx.fill();
+    // Glossy bangs / fringe
+    ctx.fillStyle = '#1B1822';
+    ctx.beginPath();
+    ctx.moveTo(-104, -18); ctx.quadraticCurveTo(-110, -124, 0, -128); ctx.quadraticCurveTo(110, -124, 104, -18);
+    ctx.quadraticCurveTo(64, -76, 36, -54); ctx.quadraticCurveTo(14, -84, -8, -50);
+    ctx.quadraticCurveTo(-36, -86, -64, -56); ctx.quadraticCurveTo(-84, -74, -104, -18);
+    ctx.closePath(); ctx.fill();
+    // Marigold & crimson floral crown
+    if (crown) {
+      const flowers = [[-86, -88, 28, '#CE0E3B'], [-46, -118, 32, '#FF8C00'], [0, -130, 34, '#FDC42A'], [46, -118, 32, '#CE0E3B'], [86, -88, 28, '#FF8C00']];
+      for (const [fx, fy, fr, fc] of flowers) pop.marigoldFlower(ctx, { cx: fx, cy: fy, r: fr, color: fc, inner: '#FFD43B', rot: beat * 0.15 });
+    }
+    ctx.restore();
+  },
+};
+
+const HFX = { TAU, clamp, lerp, prog, smooth, bell, hash1, hash2, rng, buffer, blurred, E, cubicBezier, vel, spring, springMotion, squashStretch, applySquash, motionBlur, smear, clusters, isDeva, layoutText, paintText, kineticText, subtitles, phrases, SAFE, lightCone, halation, filmGrain, vignette, transition, sequence, beatPhase, beatPulse, qa, setParams, P, tint, pop };
 if (typeof module !== 'undefined' && module.exports) module.exports = HFX;
 root.HFX = HFX;
 })(typeof globalThis !== 'undefined' ? globalThis : this);`;

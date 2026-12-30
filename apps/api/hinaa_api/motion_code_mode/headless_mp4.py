@@ -25,6 +25,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[4]
 _WEB_V2_ROOT = _REPO_ROOT / "apps" / "web-v2"
 _PLAYER_TS = _WEB_V2_ROOT / "src" / "motion" / "code" / "player.ts"
 _RUNTIME_TS = _WEB_V2_ROOT / "src" / "motion" / "code" / "runtime.ts"
+_HINA_FX_TS = _WEB_V2_ROOT / "src" / "motion" / "code" / "hinaFx.ts"
 _ESBUILD_BIN = _WEB_V2_ROOT / "node_modules" / ".bin" / "esbuild.cmd"
 _CACHE_DIR = _REPO_ROOT / "apps" / "api" / "data" / "cache"
 _BUNDLE_JS = _CACHE_DIR / "hina_motion_player.cjs"
@@ -36,6 +37,7 @@ def _ensure_player_bundle() -> Path:
     src_mtime = max(
         _PLAYER_TS.stat().st_mtime if _PLAYER_TS.exists() else 0.0,
         _RUNTIME_TS.stat().st_mtime if _RUNTIME_TS.exists() else 0.0,
+        _HINA_FX_TS.stat().st_mtime if _HINA_FX_TS.exists() else 0.0,
     )
     if _BUNDLE_JS.exists() and _BUNDLE_JS.stat().st_mtime >= src_mtime:
         return _BUNDLE_JS
@@ -211,8 +213,10 @@ def render_script_to_mp4_sync(
     palette: dict[str, str] | None = None,
     bpm: float = 120.0,
     audio_style: str = "cinematic",
+    audio_path: str | Path | None = None,
+    beats_override: list[float] | None = None,
 ) -> dict[str, Any]:
-    """Deterministically render a HINA `render(k, t, s)` script to a verified bt709 MP4 with stereo audio."""
+    """Deterministically render a HINA `render(k, t, s)` script to a verified bt709 MP4 with real or synth stereo audio."""
     from playwright.sync_api import sync_playwright
 
     ffmpeg = shutil.which("ffmpeg")
@@ -226,7 +230,7 @@ def render_script_to_mp4_sync(
     total_frames = max(2, int(round(dur * f)))
     pal = palette or {"bg": "#070914", "ink": "#f8fafc", "accent": "#4c8dff"}
     beat_step = 60.0 / max(60.0, min(180.0, float(bpm or 120.0)))
-    beats = [round(i * beat_step, 4) for i in range(int(dur / beat_step) + 2)]
+    beats = list(beats_override) if beats_override else [round(i * beat_step, 4) for i in range(int(dur / beat_step) + 2)]
 
     assets = load_player_assets()
     player_doc = assets["doc"]
@@ -234,8 +238,14 @@ def render_script_to_mp4_sync(
 
     with tempfile.TemporaryDirectory(prefix="hina_script_mp4_") as tmpdir:
         tmp = Path(tmpdir)
-        wav_path = tmp / "score.wav"
-        _synth_stereo_score_wav(wav_path, duration=dur, bpm=bpm, style=audio_style)
+        real_audio = Path(audio_path) if audio_path else None
+        if real_audio and real_audio.exists():
+            wav_path = real_audio
+            audio_source = "reference_audio"
+        else:
+            wav_path = tmp / "score.wav"
+            _synth_stereo_score_wav(wav_path, duration=dur, bpm=bpm, style=audio_style)
+            audio_source = f"synth:{audio_style}"
 
         ff_cmd = [
             ffmpeg,
@@ -245,19 +255,25 @@ def render_script_to_mp4_sync(
             "-r", str(f),
             "-i", "-",
             "-i", str(wav_path),
+            "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd,format=yuv420p",
+            "-af", f"apad,atrim=0:{total_frames / f:.6f},loudnorm=I=-14:TP=-1.5:LRA=11",
             "-c:v", "libx264",
             "-preset", "fast",
             "-crf", "18",
+            "-profile:v", "high",
+            "-level:v", "4.1",
             "-pix_fmt", "yuv420p",
             "-colorspace", "bt709",
             "-color_primaries", "bt709",
             "-color_trc", "bt709",
             "-color_range", "tv",
+            "-fps_mode", "cfr",
+            "-r", str(f),
+            "-frames:v", str(total_frames),
             "-c:a", "aac",
             "-b:a", "192k",
-            "-ar", "44100",
+            "-ar", "48000",
             "-ac", "2",
-            "-shortest",
             "-movflags", "+faststart",
             str(out_path),
         ]
@@ -362,5 +378,6 @@ def render_script_to_mp4_sync(
     receipt = _probe_and_verify_mp4(out_path, sample_times=sample_times)
     receipt["frames_rendered"] = total_frames
     receipt["audio_style"] = audio_style
+    receipt["audio_source"] = audio_source
     receipt["output_path"] = str(out_path)
     return receipt

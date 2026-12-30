@@ -73,6 +73,16 @@ KIT k
   * `HFX.filmGrain(ctx,t,{{fps:24,fine:0.07,coarse:0.04}})` & `HFX.vignette(ctx,{{amount:0.3}})` — layered analog film finishing
   * `HFX.sequence(ctx,t,[{{id,start,end,out:{{type:'whipPan'|'zoomThrough'|'maskWipe'|'flash'|'crossDissolve'|'hardCut',durSec,direction}},draw:(g,tLocal)=>void}}])` — centered shot sequencer with velocity-scaled directional blur whip-pans and borderless zoom-through transitions
   * `HFX.beatPulse(t,bpm,offset,decay)` & `HFX.qa.begin(t)` — deterministic beat pulse and QA bbox registration
+  * **POP-ART / NEPALI COLLAGE & 2D CHARACTERS (`HFX.pop.*`)** — when a reference is colorful, joyful, sticker-based, or Nepali/South-Asian music-poster style, use these instead of dark minimal slabs:
+    - `HFX.pop.sunburst(ctx,{{cx,cy,rays,colorA,colorB,rot,R}})` — rotating radial sunburst rays
+    - `HFX.pop.halftone(ctx,{{x,y,w,h,step,maxR,color,radial}})` — comic halftone dot matrix
+    - `HFX.pop.dhakaBorder(ctx,{{y,h,W,colors}})` — authentic geometric Nepali Dhaka woven border strip
+    - `HFX.pop.scallopMedallion(ctx,{{cx,cy,r,lobes,outerColor,innerColor,rot}})` — white die-cut scalloped badge medallion
+    - `HFX.pop.heartStamp(ctx,{{cx,cy,size,fill,border,rot}})` — bold die-cut heart sticker
+    - `HFX.pop.speechBubble(ctx,{{cx,cy,w,h,fill,border,rot}})` — comic speech bubble with white sticker border & drop shadow
+    - `HFX.pop.marigoldFlower(ctx,{{cx,cy,r,color,inner,rot}})` — layered marigold/festive blossom
+    - `HFX.pop.stickerText(ctx,text,{{x,y,font,fill,stroke,outer,outlineW,rot,scale}})` — crisp triple-layer die-cut sticker typography (Devanagari-safe!)
+    - `HFX.pop.nepaliGirlAvatar(ctx,{{cx,cy,scale,beat,tilt,blink,smile,crown}})` — expressive 2D illustrated Nepali girl in maroon Dhaka shawl + green pote necklace + bindi + marigold crown, synced to the beat!
 - Layout & 2.5D Multi-Plane Depth: bg(fill), gradient(colors[],angle,x,y,w,h)->fill, camera({{zoom,rotate,x,y}}, () => draw), shake(t,amp,freq)->{{x,y}}, layers(cam{{x,y,zoom,rotate}}, [{{z:0.2..1.4, alpha?, blur?, blend?, draw:()=>void}}]) (true multi-plane parallax depth compositor: far z~0.25, mid z~0.6, hero z=1.0, foreground bokeh/props z~1.35 with blur:3).
 - 2D Illustrated Worlds, Characters & Motion-UI Kit:
   * sky(t,{{preset:'dawn'|'sunset'|'midnight'|'cyber'|'aurora'|'studio',colors?,sun?:boolean,sunX?,sunY?,sunRadius?,sunColor?,rays?:boolean,stars?:0..1,clouds?:0..1}})
@@ -551,6 +561,8 @@ class RenderScriptMp4In(BaseModel):
     duration: float = Field(default=5.0, ge=1.0, le=60.0)
     bpm: float = Field(default=120.0, ge=60.0, le=180.0)
     audioStyle: str = Field(default="cinematic")
+    audioPath: str | None = Field(default=None, max_length=500)
+    beats: list[float] | None = None
     palette: dict[str, str] | None = None
 
 
@@ -1138,6 +1150,8 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                     palette=body.palette,
                     bpm=body.bpm,
                     audio_style=body.audioStyle,
+                    audio_path=body.audioPath,
+                    beats_override=body.beats,
                 )
                 mp4_bytes = out_path.read_bytes()
             return Response(
@@ -1589,5 +1603,39 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"ref_compare failed: {exc}") from exc
+
+    @router.post("/api/v1/documents/studio-pdf")
+    @router.post("/v1/documents/studio-pdf")
+    async def documents_studio_pdf(body: dict[str, Any]) -> Response:
+        """Render publication-grade Devanagari+Latin A4 PDF via headless Chromium."""
+        from ..tools.pdf_studio import render_studio_pdf
+
+        title = str(body.get("title") or "HINA Document").strip()[:160]
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "hina-document"
+        try:
+            with tempfile.TemporaryDirectory(prefix="hina_pdf_") as td:
+                out_pdf = Path(td) / f"{slug}.pdf"
+                await asyncio.to_thread(
+                    render_studio_pdf,
+                    out_pdf=out_pdf,
+                    title=title,
+                    subtitle=str(body.get("subtitle") or ""),
+                    author=str(body.get("author") or "HINA Studio"),
+                    category=str(body.get("category") or "Executive Brief"),
+                    date_label=str(body.get("dateLabel") or ""),
+                    markdown_body=str(body.get("markdown") or body.get("content") or ""),
+                    theme=str(body.get("theme") or "editorial"),
+                    kpis=body.get("kpis") if isinstance(body.get("kpis"), list) else None,
+                    chart=body.get("chart") if isinstance(body.get("chart"), dict) else None,
+                    include_cover=bool(body.get("includeCover", True)),
+                )
+                pdf_bytes = out_pdf.read_bytes()
+            return Response(
+                content=pdf_bytes,
+                media_type="application/pdf",
+                headers={"Content-Disposition": f'attachment; filename="{slug}.pdf"'},
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"studio-pdf failed: {exc}") from exc
 
     return router
