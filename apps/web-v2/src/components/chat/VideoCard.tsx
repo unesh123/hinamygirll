@@ -1,7 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Download, Loader2, Pause, Play, Wand2, X } from 'lucide-react';
 import CodeStage, { type StageEvent, type StageHandle, type StageImage } from '@/components/motion/code/CodeStage';
-import { assetFile, getAsset } from '@/lib/assetStore';
+import { assetFile, getAsset, getStoredOrRemoteAsset } from '@/lib/assetStore';
 import type { VideoData } from '@/lib/videoTool';
 import { audioBufferToWavBlob, synthesizeProceduralAudio } from '@/motion/audio';
 import { brandFonts, imagesFromData, stageBrand } from '@/motion/code/assets';
@@ -10,8 +10,8 @@ import { compSize } from '@/motion/model';
 
 const NO_CLIPS: File[] = [];
 
-async function loadAudioSlice(assetId: string, offsetSec: number, durationSec: number): Promise<AudioBuffer | null> {
-  const rec = await getAsset(assetId);
+async function loadAudioSlice(assetId: string, name: string | undefined, offsetSec: number, durationSec: number): Promise<AudioBuffer | null> {
+  const rec = await getStoredOrRemoteAsset(assetId, name || 'reference-audio.mp4', 'video/mp4');
   if (!rec) return null;
   const file = assetFile(rec);
   const rawBytes = await file.arrayBuffer();
@@ -93,7 +93,7 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
     let live = true;
     let objUrl = '';
     if (directAssetId) {
-      getAsset(directAssetId)
+      getStoredOrRemoteAsset(directAssetId, data.audioName || 'reference-audio.mp4', 'video/mp4')
         .then((rec) => {
           if (!live || !rec) return;
           objUrl = URL.createObjectURL(assetFile(rec));
@@ -176,7 +176,7 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
       const directAssetId = audioRef?.assetId ?? data.audioAssetId;
       let audioBuf: AudioBuffer | null = null;
       if (directAssetId) {
-        audioBuf = await loadAudioSlice(directAssetId, audioRef?.offset ?? 0, data.duration);
+        audioBuf = await loadAudioSlice(directAssetId, data.audioName, audioRef?.offset ?? 0, data.duration);
       }
       if (!audioBuf && data.audioPreset && data.audioPreset !== 'none') {
         audioBuf = synthesizeProceduralAudio(data.duration, data.grid?.bpm ?? 116, data.audioPreset);
@@ -249,13 +249,14 @@ export default function VideoCard({ data, onOpen }: { data: VideoData; onOpen: (
         <span className="font-mono text-micro text-faint">
           {data.duration}s · {data.aspect}
         </span>
-        {audioUrl && (
+        {(audioUrl || data.audioName) && (
           <button
             onClick={() => setMuted((m) => !m)}
-            className="hairline rounded-md border px-1.5 py-0.5 font-mono text-[10px] text-dim transition-colors hover:border-accent/60 hover:text-ink"
+            title={data.audioName ? `Locked song: ${data.audioName}` : 'Toggle audio'}
+            className="hairline max-w-[140px] truncate rounded-md border px-1.5 py-0.5 font-mono text-[10px] text-dim transition-colors hover:border-accent/60 hover:text-ink"
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
           >
-            {muted ? 'muted' : 'sound'}
+            {muted ? 'muted' : data.audioName ? `♪ ${data.audioName}` : 'sound'}
           </button>
         )}
         <span className="flex gap-1">

@@ -240,9 +240,23 @@ _DATA_IMAGE_RE = re.compile(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DO
 
 
 _RENDER_FN_RE = re.compile(
-    r"(?:export\s+(?:default\s+)?)?function\s+render\s*\(|(?:const|let|var|window\.)\s*render\s*=",
+    r"(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s+render\s*\(|(?:const|let|var|window\.)\s*render\s*=",
     re.I,
 )
+
+
+def _normalize_render_js(code: str) -> str:
+    """Clean accidental markdown fences, exports, and normalize arrow/window render definitions."""
+    out = re.sub(r"^```(?:js|javascript|ts|mjs)?\s*", "", (code or "").strip(), flags=re.I)
+    out = re.sub(r"\s*```$", "", out).strip()
+    out = re.sub(r"\s*(?:CODE|END)>>>[\s\S]*$", "", out).strip()
+    out = re.sub(r"\bexport\s+(?:default\s+)?(?=function\s+render\b)", "", out)
+    out = re.sub(r"\basync\s+function\s+render\s*\(", "function render(", out)
+    out = re.sub(r"\bwindow\.render\s*=\s*function\s*\(", "function render(", out)
+    out = re.sub(r"\b(?:const|let|var)\s+render\s*=\s*\(", "function render(", out)
+    if re.search(r"function\s+render\s*\([^)]*\)\s*=>\s*\{", out):
+        out = re.sub(r"function\s+render\s*(\([^)]*\))\s*=>\s*\{", r"function render\1 {", out)
+    return out.strip()
 
 
 def _parse_code_output(raw: str) -> dict[str, Any]:
@@ -251,29 +265,24 @@ def _parse_code_output(raw: str) -> dict[str, Any]:
     manifest_m = re.search(r"<<<\s*MANIFEST\s*:?\s*([\s\S]*?)\s*(?:MANIFEST\s*>>>|<<<\s*CODE)", text, re.I)
     code_m = re.search(r"<<<\s*CODE\s*:?\s*([\s\S]*?)\s*(?:CODE\s*>>>|END\s*>>>|$)", text, re.I)
 
-    code = (code_m.group(1).strip() if code_m else "")
-    if code:
-        # Strip accidental markdown code fences inside <<<CODE>>>
-        code = re.sub(r"^```(?:js|javascript|ts|mjs)?\s*", "", code, flags=re.I)
-        code = re.sub(r"\s*```$", "", code).strip()
-        # Normalize `export function render(` -> `function render(` for browser runtime
-        code = re.sub(r"\bexport\s+(?:default\s+)?(?=function\s+render\b)", "", code)
+    code = _normalize_render_js(code_m.group(1)) if code_m else ""
     if not code or not _RENDER_FN_RE.search(code):
         code = ""
-        fenced = re.search(
-            r"```(?:js|javascript|ts|mjs)?\s*([\s\S]*?(?:function\s+(?:setup|render)\s*\(|(?:const|let|var|window\.)\s*render\s*=)[\s\S]*?)```",
+        for m in re.finditer(
+            r"```(?:js|javascript|ts|mjs)?\s*([\s\S]*?)```",
             text,
             re.I,
-        )
-        if fenced:
-            code = fenced.group(1).strip()
+        ):
+            cand = _normalize_render_js(m.group(1))
+            if _RENDER_FN_RE.search(cand) and len(cand) > len(code):
+                code = cand
     if not code or not _RENDER_FN_RE.search(code):
-        bare = re.search(r"((?:(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=[\s\S]{0,600}\n\s*)?(?:function\s+setup\s*\([\s\S]*?\n\s*)?(?:export\s+)?function\s+render\s*\([\s\S]+)$", text)
+        bare = re.search(
+            r"((?:(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=[\s\S]{0,800}\n\s*)?(?:function\s+setup\s*\([\s\S]*?\n\s*)?(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function\s+render\s*\(|(?:const|let|var|window\.)\s*render\s*=)[\s\S]+)$",
+            text,
+        )
         if bare:
-            tail = bare.group(1).strip()
-            tail = re.sub(r"```\s*$", "", tail).strip()
-            tail = re.sub(r"\s*(?:CODE|END)>>>[\s\S]*$", "", tail).strip()
-            tail = re.sub(r"\bexport\s+(?:default\s+)?(?=function\s+render\b)", "", tail)
+            tail = _normalize_render_js(bare.group(1))
             if len(tail) >= 60:
                 code = tail
 
@@ -294,13 +303,14 @@ def _parse_code_output(raw: str) -> dict[str, Any]:
         parsed = _extract_json_obj(text)
     except ValueError:
         preview = text[:260].replace("\n", " ")
+        trunc_hint = " Output may have truncated before render() — keep script compact (180-260 lines) using HFX helpers." if len(text) > 8000 else ""
         raise ValueError(
-            f"Model output did not contain a <<<CODE>>> block with a render(k, t, s) function (len={len(text)}, head='{preview}')."
+            f"Model output did not contain a <<<CODE>>> block with a render(k, t, s) function (len={len(text)}, head='{preview}').{trunc_hint}"
         )
-    code_str = str(parsed.get("code") or "")
+    code_str = _normalize_render_js(str(parsed.get("code") or ""))
     if not _RENDER_FN_RE.search(code_str):
         raise ValueError("Model output did not contain a <<<CODE>>> block with a render(k, t, s) function.")
-    return parsed
+    return {**parsed, "code": code_str}
 
 
 def _extract_json_obj(text: str) -> dict[str, Any]:
@@ -1675,5 +1685,13 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             )
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"studio-pdf failed: {exc}") from exc
+
+    @router.get("/api/v1/billing/plans")
+    @router.get("/v1/billing/plans")
+    async def billing_plans_endpoint() -> dict[str, Any]:
+        """Return NPR subscription plans, credit weights, and exact unit-economics math."""
+        from ..billing_plans import get_billing_plans_payload
+
+        return get_billing_plans_payload()
 
     return router

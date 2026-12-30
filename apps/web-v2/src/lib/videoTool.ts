@@ -98,8 +98,14 @@ export async function prepareMedia(
   let grid: VideoBeatGrid | null = null;
   const videos = ok.filter((x) => x.type.startsWith('video/'));
   const video = videos.find((x) => x.role === 'reference') ?? videos.find((x) => x.role !== 'soundtrack');
-  const soundSource = ok.find((x) => x.type.startsWith('audio/')) ?? video;
+  const explicitAudio = ok.find((x) => x.type.startsWith('audio/'));
+  const soundSource = explicitAudio ?? video;
   const serverAssetId = video?.backendAssetId || (video?.assetId?.startsWith('asset-') ? video.assetId : undefined);
+  // ALWAYS lock reference song ID immediately — never let a decode hiccup fall back to synthetic music!
+  if (soundSource) {
+    audioAssetId = soundSource.assetId || soundSource.backendAssetId;
+    audioName = soundSource.name;
+  }
 
   if (video) onStatus?.(`Loading & measuring ${video.name}…`);
 
@@ -260,7 +266,8 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
   const audioAssetId = o.media.audioAssetId ?? prevData?.audioAssetId;
   const audioName = o.media.audioName ?? prevData?.audioName;
   const wantsSilent = /\b(silent|no\s+audio|no\s+sound|without\s+sound|mute|muted)\b/i.test(o.goal);
-  const audioPreset: ProceduralAudioPreset = wantsSilent
+  // Never replace an attached reference song or soundtrack with a synthetic procedural score!
+  const audioPreset: ProceduralAudioPreset = wantsSilent || audioAssetId
     ? 'none'
     : /\b(beat|drop|cyber|kinetic|fast|promo|launch|tech|glitch|energy)\b/i.test(o.goal)
       ? 'pulse'
