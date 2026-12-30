@@ -40,6 +40,8 @@ router = APIRouter(tags=["admin"])
 
 ADMIN_COOKIE_NAME = "hina_admin_sess"
 ADMIN_SESSION_TTL_SEC = 8 * 3600
+USER_COOKIE_NAME = "hina_user_sess"
+USER_SESSION_TTL_SEC = 7 * 24 * 3600
 MAX_PROOF_BYTES = 4 * 1024 * 1024
 MAX_QR_BYTES = 4 * 1024 * 1024
 _SAFE_FILENAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}$")
@@ -82,6 +84,84 @@ def _session_key() -> bytes:
     if not seed.replace("|", ""):
         seed = "hina-local-dev-admin-session-key"
     return hmac.new(b"hina-admin-sess-v3", seed.encode("utf-8"), hashlib.sha256).digest()
+
+
+def _user_session_key() -> bytes:
+    """Strictly separate key domain from admin cookies so privilege escalation is impossible."""
+    auth_secret = (os.getenv("AUTH_SECRET") or "").strip()
+    vault = (os.getenv("ADMIN_VAULT_SECRET") or "").strip()
+    access_tok = (os.getenv("HINAA_ACCESS_TOKEN") or "").strip()
+    seed = "|".join([auth_secret, vault, access_tok]) or "hina-local-dev-user-session-key"
+    return hmac.new(b"hina-user-sess-u1", seed.encode("utf-8"), hashlib.sha256).digest()
+
+
+def _google_client_id() -> str:
+    return (os.getenv("GOOGLE_CLIENT_ID") or os.getenv("GOOGLE_OAUTH_CLIENT_ID") or "").strip()
+
+
+def _encrypt_user_session(customer_id: str, email: str, user_code: str) -> str:
+    now = int(time.time())
+    payload = json.dumps(
+        {"cid": customer_id, "email": email, "ucode": user_code, "iat": now, "exp": now + USER_SESSION_TTL_SEC},
+        separators=(",", ":"),
+    ).encode("utf-8")
+    iv = os.urandom(12)
+    aes = AESGCM(_user_session_key())
+    ct_and_tag = aes.encrypt(iv, payload, b"hina_user_sess:u1")
+    ct, tag = ct_and_tag[:-16], ct_and_tag[-16:]
+    return f"u1.{_b64u_enc(iv)}.{_b64u_enc(tag)}.{_b64u_enc(ct)}"
+
+
+def _decrypt_user_session(token: str) -> dict[str, Any] | None:
+    if not token or not token.startswith("u1."):
+        return None
+    parts = token.split(".")
+    if len(parts) != 4:
+        return None
+    try:
+        iv, tag, ct = _b64u_dec(parts[1]), _b64u_dec(parts[2]), _b64u_dec(parts[3])
+        if len(iv) != 12 or len(tag) != 16:
+            return None
+        aes = AESGCM(_user_session_key())
+        raw = aes.decrypt(iv, ct + tag, b"hina_user_sess:u1")
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict) or int(data.get("exp") or 0) <= int(time.time()):
+            return None
+        return data
+    except Exception:
+        return None
+
+
+def _require_customer(request: Request) -> dict[str, Any]:
+    tok = (request.cookies.get(USER_COOKIE_NAME) or "").strip()
+    if not tok:
+        bearer = _extract_bearer(request)
+        if bearer.startswith("u1."):
+            tok = bearer
+    sess = _decrypt_user_session(tok)
+    if not sess or not sess.get("cid"):
+        raise HTTPException(status_code=401, detail="Please sign in with your Google account first.")
+    cust = get_admin_store().get_customer_by_id(str(sess["cid"]))
+    if not cust:
+        raise HTTPException(status_code=401, detail="Account session not found. Please sign in again.")
+    return cust
+
+
+def _public_customer_view(cust: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": cust["id"],
+        "userCode": cust.get("userCode") or cust["id"],
+        "name": cust["name"],
+        "email": cust["email"],
+        "phone": cust.get("phone") or "",
+        "avatarUrl": cust.get("avatarUrl") or "",
+        "planId": cust["planId"],
+        "status": cust["status"],
+        "hasDedicatedKey": bool(cust.get("hasApiKey")),
+        "monthlyCreditCap": int(cust.get("monthlyCreditCap") or 0),
+        "creditsUsed": int(cust.get("creditsUsed") or 0),
+        "expiresAt": cust.get("expiresAt"),
+    }
 
 
 def _encrypt_admin_session(email: str, role: str = "super_admin") -> str:
@@ -286,10 +366,21 @@ class UsageDeltaIn(BaseModel):
     credits: int = Field(..., ge=0, le=50_000_000)
 
 
+class GoogleAuthIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    credential: str = Field(..., min_length=20, max_length=4096)
+
+
+class DevCustomerLoginIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    email: str = Field(..., min_length=5, max_length=160)
+    name: str = Field("", max_length=120)
+
+
 class PublicOrderSubmitIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    name: str = Field(..., min_length=1, max_length=120)
-    googleEmail: str = Field(..., min_length=5, max_length=160)
+    name: str = Field("", max_length=120)
+    googleEmail: str = Field("", max_length=160)
     phone: str = Field("", max_length=40)
     planId: str = Field(..., min_length=1, max_length=40)
     durationDays: int = Field(30, ge=1, le=36500)
@@ -431,41 +522,159 @@ async def serve_public_qr(filename: str) -> FileResponse:
     )
 
 
+# --- Customer Google Sign-In & Personal Account Session ---
+@router.get("/api/v1/auth/config")
+@router.get("/v1/auth/config")
+async def auth_config(request: Request) -> dict[str, Any]:
+    cid = _google_client_id()
+    is_prod = (os.getenv("HINAA_ENV") or "").lower() == "production"
+    return {
+        "googleClientId": cid,
+        "googleEnabled": bool(cid),
+        "localDevFallback": (not cid) and (not is_prod) and _is_loopback(request),
+    }
+
+
+@router.post("/api/v1/auth/google")
+@router.post("/v1/auth/google")
+async def customer_google_login(request: Request, response: Response, body: GoogleAuthIn) -> dict[str, Any]:
+    """Verify Google Identity Services ID token, upsert permanent HNA-USR-... account, set encrypted cookie."""
+    expected_aud = _google_client_id()
+    if not expected_aud:
+        raise HTTPException(
+            status_code=503,
+            detail="GOOGLE_CLIENT_ID is not configured on the server yet. Ask admin to set GOOGLE_CLIENT_ID in .env.local.",
+        )
+    import httpx
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            vr = await client.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": body.credential.strip()})
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Could not reach Google token verification service.") from exc
+    if vr.status_code != 200:
+        raise HTTPException(status_code=401, detail="Invalid or expired Google sign-in token.")
+    claims = vr.json()
+    aud = str(claims.get("aud") or "")
+    iss = str(claims.get("iss") or "")
+    verified = str(claims.get("email_verified") or "").lower() == "true"
+    exp = int(claims.get("exp") or 0)
+    if not hmac.compare_digest(aud, expected_aud):
+        raise HTTPException(status_code=401, detail="Google token audience mismatch.")
+    if iss not in {"https://accounts.google.com", "accounts.google.com"}:
+        raise HTTPException(status_code=401, detail="Invalid Google token issuer.")
+    if not verified or exp <= int(time.time()):
+        raise HTTPException(status_code=401, detail="Google email must be verified and token unexpired.")
+
+    email = str(claims.get("email") or "").strip().lower()
+    sub = str(claims.get("sub") or "").strip()
+    name = str(claims.get("name") or email.split("@")[0]).strip()
+    picture = str(claims.get("picture") or "").strip()
+    cust = get_admin_store().upsert_google_customer(
+        google_sub=sub,
+        email=email,
+        name=name,
+        avatar_url=picture,
+    )
+    tok = _encrypt_user_session(cust["id"], cust["email"], cust["userCode"])
+    response.set_cookie(
+        key=USER_COOKIE_NAME,
+        value=tok,
+        max_age=USER_SESSION_TTL_SEC,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https_request(request),
+        path="/",
+    )
+    return {
+        "ok": True,
+        "user": _public_customer_view(cust),
+        "userSessionToken": tok,
+    }
+
+
+@router.post("/api/v1/auth/dev-login")
+@router.post("/v1/auth/dev-login")
+async def customer_dev_login(request: Request, response: Response, body: DevCustomerLoginIn) -> dict[str, Any]:
+    """Strictly loopback-only dev login when GOOGLE_CLIENT_ID is not yet configured (403 in prod)."""
+    if _google_client_id() or (os.getenv("HINAA_ENV") or "").lower() == "production" or not _is_loopback(request):
+        raise HTTPException(status_code=403, detail="Please use Google Sign-In.")
+    email = body.email.strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Enter a valid email address.")
+    name = (body.name or email.split("@")[0]).strip()
+    cust = get_admin_store().upsert_google_customer(google_sub=f"dev-{email}", email=email, name=name)
+    tok = _encrypt_user_session(cust["id"], cust["email"], cust["userCode"])
+    response.set_cookie(
+        key=USER_COOKIE_NAME,
+        value=tok,
+        max_age=USER_SESSION_TTL_SEC,
+        httponly=True,
+        samesite="lax",
+        secure=False,
+        path="/",
+    )
+    return {"ok": True, "user": _public_customer_view(cust), "userSessionToken": tok}
+
+
+@router.get("/api/v1/auth/me")
+@router.get("/v1/auth/me")
+async def customer_me(request: Request) -> dict[str, Any]:
+    cust = _require_customer(request)
+    orders = get_admin_store().list_orders_for_customer(cust["id"], limit=50)
+    return {
+        "ok": True,
+        "user": _public_customer_view(cust),
+        "orders": orders,
+    }
+
+
+@router.post("/api/v1/auth/logout")
+@router.post("/v1/auth/logout")
+async def customer_logout(response: Response) -> dict[str, Any]:
+    response.delete_cookie(key=USER_COOKIE_NAME, path="/")
+    return {"ok": True}
+
+
+@router.get("/api/v1/orders/mine")
+@router.get("/v1/orders/mine")
+async def customer_my_orders(request: Request) -> dict[str, Any]:
+    cust = _require_customer(request)
+    return {
+        "user": _public_customer_view(cust),
+        "orders": get_admin_store().list_orders_for_customer(cust["id"], limit=100),
+    }
+
+
 @router.post("/api/v1/orders/submit")
 @router.post("/v1/orders/submit")
-async def public_submit_order(body: PublicOrderSubmitIn) -> dict[str, Any]:
-    """Server-authoritative public checkout: NEVER trusts client price."""
+async def public_submit_order(request: Request, body: PublicOrderSubmitIn) -> dict[str, Any]:
+    """Authenticated Google-account checkout: binds order directly to verified signed-in customer ID."""
+    cust = _require_customer(request)
     store = get_admin_store()
     plan = store.get_plan(body.planId, include_private=False)
     if not plan or int(plan["priceNpr"]) <= 0 or not plan.get("purchasable", True):
         raise HTTPException(status_code=400, detail="Please choose a valid purchasable plan (Pro, Max, or Ultra).")
-    email = body.googleEmail.strip().lower()
-    if "@" not in email or "." not in email.split("@")[-1]:
-        raise HTTPException(status_code=400, detail="Please enter a valid Google signup email.")
-    existing = store.list_customers(search=email, limit=5)
-    match = next((c for c in existing if (c.get("email") or "").strip().lower() == email), None)
-    if not match:
-        match = store.create_customer(
-            name=body.name.strip(),
-            email=email,
-            phone=body.phone.strip(),
-            plan_id=plan["id"],
-            notes="Submitted via QR checkout",
-            actor="checkout",
-        )
+    if body.phone.strip():
+        store.update_customer(cust["id"], notes=cust.get("notes") or "", actor="checkout")
+        with store._lock, store._connect() as conn:
+            conn.execute("UPDATE customers SET phone = ? WHERE id = ?", (body.phone.strip()[:40], cust["id"]))
+            conn.commit()
     order = store.create_order(
-        customer_id=match["id"],
+        customer_id=cust["id"],
         plan_id=plan["id"],
         amount_npr=int(plan["priceNpr"]),
         duration_days=body.durationDays,
         payment_method=body.paymentMethod.strip() or "fonepay_bank",
         payment_ref=body.paymentRef.strip(),
-        notes="Awaiting payment proof verification",
+        notes=f"Google account: {cust['email']} ({cust['userCode']})",
         actor="checkout",
     )
     return {
         "orderId": order["id"],
         "orderCode": order["orderCode"],
+        "userCode": cust["userCode"],
+        "googleEmail": cust["email"],
         "secureToken": order["secureToken"],
         "planId": plan["id"],
         "planName": plan["name"],
@@ -477,16 +686,22 @@ async def public_submit_order(body: PublicOrderSubmitIn) -> dict[str, Any]:
 @router.post("/api/v1/orders/proof")
 @router.post("/v1/orders/proof")
 async def public_upload_order_proof(
+    request: Request,
     orderCode: str = Form(..., min_length=3, max_length=80),
     paymentRef: str = Form("", max_length=120),
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
-    """Upload payment screenshot to PRIVATE storage (`private_proofs/`), validated via Pillow."""
+    """Upload payment screenshot to PRIVATE storage, bound strictly to the owning Google customer."""
+    cust = _require_customer(request)
+    store = get_admin_store()
+    owned = store.list_orders_for_customer(cust["id"], limit=200)
+    if not any(orderCode.strip().upper() in {str(o.get("orderCode") or "").upper(), str(o.get("id") or "").upper()} for o in owned):
+        raise HTTPException(status_code=403, detail="You can only upload payment proof for your own orders.")
     raw = await file.read(MAX_PROOF_BYTES + 1)
     if len(raw) > MAX_PROOF_BYTES:
         raise HTTPException(status_code=413, detail="Proof screenshot exceeds 4 MB limit.")
     filename, w, h = _validate_and_save_image(raw, get_private_proofs_dir(), min_side=128, prefix="proof")
-    updated = get_admin_store().attach_order_proof(orderCode.strip(), filename, payment_ref=paymentRef.strip())
+    updated = store.attach_order_proof(orderCode.strip(), filename, payment_ref=paymentRef.strip())
     if not updated:
         try:
             (get_private_proofs_dir() / filename).unlink(missing_ok=True)

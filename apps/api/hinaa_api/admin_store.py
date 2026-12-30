@@ -84,6 +84,10 @@ def _make_order_code() -> str:
     return f"HNA-{now.strftime('%y%m%d')}-{suffix}"
 
 
+def _make_user_code() -> str:
+    return f"HNA-USR-{secrets.token_hex(4).upper()}"
+
+
 DURATION_LABELS = {
     30: "1 Month (30d)",
     90: "3 Months (90d)",
@@ -121,6 +125,9 @@ class AdminOpsStore:
                 """
                 CREATE TABLE IF NOT EXISTS customers (
                     id TEXT PRIMARY KEY,
+                    user_code TEXT,
+                    google_sub TEXT,
+                    avatar_url TEXT NOT NULL DEFAULT '',
                     name TEXT NOT NULL,
                     email TEXT NOT NULL DEFAULT '',
                     phone TEXT NOT NULL DEFAULT '',
@@ -266,6 +273,9 @@ class AdminOpsStore:
             # Additive column migrations for pre-existing DBs
             for table, col, ddl in [
                 ("customers", "revoked_at", "TEXT"),
+                ("customers", "user_code", "TEXT"),
+                ("customers", "google_sub", "TEXT"),
+                ("customers", "avatar_url", "TEXT NOT NULL DEFAULT ''"),
                 ("orders", "order_code", "TEXT"),
                 ("orders", "secure_token", "TEXT"),
                 ("orders", "duration_days", "INTEGER NOT NULL DEFAULT 30"),
@@ -277,6 +287,10 @@ class AdminOpsStore:
                 cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
                 if col not in cols:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+            # Backfill permanent user_code on any legacy customer row
+            missing_codes = conn.execute("SELECT id FROM customers WHERE user_code IS NULL OR user_code = ''").fetchall()
+            for r in missing_codes:
+                conn.execute("UPDATE customers SET user_code = ? WHERE id = ?", (_make_user_code(), r["id"]))
             conn.commit()
 
     def _seed_defaults(self) -> None:
@@ -392,8 +406,12 @@ class AdminOpsStore:
                 allowed = []
         except Exception:
             allowed = []
+        keys = set(row.keys())
         return {
             "id": row["id"],
+            "userCode": (row["user_code"] if "user_code" in keys else None) or row["id"],
+            "googleSub": (row["google_sub"] if "google_sub" in keys else None) or "",
+            "avatarUrl": (row["avatar_url"] if "avatar_url" in keys else None) or "",
             "name": row["name"],
             "email": row["email"],
             "phone": row["phone"],
@@ -421,6 +439,7 @@ class AdminOpsStore:
             "orderCode": (row["order_code"] if "order_code" in keys else None) or row["id"],
             "secureToken": row["secure_token"] if "secure_token" in keys else None,
             "customerId": row["customer_id"],
+            "customerUserCode": (row["customer_user_code"] if "customer_user_code" in keys else None) or row["customer_id"],
             "customerName": row["customer_name"] if "customer_name" in keys else None,
             "customerEmail": row["customer_email"] if "customer_email" in keys else None,
             "customerPhone": row["customer_phone"] if "customer_phone" in keys else None,
@@ -593,18 +612,20 @@ class AdminOpsStore:
     ) -> dict[str, Any]:
         plan = self.get_plan(plan_id) or self.get_plan("free")
         cid = f"cust-{uuid.uuid4().hex[:10]}"
+        ucode = _make_user_code()
         now = _utc_now()
         status = "active" if (plan and plan["id"] == "free") else "pending"
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO customers (
-                    id, name, email, phone, plan_id, status, allowed_models_json,
+                    id, user_code, name, email, phone, plan_id, status, allowed_models_json,
                     monthly_credit_cap, credits_used, notes, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
                 """,
                 (
                     cid,
+                    ucode,
                     name.strip()[:120],
                     email.strip().lower()[:160],
                     phone.strip()[:40],
@@ -617,10 +638,96 @@ class AdminOpsStore:
                     now,
                 ),
             )
-            self._audit(conn, actor, "customer.created", "customer", cid, f"{name} · {email} · plan={plan['id'] if plan else 'free'}")
+            self._audit(conn, actor, "customer.created", "customer", cid, f"{ucode} · {name} · {email} · plan={plan['id'] if plan else 'free'}")
             conn.commit()
             row = conn.execute("SELECT * FROM customers WHERE id = ?", (cid,)).fetchone()
         return self._row_to_customer(row)
+
+    def upsert_google_customer(
+        self,
+        *,
+        google_sub: str,
+        email: str,
+        name: str,
+        avatar_url: str = "",
+    ) -> dict[str, Any]:
+        """Bind a verified Google account permanently to a single HNA-USR-... personal ID."""
+        clean_sub = (google_sub or "").strip()[:128]
+        clean_email = (email or "").strip().lower()[:160]
+        clean_name = (name or clean_email.split("@")[0] or "HINA User").strip()[:120]
+        clean_avatar = (avatar_url or "").strip()[:400]
+        if not clean_email or "@" not in clean_email:
+            raise ValueError("Verified Google email is required.")
+        now = _utc_now()
+        with self._lock, self._connect() as conn:
+            row = None
+            if clean_sub:
+                row = conn.execute("SELECT * FROM customers WHERE google_sub = ?", (clean_sub,)).fetchone()
+            if not row:
+                row = conn.execute("SELECT * FROM customers WHERE LOWER(email) = ?", (clean_email,)).fetchone()
+            if row:
+                ucode = row["user_code"] or _make_user_code()
+                conn.execute(
+                    """
+                    UPDATE customers
+                    SET user_code = ?, google_sub = COALESCE(NULLIF(?, ''), google_sub),
+                        name = COALESCE(NULLIF(?, ''), name),
+                        avatar_url = CASE WHEN ? != '' THEN ? ELSE avatar_url END,
+                        updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (ucode, clean_sub, clean_name, clean_avatar, clean_avatar, now, row["id"]),
+                )
+                conn.commit()
+                updated = conn.execute("SELECT * FROM customers WHERE id = ?", (row["id"],)).fetchone()
+                return self._row_to_customer(updated)
+            cid = f"cust-{uuid.uuid4().hex[:10]}"
+            ucode = _make_user_code()
+            free_plan = self.get_plan("free")
+            conn.execute(
+                """
+                INSERT INTO customers (
+                    id, user_code, google_sub, avatar_url, name, email, phone, plan_id, status,
+                    allowed_models_json, monthly_credit_cap, credits_used, notes, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, '', 'free', 'active', ?, ?, 0, 'Registered via Google Sign-In', ?, ?)
+                """,
+                (
+                    cid,
+                    ucode,
+                    clean_sub or None,
+                    clean_avatar,
+                    clean_name,
+                    clean_email,
+                    json.dumps((free_plan or {}).get("defaultAllowedModels") or ["core-fast"]),
+                    int((free_plan or {}).get("monthlyCredits") or 150000),
+                    now,
+                    now,
+                ),
+            )
+            self._audit(conn, "google-oauth", "customer.google_registered", "customer", cid, f"{ucode} · {clean_email}")
+            conn.commit()
+            created = conn.execute("SELECT * FROM customers WHERE id = ?", (cid,)).fetchone()
+        return self._row_to_customer(created)
+
+    def get_customer_by_id(self, cid: str) -> dict[str, Any] | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT * FROM customers WHERE id = ?", (cid,)).fetchone()
+        return self._row_to_customer(row) if row else None
+
+    def list_orders_for_customer(self, cid: str, limit: int = 100) -> list[dict[str, Any]]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT o.*, c.user_code AS customer_user_code, c.name AS customer_name, c.email AS customer_email,
+                       c.phone AS customer_phone, c.api_key_hint AS customer_key_hint, (c.api_key_enc IS NOT NULL) AS customer_has_key
+                FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
+                WHERE o.customer_id = ?
+                ORDER BY o.created_at DESC
+                LIMIT ?
+                """,
+                (cid, max(1, min(200, limit))),
+            ).fetchall()
+        return [self._row_to_order(r) for r in rows]
 
     def list_customers(self, *, search: str = "", status: str = "", limit: int = 200) -> list[dict[str, Any]]:
         clauses: list[str] = []
@@ -853,7 +960,7 @@ class AdminOpsStore:
             conn.commit()
             row = conn.execute(
                 """
-                SELECT o.*, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
+                SELECT o.*, c.user_code AS customer_user_code, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
                        c.api_key_hint AS customer_key_hint, (c.api_key_enc IS NOT NULL) AS customer_has_key
                 FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = ?
                 """,
@@ -875,7 +982,7 @@ class AdminOpsStore:
             conn.commit()
             updated = conn.execute(
                 """
-                SELECT o.*, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
+                SELECT o.*, c.user_code AS customer_user_code, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
                        c.api_key_hint AS customer_key_hint, (c.api_key_enc IS NOT NULL) AS customer_has_key
                 FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = ?
                 """,
@@ -893,7 +1000,7 @@ class AdminOpsStore:
             row = conn.execute(
                 """
                 SELECT o.id, o.order_code, o.plan_id, o.duration_days, o.amount_npr, o.payment_method,
-                       o.payment_ref, o.status, o.created_at, o.verified_at, c.email, c.phone, c.status AS customer_status, c.expires_at
+                       o.payment_ref, o.status, o.created_at, o.verified_at, c.user_code, c.email, c.phone, c.status AS customer_status, c.expires_at
                 FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
                 WHERE UPPER(COALESCE(o.order_code, o.id)) = ? OR UPPER(o.id) = ?
                 """,
@@ -905,6 +1012,7 @@ class AdminOpsStore:
             return None
         return {
             "orderCode": row["order_code"] or row["id"],
+            "userCode": row["user_code"] or "",
             "planId": row["plan_id"],
             "durationDays": int(row["duration_days"] or 30),
             "amountNpr": int(row["amount_npr"] or 0),
@@ -931,13 +1039,13 @@ class AdminOpsStore:
             params.append(plan_id.strip().lower())
         if search:
             like = f"%{search.strip()}%"
-            clauses.append("(o.id LIKE ? OR o.order_code LIKE ? OR o.payment_ref LIKE ? OR c.name LIKE ? OR c.email LIKE ? OR c.phone LIKE ?)")
-            params.extend([like, like, like, like, like, like])
+            clauses.append("(o.id LIKE ? OR o.order_code LIKE ? OR o.payment_ref LIKE ? OR c.user_code LIKE ? OR c.name LIKE ? OR c.email LIKE ? OR c.phone LIKE ?)")
+            params.extend([like, like, like, like, like, like, like])
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         with self._lock, self._connect() as conn:
             rows = conn.execute(
                 f"""
-                SELECT o.*, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
+                SELECT o.*, c.user_code AS customer_user_code, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
                        c.api_key_hint AS customer_key_hint, (c.api_key_enc IS NOT NULL) AS customer_has_key
                 FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
                 {where}
@@ -1030,7 +1138,7 @@ class AdminOpsStore:
             conn.commit()
             row = conn.execute(
                 """
-                SELECT o.*, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
+                SELECT o.*, c.user_code AS customer_user_code, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
                        c.api_key_hint AS customer_key_hint, (c.api_key_enc IS NOT NULL) AS customer_has_key
                 FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = ?
                 """,
@@ -1055,7 +1163,7 @@ class AdminOpsStore:
             conn.commit()
             row = conn.execute(
                 """
-                SELECT o.*, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
+                SELECT o.*, c.user_code AS customer_user_code, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
                        c.api_key_hint AS customer_key_hint, (c.api_key_enc IS NOT NULL) AS customer_has_key
                 FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = ?
                 """,

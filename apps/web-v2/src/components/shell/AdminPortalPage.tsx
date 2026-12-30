@@ -85,6 +85,7 @@ interface AdminOrder {
   id: string;
   orderCode: string;
   customerId: string;
+  customerUserCode?: string;
   customerName?: string | null;
   customerEmail?: string | null;
   customerPhone?: string | null;
@@ -107,6 +108,7 @@ interface AdminOrder {
 
 interface AdminCustomer {
   id: string;
+  userCode?: string;
   name: string;
   email: string;
   phone: string;
@@ -643,7 +645,7 @@ export default function AdminPortalPage() {
       if (orderPlanFilter !== 'all' && o.planId.toLowerCase() !== orderPlanFilter) return false;
       if (orderSearch.trim()) {
         const q = orderSearch.trim().toLowerCase();
-        const hay = `${o.orderCode} ${o.id} ${o.customerName || ''} ${o.customerEmail || ''} ${o.customerPhone || ''} ${o.paymentRef || ''}`.toLowerCase();
+        const hay = `${o.orderCode} ${o.id} ${o.customerUserCode || ''} ${o.customerName || ''} ${o.customerEmail || ''} ${o.customerPhone || ''} ${o.paymentRef || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1144,6 +1146,11 @@ export default function AdminPortalPage() {
 
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                                   <span className="font-semibold text-white">{o.customerName || 'Customer'}</span>
+                                  {o.customerUserCode && (
+                                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
+                                      USER ID: {o.customerUserCode}
+                                    </span>
+                                  )}
                                   <span className="font-mono text-cyan-300">{o.customerEmail || 'no-email'}</span>
                                   {o.customerPhone && <span className="font-mono text-slate-300">{o.customerPhone}</span>}
                                   {o.customerHasKey && (
@@ -1261,6 +1268,9 @@ export default function AdminPortalPage() {
                             <td className="px-3 py-2.5">
                               <div className="font-semibold text-slate-900">{c.name}</div>
                               <div className="font-mono text-[11px] text-slate-500">{c.email || '—'}</div>
+                              {c.userCode && (
+                                <div className="mt-0.5 font-mono text-[10px] font-semibold text-indigo-600">{c.userCode}</div>
+                              )}
                             </td>
                             <td className="px-3 py-2.5">
                               <span className="rounded bg-indigo-50 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase text-indigo-700">
@@ -1689,8 +1699,11 @@ export default function AdminPortalPage() {
             <div className="mt-4 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-900/80 p-3">
                 <div>
-                  <div className="text-[10px] uppercase text-slate-400">Google Account</div>
+                  <div className="text-[10px] uppercase text-slate-400">Google Account &amp; User ID</div>
                   <div className="truncate font-mono text-cyan-300">{grantOrder.customerEmail || '—'}</div>
+                  {grantOrder.customerUserCode && (
+                    <div className="font-mono text-[10.5px] font-semibold text-amber-300">{grantOrder.customerUserCode}</div>
+                  )}
                 </div>
                 <div className="text-right">
                   <div className="text-[10px] uppercase text-slate-400">Recorded Amount</div>
