@@ -81,10 +81,9 @@ interface PlanOpt {
 const fmtNpr = (n: number) => `NPR ${n.toLocaleString('en-NP')}`;
 const fmtTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const MODEL_PRESETS: Record<string, string[]> = {
-  starter: ['openai/gpt-6.2-sol'],
-  pro: ['openai/gpt-6.2-sol', 'anthropic/claude-opus-4'],
-  studio: ['openai/gpt-6.2-sol', 'anthropic/claude-opus-4', 'google/gemini-2.5-pro'],
-  enterprise: ['*'],
+  pro: ['openai/gpt-6.2-sol', 'anthropic/claude-opus-5', 'deepseek/v4.1-flash', 'glm/5.3', 'qwen/3.8-max', 'kimi/k3.1-pro'],
+  max: ['openai/gpt-6.2-sol', 'anthropic/claude-opus-5.5', 'anthropic/claude-opus-5', 'google/gemini-2.5-pro'],
+  ultra: ['*'],
 };
 
 const STATUS_BADGE: Record<string, string> = {
@@ -120,9 +119,9 @@ export default function AdminPanelModal({ onClose }: { onClose: () => void }) {
   const [assignTarget, setAssignTarget] = useState<Customer | null>(null);
 
   // Forms
-  const [custForm, setCustForm] = useState({ name: '', email: '', phone: '', planId: 'starter', notes: '' });
-  const [orderForm, setOrderForm] = useState({ customerId: '', planId: 'starter', amountNpr: '999', paymentMethod: 'esewa', paymentRef: '', notes: '' });
-  const [keyForm, setKeyForm] = useState({ apiKey: '', baseUrl: '', planId: 'starter', expiresDays: '30', modelsCsv: 'openai/gpt-6.2-sol' });
+  const [custForm, setCustForm] = useState({ name: '', email: '', phone: '', planId: 'pro', notes: '' });
+  const [orderForm, setOrderForm] = useState({ customerId: '', planId: 'pro', amountNpr: '999', paymentMethod: 'bank_qr', paymentRef: '', notes: '' });
+  const [keyForm, setKeyForm] = useState({ apiKey: '', baseUrl: '', planId: 'pro', expiresDays: '30', modelsCsv: 'openai/gpt-6.2-sol' });
 
   const reqHeaders = useCallback((): Record<string, string> => {
     const base = { 'Content-Type': 'application/json', ...authHeaders() };
@@ -408,10 +407,10 @@ export default function AdminPanelModal({ onClose }: { onClose: () => void }) {
                   <div>
                     <div className="mb-2 font-display text-sm font-medium text-ink">Manual QR → Dedicated Key Flow</div>
                     <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-dim">
-                      <li>Customer pays <strong className="text-ink">NPR 999+</strong> via eSewa, Khalti, Fonepay, or Bank QR.</li>
-                      <li>Log their order under <strong className="text-ink">Orders</strong> with their transaction reference.</li>
-                      <li>Click <strong className="text-ok">Verify &amp; Activate</strong> once payment clears in your bank/wallet.</li>
-                      <li>Open <strong className="text-ink">Customers &amp; Keys</strong> → <strong className="text-accent">Assign Key</strong> to attach an encrypted, isolated API key &amp; model tier.</li>
+                      <li>Customer pays <strong className="text-ink">NPR 999 / 3,499 / 15,999</strong> via Bank QR &amp; sends proof on WhatsApp.</li>
+                      <li>Log their order under <strong className="text-ink">Orders</strong> with their transaction ref &amp; Google signup email.</li>
+                      <li>Click <strong className="text-ok">Verify</strong> once payment clears in your bank app.</li>
+                      <li>Open <strong className="text-ink">Customers &amp; Keys</strong> → <strong className="text-accent">Assign Key</strong> to attach an encrypted dedicated key to their Google account.</li>
                     </ol>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -537,7 +536,7 @@ export default function AdminPanelModal({ onClose }: { onClose: () => void }) {
               {showNewCust && (
                 <form onSubmit={(e) => void handleCreateCustomer(e)} className="hairline grid grid-cols-1 gap-2 rounded-xl border bg-surface p-3 sm:grid-cols-3">
                   <input required value={custForm.name} onChange={(e) => setCustForm((f) => ({ ...f, name: e.target.value }))} placeholder="Customer name" className="rounded-lg border border-line/15 bg-bg px-2.5 py-1.5 text-xs text-ink outline-none" />
-                  <input value={custForm.email} onChange={(e) => setCustForm((f) => ({ ...f, email: e.target.value }))} placeholder="Email" className="rounded-lg border border-line/15 bg-bg px-2.5 py-1.5 text-xs text-ink outline-none" />
+                  <input value={custForm.email} onChange={(e) => setCustForm((f) => ({ ...f, email: e.target.value }))} placeholder="Google Signup Email" className="rounded-lg border border-line/15 bg-bg px-2.5 py-1.5 text-xs text-ink outline-none" />
                   <input value={custForm.phone} onChange={(e) => setCustForm((f) => ({ ...f, phone: e.target.value }))} placeholder="Phone (optional)" className="rounded-lg border border-line/15 bg-bg px-2.5 py-1.5 text-xs text-ink outline-none" />
                   <select value={custForm.planId} onChange={(e) => setCustForm((f) => ({ ...f, planId: e.target.value }))} className="rounded-lg border border-line/15 bg-bg px-2.5 py-1.5 text-xs text-ink outline-none">
                     {plans.map((pl) => <option key={pl.id} value={pl.id}>{pl.name} ({fmtNpr(pl.priceNpr)})</option>)}

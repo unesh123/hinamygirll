@@ -170,7 +170,7 @@ const CodeStage = forwardRef<StageHandle, Props>(function CodeStage(
     alive.current = Date.now();
     const id = setInterval(() => {
       if (document.hidden) alive.current = Date.now();
-      if (exporting.current || Date.now() - alive.current < 4000) return;
+      if (exporting.current || Date.now() - alive.current < 12000) return;
       halted.current = code;
       setReady(false);
       setMount((n) => n + 1);

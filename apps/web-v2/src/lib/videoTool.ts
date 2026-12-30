@@ -281,8 +281,11 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
       + (o.media.ingest.audioWav ? `, extractedAudioReady=true` : '')
       + `).`
     : '';
+  const revisionLock = prevData
+    ? `\n\nIMMUTABLE REVISION LOCK: You are refining "${prevData.title}". Keep the EXACT same subject, title concept, language (Devanagari/English), visual style, palette (${prevData.palette.bg}/${prevData.palette.ink}/${prevData.palette.accent}), and reference song. NEVER swap to an unrelated concept like a 3D crystal core or PRISM PULSE.`
+    : '';
   const base: MotionCodeInput = {
-    prompt: (str(o.args.prompt) || o.goal) + fixes,
+    prompt: (str(o.args.prompt) || o.goal) + revisionLock + fixes,
     code: prevData?.code ?? '',
     comp,
     audio: grid

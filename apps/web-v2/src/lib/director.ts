@@ -964,7 +964,9 @@ export async function runDirector(
   const rebuildAttempts = new Map<string, number>();
   const failedCallCounts = new Map<string, number>();
   const toolCounts = new Map<string, number>();
+  const analyzedAssets = new Set<string>();
   const blockedTools = new Set<string>();
+  let deepAnalyzeSuccessCount = 0;
   const errSig = (tool: string, err: string) =>
     `${tool}::${err.toLowerCase().replace(/asset-[a-z0-9]+/g, 'asset-*').replace(/\d+(\.\d+)?/g, 'N').replace(/\s+/g, ' ').slice(0, 120)}`;
   const wantsWebResearch = /\b(search|google|look up|research online|find lyrics|find on web|browse|trending|viral|popular|what'?s hot|latest style|genre trends)\b/i.test(goal);
@@ -1036,11 +1038,21 @@ export async function runDirector(
       if (c.tool === 'motion_video' && ((editing && freshFiles.length > 0) || isEdit(c.args.artifact))) return { ...c, tool: 'edit_video' as ToolName };
       return c;
     });
-    // Hard circuit-breaker & remake allowlist enforcement: block repeated broken tools and pointless web searches during video remakes.
+    // Hard circuit-breaker, deep-analysis dedupe cap & remake allowlist enforcement.
     calls = calls.filter((c) => {
       if (blockedTools.has(c.tool)) {
         log.push(`SYSTEM BLOCKED: ${c.tool} already tripped the circuit breaker. Do NOT call it again.`);
         return false;
+      }
+      if (c.tool === 'analyze_video_deep') {
+        const assetKey = String(c.args.asset_id || c.args.file_path || '__default__').trim();
+        if (analyzedAssets.has(assetKey) || deepAnalyzeSuccessCount >= 2) {
+          log.push(
+            `SYSTEM DEDUPE: analyze_video_deep already ran for "${assetKey}" (limit 1/asset, 2/run). Stop re-analyzing — proceed directly to motion_video using the measured cuts/BPM/palette already in your log. Note: word-level lyrics are unavailable when Whisper isn't loaded.`,
+          );
+          return false;
+        }
+        analyzedAssets.add(assetKey);
       }
       if (wantsRecreate && !wantsWebResearch && (c.tool === 'web_search' || c.tool === 'read_url')) {
         log.push(`SYSTEM BLOCKED: ${c.tool} is disallowed during a video remake (the reference video is the sole source of truth).`);
@@ -1098,6 +1110,7 @@ export async function runDirector(
         call.status = 'done';
         call.summary = res.value.summary;
         call.sources = res.value.sources;
+        if (tool === 'analyze_video_deep') deepAnalyzeSuccessCount += 1;
         if (res.value.notes) log.push(res.value.notes);
         else log.push(`${tool}${art ? ` [${art.id} v${art.version}]` : ''}: ${res.value.summary}${tool === 'review' && art?.fixes?.length ? ` | fixes: ${art.fixes.join('; ')}` : ''}`);
       } else {
