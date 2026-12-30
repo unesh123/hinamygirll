@@ -1,171 +1,271 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Calculator, Check, Copy, CreditCard, Download, ExternalLink, Loader2, MessageCircle, QrCode, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  Copy,
+  CreditCard,
+  Download,
+  ExternalLink,
+  ImagePlus,
+  Loader2,
+  MessageCircle,
+  QrCode,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+  X,
+} from 'lucide-react';
 import { getBackendUrl } from '@/lib/backend';
 
-interface BillingPlan {
+interface PublicPlan {
   id: string;
   name: string;
   badge: string;
   priceNpr: number;
-  priceUsdApprox: number;
+  compareAtNpr?: number;
   monthlyCredits: number;
   dailyRefillCredits: number;
   maxDepth: string;
   bestOfN: number;
   mp4ExportsPerMonth: number;
   webBuildsPerMonth: number;
+  schedulerMaxJobs?: number;
+  purchasable?: boolean;
   modelTier: string;
   allowanceHeadline?: string;
-  upstreamBudgetNpr: number;
-  gatewayAndInfraNpr: number;
-  netProfitNpr: number;
-  marginPct: number;
   features: string[];
   limitsNote: string;
 }
 
-const FALLBACK_PLANS: BillingPlan[] = [
+interface PaymentMethod {
+  id: string;
+  label: string;
+  providerType: string;
+  payeeName: string;
+  accountNumber: string;
+  instructions: string;
+  qrImageUrl: string;
+  active: boolean;
+}
+
+interface TrackedOrder {
+  orderCode: string;
+  planId: string;
+  durationDays: number;
+  amountNpr: number;
+  paymentMethod: string;
+  paymentRef: string;
+  status: string;
+  accessStatus: string;
+  expiresAt?: string | null;
+  createdAt: string;
+  verifiedAt?: string | null;
+}
+
+const FALLBACK_PLANS: PublicPlan[] = [
   {
     id: 'free',
     name: 'Free',
     badge: 'Always free',
     priceNpr: 0,
-    priceUsdApprox: 0,
+    compareAtNpr: 0,
     monthlyCredits: 150_000,
     dailyRefillCredits: 10_000,
     maxDepth: 'balanced',
     bestOfN: 1,
     mp4ExportsPerMonth: 3,
     webBuildsPerMonth: 5,
+    schedulerMaxJobs: 1,
+    purchasable: false,
     modelTier: 'HINA Core Pool (42 fast models + daily refill)',
     allowanceHeadline: 'Daily refill · never hard-locked',
-    upstreamBudgetNpr: 40,
-    gatewayAndInfraNpr: 15,
-    netProfitNpr: -55,
-    marginPct: 0,
-    features: ['Daily credit refill so chat never feels stuck', '42 fast core models for chat & study', '3 MP4 previews & 5 web builds / mo', 'Reference beat/palette analysis'],
-    limitsNote: 'Shared pool; dedicated keys start on Pro.',
+    features: [
+      'Daily credit refill so chat never feels stuck',
+      '42 fast core models for chat & learning',
+      '3 MP4 previews & 5 live web builds / month',
+      '1 daily scheduled agent job',
+    ],
+    limitsNote: 'Shared pool. Dedicated frontier keys start on Pro.',
   },
   {
     id: 'pro',
     name: 'Pro',
-    badge: 'Starter · $5 tier',
+    badge: 'Starter',
     priceNpr: 999,
-    priceUsdApprox: 5,
+    compareAtNpr: 1_499,
     monthlyCredits: 50_000_000,
     dailyRefillCredits: 0,
     maxDepth: 'deep',
     bestOfN: 1,
     mp4ExportsPerMonth: 30,
     webBuildsPerMonth: 60,
+    schedulerMaxJobs: 10,
+    purchasable: true,
     modelTier: 'Dedicated Key · Opus 5, GPT-6.2 Sol, DeepSeek V4.1',
     allowanceHeadline: 'Up to $75 Claude/GPT value · 50M free tokens/mo',
-    upstreamBudgetNpr: 690,
-    gatewayAndInfraNpr: 60,
-    netProfitNpr: 249,
-    marginPct: 25,
-    features: ['Dedicated key linked to your Google account', 'Up to $75 Claude/GPT value + 50M free tokens/mo', '25 images/day · 100 web searches/day', '30 beat-synced MP4 exports with real song mux'],
-    limitsNote: 'Floor profit NPR 249 (typical NPR 450–600).',
+    features: [
+      'Dedicated API key linked to your Google account',
+      'Up to $75 shared Claude/GPT allowance + 50M free tokens/mo',
+      '25 images/day · 100 web searches/day · 10 scheduled jobs',
+      '30 beat-synced MP4 exports with real song muxing',
+    ],
+    limitsNote: 'Activated on your Google account after QR verification.',
   },
   {
     id: 'max',
     name: 'Max',
-    badge: 'Recommended · $20 tier',
+    badge: 'Recommended',
     priceNpr: 3_499,
-    priceUsdApprox: 20,
+    compareAtNpr: 4_999,
     monthlyCredits: 200_000_000,
     dailyRefillCredits: 0,
     maxDepth: 'ultra',
     bestOfN: 3,
     mp4ExportsPerMonth: 120,
     webBuildsPerMonth: 250,
+    schedulerMaxJobs: 50,
+    purchasable: true,
     modelTier: 'Dedicated Key · Unlocks Opus 5.5 + 5 more',
     allowanceHeadline: 'Up to $300 Claude/GPT value · 200M free tokens/mo',
-    upstreamBudgetNpr: 2_760,
-    gatewayAndInfraNpr: 140,
-    netProfitNpr: 599,
-    marginPct: 17,
-    features: ['Unlocks Opus 5.5 + 5 extra frontier models', 'Up to $300 Claude/GPT value + 200M free tokens/mo', 'Ultra mode (48 steps · best-of-3 · QA 9/10)', '100 images/day · 300 searches/day · 60fps MP4'],
-    limitsNote: 'Exact NPR 599 net profit per verified customer.',
+    features: [
+      'Everything in Pro + unlocks Opus 5.5 & 5 extra frontier models',
+      'Up to $300 shared Claude/GPT allowance + 200M free tokens/mo',
+      'Ultra mode (48 steps · best-of-3 QA selection · target 9/10)',
+      '100 images/day · 300 searches/day · 50 scheduled jobs',
+    ],
+    limitsNote: 'Activated on your Google account after QR verification.',
   },
   {
     id: 'ultra',
     name: 'Ultra',
-    badge: 'All-day agents · $100 tier',
+    badge: 'All-day agents',
     priceNpr: 15_999,
-    priceUsdApprox: 100,
+    compareAtNpr: 19_999,
     monthlyCredits: 1_000_000_000,
     dailyRefillCredits: 0,
     maxDepth: 'persistent',
     bestOfN: 5,
     mp4ExportsPerMonth: 500,
     webBuildsPerMonth: 1000,
+    schedulerMaxJobs: 250,
+    purchasable: true,
     modelTier: 'Dedicated Priority Key · GPT-6.3 Astra + 11 more',
     allowanceHeadline: 'Up to $1,500 Claude/GPT value · 1B free tokens/mo',
-    upstreamBudgetNpr: 13_800,
-    gatewayAndInfraNpr: 400,
-    netProfitNpr: 1_799,
-    marginPct: 11,
-    features: ['Unlocks GPT-6.3 Astra + 11 extra frontier models', 'Up to $1,500 Claude/GPT value + 1B free tokens/mo', 'Max (Bo5) & Persistent (240-step) agents', '300 images/day · 1,500 searches/day · priority queue'],
-    limitsNote: 'Exact NPR 1,799 net profit per verified customer.',
+    features: [
+      'Everything in Max + unlocks GPT-6.3 Astra & 11 extra models',
+      'Up to $1,500 shared Claude/GPT allowance + 1B free tokens/mo',
+      'Max (96 steps · Bo5) & Persistent (240 steps) autonomous agents',
+      '300 images/day · 1,500 searches/day · 250 scheduled jobs',
+    ],
+    limitsNote: 'Activated on your Google account after QR verification.',
+  },
+];
+
+const FALLBACK_METHODS: PaymentMethod[] = [
+  {
+    id: 'fonepay_bank',
+    label: 'Fonepay / Bank QR',
+    providerType: 'fonepay',
+    payeeName: 'HINA AI Nepal',
+    accountNumber: '9702910130',
+    instructions: 'Scan with any Nepali mobile banking app, pay exact NPR amount, and attach payment screenshot.',
+    qrImageUrl: '/bank-qr.png',
+    active: true,
   },
 ];
 
 const fmtNpr = (n: number) => `NPR ${n.toLocaleString('en-NP')}`;
 const LOCAL_PHONE = '9702910130';
-const WA_NUMBER = String(import.meta.env.VITE_ADMIN_WHATSAPP ?? '9779702910130').replace(/\D/g, '') || '9779702910130';
+const DEFAULT_WA = String(import.meta.env.VITE_ADMIN_WHATSAPP ?? '9779702910130').replace(/\D/g, '') || '9779702910130';
 
 export default function PricingModal({ onClose }: { onClose: () => void }) {
-  const [plans, setPlans] = useState<BillingPlan[]>(FALLBACK_PLANS);
-  const [tab, setTab] = useState<'plans' | 'economics'>('plans');
-  const [checkoutPlan, setCheckoutPlan] = useState<BillingPlan | null>(null);
+  const [plans, setPlans] = useState<PublicPlan[]>(FALLBACK_PLANS);
+  const [methods, setMethods] = useState<PaymentMethod[]>(FALLBACK_METHODS);
+  const [waNumber, setWaNumber] = useState(DEFAULT_WA);
+  const [tab, setTab] = useState<'plans' | 'track'>('plans');
+  const [checkoutPlan, setCheckoutPlan] = useState<PublicPlan | null>(null);
+  const [selectedQrId, setSelectedQrId] = useState<string>('fonepay_bank');
+  const [qrImgFailed, setQrImgFailed] = useState<Record<string, boolean>>({});
   const [fullName, setFullName] = useState('');
   const [googleEmail, setGoogleEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [txnRef, setTxnRef] = useState('');
-  const [qrMissing, setQrMissing] = useState(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string>('');
+  const proofInputRef = useRef<HTMLInputElement>(null);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState('');
-  const [createdOrder, setCreatedOrder] = useState<{ orderId: string; planName: string; amountNpr: number } | null>(null);
-  const [simCounts, setSimCounts] = useState<Record<string, number>>({ free: 500, pro: 80, max: 30, ultra: 6 });
+  const [createdOrder, setCreatedOrder] = useState<{
+    orderId: string;
+    orderCode: string;
+    planName: string;
+    amountNpr: number;
+    proofUploaded: boolean;
+  } | null>(null);
+
+  const [trackCode, setTrackCode] = useState('');
+  const [trackContact, setTrackContact] = useState('');
+  const [trackBusy, setTrackBusy] = useState(false);
+  const [trackErr, setTrackErr] = useState('');
+  const [tracked, setTracked] = useState<TrackedOrder | null>(null);
 
   useEffect(() => {
     const base = getBackendUrl();
     fetch(`${base}/api/v1/billing/plans`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { plans?: BillingPlan[] } | null) => {
+      .then((data: { plans?: PublicPlan[] } | null) => {
         if (data?.plans?.length) setPlans(data.plans);
+      })
+      .catch(() => undefined);
+
+    fetch(`${base}/api/v1/payment-methods`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { whatsappNumber?: string; methods?: PaymentMethod[] } | null) => {
+        if (data?.whatsappNumber) setWaNumber(data.whatsappNumber.replace(/\D/g, '') || DEFAULT_WA);
+        if (data?.methods?.length) {
+          setMethods(data.methods);
+          setSelectedQrId(data.methods[0].id);
+        }
       })
       .catch(() => undefined);
   }, []);
 
-  const sim = useMemo(() => {
-    let revenue = 0;
-    let apiBudget = 0;
-    let infraAndFee = 0;
-    for (const pl of plans) {
-      const n = simCounts[pl.id] ?? 0;
-      revenue += n * pl.priceNpr;
-      apiBudget += n * pl.upstreamBudgetNpr;
-      infraAndFee += n * pl.gatewayAndInfraNpr;
+  useEffect(() => {
+    if (!proofFile) {
+      setProofPreview('');
+      return;
     }
-    const net = revenue - apiBudget - infraAndFee;
-    return { revenue, apiBudget, infraAndFee, net, margin: revenue > 0 ? Math.round((net / revenue) * 100) : 0 };
-  }, [plans, simCounts]);
+    const url = URL.createObjectURL(proofFile);
+    setProofPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [proofFile]);
 
-  const buildWaHref = (orderId?: string) => {
+  const activeQr = useMemo(
+    () => methods.find((m) => m.id === selectedQrId) ?? methods[0] ?? FALLBACK_METHODS[0],
+    [methods, selectedQrId],
+  );
+
+  const qrSrc = useMemo(() => {
+    const raw = activeQr?.qrImageUrl || '/bank-qr.png';
+    if (raw.startsWith('/api/')) return `${getBackendUrl()}${raw}`;
+    return raw;
+  }, [activeQr]);
+
+  const buildWaHref = (orderCode?: string) => {
     if (!checkoutPlan) return '#';
     const msg = [
-      `Hi HINA Admin! I paid ${fmtNpr(checkoutPlan.priceNpr)} for the *${checkoutPlan.name}* plan via Bank QR.`,
-      orderId ? `Order ID: ${orderId}` : '',
+      `Hi HINA Support! I paid ${fmtNpr(checkoutPlan.priceNpr)} for the *${checkoutPlan.name}* plan via ${activeQr.label}.`,
+      orderCode ? `Order Code: ${orderCode}` : '',
       fullName ? `Name: ${fullName}` : '',
+      phone ? `Phone: ${phone}` : '',
       `Google Signup Email: ${googleEmail || '(paste email)'}`,
       `Txn / Ref ID: ${txnRef || '(screenshot attached)'}`,
-      'Please verify payment and activate my dedicated key.',
+      'Please verify payment and activate my plan.',
     ]
       .filter(Boolean)
       .join('\n');
-    return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
+    return `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
   };
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
@@ -177,48 +277,120 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
       return;
     }
     setSubmitting(true);
-    let orderId: string | undefined;
+    const base = getBackendUrl();
     try {
-      const base = getBackendUrl();
       const res = await fetch(`${base}/api/v1/orders/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: fullName.trim(),
           googleEmail: googleEmail.trim(),
-          phone: '',
+          phone: phone.trim(),
           planId: checkoutPlan.id,
+          durationDays: 30,
           paymentRef: txnRef.trim(),
-          paymentMethod: 'bank_qr',
+          paymentMethod: activeQr.id,
         }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as { orderId: string; planName: string; amountNpr: number };
-        orderId = data.orderId;
-        setCreatedOrder(data);
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { detail?: string };
+        setSubmitErr(err.detail || 'Could not create order. Please try again.');
+        return;
       }
+      const data = (await res.json()) as {
+        orderId: string;
+        orderCode?: string;
+        planName: string;
+        amountNpr: number;
+      };
+      const code = data.orderCode || data.orderId;
+      let proofUploaded = false;
+      if (proofFile) {
+        const fd = new FormData();
+        fd.append('orderCode', code);
+        fd.append('paymentRef', txnRef.trim());
+        fd.append('file', proofFile);
+        const up = await fetch(`${base}/api/v1/orders/proof`, { method: 'POST', body: fd });
+        if (up.ok) proofUploaded = true;
+      }
+      setCreatedOrder({
+        orderId: data.orderId,
+        orderCode: code,
+        planName: data.planName,
+        amountNpr: data.amountNpr,
+        proofUploaded,
+      });
+      setTrackCode(code);
+      setTrackContact(googleEmail.trim());
     } catch {
-      /* Even if offline, still let customer open WhatsApp with full proof details. */
+      setSubmitErr('Network error — please check connection or send proof directly on WhatsApp.');
     } finally {
       setSubmitting(false);
     }
-    window.open(buildWaHref(orderId), '_blank', 'noopener,noreferrer');
+  };
+
+  const handleTrackSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTrackErr('');
+    setTracked(null);
+    if (!trackCode.trim() || !trackContact.trim()) {
+      setTrackErr('Enter your Order Code and Google email or phone number.');
+      return;
+    }
+    setTrackBusy(true);
+    try {
+      const base = getBackendUrl();
+      const res = await fetch(
+        `${base}/api/v1/orders/track?orderCode=${encodeURIComponent(trackCode.trim())}&contact=${encodeURIComponent(trackContact.trim())}`,
+      );
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { detail?: string };
+        setTrackErr(err.detail || 'No matching order found.');
+        return;
+      }
+      const data = (await res.json()) as { order: TrackedOrder };
+      setTracked(data.order);
+    } catch {
+      setTrackErr('Unable to reach server right now.');
+    } finally {
+      setTrackBusy(false);
+    }
+  };
+
+  const statusStyle = (st: string) => {
+    const s = st.toUpperCase();
+    if (s === 'FULFILLED' || s === 'VERIFIED' || s === 'ACTIVE') return 'bg-ok/15 text-ok border-ok/30';
+    if (s === 'CANCELLED' || s === 'REJECTED' || s === 'REVOKED') return 'bg-err/15 text-err border-err/30';
+    return 'bg-warn/15 text-warn border-warn/30';
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-label="HINA Plans and NPR Pricing">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 backdrop-blur-sm sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="HINA Plans and Checkout"
+    >
       <div className="hairline flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border bg-bg shadow-2xl">
         <div className="flex flex-wrap items-center gap-3 border-b border-line/10 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2">
             <Sparkles size={16} className="text-accent" />
-            <h2 className="font-display text-base font-medium text-ink sm:text-lg">HINA Plans · Bank QR &amp; WhatsApp Activation</h2>
+            <h2 className="font-display text-base font-medium text-ink sm:text-lg">
+              HINA Plans · QR Checkout &amp; Activation
+            </h2>
           </div>
           <div className="ml-auto flex items-center gap-1 rounded-lg bg-line/[0.06] p-0.5 text-xs">
-            <button onClick={() => setTab('plans')} className={`rounded-md px-2.5 py-1 font-medium transition-colors ${tab === 'plans' ? 'bg-surface text-ink shadow-sm' : 'text-faint hover:text-ink'}`}>
+            <button
+              onClick={() => setTab('plans')}
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${tab === 'plans' ? 'bg-surface text-ink shadow-sm' : 'text-faint hover:text-ink'}`}
+            >
               <CreditCard size={12} className="mr-1 inline" /> Plans
             </button>
-            <button onClick={() => setTab('economics')} className={`rounded-md px-2.5 py-1 font-medium transition-colors ${tab === 'economics' ? 'bg-surface text-ink shadow-sm' : 'text-faint hover:text-ink'}`}>
-              <Calculator size={12} className="mr-1 inline" /> Margin Math
+            <button
+              onClick={() => setTab('track')}
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${tab === 'track' ? 'bg-surface text-ink shadow-sm' : 'text-faint hover:text-ink'}`}
+            >
+              <Search size={12} className="mr-1 inline" /> Track Order
             </button>
           </div>
           <button onClick={onClose} className="btn-ghost !p-1.5" aria-label="Close pricing">
@@ -233,15 +405,32 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
                 {plans.map((pl) => {
                   const highlight = pl.id === 'max';
                   const starter = pl.id === 'pro';
+                  const canBuy = pl.priceNpr > 0 && pl.purchasable !== false;
                   return (
-                    <div key={pl.id} className={`hairline flex flex-col rounded-xl border p-4 ${highlight ? 'border-ok/60 bg-ok/[0.04]' : starter ? 'border-accent/50 bg-accent/[0.04]' : 'bg-surface/70'}`}>
+                    <div
+                      key={pl.id}
+                      className={`hairline flex flex-col rounded-xl border p-4 ${highlight ? 'border-ok/60 bg-ok/[0.04]' : starter ? 'border-accent/50 bg-accent/[0.04]' : 'bg-surface/70'}`}
+                    >
                       <div className="flex items-center justify-between gap-1">
                         <span className="font-display text-base font-medium text-ink">{pl.name}</span>
-                        <span className={`rounded px-1.5 py-0.5 font-mono text-[9.5px] ${highlight ? 'bg-ok/15 text-ok' : starter ? 'bg-accent/15 text-accent' : 'bg-line/[0.08] text-faint'}`}>{pl.badge}</span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-mono text-[9.5px] ${highlight ? 'bg-ok/15 text-ok' : starter ? 'bg-accent/15 text-accent' : 'bg-line/[0.08] text-faint'}`}
+                        >
+                          {pl.badge}
+                        </span>
                       </div>
-                      <div className="mt-2.5 flex items-baseline gap-1">
-                        <span className="font-display text-2xl font-semibold text-ink">{fmtNpr(pl.priceNpr)}</span>
-                        <span className="text-xs text-faint">/mo</span>
+                      <div className="mt-2.5">
+                        {pl.compareAtNpr && pl.compareAtNpr > pl.priceNpr ? (
+                          <div className="font-mono text-[10.5px] leading-none text-faint line-through">
+                            {fmtNpr(pl.compareAtNpr)}
+                          </div>
+                        ) : (
+                          <div className="h-[11px]" />
+                        )}
+                        <div className="mt-0.5 flex items-baseline gap-1 whitespace-nowrap">
+                          <span className="font-display text-2xl font-semibold text-ink">{fmtNpr(pl.priceNpr)}</span>
+                          <span className="text-xs text-faint">/mo</span>
+                        </div>
                       </div>
                       {pl.allowanceHeadline && (
                         <div className="mt-1 font-mono text-[10.5px] text-accent">{pl.allowanceHeadline}</div>
@@ -256,11 +445,20 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
                         ))}
                       </ul>
                       <button
-                        onClick={() => pl.priceNpr > 0 && setCheckoutPlan(pl)}
-                        disabled={pl.priceNpr === 0}
+                        onClick={() => {
+                          if (!canBuy) return;
+                          setCheckoutPlan(pl);
+                          setCreatedOrder(null);
+                          setSubmitErr('');
+                        }}
+                        disabled={!canBuy}
                         className={`mt-4 w-full rounded-lg px-3 py-2 text-xs font-medium transition-colors disabled:opacity-60 ${highlight ? 'bg-ok text-black hover:opacity-90' : starter ? 'bg-accent text-white hover:opacity-90' : 'hairline border text-ink hover:border-accent/60'}`}
                       >
-                        {pl.priceNpr === 0 ? 'Current Default' : `Pay via Bank QR · ${fmtNpr(pl.priceNpr)}`}
+                        {pl.priceNpr === 0
+                          ? 'Current Default'
+                          : pl.purchasable === false
+                            ? 'Temporarily Unavailable'
+                            : `Choose ${pl.name} · ${fmtNpr(pl.priceNpr)}`}
                       </button>
                     </div>
                   );
@@ -268,21 +466,48 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
               </div>
 
               {checkoutPlan && (
-                <form onSubmit={(e) => void handleCheckoutSubmit(e)} className="mt-4 grid gap-4 rounded-2xl border border-accent/40 bg-surface p-4 sm:grid-cols-[220px_1fr]">
-                  <div className="flex flex-col items-center justify-center rounded-xl border border-line/15 bg-bg p-3 text-center">
-                    {!qrMissing ? (
-                      <img src="/bank-qr.png" alt="HINA Bank QR code" onError={() => setQrMissing(true)} className="h-44 w-44 rounded-lg bg-white object-contain p-1.5 shadow-sm" />
+                <form
+                  onSubmit={(e) => void handleCheckoutSubmit(e)}
+                  className="mt-4 grid gap-4 rounded-2xl border border-accent/40 bg-surface p-4 sm:grid-cols-[248px_1fr]"
+                >
+                  <div className="flex flex-col items-center rounded-xl border border-line/15 bg-bg p-3 text-center">
+                    {methods.length > 1 && (
+                      <div className="mb-2.5 flex w-full flex-wrap justify-center gap-1 rounded-lg bg-line/[0.06] p-1">
+                        {methods.map((m) => (
+                          <button
+                            type="button"
+                            key={m.id}
+                            onClick={() => setSelectedQrId(m.id)}
+                            className={`rounded-md px-2 py-1 text-[10px] font-medium transition-colors ${activeQr.id === m.id ? 'bg-accent text-white' : 'text-dim hover:text-ink'}`}
+                          >
+                            {m.label.replace(' / Wallet', '').replace(' / Bank QR', '')}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {!qrImgFailed[activeQr.id] && qrSrc ? (
+                      <img
+                        src={qrSrc}
+                        alt={`${activeQr.label} payment QR`}
+                        onError={() => setQrImgFailed((p) => ({ ...p, [activeQr.id]: true }))}
+                        className="h-44 w-44 rounded-lg bg-white object-contain p-1.5 shadow-sm"
+                      />
                     ) : (
                       <div className="flex h-44 w-44 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line/25 text-faint">
                         <QrCode size={42} className="text-accent" />
-                        <span className="text-[10.5px] leading-tight">QR image unavailable</span>
+                        <span className="px-2 text-[10.5px] leading-tight">QR image pending upload</span>
                       </div>
                     )}
-                    <div className="mt-2 font-mono text-[11px] font-semibold text-ink">Scan &amp; Pay {fmtNpr(checkoutPlan.priceNpr)}</div>
-                    <div className="mt-1.5 flex w-full gap-1.5">
+                    <div className="mt-2 font-mono text-[11px] font-semibold text-ink">
+                      {activeQr.label} · {fmtNpr(checkoutPlan.priceNpr)}
+                    </div>
+                    {activeQr.payeeName && (
+                      <div className="text-[10.5px] text-faint">{activeQr.payeeName}</div>
+                    )}
+                    <div className="mt-2 flex w-full gap-1.5">
                       <a
-                        href="/bank-qr.png"
-                        download="hina-bank-qr.png"
+                        href={qrSrc}
+                        download={`${activeQr.id}-qr.png`}
                         className="hairline inline-flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 text-[10.5px] text-dim hover:border-accent/60 hover:text-ink"
                       >
                         <Download size={11} /> Save QR
@@ -290,13 +515,14 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() => {
-                          void navigator.clipboard?.writeText(LOCAL_PHONE);
+                          const num = activeQr.accountNumber || LOCAL_PHONE;
+                          void navigator.clipboard?.writeText(num);
                           setCopiedPhone(true);
                           window.setTimeout(() => setCopiedPhone(false), 2000);
                         }}
                         className="hairline inline-flex flex-1 items-center justify-center gap-1 rounded-md border px-2 py-1 font-mono text-[10.5px] text-dim hover:border-accent/60 hover:text-ink"
                       >
-                        <Copy size={11} /> {copiedPhone ? 'Copied' : LOCAL_PHONE}
+                        <Copy size={11} /> {copiedPhone ? 'Copied' : activeQr.accountNumber || LOCAL_PHONE}
                       </button>
                     </div>
                   </div>
@@ -304,18 +530,33 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
                   <div className="flex flex-col justify-between gap-3">
                     <div>
                       <div className="flex items-center justify-between">
-                        <h3 className="font-display text-sm font-medium text-ink">Checkout · {checkoutPlan.name} ({fmtNpr(checkoutPlan.priceNpr)}/mo)</h3>
-                        <button type="button" onClick={() => { setCheckoutPlan(null); setCreatedOrder(null); setSubmitErr(''); }} className="text-faint hover:text-ink"><X size={14} /></button>
+                        <h3 className="font-display text-sm font-medium text-ink">
+                          Checkout · {checkoutPlan.name} ({fmtNpr(checkoutPlan.priceNpr)}/mo)
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCheckoutPlan(null);
+                            setCreatedOrder(null);
+                            setSubmitErr('');
+                          }}
+                          className="text-faint hover:text-ink"
+                          aria-label="Close checkout"
+                        >
+                          <X size={14} />
+                        </button>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-dim">
-                        1. Scan Bank QR &amp; pay <strong className="text-ink">{fmtNpr(checkoutPlan.priceNpr)}</strong>. &nbsp;2. Fill your <strong className="text-ink">Google signup email</strong> below. &nbsp;3. Submit to register your order &amp; send screenshot proof on WhatsApp (<strong className="font-mono text-ink">+977 {LOCAL_PHONE}</strong>).
+                        {activeQr.instructions ||
+                          `Scan QR and pay ${fmtNpr(checkoutPlan.priceNpr)}. Submit your Google signup email and payment screenshot below.`}
                       </p>
+
                       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <input
                           required
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          placeholder="Your Full Name"
+                          placeholder="Full Name"
                           className="rounded-lg border border-line/15 bg-bg px-3 py-2 text-xs text-ink outline-none focus:border-accent"
                         />
                         <input
@@ -323,34 +564,110 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
                           type="email"
                           value={googleEmail}
                           onChange={(e) => setGoogleEmail(e.target.value)}
-                          placeholder="Your Google Signup Email"
+                          placeholder="Google Signup Email"
                           className="rounded-lg border border-line/15 bg-bg px-3 py-2 text-xs text-ink outline-none focus:border-accent"
+                        />
+                        <input
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="WhatsApp / Phone (e.g. 98XXXXXXXX)"
+                          className="rounded-lg border border-line/15 bg-bg px-3 py-2 font-mono text-xs text-ink outline-none focus:border-accent"
                         />
                         <input
                           value={txnRef}
                           onChange={(e) => setTxnRef(e.target.value)}
-                          placeholder="Bank Txn / Ref ID (optional)"
-                          className="rounded-lg border border-line/15 bg-bg px-3 py-2 font-mono text-xs text-ink outline-none focus:border-accent sm:col-span-2"
+                          placeholder="Txn / Reference ID (optional)"
+                          className="rounded-lg border border-line/15 bg-bg px-3 py-2 font-mono text-xs text-ink outline-none focus:border-accent"
                         />
                       </div>
+
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line/20 bg-bg/60 p-2.5">
+                        <input
+                          ref={proofInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          className="hidden"
+                          onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
+                        />
+                        {proofPreview ? (
+                          <img
+                            src={proofPreview}
+                            alt="Payment proof preview"
+                            className="h-12 w-12 rounded-md border border-line/15 object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 items-center justify-center rounded-md bg-line/[0.06] text-faint">
+                            <ImagePlus size={18} />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-xs font-medium text-ink">
+                            {proofFile ? proofFile.name : 'Upload Payment Screenshot (Recommended)'}
+                          </div>
+                          <div className="text-[10.5px] text-faint">
+                            Stored privately for admin verification · PNG / JPG / WebP · max 4 MB
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => proofInputRef.current?.click()}
+                          className="hairline inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium text-ink hover:border-accent/60"
+                        >
+                          <Upload size={12} /> {proofFile ? 'Change' : 'Choose Image'}
+                        </button>
+                      </div>
+
                       {submitErr && <p className="mt-2 text-xs text-err">{submitErr}</p>}
                       {createdOrder && (
-                        <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-ok/30 bg-ok/10 px-3 py-2 text-xs text-ok">
-                          <Check size={13} />
-                          <span>Order <strong className="font-mono">{createdOrder.orderId}</strong> logged ({createdOrder.planName} · {fmtNpr(createdOrder.amountNpr)}). Send your payment screenshot on WhatsApp to unlock.</span>
+                        <div className="mt-2.5 space-y-2 rounded-xl border border-ok/35 bg-ok/10 p-3 text-xs text-ok">
+                          <div className="flex items-start gap-2">
+                            <Check size={14} className="mt-0.5 shrink-0" />
+                            <span>
+                              Order <strong className="font-mono">{createdOrder.orderCode}</strong> created ({createdOrder.planName} ·{' '}
+                              {fmtNpr(createdOrder.amountNpr)}).{' '}
+                              {createdOrder.proofUploaded
+                                ? 'Payment screenshot uploaded securely and queued for review!'
+                                : 'Send your payment screenshot on WhatsApp to speed up activation.'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-2 pl-5">
+                            <a
+                              href={buildWaHref(createdOrder.orderCode)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-1.5 text-[11px] font-semibold text-black hover:opacity-90"
+                            >
+                              <MessageCircle size={12} /> Confirm on WhatsApp <ExternalLink size={11} />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => setTab('track')}
+                              className="hairline rounded-lg border border-ok/40 bg-bg/60 px-3 py-1.5 text-[11px] font-medium text-ink hover:bg-bg"
+                            >
+                              Track Order Status
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
+
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-2 text-xs font-semibold text-black hover:opacity-90 disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
                       >
-                        {submitting ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={14} />}
-                        Submit Order &amp; Send on WhatsApp <ExternalLink size={12} />
+                        {submitting ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                        Place Order{proofFile ? ' & Upload Proof' : ''}
                       </button>
-                      <span className="text-[11px] text-faint">Fast activation via +977 {LOCAL_PHONE}</span>
+                      <a
+                        href={buildWaHref(createdOrder?.orderCode)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#25D366]/40 bg-[#25D366]/10 px-3 py-2 text-xs font-medium text-[#25D366] hover:bg-[#25D366]/20"
+                      >
+                        <MessageCircle size={13} /> WhatsApp +{waNumber}
+                      </a>
                     </div>
                   </div>
                 </form>
@@ -359,73 +676,71 @@ export default function PricingModal({ onClose }: { onClose: () => void }) {
               <div className="mt-4 flex items-start gap-2 rounded-xl border border-accent/25 bg-accent/[0.04] px-3.5 py-2.5 text-[11.5px] text-dim">
                 <ShieldCheck size={14} className="mt-0.5 shrink-0 text-accent" />
                 <span>
-                  <strong className="text-ink">Fast manual activation:</strong> Pay via Bank / eSewa / Khalti QR → send confirmation on WhatsApp → Admin verifies in the Admin Control Panel and links an encrypted dedicated API key to your Google account.
+                  <strong className="text-ink">Fast manual verification:</strong> Pay via Fonepay, eSewa, or Khalti QR, upload your receipt screenshot (stored privately) or message WhatsApp, and your Google account is activated right after verification.
                 </span>
               </div>
             </>
           ) : (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="hairline rounded-xl border bg-surface p-3">
-                  <div className="font-mono text-[10px] uppercase text-faint">Monthly Revenue</div>
-                  <div className="mt-1 font-display text-lg font-semibold text-ink">{fmtNpr(sim.revenue)}</div>
-                </div>
-                <div className="hairline rounded-xl border bg-surface p-3">
-                  <div className="font-mono text-[10px] uppercase text-faint">Upstream Key Cost</div>
-                  <div className="mt-1 font-display text-lg font-semibold text-amber-400">{fmtNpr(sim.apiBudget)}</div>
-                </div>
-                <div className="hairline rounded-xl border bg-surface p-3">
-                  <div className="font-mono text-[10px] uppercase text-faint">Fee + Infra</div>
-                  <div className="mt-1 font-display text-lg font-semibold text-dim">{fmtNpr(sim.infraAndFee)}</div>
-                </div>
-                <div className="hairline rounded-xl border border-ok/30 bg-ok/[0.06] p-3">
-                  <div className="font-mono text-[10px] uppercase text-ok">Projected Net Profit</div>
-                  <div className="mt-1 font-display text-lg font-semibold text-ok">
-                    {fmtNpr(sim.net)} <span className="text-xs font-normal">({sim.margin}%)</span>
+            <div className="mx-auto max-w-xl space-y-4 py-4">
+              <div className="text-center">
+                <h3 className="font-display text-lg font-medium text-ink">Track Your Order</h3>
+                <p className="mt-1 text-xs text-dim">
+                  Enter your Order Code (e.g. <span className="font-mono">HNA-261231-XXXX</span>) and the email or phone used at checkout.
+                </p>
+              </div>
+              <form onSubmit={(e) => void handleTrackSubmit(e)} className="grid gap-2.5 sm:grid-cols-2">
+                <input
+                  value={trackCode}
+                  onChange={(e) => setTrackCode(e.target.value)}
+                  placeholder="Order Code (HNA-...)"
+                  className="rounded-lg border border-line/15 bg-surface px-3 py-2 font-mono text-xs text-ink outline-none focus:border-accent"
+                />
+                <input
+                  value={trackContact}
+                  onChange={(e) => setTrackContact(e.target.value)}
+                  placeholder="Google Email or Phone"
+                  className="rounded-lg border border-line/15 bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-accent"
+                />
+                <button
+                  type="submit"
+                  disabled={trackBusy}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 sm:col-span-2"
+                >
+                  {trackBusy ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+                  Check Status
+                </button>
+              </form>
+              {trackErr && <div className="rounded-lg border border-err/30 bg-err/10 px-3 py-2 text-xs text-err">{trackErr}</div>}
+              {tracked && (
+                <div className="hairline space-y-2.5 rounded-2xl border bg-surface p-4 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-sm font-semibold text-ink">{tracked.orderCode}</span>
+                    <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${statusStyle(tracked.status)}`}>
+                      {tracked.status.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-dim">
+                    <div>
+                      <span className="block text-[10px] uppercase text-faint">Plan</span>
+                      <span className="font-medium uppercase text-ink">{tracked.planId}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] uppercase text-faint">Amount</span>
+                      <span className="font-mono text-ink">{fmtNpr(tracked.amountNpr)}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] uppercase text-faint">Account Access</span>
+                      <span className="font-medium uppercase text-ink">{tracked.accessStatus || 'pending'}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] uppercase text-faint">Valid Until</span>
+                      <span className="font-mono text-ink">
+                        {tracked.expiresAt ? new Date(tracked.expiresAt).toLocaleDateString() : 'Pending activation'}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-
-              <div className="overflow-x-auto rounded-xl border border-line/10">
-                <table className="w-full min-w-[640px] text-left text-xs">
-                  <thead className="bg-surface/80 font-mono text-[10px] uppercase text-faint">
-                    <tr>
-                      <th className="px-3 py-2">Plan</th>
-                      <th className="px-3 py-2">Price (NPR)</th>
-                      <th className="px-3 py-2">Key Cost (NPR)</th>
-                      <th className="px-3 py-2">Fee + Infra</th>
-                      <th className="px-3 py-2">Net / User</th>
-                      <th className="px-3 py-2">Margin</th>
-                      <th className="px-3 py-2">Sim. Users</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line/[0.07]">
-                    {plans.map((pl) => (
-                      <tr key={pl.id} className="hover:bg-line/[0.02]">
-                        <td className="px-3 py-2 font-medium text-ink">{pl.name}</td>
-                        <td className="px-3 py-2 font-mono text-dim">{fmtNpr(pl.priceNpr)}</td>
-                        <td className="px-3 py-2 font-mono text-amber-400">{fmtNpr(pl.upstreamBudgetNpr)}</td>
-                        <td className="px-3 py-2 font-mono text-faint">{fmtNpr(pl.gatewayAndInfraNpr)}</td>
-                        <td className={`px-3 py-2 font-mono font-medium ${pl.netProfitNpr >= 0 ? 'text-ok' : 'text-err'}`}>{fmtNpr(pl.netProfitNpr)}</td>
-                        <td className="px-3 py-2 font-mono text-dim">{pl.priceNpr > 0 ? `${pl.marginPct}%` : 'CAC'}</td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="number"
-                            min={0}
-                            max={100000}
-                            value={simCounts[pl.id] ?? 0}
-                            onChange={(e) => setSimCounts((s) => ({ ...s, [pl.id]: Math.max(0, Number(e.target.value) || 0) }))}
-                            className="w-20 rounded border border-line/15 bg-bg px-2 py-1 font-mono text-xs text-ink outline-none focus:border-accent"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="text-[11px] text-faint">
-                FX: 1 USD = 138 NPR. <strong className="text-ok">Pro ($5 → NPR 999)</strong> = NPR 249 floor profit · <strong className="text-ok">Max ($20 → NPR 3,499)</strong> = NPR 599 net profit · <strong className="text-ok">Ultra ($100 → NPR 15,999)</strong> = NPR 1,799 net profit.
-              </p>
+              )}
             </div>
           )}
         </div>

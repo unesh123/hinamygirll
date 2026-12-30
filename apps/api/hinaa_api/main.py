@@ -1671,11 +1671,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         max_bytes=active_settings.max_body_bytes,
         max_upload_bytes=active_settings.max_upload_bytes,
     )
+    _cors = cors_settings(active_settings)
+    _cors_origins = _cors.get("allow_origins") or []
+    _allow_creds = isinstance(_cors_origins, list) and "*" not in _cors_origins
     app.add_middleware(
         CORSMiddleware,
-        **cors_settings(active_settings),  # type: ignore[arg-type]
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "DELETE", "PATCH", "OPTIONS"],
+        **_cors,  # type: ignore[arg-type]
+        allow_credentials=_allow_creds,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         expose_headers=[
             "X-Correlation-ID",
             "X-Request-Id",

@@ -12,7 +12,21 @@ api.example.com {
 
 app.example.com {
     encode gzip zstd
-    root * /srv/hina-web
-    try_files {path} /index.html
-    file_server
+    handle /api/* {
+        reverse_proxy 127.0.0.1:8000 {
+            flush_interval -1
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle /v1/* {
+        reverse_proxy 127.0.0.1:8000 {
+            flush_interval -1
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        root * /srv/hina-web
+        try_files {path} /index.html
+        file_server
+    }
 }

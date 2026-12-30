@@ -1689,9 +1689,13 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
     @router.get("/api/v1/billing/plans")
     @router.get("/v1/billing/plans")
     async def billing_plans_endpoint() -> dict[str, Any]:
-        """Return NPR subscription plans, credit weights, and exact unit-economics math."""
-        from ..billing_plans import get_billing_plans_payload
+        """Return public-safe NPR subscription plans (ZERO cost/profit/margin fields)."""
+        from ..admin_store import get_admin_store
 
-        return get_billing_plans_payload()
+        return {
+            "currency": "NPR",
+            "activationModel": "qr_proof_whatsapp_verify_google_account",
+            "plans": get_admin_store().list_plans(include_private=False),
+        }
 
     return router

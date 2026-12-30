@@ -1,8 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Clapperboard, Code2, Command as CmdIcon, CreditCard, Loader2, MessageSquare, Moon, PanelLeft, Plus, Server, ShieldCheck, Spline, Sun, Workflow } from 'lucide-react';
+import { Clapperboard, Code2, Command as CmdIcon, CreditCard, Loader2, MessageSquare, Moon, PanelLeft, Plus, Server, Spline, Sun, Workflow } from 'lucide-react';
 import ChatWorkspace from '@/components/chat/ChatWorkspace';
 import Intro from '@/components/intro/Intro';
-import AdminPanelModal from '@/components/shell/AdminPanelModal';
 import BackendDialog from '@/components/shell/BackendDialog';
 import CommandPalette, { type Command } from '@/components/shell/CommandPalette';
 import ErrorBoundary from '@/components/shell/ErrorBoundary';
@@ -21,6 +20,7 @@ const MotionStudio = lazy(() => import('@/components/motion/MotionStudio'));
 const CinemaStudio = lazy(() => import('@/components/cinema/CinemaStudio'));
 const BuildStudio = lazy(() => import('@/components/build/BuildStudio'));
 const CanvasBoard = lazy(() => import('@/components/canvas/CanvasBoard'));
+const AdminPortalPage = lazy(() => import('@/components/shell/AdminPortalPage'));
 
 const MODES: { id: Mode; label: string; icon: typeof MessageSquare; key: string }[] = [
   { id: 'chat', label: 'Chat', icon: MessageSquare, key: '1' },
@@ -74,7 +74,7 @@ function StatusPill({ p, fallback }: { p: ProviderStatus; fallback: boolean }) {
   );
 }
 
-export default function App() {
+function MainCustomerApp() {
   const [intro, setIntro] = useState(() => !load('hina.introSeen', false));
   const { theme, toggle } = useTheme();
   const api = useConversations();
@@ -98,7 +98,6 @@ export default function App() {
   const [backendState, setBackendState] = useState<BackendState>('checking');
   const [backendOpen, setBackendOpen] = useState(false);
   const [pricingOpen, setPricingOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
   const [buildMounted, setBuildMounted] = useState(mode === 'build');
   const [agentRun, setAgentRun] = useState<AgentRun | null>(null);
   useEffect(() => {
@@ -271,20 +270,11 @@ export default function App() {
             <button
               onClick={() => setPricingOpen(true)}
               className="hairline inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium text-ink transition-colors duration-[120ms] hover:border-accent/60 hover:text-accent"
-              title="HINA Plans & NPR Token Economics"
+              title="HINA Plans & QR Checkout"
               aria-label="Open HINA plans and pricing"
             >
               <CreditCard size={12} className="text-accent" />
               <span className="hidden sm:inline">Plans</span>
-            </button>
-            <button
-              onClick={() => setAdminOpen(true)}
-              className="hairline inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium text-dim transition-colors duration-[120ms] hover:border-accent/60 hover:text-ink"
-              title="Enterprise Admin Control Panel"
-              aria-label="Open admin control panel"
-            >
-              <ShieldCheck size={12} className="text-accent" />
-              <span className="hidden sm:inline">Admin</span>
             </button>
             <button onClick={() => setPalette(true)} className="hairline hidden items-center gap-2 rounded-md border px-2.5 py-1 text-xs text-faint transition-colors duration-[120ms] hover:text-ink md:inline-flex">
               Search or run
@@ -345,7 +335,30 @@ export default function App() {
       {palette && <CommandPalette commands={commands} onClose={() => setPalette(false)} />}
       {backendOpen && <BackendDialog url={backendUrl} onSave={saveBackend} onClose={() => setBackendOpen(false)} />}
       {pricingOpen && <PricingModal onClose={() => setPricingOpen(false)} />}
-      {adminOpen && <AdminPanelModal onClose={() => setAdminOpen(false)} />}
     </div>
   );
+}
+
+export default function App() {
+  const path = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const isAdminRoute = /^\/admin(\/|$)/i.test(path);
+  useEffect(() => {
+    if (isAdminRoute && path !== '/admin') {
+      window.history.replaceState(null, '', '/admin' + window.location.search + window.location.hash);
+    }
+  }, [isAdminRoute, path]);
+  if (isAdminRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-[#0b1020] text-sm text-slate-300">
+            <Loader2 size={16} className="mr-2 animate-spin" /> Loading Command Center…
+          </div>
+        }
+      >
+        <AdminPortalPage />
+      </Suspense>
+    );
+  }
+  return <MainCustomerApp />;
 }
