@@ -64,7 +64,6 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    pids_limit: 256
     tmpfs:
       - /tmp:rw,nosuid,size=1g
     deploy:
@@ -72,6 +71,7 @@ services:
         limits:
           cpus: "2.0"
           memory: 2G
+          pids: 256
 
 volumes:
   pgdata:
