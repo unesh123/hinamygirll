@@ -1707,6 +1707,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .routers.browser_tasks_router import router as browser_tasks_router
     from .routers.chat_v2_router import create_chat_v2_router
     from .routers.coding_sandbox_router import router as coding_sandbox_router
+    from .routers.admin_router import router as admin_router
     from .routers.computer_router import router as computer_router
     from .routers.conversations_sync_router import get_conversation_store, sync_only_router as conversations_sync_router
     from .routers.director_runs_router import director_runs_router, get_director_run_store
@@ -1729,6 +1730,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from .routers.web_tools_router import create_web_tools_router
     from .routers.web_v2_storage_router import create_web_v2_storage_router
 
+    app.include_router(admin_router)
     app.include_router(identity_router)
     app.include_router(voice_router)
     app.include_router(research_router)
