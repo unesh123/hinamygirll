@@ -1041,7 +1041,8 @@ async function runBackendTask(
   fallbackModel: string,
   onProgress?: (p: TaskProgress) => void,
   signal?: AbortSignal,
-) {
+  _retried = false,
+): Promise<{ result: unknown; model: string; use: ModelUse }> {
   const res = await fetch(`${apiBase()}${endpoint}`, {
     method: 'POST',
     headers: { ...jsonHeaders(), Accept: 'text/event-stream, application/json' },
@@ -1092,7 +1093,22 @@ async function runBackendTask(
     } else if (e.type === 'error') failure = String(e.message ?? 'The request failed.');
   });
   if (failure) throw new Error(failure);
-  if (result == null) throw new Error('The AI connection closed before the result arrived.');
+  if (result == null) {
+    // If an SSE stream dropped early before delivering a result (common on overloaded/proxy-reset routes),
+    // automatically retry once with fast reliable openai/gpt-6.2-sol instead of aborting the user's run.
+    if (!_retried && !signal?.aborted) {
+      const nextModel = String(payload.model ?? fallbackModel ?? '').toLowerCase().includes('gpt-6.2-sol')
+        ? fallbackModel
+        : 'openai/gpt-6.2-sol';
+      onProgress?.({ phase: 'thinking', chars: 0 });
+      const retry = await runBackendTask(endpoint, { ...payload, model: nextModel }, nextModel, onProgress, signal, true);
+      return {
+        ...retry,
+        use: { ...retry.use, requested: fallbackModel, fallback: nextModel !== fallbackModel || retry.use.fallback },
+      };
+    }
+    throw new Error('The AI connection closed before the result arrived.');
+  }
   return { result, model, use };
 }
 

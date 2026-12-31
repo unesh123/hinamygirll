@@ -935,7 +935,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                         aspect=aspect_hint,
                         duration=float(parsed.get("duration") or duration),
                     )
-                yield _sse_frame({"type": "model", "id": used_model, "requested": req_model, "fallback": False, "vision": True})
+                yield _sse_frame({"type": "model", "id": used_model, "requested": req_model, "fallback": bool(req_model and used_model and used_model.lower() != req_model.lower()), "vision": True})
                 yield _sse_frame({"type": "result", "result": parsed, "model": used_model, "served": used_model})
             except asyncio.CancelledError:
                 task.cancel()
@@ -1592,7 +1592,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                 parsed = _extract_json_obj(raw)
                 used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
                 _record_live_outcome(active_settings, mode, used_model)
-                yield _sse_frame({"type": "model", "id": used_model, "requested": req_model, "fallback": False, "vision": True})
+                yield _sse_frame({"type": "model", "id": used_model, "requested": req_model, "fallback": bool(req_model and used_model and used_model.lower() != req_model.lower()), "vision": True})
                 yield _sse_frame({"type": "result", "result": parsed, "model": used_model, "served": used_model})
             except asyncio.CancelledError:
                 task.cancel()
@@ -1649,7 +1649,7 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                 parsed = _extract_json_obj(raw)
                 used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
                 _record_live_outcome(active_settings, mode, used_model)
-                yield _sse_frame({"type": "model", "id": used_model, "requested": req_model, "fallback": False, "vision": True})
+                yield _sse_frame({"type": "model", "id": used_model, "requested": req_model, "fallback": bool(req_model and used_model and used_model.lower() != req_model.lower()), "vision": True})
                 yield _sse_frame({"type": "result", "result": parsed, "model": used_model, "served": used_model})
             except asyncio.CancelledError:
                 task.cancel()

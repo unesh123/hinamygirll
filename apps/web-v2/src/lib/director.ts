@@ -1340,7 +1340,7 @@ export async function runDirector(
         const sigKey = errSig(tool, call.summary);
         const count = (failedCallCounts.get(sigKey) ?? 0) + 1;
         failedCallCounts.set(sigKey, count);
-        if (tool === 'analyze_video_deep' && /404|not found|missing_file/i.test(call.summary)) {
+        if (tool === 'analyze_video_deep' && /404|not found|missing_file/i.test(call.summary) && !/BAD_VIDEO_PATH/i.test(call.summary)) {
           blockedTools.add(tool);
           fatalMissingAssetMsg = "I can't access that uploaded reference video on the server anymore (its file is missing, likely from a previous redeploy). Please re-attach the video so I can analyze its exact cuts, beats, and audio before rebuilding it.";
         } else if (tool === 'browser_task' && /failed to fetch|econnrefused|unavailable/i.test(call.summary)) {
