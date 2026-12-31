@@ -250,6 +250,9 @@ async def build_verify_project(request: Request, body: VerifyProjectIn) -> dict[
         raise HTTPException(status_code=503, detail=res.get("error") or "Docker sandbox unavailable.")
     if res.get("status") == "error":
         raise HTTPException(status_code=404, detail=res.get("error") or "Project not found.")
+    preview = res.get("preview")
+    if isinstance(preview, dict) and str(preview.get("liveUrl") or "").startswith("/"):
+        preview["liveUrl"] = f"{str(request.base_url).rstrip('/')}{preview['url']}"
     return res
 
 

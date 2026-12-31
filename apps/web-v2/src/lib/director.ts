@@ -1,6 +1,7 @@
 import {
   agentStep,
   directMotionSpec,
+  directorNativeStep,
   directorStep,
   draftStoryboard,
   reviewArtifact,
@@ -480,10 +481,12 @@ async function runPlatformTool(tool: ToolName, args: Raw, ctx: Ctx, projectId?: 
       execution_backend: string;
       pytest?: { exit_code?: number; passed?: boolean; stdout?: string };
       playwright?: { status?: string; passed?: boolean; canvas_changed?: boolean | null; overflow_desktop?: boolean; overflow_mobile?: boolean };
+      preview?: { slug?: string; url?: string; liveUrl?: string; fileCount?: number } | null;
     };
+    const liveUrl = d.preview?.liveUrl || d.preview?.url || '';
     return {
-      summary: `${pid}: ${d.passed ? 'PASS' : 'FAIL'} · pytest=${d.pytest?.passed ? 'ok' : 'fail'}`,
-      notes: `verify_project_build [${pid}] backend=${d.execution_backend} passed=${d.passed} pytest_exit=${d.pytest?.exit_code ?? 'skipped'} pw=${d.playwright?.status ?? 'skipped'} canvas_changed=${String(d.playwright?.canvas_changed ?? 'n/a')}.`,
+      summary: `${pid}: ${d.passed ? 'PASS' : 'FAIL'} · pytest=${d.pytest?.passed ? 'ok' : 'fail'}${liveUrl ? ` · live=${liveUrl}` : ''}`,
+      notes: `verify_project_build [${pid}] backend=${d.execution_backend} passed=${d.passed} pytest_exit=${d.pytest?.exit_code ?? 'skipped'} pw=${d.playwright?.status ?? 'skipped'} canvas_changed=${String(d.playwright?.canvas_changed ?? 'n/a')}${liveUrl ? ` preview_url=${liveUrl}` : ''}.`,
     };
   }
   if (tool === 'analyze_video_deep') {
@@ -1111,6 +1114,7 @@ export async function runDirector(
   const wantsWebResearch = /\b(search|google|look up|research online|find lyrics|find on web|browse|trending|viral|popular|what'?s hot|latest style|genre trends)\b/i.test(goal);
   let fatalMissingAssetMsg = '';
   let consecutiveBuildFails = 0;
+  let useNativeTools = true;
   try {
   for (let step = startStep; step <= MAX_STEPS; step++) {
     await control?.waitWhilePaused();
@@ -1149,6 +1153,20 @@ export async function runDirector(
     const maxAttempts = Math.max(2, profile.transientRetries + 1);
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
+        if (useNativeTools && attempt === 0) {
+          try {
+            const nat = await directorNativeStep(input, signal);
+            const natObj = asObject(nat.result);
+            if (parseCalls(natObj).length || natObj.done === true) {
+              raw = natObj;
+              break;
+            }
+          } catch (natErr) {
+            if (signal.aborted) throw natErr;
+            // Provider/proxy may not support OpenAI tools=[...] — cleanly fall back to SSE JSON step.
+            useNativeTools = false;
+          }
+        }
         raw = asObject((await directorStep(input, signal, onThink)).result);
         if (parseCalls(raw).length || raw.done === true) break;
       } catch (e) {

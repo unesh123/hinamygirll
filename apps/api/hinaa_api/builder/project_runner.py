@@ -183,6 +183,85 @@ def _playwright_preview_check(html_path: Path, *, is_game: bool = False, screens
     }
 
 
+def _run_remote_sandbox_cmd(proj_dir: Path, cmd: list[str], *, timeout: int = 60) -> dict[str, Any] | None:
+    """Execute `cmd` with a snapshot of `proj_dir` inside `HINAA_SANDBOX_URL` (`http://sandbox:8090/exec`)."""
+    import httpx
+
+    sandbox_url = (os.environ.get("HINAA_SANDBOX_URL") or "").strip().rstrip("/")
+    if not sandbox_url:
+        return None
+    secret = (os.environ.get("SANDBOX_SECRET") or "").strip()
+    headers = {"X-Sandbox-Secret": secret} if secret else {}
+    files_payload: list[dict[str, str]] = []
+    total_bytes = 0
+    for fp in sorted(proj_dir.rglob("*")):
+        if not fp.is_file() or fp.is_symlink():
+            continue
+        if any(part in {"node_modules", ".git", "__pycache__", ".venv"} for part in fp.parts):
+            continue
+        try:
+            raw = fp.read_bytes()
+        except Exception:
+            continue
+        if len(raw) > 512 * 1024 or total_bytes + len(raw) > 7 * 1024 * 1024:
+            continue
+        total_bytes += len(raw)
+        files_payload.append({"path": fp.relative_to(proj_dir).as_posix(), "content": raw.decode("utf-8", errors="replace")})
+        if len(files_payload) >= 115:
+            break
+    try:
+        with httpx.Client(timeout=max(5.0, float(timeout) + 10.0)) as client:
+            resp = client.post(
+                f"{sandbox_url}/exec",
+                json={"files": files_payload, "cmd": cmd, "timeout": max(1, min(timeout, 120))},
+                headers=headers,
+            )
+        if resp.status_code != 200:
+            return None
+        data = resp.json()
+        code = int(data.get("exit_code") if data.get("exit_code") is not None else -1)
+        return {
+            "status": "ok",
+            "passed": code == 0,
+            "exit_code": code,
+            "stdout": str(data.get("stdout") or "")[-12_000:],
+            "stderr": str(data.get("stderr") or "")[-12_000:],
+            "timed_out": data.get("status") == "timeout",
+            "backend": "remote_http_sandbox",
+        }
+    except Exception:
+        return None
+
+
+def _auto_publish_project_preview(proj_dir: Path, project_id: str) -> dict[str, Any] | None:
+    """Auto-publish built `dist/` or standalone `preview.html` to `/p/<slug>/` live hosting."""
+    from ..routers.web_v2_storage_router import _publish_site_files
+
+    dist_dir = proj_dir / "dist"
+    files_to_publish: list[dict[str, str]] = []
+    if (dist_dir / "index.html").is_file():
+        for fp in sorted(dist_dir.rglob("*")):
+            if not fp.is_file() or fp.is_symlink():
+                continue
+            rel = fp.relative_to(dist_dir).as_posix()
+            if fp.suffix.lower() in {".html", ".js", ".mjs", ".css", ".svg", ".json", ".txt", ".map"}:
+                try:
+                    files_to_publish.append({"path": rel, "content": fp.read_text(encoding="utf-8", errors="replace")})
+                except Exception:
+                    continue
+    elif (proj_dir / "preview.html").is_file():
+        files_to_publish.append({
+            "path": "index.html",
+            "content": (proj_dir / "preview.html").read_text(encoding="utf-8", errors="replace"),
+        })
+    if not files_to_publish:
+        return None
+    try:
+        return _publish_site_files(files_to_publish, title=project_id, slug=project_id)
+    except Exception:
+        return None
+
+
 def verify_computer_project(
     *,
     tenant_id: str,
@@ -209,38 +288,49 @@ def verify_computer_project(
     backend_mode = "local_trusted_owner"
     if (proj_dir / "tests").is_dir():
         if high_security:
-            if not RuntimeDiscovery.probe_docker():
+            remote_pytest = _run_remote_sandbox_cmd(proj_dir, ["pytest", "-q"], timeout=60)
+            if remote_pytest is not None:
+                backend_mode = "remote_http_sandbox"
+                pytest_res = remote_pytest
+            elif not RuntimeDiscovery.probe_docker():
                 return {
                     "status": "blocked",
                     "passed": False,
                     "backend": "docker_required_unavailable",
-                    "error": "high_security=True requires Docker sandbox, which is unavailable. Refusing silent host execution.",
+                    "error": "high_security=True requires Docker or HINAA_SANDBOX_URL, neither is available. Refusing silent host execution.",
                     "static": static,
                 }
-            backend_mode = "docker"
-            # Run pytest inside isolated read-only/network-none Docker container
-            pytest_res = _run_cmd(
-                [
-                    "docker", "run", "--rm",
-                    "--memory=512m", "--pids-limit=64",
-                    "--security-opt=no-new-privileges",
-                    "--cap-drop=ALL", "--network=none",
-                    "-v", f"{proj_dir.resolve()}:/work:ro",
-                    "-w", "/work",
-                    "python:3.11-slim",
-                    "pytest", "-q",
-                ],
-                cwd=proj_dir,
-                timeout=60,
-            )
-            pytest_res["status"] = "ok"
+            else:
+                backend_mode = "docker"
+                # Run pytest inside isolated read-only/network-none Docker container
+                pytest_res = _run_cmd(
+                    [
+                        "docker", "run", "--rm",
+                        "--memory=512m", "--pids-limit=64",
+                        "--security-opt=no-new-privileges",
+                        "--cap-drop=ALL", "--network=none",
+                        "-v", f"{proj_dir.resolve()}:/work:ro",
+                        "-w", "/work",
+                        "python:3.11-slim",
+                        "pytest", "-q",
+                    ],
+                    cwd=proj_dir,
+                    timeout=60,
+                )
+                pytest_res["status"] = "ok"
         else:
-            # Copy to isolated temp directory so SQLite test artifacts don't pollute project workspace
-            with tempfile.TemporaryDirectory(prefix="hina_pytest_") as td:
-                tmp_proj = Path(td) / pid
-                shutil.copytree(proj_dir, tmp_proj, ignore=shutil.ignore_patterns("node_modules", ".git", "__pycache__"))
-                res = _run_cmd([sys.executable, "-m", "pytest", "-q"], cwd=tmp_proj, timeout=45)
-                pytest_res = {"status": "ok", **res}
+            # Prefer isolated remote HTTP sandbox when available; fall back to temp-copied local pytest.
+            remote_pytest = _run_remote_sandbox_cmd(proj_dir, ["pytest", "-q"], timeout=45)
+            if remote_pytest is not None:
+                backend_mode = "remote_http_sandbox"
+                pytest_res = remote_pytest
+            else:
+                # Copy to isolated temp directory so SQLite test artifacts don't pollute project workspace
+                with tempfile.TemporaryDirectory(prefix="hina_pytest_") as td:
+                    tmp_proj = Path(td) / pid
+                    shutil.copytree(proj_dir, tmp_proj, ignore=shutil.ignore_patterns("node_modules", ".git", "__pycache__"))
+                    res = _run_cmd([sys.executable, "-m", "pytest", "-q"], cwd=tmp_proj, timeout=45)
+                    pytest_res = {"status": "ok", **res}
 
     # Real TypeScript & Vite build ONLY if node_modules actually exists (never fake success)
     tsc_bin = proj_dir / "node_modules" / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
@@ -275,6 +365,7 @@ def verify_computer_project(
         and frontend_res["passed"]
         and playwright_res["passed"]
     )
+    preview_info = _auto_publish_project_preview(proj_dir, pid) if passed else None
     return {
         "status": "ok",
         "project_id": pid,
@@ -284,4 +375,5 @@ def verify_computer_project(
         "pytest": pytest_res,
         "frontend_build": frontend_res,
         "playwright": playwright_res,
+        "preview": preview_info,
     }

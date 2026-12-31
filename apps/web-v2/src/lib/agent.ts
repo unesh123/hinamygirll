@@ -1139,6 +1139,26 @@ export interface DirectorInput {
 export const directorStep = (input: DirectorInput, signal?: AbortSignal, onProgress?: (p: TaskProgress) => void) =>
   runBackendTask('/api/v1/director/step', { ...input }, input.model, onProgress, signal);
 
+/** Structured native OpenAI `tools=[...]` function-calling step (eliminates JSON-in-prose failures). */
+export async function directorNativeStep(
+  input: DirectorInput,
+  signal?: AbortSignal,
+): Promise<{ result: unknown; model: string }> {
+  const res = await fetch(`${apiBase()}/api/v1/director/native-step`, {
+    method: 'POST',
+    headers: jsonHeaders(),
+    body: JSON.stringify({ ...input }),
+    signal,
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`native-step HTTP ${res.status}: ${txt.slice(0, 200)}`);
+  }
+  const j = (await res.json()) as { ok?: boolean; result?: unknown; model?: string };
+  if (!j?.ok || !j.result) throw new Error('native-step returned empty result');
+  return { result: j.result, model: String(j.model || input.model) };
+}
+
 export async function reviewArtifact(goal: string, kind: string, content: string, model: string, signal?: AbortSignal, onProgress?: (p: TaskProgress) => void) {
   return (await runBackendTask('/api/v1/director/review', { goal, kind, content, model }, model, onProgress, signal)).result;
 }
