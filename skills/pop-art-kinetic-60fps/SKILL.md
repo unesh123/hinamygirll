@@ -31,3 +31,12 @@ Use this skill whenever recreating or designing a colorful music video, reel, ly
 ## 4. Character & Depth Law (Pure 2D Code)
 - Every 2D character uses **smooth radial/linear shading gradients**, glossy hair highlights, expressive eyebrows, periodic blinking, swinging earring spring lag, beat-bouncing shoulders, and a **tight die-cut white sticker outline** hugging the silhouette.
 - Use multi-plane parallax (sunburst/sky `0.2`, mountains/halftone `0.5`, hero/type `1.0`, drifting petals `1.35`).
+- **Portrait photo honesty**: If the user uploads a real portrait cutout or photo (`k.images[0]` / `k.clips[0]`), frame it cleanly inside the heart/scallop sticker medallion; otherwise draw the stylized 2D character cutout cleanly and state honestly that photographic likeness requires an uploaded photo or image-gen key.
+
+## 5. Reference-Match Polish Rules (Learned From Live QA)
+- **Vibrant saturation, never muddy**: Match bright pop-art crimson (`#e50945`), royal blue (`#1546ff`), marigold (`#f9b91e`), hot pink (`#ff2f7d`), and emerald (`#00a86b`). Avoid darkening bright references with heavy dark vignettes (`alpha <= 0.10` max on pop-art!).
+- **High-contrast medallion core**: Inside a marigold scalloped badge, use a **deep navy/indigo base (`#0d1b8a`) with bright royal-blue halftone dots (`#1f56ff`)** — never pale pastel blue that washes out the hero portrait.
+- **Authentic Dhaka tapestry border**: Use nested interlocking diamond weave geometry (`HFX.pop.dhakaBorder`) with crimson, orange, emerald, gold, and white selvedge lines — never plain stacked horizontal blocks.
+- **Chunky bubbly sticker type + real echo/extrusion**: For Latin pop stickers (`"my"`), use rounded ultra-bold weight filling ~80% of the heart with a bold offset **red outline echo** (`echoColor: '#e50945'`); for Devanagari top-titles (`"मेरी"`), use **solid stacked 3D extrusion** (`extrude: 12`, `outer: '#1a0820'`, crisp white fill).
+- **Smooth beat-locked transitions**: Use `HFX.sequence` (`whipPan` / `zoomThrough`, `0.20–0.28s`) with velocity directional blur across scene cuts rather than bare hard cuts, and drive all stickers/ticks with `HFX.pop.squashPop` / `HFX.pop.echoSlamText`.
+- **Real original soundtrack muxing**: When recreating a reference video, always pass the reference MP4/audio as `audioPath` (`-vn -map 0:v:0 -map 1:a:0?` guarantees FFmpeg keeps HINA's rendered video and muxes only the real song audio).

@@ -478,20 +478,46 @@ const pop = {
     ctx.restore();
   },
   dhakaBorder(ctx, o = {}) {
-    const y = o.y ?? 0, h = o.h ?? 58, W = o.W ?? 1080;
-    const colors = o.colors || ['#501A30', '#CE0E3B', '#FDC42A', '#F5EFE2'];
-    const tw = h * 0.95;
+    const y = o.y ?? 0, h = o.h ?? 64, W = o.W ?? 1080;
+    const rot = o.rot ?? 0, cx0 = o.cx ?? W / 2, phase = o.phase ?? 0;
+    const bg = o.bg || '#2b0f1b';
+    const colors = o.colors || ['#a10a30', '#f97316', '#00a86b', '#fdc42a', '#fffdf2'];
+    const tw = Math.max(24, h * 0.92);
     ctx.save();
-    ctx.fillStyle = colors[0]; ctx.fillRect(0, y, W, h);
-    ctx.fillStyle = colors[2]; ctx.fillRect(0, y + 3, W, 3); ctx.fillRect(0, y + h - 6, W, 3);
-    for (let x = -tw; x < W + tw; x += tw) {
-      const cx = x + tw / 2, cy = y + h / 2;
+    if (rot) { ctx.translate(cx0, y + h / 2); ctx.rotate(rot); ctx.translate(-W / 2, -(h / 2)); }
+    else { ctx.translate(0, y); }
+    ctx.beginPath(); ctx.rect(0, 0, W, h); ctx.clip();
+    // Crisp dark woven base + outer white/black selvedge bars
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, h);
+    ctx.fillStyle = '#fffdf2'; ctx.fillRect(0, 0, W, 3); ctx.fillRect(0, h - 3, W, 3);
+    ctx.fillStyle = colors[3]; ctx.fillRect(0, 4, W, 3); ctx.fillRect(0, h - 7, W, 3);
+    // Layered diamond tapestry weave (authentic Nepali Dhaka palpa/topi geometry)
+    const startX = -tw * 2 + (phase % tw);
+    for (let x = startX; x < W + tw * 2; x += tw) {
+      const cx = x + tw / 2, cy = h / 2;
+      const drawDiamond = (rx, ry, fill, stroke, lw = 1) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - ry); ctx.lineTo(cx + rx, cy); ctx.lineTo(cx, cy + ry); ctx.lineTo(cx - rx, cy);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      };
+      // Interlocking diagonal weave cross-bars
+      ctx.fillStyle = colors[0];
+      ctx.beginPath(); ctx.moveTo(x, 8); ctx.lineTo(cx, cy); ctx.lineTo(x, h - 8); ctx.closePath(); ctx.fill();
       ctx.fillStyle = colors[1];
-      ctx.beginPath(); ctx.moveTo(cx, y + 8); ctx.lineTo(cx + tw * 0.44, cy); ctx.lineTo(cx, y + h - 8); ctx.lineTo(cx - tw * 0.44, cy); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = colors[2];
-      ctx.beginPath(); ctx.moveTo(cx, y + 16); ctx.lineTo(cx + tw * 0.24, cy); ctx.lineTo(cx, y + h - 16); ctx.lineTo(cx - tw * 0.24, cy); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + tw, 8); ctx.lineTo(cx, cy); ctx.lineTo(x + tw, h - 8); ctx.closePath(); ctx.fill();
+      // Outer nested woven diamond + stepped teeth
+      drawDiamond(tw * 0.44, h * 0.39, colors[2], colors[4], 1.5);
+      drawDiamond(tw * 0.32, h * 0.28, colors[0], '#1a0820', 1);
+      drawDiamond(tw * 0.20, h * 0.17, colors[3], null);
+      drawDiamond(tw * 0.09, h * 0.08, colors[4], null);
+      // Corner micro-diamonds at intersections
+      ctx.fillStyle = colors[4];
+      ctx.fillRect(x - 3, cy - 3, 6, 6);
       ctx.fillStyle = colors[3];
-      ctx.beginPath(); ctx.arc(cx, cy, Math.max(3, h * 0.08), 0, TAU); ctx.fill();
+      ctx.fillRect(x - 2, 10, 4, 4);
+      ctx.fillRect(x - 2, h - 14, 4, 4);
     }
     ctx.restore();
   },
@@ -575,13 +601,30 @@ const pop = {
     const font = o.font || '900 132px "Noto Sans Devanagari", "Nirmala UI", "Inter", sans-serif';
     const fill = o.fill || '#FFFFFF', stroke = o.stroke || '#FFFFFF', outer = o.outer || '#1C1427';
     const ow = o.outlineW ?? 22, sx = o.shadowX ?? 9, sy = o.shadowY ?? 12;
+    const extrude = Math.max(0, Math.min(24, Math.floor(o.extrude ?? 0)));
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
     ctx.font = font; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round'; ctx.miterLimit = 2;
-    // Offset drop shadow
-    ctx.lineWidth = ow + 8; ctx.strokeStyle = outer; ctx.strokeText(text, sx, sy);
-    ctx.fillStyle = outer; ctx.fillText(text, sx, sy);
-    // Crisp white die-cut sticker border
+    if (o.echoColor) {
+      const ex = o.echoX ?? 16, ey = o.echoY ?? 28;
+      ctx.lineWidth = o.echoWidth ?? Math.max(6, ow * 0.48);
+      ctx.strokeStyle = o.echoColor;
+      ctx.strokeText(text, ex, ey);
+    }
+    if (extrude > 0) {
+      // Solid 3D stacked extrusion shadow (iconic pop-art poster look)
+      for (let i = extrude; i >= 1; i--) {
+        const dx = (sx / extrude) * i;
+        const dy = (sy / extrude) * i;
+        ctx.lineWidth = ow + 6; ctx.strokeStyle = outer; ctx.strokeText(text, dx, dy);
+        ctx.fillStyle = outer; ctx.fillText(text, dx, dy);
+      }
+    } else if (sx !== 0 || sy !== 0) {
+      // Offset drop shadow
+      ctx.lineWidth = ow + 8; ctx.strokeStyle = outer; ctx.strokeText(text, sx, sy);
+      ctx.fillStyle = outer; ctx.fillText(text, sx, sy);
+    }
+    // Crisp die-cut sticker border
     ctx.lineWidth = ow; ctx.strokeStyle = stroke; ctx.strokeText(text, 0, 0);
     // Rich fill
     ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
@@ -630,8 +673,8 @@ const pop = {
     const x = o.x ?? 540, y = o.y ?? 960, rot = o.rot ?? -0.025;
     const font = o.font || '900 198px "Noto Sans Devanagari", "Nirmala UI", "Inter", sans-serif';
     const settle = clamp(tLocal / (o.settleDur ?? 0.34));
-    const sp = springMotion(tLocal, o.stiffness ?? 260, o.damping ?? 13);
-    const sc = (0.76 + 0.24 * Math.min(1.22, sp.pos)) * (o.scale ?? 1);
+    const sp = springMotion(Math.max(0, tLocal), { stiffness: o.stiffness ?? 260, damping: o.damping ?? 13 });
+    const sc = (0.76 + 0.24 * Math.min(1.22, Number.isFinite(sp.x) ? sp.x : 1)) * (o.scale ?? 1);
     const trailColors = o.trailColors || ['#00C2FF', '#FF4D8D', '#FF922B', '#1B4DFF'];
     const gapMax = o.gapMax ?? 96;
     const gap = gapMax * (1 - E.outExpo(settle));
@@ -688,9 +731,9 @@ const pop = {
   },
   squashPop(tLocal, stiffness = 280, damping = 12) {
     // Area-preserving After Effects rubbery squash & stretch on entrance / beat hits
-    const sp = springMotion(Math.max(0, tLocal), stiffness, damping);
-    const velAmt = clamp(sp.vel * 0.045, -0.28, 0.28);
-    const sc = Math.max(0.05, Math.min(1.26, sp.pos));
+    const sp = springMotion(Math.max(0, tLocal), { stiffness, damping });
+    const velAmt = clamp((Number.isFinite(sp.v) ? sp.v : 0) * 0.045, -0.28, 0.28);
+    const sc = Math.max(0.05, Math.min(1.26, Number.isFinite(sp.x) ? sp.x : 1));
     return { sx: sc * (1 - velAmt * 0.45), sy: sc * (1 + velAmt * 0.45), pos: sc };
   },
   rgbSplitText(ctx, text, tLocal, o = {}) {

@@ -77,18 +77,19 @@ KIT k
   * **POP-ART / NEPALI COLLAGE & 2D CHARACTERS (`HFX.pop.*`)** — when a reference is colorful, joyful, sticker-based, or Nepali/South-Asian music-poster style, use these instead of dark minimal slabs:
     - `HFX.pop.sunburst(ctx,{{cx,cy,rays,colorA,colorB,rot,R}})` — rotating radial sunburst rays
     - `HFX.pop.halftone(ctx,{{x,y,w,h,step,maxR,color,radial}})` — comic halftone dot matrix
-    - `HFX.pop.dhakaBorder(ctx,{{y,h,W,colors}})` — authentic geometric Nepali Dhaka woven border strip
-    - `HFX.pop.scallopMedallion(ctx,{{cx,cy,r,lobes,outerColor,innerColor,rot}})` — white die-cut scalloped badge medallion
+    - `HFX.pop.dhakaBorder(ctx,{{y,h,W,rot,phase,colors}})` — authentic woven nested-diamond Nepali Dhaka tapestry border strip (supports diagonal tape rotation!)
+    - `HFX.pop.scallopMedallion(ctx,{{cx,cy,r,lobes,outerColor,innerColor,rot}})` — white die-cut scalloped badge medallion (pair with deep navy `#0d1b8a` inner disc + `#1f56ff` halftone dots!)
     - `HFX.pop.heartStamp(ctx,{{cx,cy,size,fill,border,rot}})` — bold die-cut heart sticker
     - `HFX.pop.speechBubble(ctx,{{cx,cy,w,h,fill,border,rot}})` — comic speech bubble with white sticker border & drop shadow
     - `HFX.pop.marigoldFlower(ctx,{{cx,cy,r,color,inner,rot}})` — layered marigold/festive blossom
-    - `HFX.pop.stickerText(ctx,text,{{x,y,font,fill,stroke,outer,outlineW,rot,scale}})` — crisp triple-layer die-cut sticker typography (Devanagari-safe!)
+    - `HFX.pop.stickerText(ctx,text,{{x,y,font,fill,stroke,outer,outlineW,rot,scale,extrude,shadowX,shadowY,echoColor,echoX,echoY}})` — crisp triple-layer die-cut sticker typography (Devanagari-safe; supports solid 3D stacked `extrude: 12` AND offset `echoColor` outline!)
     - `HFX.pop.echoSlamText(ctx,text,tLocal,{{x,y,font,fill,trailColors,gapMax,settleDur,burstR}})` — signature stacked rainbow echo-collapse trail + comic burst ticks on impact!
     - `HFX.pop.burstTicks(ctx,cx,cy,tLocal,{{rInner,len,dur,count}})` — explosive radial comic accent ticks on drum/word hits
     - `HFX.pop.starBadge(ctx,{{cx,cy,outerR,innerR,fill,border,rot}})` — 5-point die-cut sticker star
     - `HFX.pop.directionalBlur(ctx,drawFn,vx,vy,samples)` — velocity-scaled directional whip blur for camera snaps
     - `HFX.pop.energyAt(energy30fps,t,30)` & `HFX.pop.syllables(text,tLocal,stepDur)` — exact frame-by-frame audio energy + Devanagari grapheme-safe syllable reveal
     - `HFX.pop.nepaliGirlAvatar(ctx,{{cx,cy,scale,beat,tilt,blink,smile,crown}})` — expressive 2D illustrated Nepali girl in maroon Dhaka shawl + green pote necklace + bindi + marigold crown, synced to the beat!
+  * Bright pop-art collage references: keep full vivid saturation (crimson `#e50945`, royal `#1546ff`, marigold `#f9b91e`, hot pink `#ff2f7d`, emerald `#00a86b`) and light vignette (`<= 0.10`); NEVER muddy bright references with dark cinema grading!
 - Layout & 2.5D Multi-Plane Depth: bg(fill), gradient(colors[],angle,x,y,w,h)->fill, camera({{zoom,rotate,x,y}}, () => draw), shake(t,amp,freq)->{{x,y}}, layers(cam{{x,y,zoom,rotate}}, [{{z:0.2..1.4, alpha?, blur?, blend?, draw:()=>void}}]) (true multi-plane parallax depth compositor: far z~0.25, mid z~0.6, hero z=1.0, foreground bokeh/props z~1.35 with blur:3).
 - 2D Illustrated Worlds, Characters & Motion-UI Kit:
   * sky(t,{{preset:'dawn'|'sunset'|'midnight'|'cyber'|'aurora'|'studio',colors?,sun?:boolean,sunX?,sunY?,sunRadius?,sunColor?,rays?:boolean,stars?:0..1,clouds?:0..1}})
@@ -374,9 +375,9 @@ def _decode_data_images(raw_frames: list[dict[str, Any]] | None, limit: int) -> 
             break
         if not isinstance(item, dict):
             continue
-        url = str(item.get("url") or "").strip()
+        url = str(item.get("url") or item.get("dataUrl") or item.get("image") or "").strip()
         m = _DATA_IMAGE_RE.match(url)
-        if not m or len(url) > 800_000:
+        if not m or len(url) > 4_000_000:
             continue
         mime = m.group(1).lower()
         try:

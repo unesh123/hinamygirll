@@ -46,7 +46,7 @@ Every frame produced in Motion Code Mode (`jobs/{jobId}/`) is evaluated against 
 ## 5. Anti-Cliché List (Forbidden Mistakes)
 - **NO** single static centered title card held unchanged across the piece.
 - **NO** raw un-eased linear slide-ins (`frame * constant` without easing).
-- **NO** rainbow/neon gradient soups or >2 competing accent colors on the same beat.
+- **NO** rainbow/neon gradient soups or >2 competing accent colors on the same beat *unless* the user/reference explicitly calls for a bright pop-art collage style (follow `pop-art-kinetic-60fps` instead, keeping saturated color-blocks clean with crisp white die-cut borders and strong figure-ground contrast).
 - **NO** blurry stretched raster upscales or clipped aspect ratios on logos.
 - **NO** external network fetches during render (`Math.random()` is also forbidden — always use `random(seed)` from `remotion`).
 - **NO** CSS `@keyframes`, `transition`, or `requestAnimationFrame` (they break deterministic frame-by-frame Remotion rendering).

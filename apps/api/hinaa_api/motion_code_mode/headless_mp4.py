@@ -254,7 +254,10 @@ def render_script_to_mp4_sync(
             "-vcodec", "mjpeg",
             "-r", str(f),
             "-i", "-",
+            "-vn",
             "-i", str(wav_path),
+            "-map", "0:v:0",
+            "-map", "1:a:0?",
             "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd,format=yuv420p",
             "-af", f"apad,atrim=0:{total_frames / f:.6f},loudnorm=I=-14:TP=-1.5:LRA=11",
             "-c:v", "libx264",
@@ -314,6 +317,7 @@ def render_script_to_mp4_sync(
         ff_proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=ff_log_file)
         assert ff_proc.stdin is not None
         render_failed = False
+        ff_rc = -1
         try:
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(headless=True)
@@ -357,7 +361,15 @@ def render_script_to_mp4_sync(
                         if not isinstance(data_url, str) or "," not in data_url:
                             raise RuntimeError(f"Frame {i} did not produce a valid JPEG data URL.")
                         raw_frame = base64.b64decode(data_url.split(",", 1)[1])
-                        ff_proc.stdin.write(raw_frame)
+                        try:
+                            ff_proc.stdin.write(raw_frame)
+                        except OSError as pipe_exc:
+                            try:
+                                ff_log_file.flush()
+                            except Exception:
+                                pass
+                            ff_tail = ff_log_path.read_text(encoding="utf-8", errors="replace")[-600:] if ff_log_path.exists() else ""
+                            raise RuntimeError(f"FFmpeg pipe closed at frame {i}/{total_frames}: {pipe_exc}. {ff_tail}") from pipe_exc
                 finally:
                     browser.close()
         except Exception:
