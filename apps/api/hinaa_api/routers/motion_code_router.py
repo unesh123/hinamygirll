@@ -849,14 +849,30 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             }
             if "on_reasoning_delta" in _inspect.signature(llm.complete_raw_agentic).parameters:
                 _llm_kwargs["on_reasoning_delta"] = _emit_think
+            primary_model_name = str(getattr(llm, "model", None) or resolved_model or "").lower()
+            is_slow_model = "gpt-6.2-sol" not in primary_model_name and "sol" not in primary_model_name
+            primary_timeout = 85.0 if is_slow_model else 155.0
             task = asyncio.create_task(llm.complete_raw_agentic(**_llm_kwargs))
             elapsed = 0.0
             last_hb = 0.0
+            raw = ""
             try:
                 while not task.done() or not think_q.empty():
                     if await request.is_disconnected():
                         task.cancel()
                         return
+                    if not task.done() and elapsed >= primary_timeout:
+                        task.cancel()
+                        if is_slow_model:
+                            yield _sse_frame({"type": "progress", "phase": "writing", "chars": int(elapsed) * 120})
+                            fb_llm, _, fb_model = _resolve_locked_llm(active_settings, "openai/gpt-6.2-sol")
+                            fb_kwargs = {k: v for k, v in _llm_kwargs.items() if k != "on_reasoning_delta"}
+                            fb_kwargs["reasoning_effort"] = "medium"
+                            raw = await asyncio.wait_for(fb_llm.complete_raw_agentic(**fb_kwargs), timeout=140.0)
+                            llm = fb_llm
+                            resolved_model = fb_model
+                            break
+                        raise TimeoutError(f"Motion code generation timed out after {int(primary_timeout)}s.")
                     flushed = []
                     while not think_q.empty():
                         flushed.append(think_q.get_nowait())
@@ -871,7 +887,8 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
                             last_hb = elapsed
                             phase = "thinking" if elapsed <= 12 else "writing"
                             yield _sse_frame({"type": "progress", "phase": phase, "chars": int(elapsed) * 120})
-                raw = await task
+                if not raw:
+                    raw = await task
                 try:
                     parsed = _parse_code_output(raw)
                 except ValueError as parse_err:

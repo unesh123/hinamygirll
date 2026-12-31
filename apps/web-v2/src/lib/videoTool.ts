@@ -393,26 +393,46 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
   let score: number | undefined;
   let issues: string[] = [];
   let frames = run.frames;
-  for (let round = 1; canSee && round <= MAX_REVIEWS; round++) {
-    o.status(`Measuring & scoring rendered frames · round ${round}/${MAX_REVIEWS}`);
+  // Never throw away a working rendered video because a late polish round ran slow!
+  // Reserve headroom under director.ts's 300s hard cap so we always return the best valid render.
+  const reviewDeadline = Date.now() + (profile.id === 'fast' ? 45_000 : 120_000);
+  const safeReviews = Math.min(MAX_REVIEWS, profile.id === 'fast' ? 1 : 2);
+  for (let round = 1; canSee && round <= safeReviews; round++) {
+    if (Date.now() >= reviewDeadline) {
+      o.status('Time budget reached — shipping best verified render');
+      break;
+    }
+    o.status(`Measuring & scoring rendered frames · round ${round}/${safeReviews}`);
     const qa = await scoreCapturedFrames(frames).catch(() => null);
     const qaNotes = qa && !qa.pass
       ? `\n\nDETERMINISTIC VISUAL QA (overall ${qa.overall}/10, target=${profile.qaTarget}/10, pass=${qa.pass}, categories=${JSON.stringify(qa.categories)}):\n`
         + qa.findings.slice(0, 6).map((f) => `- t=${f.t.toFixed(2)}s [${f.category} ${f.score}/10] ${f.metric}=${JSON.stringify(f.value)} target=${JSON.stringify(f.target)} fix=${JSON.stringify(f.fix)}`).join('\n')
       : '';
-    const rev = await write({
-      code: out.code,
-      prompt: (qaNotes ? base.prompt + qaNotes : base.prompt),
-      review: { round, frames },
-    });
+    let rev: MotionCode;
+    try {
+      const roundTimeoutMs = Math.max(15_000, Math.min(90_000, reviewDeadline - Date.now()));
+      rev = await Promise.race([
+        write({
+          code: out.code,
+          prompt: (qaNotes ? base.prompt + qaNotes : base.prompt),
+          review: { round, frames },
+        }),
+        new Promise<MotionCode>((_, reject) =>
+          window.setTimeout(() => reject(new Error('polish round budget reached')), roundTimeoutMs),
+        ),
+      ]);
+    } catch {
+      o.status('Polish round skipped — keeping verified render from earlier round');
+      break;
+    }
     const rawScore = rev.score;
     score = qa ? (rawScore != null ? Math.min(rawScore, qa.overall) : qa.overall) : rawScore;
     issues = [
       ...(qa?.findings.slice(0, 3).map((f) => `t=${f.t.toFixed(2)}s [${f.category} ${f.score}/10]: ${f.metric}`) ?? []),
       ...rev.issues,
     ].slice(0, 6);
-    if ((qa?.pass !== false && (rev.done || (score ?? 0) >= profile.qaTarget)) || rev.code === out.code || round === MAX_REVIEWS) break;
-    o.status(`Polishing from deterministic QA notes · round ${round}/${MAX_REVIEWS}`);
+    if ((qa?.pass !== false && (rev.done || (score ?? 0) >= profile.qaTarget)) || rev.code === out.code || round === safeReviews) break;
+    o.status(`Polishing from deterministic QA notes · round ${round}/${safeReviews}`);
     const prevComp = comp;
     adopt(rev);
     const next = await test(rev.code);

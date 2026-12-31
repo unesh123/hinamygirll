@@ -1166,7 +1166,7 @@ export async function runDirector(
     const isEdit = (id: unknown) => artifacts.some((a) => a.id === id && isVideoData(a.data) && !!a.data.edit);
     const wantsTextOnlyTitle = /title card|text only|typography only|caption card/.test(goal.toLowerCase());
     calls = calls.map((c) => {
-      if (c.tool === 'motion_title' && !wantsTextOnlyTitle) return { ...c, tool: 'motion_video' as ToolName };
+      if (c.tool === 'motion_title' && !wantsTextOnlyTitle && !blockedTools.has('motion_video')) return { ...c, tool: 'motion_video' as ToolName };
       if (c.tool === 'motion_video' && ((editing && freshFiles.length > 0) || isEdit(c.args.artifact))) return { ...c, tool: 'edit_video' as ToolName };
       return c;
     });
@@ -1345,8 +1345,8 @@ export async function runDirector(
       const ctx1: Ctx = { goal, model, visionModel, depth: profile.id, signal, artifacts, files: attachments, nextId, media, brand };
       const toolTimeoutMs = (t: ToolName) => {
         if (t === 'read_url' || t === 'web_search' || t === 'recall') return 25_000;
-        if (t === 'build_page' || t === 'code_project') return 300_000;
-        if (t === 'motion_video' || t === 'edit_video' || t === 'motion_title') return 240_000;
+        if (t === 'build_page' || t === 'code_project' || t === 'motion_video') return 300_000;
+        if (t === 'edit_video' || t === 'motion_title') return 240_000;
         return 90_000;
       };
       const withHardTimeout = <T,>(p: Promise<T>, ms: number, toolName: ToolName): Promise<T> =>
