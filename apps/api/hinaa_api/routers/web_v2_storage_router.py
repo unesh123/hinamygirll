@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import os
 import re
 import threading
 import uuid
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..config import Settings, get_settings
@@ -50,6 +52,10 @@ def _publish_site_files(files: list[dict[str, Any]], *, title: str = "hina-site"
         site_dir.relative_to(root)
     except ValueError as exc:
         raise ValueError("Invalid preview slug.") from exc
+    existing_idx = site_dir / "index.html"
+    incoming_total = sum(len(str(f.get("content") or "").encode("utf-8")) for f in files[:60])
+    if existing_idx.is_file() and existing_idx.stat().st_size > 1500 and incoming_total < 900:
+        raise ValueError("Refusing to overwrite an existing full site with a tiny stub (<900 bytes).")
     site_dir.mkdir(parents=True, exist_ok=True)
 
     total_bytes = 0
@@ -77,14 +83,16 @@ def _publish_site_files(files: list[dict[str, Any]], *, title: str = "hina-site"
 
     if written == 0:
         raise ValueError("No valid files to publish.")
-    # Build public URL using configured app origin when present (fallback to relative path).
-    pub_origin = (os.getenv("PUBLIC_APP_ORIGIN") or os.getenv("HINAA_PUBLIC_APP_URL") or "").strip().rstrip("/")
+    # Build public URL using API origin (routes straight to FastAPI /p/<slug>/ without needing extra Caddy SPA rules).
+    pub_origin = (os.getenv("PUBLIC_API_URL") or os.getenv("HINAA_PUBLIC_API_URL") or "").strip().rstrip("/")
     rel_url = f"/p/{chosen}/"
+    zip_rel = f"/api/v1/preview/{chosen}/download.zip"
     return {
         "ok": True,
         "slug": chosen,
         "url": rel_url,
         "liveUrl": f"{pub_origin}{rel_url}" if pub_origin else rel_url,
+        "zipUrl": f"{pub_origin}{zip_rel}" if pub_origin else zip_rel,
         "bytes": total_bytes,
         "fileCount": written,
     }
@@ -535,7 +543,45 @@ def create_web_v2_storage_router(settings: Settings | None = None) -> APIRouter:
         if pub["liveUrl"].startswith("/"):
             origin = str(request.base_url).rstrip("/")
             pub["liveUrl"] = f"{origin}{pub['url']}"
+            if str(pub.get("zipUrl") or "").startswith("/"):
+                pub["zipUrl"] = f"{origin}{pub['zipUrl']}"
         return pub
+
+    @router.get("/api/v1/preview/{slug}/download.zip")
+    @router.get("/v1/preview/{slug}/download.zip")
+    @router.get("/p/{slug}/download.zip")
+    async def download_published_zip(slug: str) -> Response:
+        """Stream a real downloadable ZIP archive of any HINA-published site."""
+        clean_slug = (slug or "").strip().lower()
+        if not _SAFE_SLUG_RE.match(clean_slug):
+            raise HTTPException(status_code=404, detail="Published site not found.")
+        root = _published_root().resolve()
+        site_dir = (root / clean_slug).resolve()
+        try:
+            site_dir.relative_to(root)
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail="Forbidden.") from exc
+        if not site_dir.is_dir():
+            raise HTTPException(status_code=404, detail="Published site not found.")
+        buf = io.BytesIO()
+        added = 0
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for fp in sorted(site_dir.rglob("*")):
+                if not fp.is_file() or fp.is_symlink():
+                    continue
+                rel = fp.relative_to(site_dir).as_posix()
+                zf.write(fp, arcname=f"{clean_slug}/{rel}")
+                added += 1
+        if added == 0:
+            raise HTTPException(status_code=404, detail="Published site is empty.")
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": f'attachment; filename="{clean_slug}.zip"',
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     @router.get("/p/{slug}")
     @router.get("/p/{slug}/")

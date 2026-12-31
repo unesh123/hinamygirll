@@ -23,7 +23,10 @@ from typing import Any
 
 PORT = int(os.environ.get("SANDBOX_PORT", "8090"))
 SECRET = (os.environ.get("SANDBOX_SECRET") or "").strip()
-ALLOWED_BINS = frozenset({"node", "npm", "npx", "tsc", "vite", "esbuild", "python3", "pytest"})
+ALLOWED_BINS = frozenset({
+    "node", "npm", "npx", "tsc", "vite", "esbuild", "python3", "python", "pytest",
+    "ls", "pwd", "find", "cat", "head", "tail", "grep", "wc", "echo",
+})
 MAX_FILES = 120
 MAX_FILE_BYTES = 512 * 1024
 MAX_TOTAL_BYTES = 8 * 1024 * 1024
@@ -85,6 +88,8 @@ def execute_sandbox_job(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     exe = Path(cmd[0]).name
     if exe not in ALLOWED_BINS:
         return 403, {"status": "error", "error": f"Command '{exe}' is not in sandbox allowlist."}
+    if exe == "python" and shutil.which("python") is None and shutil.which("python3") is not None:
+        cmd = ["python3", *cmd[1:]]
 
     files = payload.get("files") if isinstance(payload.get("files"), list) else []
     try:

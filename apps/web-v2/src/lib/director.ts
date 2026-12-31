@@ -72,11 +72,11 @@ const TOOLS: ToolName[] = [
   'list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill',
   'save_memory', 'recall_memory', 'schedule_autopilot',
   'computer_files', 'computer_read', 'computer_write', 'computer_edit', 'computer_grep', 'computer_exec', 'mcp_status', 'mcp_call_tool',
-  'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'scaffold_playable_game', 'verify_project_build', 'analyze_video_deep', 'deploy_preview',
+  'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'scaffold_playable_game', 'verify_project_build', 'export_zip', 'analyze_video_deep', 'deploy_preview',
   'review', 'web_search', 'read_url', 'recall',
 ];
 const RESOURCE_TOOLS: ToolName[] = ['list_resources', 'read_resource', 'read_archive_file', 'list_skills', 'activate_skill'];
-const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot', 'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'scaffold_playable_game', 'verify_project_build', 'analyze_video_deep', 'deploy_preview'];
+const PLATFORM_TOOLS: ToolName[] = ['save_memory', 'recall_memory', 'schedule_autopilot', 'browser_task', 'browser_task_status', 'scaffold_fullstack_app', 'scaffold_playable_game', 'verify_project_build', 'export_zip', 'analyze_video_deep', 'deploy_preview'];
 const COMPUTER_TOOLS: ToolName[] = ['computer_files', 'computer_read', 'computer_write', 'computer_edit', 'computer_grep', 'computer_exec', 'mcp_status', 'mcp_call_tool'];
 const WEB_TOOLS: ToolName[] = ['web_search', 'read_url', 'recall'];
 const KIND_OF: Record<'edit_video' | 'motion_video' | 'motion_title' | 'storyboard' | 'build_page' | 'code_project', ArtifactKind> = {
@@ -241,6 +241,7 @@ function labelFor(tool: ToolName, args: Raw, artifacts: Artifact[], occur = 0) {
   if (tool === 'scaffold_fullstack_app') return `Scaffolding full-stack app “${str(args.app_name, 32) || 'workspace'}”`;
   if (tool === 'scaffold_playable_game') return `Building playable game “${str(args.game_title, 32) || 'NEON DRIFT'}”`;
   if (tool === 'verify_project_build') return _pick([`Verifying “${str(args.project_id, 32) || 'project'}” with Playwright & pytest`, `Running desktop/mobile runtime checks`], occur);
+  if (tool === 'export_zip') return `Packaging downloadable ZIP archive`;
   if (tool === 'analyze_video_deep') {
     return _pick([
       'Listening for drum hits & tempo grid',
@@ -488,6 +489,44 @@ async function runPlatformTool(tool: ToolName, args: Raw, ctx: Ctx, projectId?: 
       summary: `${pid}: ${d.passed ? 'PASS' : 'FAIL'} · pytest=${d.pytest?.passed ? 'ok' : 'fail'}${liveUrl ? ` · live=${liveUrl}` : ''}`,
       notes: `verify_project_build [${pid}] backend=${d.execution_backend} passed=${d.passed} pytest_exit=${d.pytest?.exit_code ?? 'skipped'} pw=${d.playwright?.status ?? 'skipped'} canvas_changed=${String(d.playwright?.canvas_changed ?? 'n/a')}${liveUrl ? ` preview_url=${liveUrl}` : ''}.`,
     };
+  }
+  if (tool === 'export_zip') {
+    const { authHeaders, getBackendUrl } = await import('@/lib/backend');
+    const base = getBackendUrl().replace(/\/+$/, '');
+    const slugArg = str(args.slug, 64).trim().toLowerCase();
+    const projectArg = str(args.project_id, 80).trim();
+    const artId = str(args.artifact, 40).trim();
+    if (projectArg) {
+      const zipUrl = `${base}/api/computer/projects/${encodeURIComponent(projectArg)}/export.zip`;
+      return {
+        summary: `ZIP ready for project “${projectArg}”`,
+        notes: `export_zip project_id=${projectArg} zip_url=${zipUrl} — share this direct download link verbatim.`,
+      };
+    }
+    if (slugArg) {
+      const zipUrl = `${base}/api/v1/preview/${encodeURIComponent(slugArg)}/download.zip`;
+      return {
+        summary: `ZIP ready for “${slugArg}”`,
+        notes: `export_zip slug=${slugArg} zip_url=${zipUrl} — share this direct download link verbatim.`,
+      };
+    }
+    const targetArt = (artId ? ctx.artifacts.find((a) => a.id === artId) : [...ctx.artifacts].reverse().find((a) => a.kind === 'page')) ?? null;
+    if (targetArt && targetArt.kind === 'page' && typeof (targetArt.data as { html?: unknown })?.html === 'string') {
+      const html = String((targetArt.data as { html: string }).html);
+      const res = await fetch(`${base}/api/v1/preview/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ title: targetArt.title || 'hina-site', html }),
+      });
+      if (!res.ok) throw new Error(`Could not package ZIP (HTTP ${res.status}): ${(await res.text()).slice(0, 200)}`);
+      const pub = (await res.json()) as { slug?: string; zipUrl?: string; liveUrl?: string };
+      const zipUrl = pub.zipUrl || (pub.slug ? `${base}/api/v1/preview/${encodeURIComponent(pub.slug)}/download.zip` : '');
+      return {
+        summary: `ZIP ready · ${targetArt.title}`,
+        notes: `export_zip artifact=${targetArt.id} slug=${pub.slug ?? ''} zip_url=${zipUrl} live_url=${pub.liveUrl ?? ''} — share the direct ZIP link verbatim.`,
+      };
+    }
+    throw new Error('No matching website artifact, preview slug, or project_id found to export as ZIP.');
   }
   if (tool === 'analyze_video_deep') {
     const { authHeaders, getBackendUrl } = await import('@/lib/backend');

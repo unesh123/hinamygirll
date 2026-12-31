@@ -213,6 +213,7 @@ export type ToolName =
   | 'scaffold_fullstack_app'
   | 'scaffold_playable_game'
   | 'verify_project_build'
+  | 'export_zip'
   | 'analyze_video_deep'
   | 'deploy_preview'
   | 'review'

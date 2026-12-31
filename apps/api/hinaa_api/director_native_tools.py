@@ -99,6 +99,7 @@ DIRECTOR_NATIVE_TOOLS: list[dict[str, Any]] = [
     _fn("scaffold_playable_game", "Scaffold a playable HTML5/Canvas/WebGL game.", {"title": {"type": "string"}, "project_id": {"type": "string"}}, ["title"]),
     _fn("verify_project_build", "Run build, tests, and Playwright verification against a workspace project.", {"project_id": {"type": "string"}}),
     _fn("deploy_preview", "Publish or prepare a live preview deployment.", {"target": {"type": "string"}, "project_id": {"type": "string"}}),
+    _fn("export_zip", "Generate a real downloadable ZIP archive URL for a built website artifact, published preview slug, or workspace project.", {"artifact": {"type": "string"}, "project_id": {"type": "string"}, "slug": {"type": "string"}}),
     _fn("review", "Score and visually inspect an existing artifact.", {"artifact": {"type": "string"}}, ["artifact"]),
     _fn("computer_grep", "Search text files in a workspace project for exact path:line matches.", {"pattern": {"type": "string"}, "regex": {"type": "boolean"}, "project_id": {"type": "string"}}, ["pattern"]),
     _fn("analyze_video_deep", "Deep-analyze an uploaded reference video (cuts, BPM, beats, palette, optional Whisper).", {"asset_id": {"type": "string"}, "file_path": {"type": "string"}, "transcribe": {"type": "boolean"}}),
