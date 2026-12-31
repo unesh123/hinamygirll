@@ -573,6 +573,87 @@ class PersistentComputerService:
             return RestrictedProcessAdapter(workspace_root=files_dir), IsolationBackendType.RESTRICTED_HOST_PROCESS
         raise PermissionError("No sandbox backend available.")
 
+    async def _execute_via_remote_sandbox(
+        self,
+        *,
+        fdir: Path,
+        pdir: Path,
+        exec_id: str,
+        project_id: str,
+        command: list[str],
+        cwd_rel: str,
+        started_at: str,
+        timeout_seconds: int,
+    ) -> dict[str, Any] | None:
+        """Forward isolated commands to `HINAA_SANDBOX_URL` (e.g. `http://sandbox:8090/exec` on Vultr)."""
+        import os
+        import time as _time
+        import httpx
+
+        sandbox_url = (os.environ.get("HINAA_SANDBOX_URL") or "").strip().rstrip("/")
+        if not sandbox_url:
+            return None
+        secret = (os.environ.get("SANDBOX_SECRET") or "").strip()
+        headers = {"X-Sandbox-Secret": secret} if secret else {}
+
+        # Snapshot workspace files (capped safely to match sandbox_runner limits).
+        files_payload: list[dict[str, str]] = []
+        total_bytes = 0
+        if fdir.exists():
+            for fp in sorted(fdir.rglob("*")):
+                if not fp.is_file() or fp.is_symlink():
+                    continue
+                rel = fp.relative_to(fdir).as_posix()
+                if any(part in {"node_modules", ".git", "__pycache__", ".venv"} for part in fp.parts):
+                    continue
+                try:
+                    raw = fp.read_bytes()
+                except Exception:
+                    continue
+                if len(raw) > 512 * 1024 or total_bytes + len(raw) > 7 * 1024 * 1024:
+                    continue
+                total_bytes += len(raw)
+                files_payload.append({"path": rel, "content": raw.decode("utf-8", errors="replace")})
+                if len(files_payload) >= 115:
+                    break
+
+        t0 = _time.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=max(5.0, min(float(timeout_seconds) + 10.0, 130.0))) as client:
+                resp = await client.post(
+                    f"{sandbox_url}/exec",
+                    json={"files": files_payload, "cmd": command, "timeout": max(1, min(int(timeout_seconds), 120))},
+                    headers=headers,
+                )
+        except Exception:
+            return None
+
+        dur_ms = round((_time.monotonic() - t0) * 1000.0, 2)
+        completed_at = _utc_now()
+        try:
+            data = resp.json()
+        except Exception:
+            data = {"status": "failed", "error": resp.text[:400]}
+        receipt = {
+            "exec_id": exec_id,
+            "project_id": _safe_slug(project_id, "default"),
+            "command": command,
+            "cwd": cwd_rel,
+            "backend_type": "remote_http_sandbox",
+            "status": str(data.get("status") or ("ok" if resp.status_code == 200 and data.get("exit_code") == 0 else "failed")),
+            "exit_code": int(data.get("exit_code") if data.get("exit_code") is not None else (-1 if resp.status_code != 200 else 0)),
+            "stdout": str(data.get("stdout") or "")[:24_000],
+            "stderr": str(data.get("stderr") or data.get("error") or "")[:24_000],
+            "duration_ms": dur_ms,
+            "timed_out": data.get("status") == "timeout",
+            "security_violations": [] if resp.status_code != 403 else [str(data.get("error") or "command blocked by allowlist")],
+            "started_at": started_at,
+            "completed_at": completed_at,
+        }
+        with (pdir / "history.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(receipt) + "\n")
+        return receipt
+
     async def execute_command(
         self,
         *,
@@ -591,11 +672,26 @@ class PersistentComputerService:
         pdir = self._project_dir(tenant_id, user_id, project_id)
         fdir = self._files_dir(tenant_id, user_id, project_id)
         cwd_path = fdir if cwd_rel in {"", "."} else self._resolve_file(fdir, cwd_rel)
-        sandbox, backend_type = self._select_sandbox(
-            fdir, require_high_security=require_high_security, docker_image=docker_image
-        )
         exec_id = f"exec-{uuid.uuid4().hex[:10]}"
         started_at = _utc_now()
+        try:
+            sandbox, backend_type = self._select_sandbox(
+                fdir, require_high_security=require_high_security, docker_image=docker_image
+            )
+        except PermissionError:
+            remote_receipt = await self._execute_via_remote_sandbox(
+                fdir=fdir,
+                pdir=pdir,
+                exec_id=exec_id,
+                project_id=project_id,
+                command=command,
+                cwd_rel=cwd_rel,
+                started_at=started_at,
+                timeout_seconds=timeout_seconds,
+            )
+            if remote_receipt is not None:
+                return remote_receipt
+            raise
         marker = pdir / f"active_{exec_id}.json"
         proc_entry = {
             "exec_id": exec_id,

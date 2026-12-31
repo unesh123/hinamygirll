@@ -1099,6 +1099,12 @@ export async function runDirector(
   let deepAnalyzeSuccessCount = 0;
   let listSkillsCalls = 0;
   let listResourcesCalls = 0;
+  let researchOnlySteps = 0;
+  let autoRescueUsed = false;
+  const RESEARCH_TOOLS = new Set<ToolName>([
+    'web_search', 'read_url', 'recall', 'browser_task', 'browser_task_status',
+    'list_resources', 'list_skills', 'recall_memory',
+  ]);
   const errSig = (tool: string, err: string) =>
     `${tool}::${err.toLowerCase().replace(/asset-[a-z0-9]+/g, 'asset-*').replace(/\d+(\.\d+)?/g, 'N').replace(/\s+/g, ' ').slice(0, 120)}`;
   const wantsWebResearch = /\b(search|google|look up|research online|find lyrics|find on web|browse|trending|viral|popular|what'?s hot|latest style|genre trends)\b/i.test(goal);
@@ -1215,8 +1221,35 @@ export async function runDirector(
         log.push(`SYSTEM BLOCKED: ${c.tool} is disallowed during a video remake (the reference video is the sole source of truth).`);
         return false;
       }
+      if (researchOnlySteps >= 3 && touched.size === 0 && (c.tool === 'web_search' || c.tool === 'read_url' || c.tool === 'recall' || c.tool === 'browser_task')) {
+        log.push(`SYSTEM RESEARCH CAP: You already spent ${researchOnlySteps} steps researching without building an artifact. Stop researching and execute build_page / motion_video NOW using the references already in your log.`);
+        return false;
+      }
       return true;
     });
+    // Track research-only steps so slow/empty searches can never trap HINA in a 12-step loop.
+    if (calls.length > 0 && calls.every((c) => RESEARCH_TOOLS.has(c.tool))) {
+      researchOnlySteps += 1;
+    } else if (calls.some((c) => !RESEARCH_TOOLS.has(c.tool))) {
+      researchOnlySteps = 0;
+    }
+    // Auto-rescue: if the model emitted empty calls (or every research call got capped) before building anything,
+    // dispatch the real deliverable tool once instead of quitting with "No artifacts were produced."
+    if (!calls.length && raw.done !== true && touched.size === 0 && !autoRescueUsed && step < MAX_STEPS) {
+      const gl = goal.toLowerCase();
+      const wantsVid = /\b(video|mp4|reel|animation|motion graphic|typography ad|promo video|commercial)\b/.test(gl);
+      const wantsSite = /\b(website|web app|ecommerce|e-commerce|storefront|landing page|portal|site|dashboard|prototype|build.*page|college)\b/.test(gl);
+      if (wantsVid && (!blockedTools.has('motion_video') || !blockedTools.has('motion_title'))) {
+        autoRescueUsed = true;
+        const rescueTool: ToolName = blockedTools.has('motion_video') ? 'motion_title' : 'motion_video';
+        calls = [{ tool: rescueTool, args: { prompt: goal } }];
+        log.push(`SYSTEM AUTO-RESCUE: Dispatched ${rescueTool} directly because no artifact had been produced yet.`);
+      } else if (wantsSite && !blockedTools.has('build_page')) {
+        autoRescueUsed = true;
+        calls = [{ tool: 'build_page', args: { instruction: goal } }];
+        log.push('SYSTEM AUTO-RESCUE: Dispatched build_page directly because no artifact had been produced yet after research.');
+      }
+    }
     const thinkMs = Date.now() - t0;
     const trace = { reasoning: reasoning || undefined, thinkMs };
     if (!calls.length && raw.done !== true) {
@@ -1310,6 +1343,9 @@ export async function runDirector(
         if (tool === 'analyze_video_deep' && /404|not found|missing_file/i.test(call.summary)) {
           blockedTools.add(tool);
           fatalMissingAssetMsg = "I can't access that uploaded reference video on the server anymore (its file is missing, likely from a previous redeploy). Please re-attach the video so I can analyze its exact cuts, beats, and audio before rebuilding it.";
+        } else if (tool === 'browser_task' && /failed to fetch|econnrefused|unavailable/i.test(call.summary)) {
+          blockedTools.add(tool);
+          log.push('SYSTEM CIRCUIT BREAKER: browser_task service is not configured/reachable on this host. Do NOT call browser_task again — use read_url or build directly with gathered references.');
         } else if (count >= 2) {
           blockedTools.add(tool);
           log.push(`SYSTEM CIRCUIT BREAKER: ${tool} failed ${count} times with the exact same error ("${call.summary.slice(0, 120)}"). ${tool} is now disabled for this run — switch approach or explain the blocker honestly.`);
