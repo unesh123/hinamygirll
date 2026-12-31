@@ -38,6 +38,8 @@ export interface VideoData {
   edit?: EditProject;
   audioAssetId?: string;
   audioName?: string;
+  referenceAssetId?: string;
+  referenceName?: string;
   audioPreset?: ProceduralAudioPreset;
   grid?: VideoBeatGrid | null;
   model?: ModelUse | null;
@@ -46,6 +48,8 @@ export interface VideoData {
 export interface VideoMedia {
   images: StageImage[];
   reference: Reference | null;
+  referenceAssetId?: string;
+  referenceName?: string;
   audioAssetId?: string;
   audioName?: string;
   grid?: VideoBeatGrid | null;
@@ -136,7 +140,7 @@ export async function prepareMedia(
     try {
       const analyzed = await analyzeAudio(new File([sBlob], soundSource.name, { type: soundSource.type || 'audio/mpeg' }), actx);
       grid = beatGrid(analyzed);
-      audioAssetId = soundSource.assetId;
+      audioAssetId = soundSource.assetId || soundSource.backendAssetId;
       audioName = soundSource.name;
     } catch {
       // Video had no decodable audio stream; procedural audio fallback will handle sound.
@@ -197,10 +201,22 @@ export async function prepareMedia(
       downbeats: prevGrid?.downbeats,
       drops: prevGrid?.drops,
     };
-    audioAssetId = serverAssetId;
-    audioName = video?.name;
+    if (!explicitAudio) {
+      audioAssetId = serverAssetId;
+      audioName = video?.name;
+    }
   }
-  return { images, reference, audioAssetId, audioName, grid, ingest: ingestSummary, notes };
+  return {
+    images,
+    reference,
+    referenceAssetId: serverAssetId || video?.assetId,
+    referenceName: video?.name,
+    audioAssetId,
+    audioName,
+    grid,
+    ingest: ingestSummary,
+    notes,
+  };
 }
 
 export async function loadBrand(url: string, signal: AbortSignal) {
@@ -281,12 +297,18 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
       + (o.media.ingest.audioWav ? `, extractedAudioReady=true` : '')
       + `).`
     : '';
-  const revisionLock = prevData
+  const newRefAttached = Boolean(
+    o.media.referenceAssetId &&
+    (!prevData?.referenceAssetId || o.media.referenceAssetId !== prevData.referenceAssetId),
+  );
+  const revisionLock = prevData && !newRefAttached
     ? `\n\nIMMUTABLE REVISION LOCK: You are refining "${prevData.title}". Keep the EXACT same subject, title concept, language (Devanagari/English), visual style, palette (${prevData.palette.bg}/${prevData.palette.ink}/${prevData.palette.accent}), and reference song. NEVER swap to an unrelated concept like a 3D crystal core or PRISM PULSE.`
-    : '';
+    : newRefAttached
+      ? `\n\nNEW REFERENCE LOCK: A new reference video "${o.media.referenceName || o.media.referenceAssetId}" is attached. Generate FRESH code strictly matching THIS new reference — do NOT reuse or substitute an older script.`
+      : '';
   const base: MotionCodeInput = {
     prompt: (str(o.args.prompt) || o.goal) + revisionLock + fixes,
-    code: prevData?.code ?? '',
+    code: newRefAttached ? '' : (prevData?.code ?? ''),
     comp,
     audio: grid
       ? {
@@ -484,6 +506,8 @@ export async function makeVideo(o: Options): Promise<{ summary: string; data: Vi
     frames: frames.filter((_, i) => i % 2 === 1),
     audioAssetId,
     audioName,
+    referenceAssetId: o.media.referenceAssetId ?? prevData?.referenceAssetId,
+    referenceName: o.media.referenceName ?? prevData?.referenceName,
     audioPreset,
     grid,
     model: use,

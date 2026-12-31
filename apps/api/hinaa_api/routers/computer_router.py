@@ -244,11 +244,18 @@ async def delete_project_path(project_id: str, request: Request, path: str = Que
 @router.get("/v1/computer/projects/{project_id}/export.zip")
 async def export_project_zip(project_id: str, request: Request) -> Response:
     tenant_id, user_id = resolve_verified_owner(request)
-    zip_bytes = _svc(request).export_zip(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+    try:
+        zip_bytes = _svc(request).export_zip(tenant_id=tenant_id, user_id=user_id, project_id=project_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    safe_name = "".join(ch if ch.isalnum() or ch in "-_." else "-" for ch in project_id).strip("-") or "project"
     return Response(
         content=zip_bytes,
         media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{project_id}.zip"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_name}.zip"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

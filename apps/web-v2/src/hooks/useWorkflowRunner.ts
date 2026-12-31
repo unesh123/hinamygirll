@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { executeWorkflow, isWorkflow, type StepResult, type Workflow } from '@/canvas/workflow';
 import { workflowAi } from '@/lib/agent';
-import { getBackendUrl } from '@/lib/backend';
+import { authHeaders, getBackendUrl } from '@/lib/backend';
 import { load, save } from '@/lib/storage';
 
 export const WORKFLOW_KEY = 'hina.canvas';
@@ -32,13 +32,16 @@ export function useWorkflowRunner(model: string, aiReady: boolean) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch(`${apiBase()}/api/v1/storage/canvas/runs?limit=30`, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(`${apiBase()}/api/v1/storage/canvas/runs?limit=30`, {
+        headers: authHeaders(),
+        signal: AbortSignal.timeout(8000),
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as { items?: WorkflowRun[] };
       setHistoryError('');
       setHistory(json.items ?? []);
-    } catch {
-      setHistoryError('Run history could not be loaded. Workflows still run, but past runs are not shown.');
+    } catch (e) {
+      setHistoryError(`Run history could not be loaded (${(e as Error).message}). Workflows still run, but past runs are not shown.`);
     }
   }, []);
 
@@ -61,7 +64,7 @@ export function useWorkflowRunner(model: string, aiReady: boolean) {
       try {
         const ins = await fetch(`${apiBase()}/api/v1/storage/canvas/runs`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
           body: JSON.stringify({ workflow: wf.name, trigger, status: 'running', started_at }),
         });
         if (ins.ok) {
@@ -103,7 +106,7 @@ export function useWorkflowRunner(model: string, aiReady: boolean) {
         try {
           await fetch(`${apiBase()}/api/v1/storage/canvas/runs/${encodeURIComponent(rowId)}`, {
             method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...authHeaders() },
             body: JSON.stringify({ status, finished_at, steps: current.steps.map(clip) }),
           });
           refresh();
@@ -121,7 +124,10 @@ export function useWorkflowRunner(model: string, aiReady: boolean) {
     async (id: string) => {
       setHistory((h) => h.filter((r) => r.id !== id));
       try {
-        const res = await fetch(`${apiBase()}/api/v1/storage/canvas/runs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const res = await fetch(`${apiBase()}/api/v1/storage/canvas/runs/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: authHeaders(),
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
       } catch {
         setHistoryError('That run could not be deleted. Try again.');

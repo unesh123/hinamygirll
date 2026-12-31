@@ -9,7 +9,8 @@ import { useBuild } from '@/hooks/useBuild';
 import { useBuildAgent, type AgentRun } from '@/hooks/useBuildAgent';
 import { applyAiFiles, bundle, bytes, ENTRY, langOf, newProject, projectFromHtml, type BuildFile } from '@/build/model';
 import { editBuild, type ProviderStatus } from '@/lib/agent';
-import { createComputerProject, createProjectSnapshot, listProjectFiles, projectZipExportUrl, readProjectFile, writeProjectFile } from '@/lib/computerClient';
+import { createComputerProject, createProjectSnapshot, downloadProjectZip, listProjectFiles, readProjectFile, writeProjectFile } from '@/lib/computerClient';
+import { authHeaders, getBackendUrl } from '@/lib/backend';
 import { load, save } from '@/lib/storage';
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
@@ -235,6 +236,61 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
     }
   };
 
+  const downloadActiveBuildZip = async () => {
+    setExportOpen(false);
+    setSyncingComputer(true);
+    setAiNote(null);
+    try {
+      const base = getBackendUrl().replace(/\/+$/, '');
+      if (!base) throw new Error('Backend URL is not configured.');
+      const res = await fetch(`${base}/api/v1/preview/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({
+          title: p.name || 'hina-build',
+          slug: `${slug(p.name || 'hina-build')}-${p.id.slice(-6).toLowerCase()}`,
+          files: p.files.map((f) => ({ path: f.path, content: f.content })),
+        }),
+      });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`Publish for ZIP failed (HTTP ${res.status}): ${txt.slice(0, 180)}`);
+      }
+      const pub = (await res.json()) as { slug?: string; zipUrl?: string; url?: string };
+      const zipEndpoint = pub.zipUrl || (pub.slug ? `${base}/api/v1/preview/${encodeURIComponent(pub.slug)}/download.zip` : '');
+      if (!zipEndpoint) throw new Error('ZIP URL missing from publish response.');
+      const zr = await fetch(zipEndpoint, { headers: authHeaders() });
+      if (!zr.ok) throw new Error(`ZIP download failed (HTTP ${zr.status}).`);
+      const blob = await zr.blob();
+      if (!blob.size) throw new Error('Exported ZIP is empty.');
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = `${slug(p.name || 'hina-build')}.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 2500);
+      setAiNote({ ok: true, text: `Downloaded ${slug(p.name || 'hina-build')}.zip (${p.files.length} files, ${Math.round(blob.size / 1024 * 10) / 10} KB).` });
+    } catch (e) {
+      setAiNote({ ok: false, text: (e as Error).message });
+    } finally {
+      setSyncingComputer(false);
+    }
+  };
+
+  const handleComputerZip = async () => {
+    setComputerMenuOpen(false);
+    setSyncingComputer(true);
+    setAiNote(null);
+    try {
+      const r = await downloadProjectZip(computerWorkspaceId);
+      setAiNote({ ok: true, text: `Downloaded ${r.filename} (${Math.round(r.bytes / 1024 * 10) / 10} KB).` });
+    } catch (e) {
+      setAiNote({ ok: false, text: (e as Error).message });
+    } finally {
+      setSyncingComputer(false);
+    }
+  };
+
   const total = p.files.reduce((n, f) => n + f.content.length, 0);
 
   return (
@@ -307,15 +363,9 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
                   <button className={MENU_ITEM} onClick={() => void pullFromComputer()}>
                     <CloudDownload size={13} /> Load files from Computer
                   </button>
-                  <a
-                    href={projectZipExportUrl(computerWorkspaceId)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={MENU_ITEM}
-                    onClick={() => setComputerMenuOpen(false)}
-                  >
+                  <button className={MENU_ITEM} onClick={() => void handleComputerZip()}>
                     <FolderArchive size={13} /> Export Computer workspace (.zip)
-                  </a>
+                  </button>
                 </div>
               )}
             </div>
@@ -326,6 +376,9 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
               </button>
               {exportOpen && (
                 <div className="hairline absolute right-0 top-full z-20 mt-1 w-56 animate-pop rounded-lg border bg-raised p-1 shadow-xl" onMouseLeave={() => setExportOpen(false)}>
+                  <button className={MENU_ITEM} onClick={() => void downloadActiveBuildZip()}>
+                    <FolderArchive size={13} className="text-accent" /> Download project as ZIP (.zip)
+                  </button>
                   <button className={MENU_ITEM} onClick={() => download(`${slug(p.name)}.html`, bundle(p.files, false), 'text/html')}>
                     <Download size={13} /> Download as one HTML file
                   </button>

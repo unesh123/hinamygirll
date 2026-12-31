@@ -286,6 +286,31 @@ export async function publishFileToLibrary(projectId: string, path: string, conv
 
 export const projectZipExportUrl = (projectId: string) => api(`/v1/computer/projects/${encodeURIComponent(projectId)}/export.zip`);
 
+/** Download a Persistent Computer workspace ZIP using authenticated headers (never a bare unauthenticated link). */
+export async function downloadProjectZip(projectId: string): Promise<{ filename: string; bytes: number }> {
+  const res = await fetch(projectZipExportUrl(projectId), { headers: authHeaders() });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const j = (await res.json()) as { detail?: string; message?: string };
+      detail = j.detail || j.message || detail;
+    } catch {
+      /* non-json */
+    }
+    throw new Error(`ZIP export failed: ${detail}`);
+  }
+  const blob = await res.blob();
+  if (!blob.size) throw new Error('ZIP export returned an empty file.');
+  const filename = `${projectId.replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '') || 'project'}.zip`;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2500);
+  return { filename, bytes: blob.size };
+}
+
 export async function listWorkerRuns(): Promise<WorkerRunDoc[]> {
   const d = await jsonOrThrow<{ runs: WorkerRunDoc[] }>(
     await fetch(api('/v1/workers/runs'), { headers: authHeaders() }),

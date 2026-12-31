@@ -383,11 +383,22 @@ class PersistentComputerService:
 
     def export_zip(self, *, tenant_id: str, user_id: str, project_id: str) -> bytes:
         fdir = self._files_dir(tenant_id, user_id, project_id)
+        if not fdir.is_dir():
+            raise FileNotFoundError(f"Project '{project_id}' not found.")
         buf = io.BytesIO()
+        added = 0
         with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for p in sorted(fdir.rglob("*")):
-                if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts and p.suffix != ".pyc":
+                if (
+                    p.is_file()
+                    and not p.is_symlink()
+                    and not any(part in {"__pycache__", "node_modules", ".git", ".venv"} for part in p.parts)
+                    and p.suffix != ".pyc"
+                ):
                     zf.write(p, arcname=p.relative_to(fdir).as_posix())
+                    added += 1
+        if added == 0:
+            raise FileNotFoundError(f"Project '{project_id}' has no files to export.")
         return buf.getvalue()
 
     def import_from_library(
