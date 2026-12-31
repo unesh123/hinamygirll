@@ -448,6 +448,101 @@ async def exec_in_project_terminal(project_id: str, tab_id: str, request: Reques
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.post("/api/computer/projects/{project_id}/exec/stream")
+@router.post("/v1/computer/projects/{project_id}/exec/stream")
+async def exec_project_stream(project_id: str, request: Request, payload: ExecPayload):
+    """Stream isolated sandbox stdout/stderr live over SSE (works cleanly behind HTTPS proxies)."""
+    import json as _json
+    import os as _os
+    import httpx as _httpx
+    from fastapi.responses import StreamingResponse
+
+    tenant_id, user_id = resolve_verified_owner(request)
+    cmd = shlex.split(payload.command) if isinstance(payload.command, str) else list(payload.command)
+    if not cmd:
+        raise HTTPException(status_code=400, detail="Command cannot be empty.")
+
+    svc = _svc(request)
+    fdir = svc._files_dir(tenant_id, user_id, project_id)
+    files_payload: list[dict[str, str]] = []
+    total_bytes = 0
+    if fdir.exists():
+        for fp in sorted(fdir.rglob("*")):
+            if not fp.is_file() or fp.is_symlink():
+                continue
+            if any(part in {"node_modules", ".git", "__pycache__", ".venv"} for part in fp.parts):
+                continue
+            try:
+                raw = fp.read_bytes()
+            except Exception:
+                continue
+            if len(raw) > 2 * 1024 * 1024 or total_bytes + len(raw) > 28 * 1024 * 1024:
+                continue
+            total_bytes += len(raw)
+            files_payload.append({"path": fp.relative_to(fdir).as_posix(), "content": raw.decode("utf-8", errors="replace")})
+            if len(files_payload) >= 480:
+                break
+
+    sandbox_url = (_os.environ.get("HINAA_SANDBOX_URL") or "").strip().rstrip("/")
+    secret = (_os.environ.get("SANDBOX_SECRET") or "").strip()
+    headers = {"X-Sandbox-Token": secret} if secret else {}
+    timeout = max(2, min(int(payload.timeout_seconds), 180))
+
+    async def _gen():
+        if sandbox_url:
+            try:
+                async with _httpx.AsyncClient(timeout=float(timeout) + 15.0) as client:
+                    async with client.stream(
+                        "POST",
+                        f"{sandbox_url}/exec/stream",
+                        json={
+                            "project_id": project_id,
+                            "cwd": payload.cwd or ".",
+                            "files": files_payload,
+                            "cmd": cmd,
+                            "timeout": timeout,
+                        },
+                        headers=headers,
+                    ) as resp:
+                        if resp.status_code != 200:
+                            yield f"data: {_json.dumps({'type': 'error', 'message': f'Sandbox HTTP {resp.status_code}'})}\n\n"
+                            yield f"data: {_json.dumps({'type': 'done', 'exit_code': -1, 'status': 'error'})}\n\n"
+                            return
+                        async for line in resp.aiter_lines():
+                            if line:
+                                yield f"{line}\n\n"
+                return
+            except Exception as exc:  # noqa: BLE001
+                if payload.require_high_security:
+                    yield f"data: {_json.dumps({'type': 'error', 'message': f'Sandbox unreachable: {str(exc)[:200]}'})}\n\n"
+                    yield f"data: {_json.dumps({'type': 'done', 'exit_code': -1, 'status': 'error'})}\n\n"
+                    return
+        if payload.require_high_security:
+            yield f"data: {_json.dumps({'type': 'error', 'message': 'HINAA_SANDBOX_URL is not configured (fail-closed).'})}\n\n"
+            yield f"data: {_json.dumps({'type': 'done', 'exit_code': -1, 'status': 'error'})}\n\n"
+            return
+        res = await svc.execute_command(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=project_id,
+            command=cmd,
+            cwd_rel=payload.cwd,
+            require_high_security=False,
+            timeout_seconds=timeout,
+        )
+        for ln in (res.get("stdout") or "").splitlines():
+            yield f"data: {_json.dumps({'type': 'stdout', 'line': ln})}\n\n"
+        for ln in (res.get("stderr") or "").splitlines():
+            yield f"data: {_json.dumps({'type': 'stderr', 'line': ln})}\n\n"
+        yield f"data: {_json.dumps({'type': 'done', 'exit_code': res.get('exit_code', -1), 'status': res.get('status', 'done')})}\n\n"
+
+    return StreamingResponse(
+        _gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.websocket("/api/computer/projects/{project_id}/terminals/{tab_id}/ws")
 @router.websocket("/v1/computer/projects/{project_id}/terminals/{tab_id}/ws")
 async def terminal_websocket(websocket: WebSocket, project_id: str, tab_id: str) -> None:

@@ -605,9 +605,10 @@ class PersistentComputerService:
         if not sandbox_url:
             return None
         secret = (os.environ.get("SANDBOX_SECRET") or "").strip()
-        headers = {"X-Sandbox-Secret": secret} if secret else {}
+        # Canonical header matches infra/docker/sandbox_runner.py (`X-Sandbox-Token`).
+        headers = {"X-Sandbox-Token": secret} if secret else {}
 
-        # Snapshot workspace files (capped safely to match sandbox_runner limits).
+        # Snapshot workspace files for incremental sync into persistent sandbox workspace.
         files_payload: list[dict[str, str]] = []
         total_bytes = 0
         if fdir.exists():
@@ -621,19 +622,25 @@ class PersistentComputerService:
                     raw = fp.read_bytes()
                 except Exception:
                     continue
-                if len(raw) > 512 * 1024 or total_bytes + len(raw) > 7 * 1024 * 1024:
+                if len(raw) > 2 * 1024 * 1024 or total_bytes + len(raw) > 28 * 1024 * 1024:
                     continue
                 total_bytes += len(raw)
                 files_payload.append({"path": rel, "content": raw.decode("utf-8", errors="replace")})
-                if len(files_payload) >= 115:
+                if len(files_payload) >= 480:
                     break
 
         t0 = _time.monotonic()
         try:
-            async with httpx.AsyncClient(timeout=max(5.0, min(float(timeout_seconds) + 10.0, 130.0))) as client:
+            async with httpx.AsyncClient(timeout=max(5.0, min(float(timeout_seconds) + 10.0, 190.0))) as client:
                 resp = await client.post(
                     f"{sandbox_url}/exec",
-                    json={"files": files_payload, "cmd": command, "timeout": max(1, min(int(timeout_seconds), 120))},
+                    json={
+                        "project_id": _safe_slug(project_id, "default"),
+                        "cwd": cwd_rel or ".",
+                        "files": files_payload,
+                        "cmd": command,
+                        "timeout": max(1, min(int(timeout_seconds), 180)),
+                    },
                     headers=headers,
                 )
         except Exception:

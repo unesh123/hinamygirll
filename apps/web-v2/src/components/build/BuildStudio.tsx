@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bot, Check, CloudDownload, CloudUpload, Code2, Copy, Download, Eye, FileJson, FolderArchive, FolderTree, HardDrive, Loader2, Play, Redo2, Undo2, Wand2, X, Zap } from 'lucide-react';
+import { Bot, Check, CloudDownload, CloudUpload, Code2, Copy, Download, Eye, FileDiff, FileJson, FolderArchive, FolderTree, HardDrive, Loader2, Play, Redo2, Rocket, Terminal, Undo2, Wand2, X, Zap } from 'lucide-react';
 import AgentPanel from '@/components/build/AgentPanel';
 import CodeEditor from '@/components/build/CodeEditor';
+import DeployDrawer from '@/components/build/DeployDrawer';
+import DiffViewer from '@/components/build/DiffViewer';
 import FilesPanel from '@/components/build/FilesPanel';
 import Preview, { type LogLine } from '@/components/build/Preview';
 import TemplatePicker from '@/components/build/TemplatePicker';
+import TerminalDrawer from '@/components/build/TerminalDrawer';
 import { useBuild } from '@/hooks/useBuild';
 import { useBuildAgent, type AgentRun } from '@/hooks/useBuildAgent';
 import { applyAiFiles, bundle, bytes, ENTRY, langOf, newProject, projectFromHtml, type BuildFile } from '@/build/model';
@@ -60,6 +63,11 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
   const [ask, setAsk] = useState('');
   const [asking, setAsking] = useState(false);
   const [expandedPreview, setExpandedPreview] = useState(false);
+  const [openTabs, setOpenTabs] = useState<string[]>([ENTRY]);
+  const [diffMode, setDiffMode] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const [deployOpen, setDeployOpen] = useState(false);
+  const [baselineByProject, setBaselineByProject] = useState<Record<string, BuildFile[]>>({});
   const [aiNote, setAiNote] = useState<{ ok: boolean; text: string; changed?: string[] } | null>(null);
   const filesRef = useRef(p.files);
   filesRef.current = p.files;
@@ -68,6 +76,42 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
   const logsRef = useRef<LogLine[]>([]);
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
+
+  const baselineFiles = baselineByProject[p.id] ?? p.files;
+  useEffect(() => {
+    setBaselineByProject((prev) => (prev[p.id] ? prev : { ...prev, [p.id]: p.files.map((f) => ({ ...f })) }));
+    // snapshot initial project state once per project id
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id]);
+
+  const openTab = useCallback((path: string) => {
+    setFile(path);
+    setDiffMode(false);
+    setOpenTabs((prev) => (prev.includes(path) ? prev : [...prev, path]));
+  }, []);
+
+  const closeTab = useCallback(
+    (path: string) => {
+      setOpenTabs((prev) => {
+        const next = prev.filter((t) => t !== path);
+        const safe = next.length ? next : [p.files[0]?.path ?? ENTRY];
+        if (path === file) setFile(safe[safe.length - 1]);
+        return safe;
+      });
+    },
+    [file, p.files],
+  );
+
+  const dirtySet = new Set(
+    p.files
+      .filter((f) => {
+        const bf = baselineFiles.find((x) => x.path === f.path);
+        return !bf || bf.content !== f.content;
+      })
+      .map((f) => f.path),
+  );
+  const visibleTabs = openTabs.filter((t) => p.files.some((f) => f.path === t));
+  const tabsToShow = visibleTabs.length ? visibleTabs : [p.files[0]?.path ?? ENTRY];
 
   const current = p.files.find((f) => f.path === file) ?? p.files.find((f) => f.path === ENTRY) ?? p.files[0];
   const aiReady = provider.state === 'connected';
@@ -112,6 +156,10 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
   }, [autorun]);
   useEffect(() => {
     setFile(ENTRY);
+    setOpenTabs(p.files.slice(0, 4).map((f) => f.path));
+    setDiffMode(false);
+    // reset open tabs when switching active project
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.id]);
 
   const run = useCallback(() => runFiles(filesRef.current), [runFiles]);
@@ -186,6 +234,11 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
   };
 
   const computerWorkspaceId = slug(p.name || 'build-project');
+
+  const syncWorkspaceSilent = useCallback(async () => {
+    await createComputerProject(computerWorkspaceId, p.name || computerWorkspaceId).catch(() => undefined);
+    await Promise.all(filesRef.current.map((f) => writeProjectFile(computerWorkspaceId, f.path, f.content)));
+  }, [computerWorkspaceId, p.name]);
 
   const pushToComputer = async () => {
     setSyncingComputer(true);
@@ -315,9 +368,9 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
             ))}
           </div>
           {side === 'files' ? (
-            <FilesPanel b={b} file={current.path} onOpenFile={setFile} onNewProject={() => setPicker(true)} />
+            <FilesPanel b={b} file={current.path} onOpenFile={openTab} onNewProject={() => setPicker(true)} />
           ) : (
-            <AgentPanel agent={agent} aiReady={aiReady} onOpenFile={setFile} models={usableIds} model={buildModel} onModel={pickBuildModel} />
+            <AgentPanel agent={agent} aiReady={aiReady} onOpenFile={openTab} models={usableIds} model={buildModel} onModel={pickBuildModel} />
           )}
         </div>
       </div>
@@ -391,6 +444,33 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
                 </div>
               )}
             </div>
+            <button
+              onClick={() => setDiffMode((v) => !v)}
+              aria-pressed={diffMode}
+              className={`btn-ghost text-xs ${diffMode ? '!text-accent' : ''}`}
+              title="Compare live edits against baseline snapshot"
+            >
+              <FileDiff size={13} />
+              <span className="hidden sm:inline">Diff</span>
+              {dirtySet.size > 0 && <span className="rounded bg-accent/20 px-1 font-mono text-[10px] text-accent">{dirtySet.size}</span>}
+            </button>
+            <button
+              onClick={() => setTerminalOpen((v) => !v)}
+              aria-pressed={terminalOpen}
+              className={`btn-ghost text-xs ${terminalOpen ? '!text-accent' : ''}`}
+              title="Toggle isolated sandbox streaming terminal"
+            >
+              <Terminal size={13} />
+              <span className="hidden sm:inline">Terminal</span>
+            </button>
+            <button
+              onClick={() => setDeployOpen(true)}
+              className="btn-ghost text-xs"
+              title="Deploy to Vercel, GitHub PR, or SFTP/FTPS"
+            >
+              <Rocket size={13} className="text-accent" />
+              <span className="hidden sm:inline">Deploy</span>
+            </button>
             <button className="btn-primary ml-1 !py-1 text-xs" onClick={run} title="Run (⌘S)">
               <Play size={13} /> Run
             </button>
@@ -398,30 +478,64 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
         </div>
 
         <div className="hairline scroll-thin flex shrink-0 overflow-x-auto border-b bg-surface" role="tablist" aria-label="Open files">
-          {p.files.map((f) => (
-            <button
-              key={f.path}
-              role="tab"
-              aria-selected={f.path === current.path}
-              onClick={() => setFile(f.path)}
-              className={`relative shrink-0 px-3.5 py-2 font-mono text-xs transition-colors duration-[120ms] ${f.path === current.path ? 'bg-bg text-ink' : 'text-faint hover:text-ink'}`}
+          {tabsToShow.map((tabPath) => (
+            <div
+              key={tabPath}
+              className={`group relative flex shrink-0 items-center border-r border-line/10 transition-colors duration-[120ms] ${
+                tabPath === current.path && !diffMode ? 'bg-bg text-ink' : 'text-faint hover:text-ink'
+              }`}
             >
-              {f.path === current.path && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
-              {f.path}
-            </button>
+              {tabPath === current.path && !diffMode && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
+              <button
+                role="tab"
+                aria-selected={tabPath === current.path && !diffMode}
+                onClick={() => openTab(tabPath)}
+                className="flex items-center gap-1.5 py-2 pl-3 pr-1.5 font-mono text-xs"
+              >
+                {dirtySet.has(tabPath) && <span className="h-1.5 w-1.5 rounded-full bg-accent" title="Modified vs baseline" />}
+                <span>{tabPath}</span>
+              </button>
+              {tabsToShow.length > 1 && (
+                <button
+                  onClick={() => closeTab(tabPath)}
+                  className="mr-1.5 rounded p-0.5 text-faint opacity-60 hover:bg-line/10 hover:text-ink hover:opacity-100"
+                  aria-label={`Close ${tabPath}`}
+                >
+                  <X size={11} />
+                </button>
+              )}
+            </div>
           ))}
         </div>
 
-        <CodeEditor
-          key={`${p.id}-${current.path}`}
-          value={current.content}
-          lang={langOf(current.path)}
-          onChange={(v) => b.writeFile(current.path, v)}
-          onRun={run}
-          onUndo={b.undo}
-          onRedo={b.redo}
-          onCursor={(l, c) => setCursor([l, c])}
-        />
+        {diffMode ? (
+          <DiffViewer
+            baseline={baselineFiles}
+            current={p.files}
+            activePath={current.path}
+            onSelectFile={(path) => setFile(path)}
+            onResetBaseline={() => setBaselineByProject((prev) => ({ ...prev, [p.id]: p.files.map((f) => ({ ...f })) }))}
+          />
+        ) : (
+          <CodeEditor
+            key={`${p.id}-${current.path}`}
+            value={current.content}
+            lang={langOf(current.path)}
+            onChange={(v) => b.writeFile(current.path, v)}
+            onRun={run}
+            onUndo={b.undo}
+            onRedo={b.redo}
+            onCursor={(l, c) => setCursor([l, c])}
+          />
+        )}
+
+        {terminalOpen && (
+          <TerminalDrawer
+            projectId={computerWorkspaceId}
+            onSyncFirst={syncWorkspaceSilent}
+            onClose={() => setTerminalOpen(false)}
+          />
+        )}
 
         <div className="hairline border-t bg-surface p-2">
           {aiNote && (
@@ -496,6 +610,14 @@ export default function BuildStudio({ provider, model, incoming, visible = true,
             b.add(newProject(id));
             setPicker(false);
           }}
+        />
+      )}
+
+      {deployOpen && (
+        <DeployDrawer
+          projectId={computerWorkspaceId}
+          onSyncFirst={syncWorkspaceSilent}
+          onClose={() => setDeployOpen(false)}
         />
       )}
     </div>

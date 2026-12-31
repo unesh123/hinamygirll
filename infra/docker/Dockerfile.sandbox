@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     SANDBOX_PORT=8090
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      python3 python3-pip python3-venv curl ca-certificates \
+      python3 python3-pip python3-venv git curl ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && pip3 install --break-system-packages --no-cache-dir pytest
 
@@ -14,7 +14,10 @@ RUN npm install -g typescript esbuild vite
 
 WORKDIR /opt/sandbox
 COPY infra/docker/sandbox_runner.py ./sandbox_runner.py
-RUN mkdir -p /tmp/hina-sandbox-home && chown -R node:node /opt/sandbox /tmp/hina-sandbox-home
+RUN mkdir -p /tmp/hina-sandbox-home /var/lib/hina-sandbox-workspaces \
+    && chown -R node:node /opt/sandbox /tmp/hina-sandbox-home /var/lib/hina-sandbox-workspaces
+
+ENV SANDBOX_WORKSPACES_DIR=/var/lib/hina-sandbox-workspaces
 
 # Dedicated unprivileged user (UID 1000) — zero API keys mounted in this container
 USER 1000:1000

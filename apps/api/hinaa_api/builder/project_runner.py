@@ -183,15 +183,22 @@ def _playwright_preview_check(html_path: Path, *, is_game: bool = False, screens
     }
 
 
-def _run_remote_sandbox_cmd(proj_dir: Path, cmd: list[str], *, timeout: int = 60) -> dict[str, Any] | None:
-    """Execute `cmd` with a snapshot of `proj_dir` inside `HINAA_SANDBOX_URL` (`http://sandbox:8090/exec`)."""
+def _run_remote_sandbox_cmd(
+    proj_dir: Path,
+    cmd: list[str],
+    *,
+    project_id: str | None = None,
+    timeout: int = 60,
+) -> dict[str, Any] | None:
+    """Execute `cmd` with a persistent-synced snapshot of `proj_dir` inside `HINAA_SANDBOX_URL`."""
     import httpx
 
     sandbox_url = (os.environ.get("HINAA_SANDBOX_URL") or "").strip().rstrip("/")
     if not sandbox_url:
         return None
     secret = (os.environ.get("SANDBOX_SECRET") or "").strip()
-    headers = {"X-Sandbox-Secret": secret} if secret else {}
+    # Canonical header matches infra/docker/sandbox_runner.py (`X-Sandbox-Token`).
+    headers = {"X-Sandbox-Token": secret} if secret else {}
     files_payload: list[dict[str, str]] = []
     total_bytes = 0
     for fp in sorted(proj_dir.rglob("*")):
@@ -203,17 +210,20 @@ def _run_remote_sandbox_cmd(proj_dir: Path, cmd: list[str], *, timeout: int = 60
             raw = fp.read_bytes()
         except Exception:
             continue
-        if len(raw) > 512 * 1024 or total_bytes + len(raw) > 7 * 1024 * 1024:
+        if len(raw) > 2 * 1024 * 1024 or total_bytes + len(raw) > 28 * 1024 * 1024:
             continue
         total_bytes += len(raw)
         files_payload.append({"path": fp.relative_to(proj_dir).as_posix(), "content": raw.decode("utf-8", errors="replace")})
-        if len(files_payload) >= 115:
+        if len(files_payload) >= 480:
             break
+    body: dict[str, Any] = {"files": files_payload, "cmd": cmd, "timeout": max(1, min(timeout, 180))}
+    if project_id:
+        body["project_id"] = _safe_slug(project_id, "default")
     try:
         with httpx.Client(timeout=max(5.0, float(timeout) + 10.0)) as client:
             resp = client.post(
                 f"{sandbox_url}/exec",
-                json={"files": files_payload, "cmd": cmd, "timeout": max(1, min(timeout, 120))},
+                json=body,
                 headers=headers,
             )
         if resp.status_code != 200:
@@ -288,7 +298,7 @@ def verify_computer_project(
     backend_mode = "local_trusted_owner"
     if (proj_dir / "tests").is_dir():
         if high_security:
-            remote_pytest = _run_remote_sandbox_cmd(proj_dir, ["pytest", "-q"], timeout=60)
+            remote_pytest = _run_remote_sandbox_cmd(proj_dir, ["pytest", "-q"], project_id=pid, timeout=60)
             if remote_pytest is not None:
                 backend_mode = "remote_http_sandbox"
                 pytest_res = remote_pytest
@@ -320,7 +330,7 @@ def verify_computer_project(
                 pytest_res["status"] = "ok"
         else:
             # Prefer isolated remote HTTP sandbox when available; fall back to temp-copied local pytest.
-            remote_pytest = _run_remote_sandbox_cmd(proj_dir, ["pytest", "-q"], timeout=45)
+            remote_pytest = _run_remote_sandbox_cmd(proj_dir, ["pytest", "-q"], project_id=pid, timeout=45)
             if remote_pytest is not None:
                 backend_mode = "remote_http_sandbox"
                 pytest_res = remote_pytest

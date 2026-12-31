@@ -116,7 +116,7 @@ def test_sandbox_allowlist_and_blocks() -> None:
 
 def test_native_director_tools_parity_and_parser() -> None:
     names = [t["function"]["name"] for t in DIRECTOR_NATIVE_TOOLS]
-    assert len(names) == len(set(names)) == 35
+    assert len(names) == len(set(names)) == 39
     for req in ("build_page", "motion_video", "export_zip", "verify_project_build", "computer_exec", "finish_task"):
         assert req in names
 

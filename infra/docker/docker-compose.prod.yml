@@ -41,6 +41,7 @@ services:
       HINAA_DATA_DIR: /app/apps/api/data
       HINAA_ASSET_STORE_DIR: /app/.hinaa/assets
       HINAA_SANDBOX_URL: http://sandbox:8090
+      SANDBOX_SECRET: ${SANDBOX_SECRET:-}
     volumes:
       - hina_api_data:/app/apps/api/data
       - hina_state:/app/.hina
@@ -66,10 +67,15 @@ services:
       context: ../..
       dockerfile: infra/docker/Dockerfile.sandbox
     restart: unless-stopped
+    environment:
+      SANDBOX_SECRET: ${SANDBOX_SECRET:-}
+      SANDBOX_WORKSPACES_DIR: /var/lib/hina-sandbox-workspaces
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    volumes:
+      - hina_sandbox_workspaces:/var/lib/hina-sandbox-workspaces
     tmpfs:
       - /tmp:rw,nosuid,size=1g
     deploy:
@@ -84,3 +90,4 @@ volumes:
   hina_api_data:
   hina_state:
   hina_assets:
+  hina_sandbox_workspaces:

@@ -10,11 +10,24 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..builder.fullstack_runtime import detect_project_stack, verify_fullstack_project
 from ..builder.fullstack_scaffold import scaffold_fullstack_project
 from ..builder.game_scaffold import scaffold_playable_game
 from ..builder.project_runner import verify_computer_project
 from ..computer.service import get_computer_service
-from ..deploy.adapters import DeployTarget, build_deploy_manifest, list_deploy_providers
+from ..deploy.adapters import (
+    DeployTarget,
+    build_deploy_manifest,
+    collect_workspace_files,
+    deploy_cloudflare_pages_live,
+    deploy_github_pr_live,
+    deploy_vercel_live,
+    list_deploy_providers,
+    poll_vercel_deployment,
+)
+from ..deploy.harness_checkpoint import get_checkpoint_store
+from ..deploy.sftp_adapter import Protocol as SftpProtocol, build_local_sync_plan, execute_sync
+from ..deploy.vault import get_deploy_vault
 from ..jobs.queue_service import JobKind, get_job_queue
 from ..media.deep_video_analyzer import (
     analyze_video_deep,
@@ -48,9 +61,44 @@ class EnqueueJobIn(BaseModel):
 
 class DeployPreviewIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    target: DeployTarget = "cloudflare-pages"
+    target: DeployTarget = "vercel"
     projectId: str = Field(..., min_length=1, max_length=80)
     live: bool = False
+    approved: bool = False
+    environment: Literal["preview", "production"] = "preview"
+    githubOwner: str | None = None
+    githubRepo: str | None = None
+    baseBranch: str = "main"
+    prTitle: str | None = None
+
+
+class DeployCredentialIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    key: str = Field(..., min_length=2, max_length=64)
+    value: str = Field(..., min_length=1, max_length=4096)
+
+
+class SftpPlanIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    projectId: str = Field(..., min_length=1, max_length=80)
+    remoteDir: str = Field(default="/public_html/app", min_length=1, max_length=240)
+    protocol: SftpProtocol = "ftps"
+    allowInsecureFtp: bool = False
+
+
+class SftpSyncIn(SftpPlanIn):
+    host: str | None = None
+    port: int | None = None
+    username: str | None = None
+    password: str | None = None
+    approved: bool = False
+
+
+class FullstackVerifyIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    projectId: str = Field(..., min_length=1, max_length=80)
+    highSecurity: bool = False
+    runPlaywright: bool = False
 
 
 # ── Multi-File Full-Stack Project Scaffolder ──────────────────────────────────
@@ -165,38 +213,278 @@ async def cancel_queue_job(request: Request, job_id: str) -> dict[str, Any]:
     return {"status": "ok", "job": job}
 
 
-# ── One-Click Deploy Adapters (Dry-Run Ready, Fail-Closed Without Tokens) ─────
+# ── Encrypted Deploy Vault, Real Vercel/GitHub/Cloudflare & SFTP/FTPS ────────
 @router.get("/api/v1/deploy/providers")
 @router.get("/v1/deploy/providers")
-async def deploy_providers() -> dict[str, Any]:
-    return {"status": "ok", "providers": list_deploy_providers()}
+async def deploy_providers(request: Request) -> dict[str, Any]:
+    vault_status = None
+    try:
+        tenant_id, user_id = resolve_verified_owner(request)
+        vault_status = get_deploy_vault().list_status(tenant_id=tenant_id, user_id=user_id)
+    except HTTPException:
+        vault_status = None
+    return {"status": "ok", "providers": list_deploy_providers(vault_status)}
 
 
-@router.post("/api/v1/deploy/preview")
-@router.post("/v1/deploy/preview")
-async def deploy_preview(request: Request, body: DeployPreviewIn) -> dict[str, Any]:
+@router.get("/api/v1/deploy/credentials")
+@router.get("/v1/deploy/credentials")
+async def get_deploy_credentials(request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    return {"status": "ok", "credentials": get_deploy_vault().list_status(tenant_id=tenant_id, user_id=user_id)}
+
+
+@router.put("/api/v1/deploy/credentials")
+@router.put("/v1/deploy/credentials")
+async def put_deploy_credential(request: Request, body: DeployCredentialIn) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    try:
+        saved = get_deploy_vault().set_secret(tenant_id=tenant_id, user_id=user_id, key_name=body.key, value=body.value)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "ok", "credential": saved}
+
+
+@router.delete("/api/v1/deploy/credentials/{key_name}")
+@router.delete("/v1/deploy/credentials/{key_name}")
+async def delete_deploy_credential(key_name: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    removed = get_deploy_vault().delete_secret(tenant_id=tenant_id, user_id=user_id, key_name=key_name)
+    return {"status": "ok", "key": key_name.upper(), "deleted": removed}
+
+
+@router.get("/api/v1/deploy/history")
+@router.get("/v1/deploy/history")
+async def get_deploy_history(request: Request, limit: int = Query(30, ge=1, le=100)) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    return {"status": "ok", "items": get_deploy_vault().list_history(tenant_id=tenant_id, user_id=user_id, limit=limit)}
+
+
+async def _run_deploy_action(request: Request, body: DeployPreviewIn) -> dict[str, Any]:
     tenant_id, user_id = resolve_verified_owner(request)
     comp = get_computer_service()
+    vault = get_deploy_vault()
+    vault_status = vault.list_status(tenant_id=tenant_id, user_id=user_id)
     listing = comp.list_files(tenant_id=tenant_id, user_id=user_id, project_id=body.projectId)
     manifest = build_deploy_manifest(
         target=body.target,
         project_id=body.projectId,
         files=listing.get("files") or [],
+        vault_status=vault_status,
     )
-    if body.live:
-        if not manifest["configured"]:
-            raise HTTPException(
-                status_code=503,
-                detail=(
-                    f"Live deploy to {manifest['targetName']} requires credentials in server environment: "
-                    f"{', '.join(manifest['missingEnv'])}. Run with live=false for a dry-run bundle manifest."
-                ),
-            )
+    if not body.live:
+        return {"status": "ok", "manifest": manifest}
+
+    if not manifest["configured"]:
         raise HTTPException(
-            status_code=501,
-            detail=f"Live API upload for {manifest['targetName']} requires explicit staging approval. Dry-run manifest verified.",
+            status_code=503,
+            detail=(
+                f"Live deploy to {manifest['targetName']} requires credentials in your encrypted Vault or server env: "
+                f"{', '.join(manifest['missingEnv'])}."
+            ),
         )
-    return {"status": "ok", "manifest": manifest}
+    if not body.approved:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "error": "approval_required",
+                "message": f"Confirm approval (approved=true) before deploying '{body.projectId}' live to {manifest['targetName']}.",
+                "manifest": manifest,
+            },
+        )
+
+    fdir = comp._files_dir(tenant_id, user_id, body.projectId)
+    files_with_bytes = collect_workspace_files(fdir)
+    if not files_with_bytes:
+        raise HTTPException(status_code=400, detail=f"Workspace '{body.projectId}' has no deployable files.")
+
+    try:
+        if body.target == "vercel":
+            tok = vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="VERCEL_TOKEN") or ""
+            team = vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="VERCEL_TEAM_ID")
+            result = await deploy_vercel_live(
+                token=tok,
+                project_name=body.projectId,
+                files=files_with_bytes,
+                team_id=team,
+                target_env=body.environment,
+            )
+        elif body.target == "github-pr":
+            tok = vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="GITHUB_TOKEN") or ""
+            owner = (body.githubOwner or vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="GITHUB_OWNER") or "").strip()
+            repo = (body.githubRepo or vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="GITHUB_REPO") or "").strip()
+            result = await deploy_github_pr_live(
+                token=tok,
+                owner=owner,
+                repo=repo,
+                project_id=body.projectId,
+                files=files_with_bytes,
+                base_branch=body.baseBranch or "main",
+                title=body.prTitle,
+            )
+        else:
+            tok = vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="CLOUDFLARE_API_TOKEN") or ""
+            acct = vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="CLOUDFLARE_ACCOUNT_ID") or ""
+            result = await deploy_cloudflare_pages_live(
+                api_token=tok,
+                account_id=acct,
+                project_name=body.projectId,
+                files=files_with_bytes,
+            )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        vault.record_deploy(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            project_id=body.projectId,
+            target=body.target,
+            mode="live",
+            status="failed",
+            url=None,
+            detail={"error": str(exc)[:400]},
+        )
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    receipt = vault.record_deploy(
+        tenant_id=tenant_id,
+        user_id=user_id,
+        project_id=body.projectId,
+        target=body.target,
+        mode="live",
+        status=str(result.get("readyState") or "submitted"),
+        url=result.get("url"),
+        detail=result,
+    )
+    return {"status": "ok", "deploy": result, "receipt": receipt}
+
+
+@router.post("/api/v1/deploy/preview")
+@router.post("/v1/deploy/preview")
+async def deploy_preview(request: Request, body: DeployPreviewIn) -> dict[str, Any]:
+    return await _run_deploy_action(request, body)
+
+
+@router.post("/api/v1/deploy/execute")
+@router.post("/v1/deploy/execute")
+async def deploy_execute(request: Request, body: DeployPreviewIn) -> dict[str, Any]:
+    body.live = True
+    return await _run_deploy_action(request, body)
+
+
+@router.get("/api/v1/deploy/vercel/{deployment_id}")
+@router.get("/v1/deploy/vercel/{deployment_id}")
+async def vercel_deploy_status(deployment_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    vault = get_deploy_vault()
+    tok = vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="VERCEL_TOKEN")
+    team = vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="VERCEL_TEAM_ID")
+    if not tok:
+        raise HTTPException(status_code=503, detail="VERCEL_TOKEN is not configured in Vault or server env.")
+    try:
+        info = await poll_vercel_deployment(token=tok, deployment_id=deployment_id, team_id=team)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return {"status": "ok", "deployment": info}
+
+
+@router.post("/api/v1/deploy/sftp/plan")
+@router.post("/v1/deploy/sftp/plan")
+async def sftp_plan(request: Request, body: SftpPlanIn) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    fdir = get_computer_service()._files_dir(tenant_id, user_id, body.projectId)
+    files = collect_workspace_files(fdir)
+    try:
+        plan = build_local_sync_plan(
+            files=files,
+            remote_dir=body.remoteDir,
+            protocol=body.protocol,
+            allow_insecure_ftp=body.allowInsecureFtp,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "ok", "plan": plan}
+
+
+@router.post("/api/v1/deploy/sftp/sync")
+@router.post("/v1/deploy/sftp/sync")
+async def sftp_sync(request: Request, body: SftpSyncIn) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    vault = get_deploy_vault()
+    host = (body.host or vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="SFTP_HOST", env_fallback=False) or "").strip()
+    user = (body.username or vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="SFTP_USER", env_fallback=False) or "").strip()
+    passwd = (body.password or vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="SFTP_PASSWORD", env_fallback=False) or "").strip()
+    port_raw = body.port or int(vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="SFTP_PORT", env_fallback=False) or (22 if body.protocol == "sftp" else 21))
+    remote_dir = (body.remoteDir or vault.get_secret(tenant_id=tenant_id, user_id=user_id, key_name="SFTP_REMOTE_DIR", env_fallback=False) or "/public_html/app").strip()
+    if not body.approved:
+        raise HTTPException(status_code=409, detail="Explicit approval (approved=true) is required before SFTP/FTPS upload.")
+    if not host or not user or not passwd:
+        raise HTTPException(status_code=503, detail="Save SFTP_HOST, SFTP_USER, and SFTP_PASSWORD in Vault (or pass explicitly) first.")
+    fdir = get_computer_service()._files_dir(tenant_id, user_id, body.projectId)
+    files = collect_workspace_files(fdir)
+    try:
+        res = execute_sync(
+            host=host,
+            port=int(port_raw),
+            username=user,
+            password=passwd,
+            remote_dir=remote_dir,
+            files=files,
+            protocol=body.protocol,
+            allow_insecure_ftp=body.allowInsecureFtp,
+            approved=body.approved,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=str(exc)[:400]) from exc
+
+    receipt = vault.record_deploy(
+        tenant_id=tenant_id,
+        user_id=user_id,
+        project_id=body.projectId,
+        target=f"{body.protocol}-sync",
+        mode="live",
+        status="uploaded",
+        url=f"{body.protocol}://{host}{res['remoteDir']}",
+        detail=res,
+    )
+    return {"status": "ok", "sync": res, "receipt": receipt}
+
+
+# ── Full-Stack Stack Detection, Migration Validation & Replay Checkpoints ────
+@router.get("/api/v1/fullstack/projects/{project_id}/stack")
+@router.get("/v1/fullstack/projects/{project_id}/stack")
+async def fullstack_detect(project_id: str, request: Request) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    fdir = get_computer_service()._files_dir(tenant_id, user_id, project_id)
+    return {"status": "ok", "projectId": project_id, **detect_project_stack(fdir)}
+
+
+@router.post("/api/v1/fullstack/verify")
+@router.post("/v1/fullstack/verify")
+async def fullstack_verify(request: Request, body: FullstackVerifyIn) -> dict[str, Any]:
+    tenant_id, user_id = resolve_verified_owner(request)
+    return verify_fullstack_project(
+        tenant_id=tenant_id,
+        user_id=user_id,
+        project_id=body.projectId,
+        high_security=body.highSecurity,
+        run_playwright=body.runPlaywright,
+    )
+
+
+@router.get("/api/v1/harness/runs/{run_id}/checkpoints")
+@router.get("/v1/harness/runs/{run_id}/checkpoints")
+async def harness_run_checkpoints(run_id: str, request: Request) -> dict[str, Any]:
+    resolve_verified_owner(request)
+    items = get_checkpoint_store().list_run(run_id)
+    return {"status": "ok", "runId": run_id, "count": len(items), "items": items}
 
 
 # ── Playable Game Scaffolder & Real Build/Test/Playwright Runner ─────────────
