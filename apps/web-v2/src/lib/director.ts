@@ -810,10 +810,10 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
           removed: prevLines > 0 ? Math.max(0, prevLines - Math.min(prevLines, newLines)) : undefined,
         },
       });
-      // Closed-loop self-verification in real headless Chromium (1440x900 + 390x844)!
+      // Real Vision-in-the-Loop Screenshot Critique + DOM QA (1440x900 + 390x844)!
       try {
-        patch({ label: 'Verifying desktop (1440×900) & mobile (390×844) in Chromium…' });
-        const vr = await fetch(`${getBackendUrl()}/api/v1/build/verify-visual`, {
+        patch({ label: 'Rendering & visually critiquing desktop + mobile screenshots…' });
+        const vr = await fetch(`${getBackendUrl()}/api/v1/build/critique-visual`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ html: candidate, includeScreenshots: false }),
@@ -822,27 +822,34 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
           const vd = (await vr.json()) as {
             ok?: boolean;
             available?: boolean;
+            score?: number;
+            visionCritiqued?: boolean;
             defects?: string[];
+            fixes?: string[];
             desktop?: { consoleErrors?: string[]; pageErrors?: string[]; horizontalOverflow?: boolean; brokenImageCount?: number; interactiveCount?: number };
             mobile?: { horizontalOverflow?: boolean; brokenImageCount?: number };
           };
           if (vd.available !== false) {
             const errs = [...(vd.desktop?.pageErrors ?? []), ...(vd.desktop?.consoleErrors ?? [])];
             const defects: string[] = [...(vd.defects ?? [])];
-            if (vd.desktop?.horizontalOverflow) defects.push('Desktop horizontal overflow (>1440px)');
-            if (vd.mobile?.horizontalOverflow) defects.push('Mobile horizontal overflow (>390px)');
+            const fixes: string[] = [...(vd.fixes ?? defects)];
+            if (vd.desktop?.horizontalOverflow && !defects.some((x) => /desktop.*overflow/i.test(x))) defects.push('Desktop horizontal overflow (>1440px)');
+            if (vd.mobile?.horizontalOverflow && !defects.some((x) => /mobile.*overflow/i.test(x))) defects.push('Mobile horizontal overflow (>390px)');
             if ((vd.desktop?.brokenImageCount ?? 0) > 0) defects.push(`${vd.desktop?.brokenImageCount} broken desktop images`);
             if (errs.length) defects.push(...errs.slice(0, 4));
+            const sc = typeof vd.score === 'number' ? vd.score : 0;
+            const tag = vd.visionCritiqued ? `Vision QA ${sc.toFixed(1)}/10` : 'Chromium QA';
             if (vd.ok && defects.length === 0) {
-              qaBadge = `Chromium QA PASS · 0 errors · 0 overflow · ${vd.desktop?.interactiveCount ?? 0} controls`;
+              qaBadge = `${tag} PASS · 0 errors · 0 overflow · ${vd.desktop?.interactiveCount ?? 0} controls`;
               break;
             }
-            if (s < 3 && defects.length > 0) {
-              consoleIssues.splice(0, consoleIssues.length, ...defects.slice(0, 8));
-              stepLogs.push(`SELF-VERIFY FOUND DEFECTS (attempt ${s}): ${defects.join('; ')}. Fix ALL of them cleanly and output complete index.html.`);
+            if (s < 3 && (defects.length > 0 || (vd.visionCritiqued && sc < 8.5))) {
+              const items = fixes.length ? fixes : defects;
+              consoleIssues.splice(0, consoleIssues.length, ...items.slice(0, 8));
+              stepLogs.push(`VISION+DOM QA (${sc.toFixed(1)}/10, attempt ${s}): Apply ALL concrete fixes: ${items.join('; ')}. Keep CSS concise and finish complete index.html.`);
               continue;
             }
-            qaBadge = defects.length ? `Chromium QA (${defects.length} issue(s))` : 'Chromium QA checked';
+            qaBadge = defects.length ? `${tag} (${defects.length} issue(s))` : `${tag} checked`;
           }
         }
       } catch {

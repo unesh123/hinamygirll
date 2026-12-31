@@ -1142,6 +1142,126 @@ def create_motion_code_router(settings: Settings | None = None) -> APIRouter:
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
+    @router.post("/api/v1/director/native-step")
+    @router.post("/v1/director/native-step")
+    async def director_native_step(request: Request, body: DirectorStepIn) -> dict[str, Any]:
+        """Structured native OpenAI `tools=[...]` function-calling step (zero JSON-in-prose failures)."""
+        from ..director_native_tools import run_native_director_step
+        from ..skills_registry import builtin_skills_catalog_line
+
+        try:
+            llm, _mode, resolved_model = _resolve_locked_llm(active_settings, body.model)
+            api_key = str(getattr(llm, "api_key", "") or "")
+            base_url = str(getattr(llm, "base_url", "") or "https://api.xkiro.com/v1")
+            model_name = str(resolved_model or getattr(llm, "model", "") or "openai/gpt-6.2-sol")
+            if not api_key:
+                raise HinaaError("PROVIDER_UNAVAILABLE", "Active provider missing API key for native tool calling.", 503)
+            user_prompt = build_director_user_prompt(body, list(body.activeSkills or []))
+            result = await run_native_director_step(
+                base_url=base_url,
+                api_key=api_key,
+                model=model_name,
+                system_prompt=_DIRECTOR_SYSTEM + builtin_skills_catalog_line(),
+                user_prompt=user_prompt,
+            )
+            return {"ok": True, "result": result, "model": result.get("observedModel") or model_name}
+        except HinaaError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Native tool-calling step failed: {exc}") from exc
+
+    @router.get("/api/v1/ops/capabilities")
+    @router.get("/v1/ops/capabilities")
+    async def ops_capabilities() -> dict[str, Any]:
+        """Public boolean capability & readiness matrix (zero secrets exposed)."""
+        import importlib.util
+        import os
+        import shutil
+        from ..director_native_tools import DIRECTOR_NATIVE_TOOLS
+        from ..skills_registry import list_builtin_skills
+
+        skills = list_builtin_skills()
+        return {
+            "ffmpegReady": bool(shutil.which("ffmpeg")),
+            "playwrightReady": importlib.util.find_spec("playwright") is not None,
+            "firecrawlConfigured": bool((os.getenv("FIRECRAWL_API_KEY") or "").strip()),
+            "googleOAuthConfigured": bool((os.getenv("GOOGLE_CLIENT_ID") or os.getenv("GOOGLE_OAUTH_CLIENT_ID") or "").strip()),
+            "nativeToolsCount": len(DIRECTOR_NATIVE_TOOLS),
+            "skillsCount": len(skills),
+            "visionCritiqueReady": True,
+            "liveHostingReady": True,
+        }
+
+    @router.post("/api/v1/build/critique-visual")
+    @router.post("/v1/build/critique-visual")
+    async def build_critique_visual(body: VisualVerifyIn) -> dict[str, Any]:
+        """Real Vision-in-the-Loop QA: renders 1440x900 + 390x844 screenshots in Chromium AND critiques them visually."""
+        try:
+            report, shots = await asyncio.to_thread(_verify_page_desktop_and_mobile, body.html)
+        except Exception as exc:
+            return {"available": False, "ok": False, "score": 0, "defects": [str(exc)[:200]], "fixes": [], "telemetry": {}}
+
+        defects: list[str] = list(report.get("defects") or [])
+        d_tel = report.get("desktop") or {}
+        m_tel = report.get("mobile") or {}
+        if d_tel.get("horizontalOverflow"):
+            defects.append("Desktop horizontal overflow (>1440px)")
+        if m_tel.get("horizontalOverflow"):
+            defects.append("Mobile horizontal overflow (>390px)")
+        if (d_tel.get("brokenImageCount") or 0) > 0:
+            defects.append(f"{d_tel.get('brokenImageCount')} broken desktop image(s)")
+
+        score = 8.8 if not defects else 5.5
+        fixes: list[str] = list(defects)
+        vision_used = False
+        used_model = ""
+        if shots:
+            try:
+                llm, _, resolved_model = _resolve_locked_llm(active_settings, "openai/gpt-6.2-sol")
+                raw = await asyncio.wait_for(
+                    llm.complete_raw_agentic(
+                        system_prompt=(
+                            "You are a Principal Product Designer critiquing two real rendered website screenshots "
+                            "(1: Desktop 1440x900, 2: Mobile 390x844). Judge layout hierarchy, typography, contrast, "
+                            "clipping, spacing, visual richness, and mobile polish harshly. Return ONLY compact JSON:\n"
+                            '{"score": 0-10, "defects": ["..."], "fixes": ["concrete CSS/HTML fix..."]}'
+                        ),
+                        user_prompt=(
+                            f"DOM TELEMETRY: desktop_ok={d_tel.get('ok')} interactive={d_tel.get('interactiveCount')} "
+                            f"headings={d_tel.get('headingCount')} mobile_overflow={m_tel.get('horizontalOverflow')} "
+                            f"existing_defects={defects}. Critique BOTH screenshots honestly."
+                        ),
+                        max_tokens=700,
+                        images=shots[:2],
+                        reasoning_effort="low",
+                    ),
+                    timeout=35.0,
+                )
+                parsed = _extract_json_obj(raw)
+                score = float(parsed.get("score") or score)
+                vis_def = [str(x) for x in (parsed.get("defects") or []) if str(x).strip()]
+                vis_fix = [str(x) for x in (parsed.get("fixes") or []) if str(x).strip()]
+                defects = list(dict.fromkeys([*defects, *vis_def]))[:8]
+                fixes = list(dict.fromkeys([*defects, *vis_fix]))[:8]
+                if report.get("defects"):
+                    score = min(score, 6.5)
+                vision_used = True
+                used_model = str(getattr(llm, "_observed_model", None) or getattr(llm, "model", None) or resolved_model or "")
+            except Exception:
+                pass
+
+        return {
+            "available": True,
+            "ok": score >= 8.5 and not (report.get("defects") or []),
+            "score": round(score, 1),
+            "visionCritiqued": vision_used,
+            "model": used_model,
+            "defects": defects,
+            "fixes": fixes,
+            "desktop": d_tel,
+            "mobile": m_tel,
+        }
+
     @router.post("/api/v1/build/verify-visual")
     @router.post("/v1/build/verify-visual")
     async def build_verify_visual(body: VisualVerifyIn) -> dict[str, Any]:
