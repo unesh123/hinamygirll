@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Clapperboard, Copy, Download, FileJson, Film, Library, Loader2, Play, Plus, Redo2, Trash2, Undo2, Wand2, X } from 'lucide-react';
 import Animatic from '@/components/cinema/Animatic';
@@ -130,22 +130,44 @@ export default function CinemaStudio({ provider, model, incoming }: { provider: 
     }
   };
 
+  const [audioTrack, setAudioTrack] = useState<{ name: string; buffer: AudioBuffer } | null>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
+
+  const pickAudioTrack = async (file: File | undefined) => {
+    if (!file) return;
+    setExportNote('');
+    const actx = new AudioContext();
+    try {
+      const buf = await actx.decodeAudioData((await file.arrayBuffer()).slice(0));
+      setAudioTrack({ name: file.name, buffer: buf });
+      setExportNote(`Audio attached: ${file.name} (${buf.duration.toFixed(1)}s)`);
+    } catch (e) {
+      setAudioTrack(null);
+      setExportNote(`Could not decode audio "${file.name}": ${(e as Error).message}`);
+    } finally {
+      await actx.close().catch(() => undefined);
+    }
+  };
+
   const runVideoExport = async () => {
     if (!p.shots.length || exporting) return;
     setExportOpen(false);
     setExportNote('');
     const ac = new AbortController();
-    setExporting({ progress: 0, stage: 'Preparing procedural animatic MP4', cancel: () => ac.abort() });
+    setExporting({ progress: 0, stage: audioTrack ? 'Preparing animatic MP4 with audio' : 'Preparing silent animatic MP4', cancel: () => ac.abort() });
     try {
       const res = await exportCinemaAnimaticMp4({
         project: p,
         fps: 24,
         maxSide: 1280,
         includeTitles: true,
+        audio: audioTrack?.buffer ?? null,
         signal: ac.signal,
         onProgress: (progress, stage) => setExporting((x) => (x ? { ...x, progress, stage } : null)),
       });
-      setExportNote(`Saved ${res.filename} (${res.width}×${res.height}, ${(res.bytes / 1e6).toFixed(2)} MB, silent procedural animatic)`);
+      setExportNote(
+        `Saved ${res.filename} (${res.width}×${res.height}, ${(res.bytes / 1e6).toFixed(2)} MB, ${res.hasAudio ? `audio: ${audioTrack?.name}` : 'silent procedural animatic'})`,
+      );
     } catch (e) {
       if (!ac.signal.aborted) setExportNote(`Export failed: ${(e as Error).message}`);
     } finally {
@@ -244,14 +266,38 @@ export default function CinemaStudio({ provider, model, incoming }: { provider: 
                   <span className="hidden sm:inline">Export</span>
                 </button>
                 {exportOpen && (
-                  <div className="hairline absolute right-0 top-full z-20 mt-1 w-56 animate-pop rounded-lg border bg-raised p-1 shadow-xl" onMouseLeave={() => setExportOpen(false)}>
+                  <div className="hairline absolute right-0 top-full z-20 mt-1 w-60 animate-pop rounded-lg border bg-raised p-1 shadow-xl" onMouseLeave={() => setExportOpen(false)}>
+                    <input
+                      ref={audioInputRef}
+                      type="file"
+                      accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg"
+                      className="hidden"
+                      onChange={(e) => {
+                        void pickAudioTrack(e.target.files?.[0]);
+                        e.currentTarget.value = '';
+                      }}
+                    />
+                    <button
+                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-dim hover:bg-line/[0.06] hover:text-ink"
+                      onClick={() => audioInputRef.current?.click()}
+                    >
+                      <Plus size={13} /> {audioTrack ? `Audio: ${audioTrack.name}` : 'Attach soundtrack (optional)'}
+                    </button>
+                    {audioTrack && (
+                      <button
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[11px] text-faint hover:bg-line/[0.06] hover:text-err"
+                        onClick={() => setAudioTrack(null)}
+                      >
+                        <X size={12} /> Clear audio track
+                      </button>
+                    )}
                     <button
                       className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-ink hover:bg-line/[0.08] disabled:opacity-45"
                       disabled={!p.shots.length || !canExportAnimaticMp4() || !!exporting}
                       onClick={() => void runVideoExport()}
-                      title={canExportAnimaticMp4() ? 'Export playable H.264 MP4 animatic (silent)' : 'WebCodecs MP4 export requires Chrome, Edge, or Safari'}
+                      title={canExportAnimaticMp4() ? (audioTrack ? `Export H.264 MP4 animatic with ${audioTrack.name}` : 'Export playable H.264 MP4 animatic (silent)') : 'WebCodecs MP4 export requires Chrome, Edge, or Safari'}
                     >
-                      <Film size={13} className="text-accent" /> Export animatic MP4
+                      <Film size={13} className="text-accent" /> Export animatic MP4{audioTrack ? ' + audio' : ''}
                     </button>
                     <button className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-dim hover:bg-line/[0.06] hover:text-ink" onClick={copyMarkdown}>
                       {copied ? <Check size={13} className="text-ok" /> : <Copy size={13} />} {copied ? 'Copied shot list' : 'Copy shot list'}

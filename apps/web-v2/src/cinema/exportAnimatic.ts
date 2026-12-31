@@ -9,6 +9,7 @@ export interface AnimaticExportOptions {
   fps?: number;
   maxSide?: number;
   includeTitles?: boolean;
+  audio?: AudioBuffer | null;
   signal?: AbortSignal;
   onProgress?: (p: number, stage: string) => void;
 }
@@ -64,8 +65,8 @@ function drawCaptionBand(ctx: CanvasRenderingContext2D, shotIdx: number, title: 
 }
 
 /** Export a Cinema storyboard project as a real playable H.264 MP4 animatic via WebCodecs (zero API keys/installs). */
-export async function exportCinemaAnimaticMp4(opts: AnimaticExportOptions): Promise<{ filename: string; bytes: number; width: number; height: number; duration: number }> {
-  const { project, fps = 24, maxSide = 1280, includeTitles = true, signal, onProgress } = opts;
+export async function exportCinemaAnimaticMp4(opts: AnimaticExportOptions): Promise<{ filename: string; bytes: number; width: number; height: number; duration: number; hasAudio: boolean }> {
+  const { project, fps = 24, maxSide = 1280, includeTitles = true, audio = null, signal, onProgress } = opts;
   if (!project.shots.length) throw new Error('Add at least one shot before exporting video.');
 
   const ar = aspectRatio(project.aspect);
@@ -85,12 +86,13 @@ export async function exportCinemaAnimaticMp4(opts: AnimaticExportOptions): Prom
   nextCanvas.height = height;
   const nextCtx = nextCanvas.getContext('2d')!;
 
+  const hasAudio = Boolean(audio && audio.duration > 0);
   const blob = await encodeMp4({
     width,
     height,
     fps,
     duration: total,
-    audio: null,
+    audio: hasAudio ? audio : null,
     signal,
     onProgress,
     frame: async (t: number) => {
@@ -133,5 +135,5 @@ export async function exportCinemaAnimaticMp4(opts: AnimaticExportOptions): Prom
 
   const filename = `${slug(project.title)}-animatic.mp4`;
   downloadBlob(blob, filename);
-  return { filename, bytes: blob.size, width, height, duration: total };
+  return { filename, bytes: blob.size, width, height, duration: total, hasAudio };
 }

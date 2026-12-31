@@ -308,7 +308,23 @@ function MainCustomerApp() {
               ) : mode === 'cinema' ? (
                 <CinemaStudio provider={provider} model={model} incoming={brief} />
               ) : (
-                <CanvasBoard runner={runner} onHandoff={(target, text) => (target === 'motion' ? openMotion(text.slice(0, 80)) : openCinema(text))} />
+                <CanvasBoard
+                  runner={runner}
+                  onHandoff={(target, text) => {
+                    if (target === 'motion') {
+                      openMotion(text.slice(0, 80));
+                    } else if (target === 'build') {
+                      const isHtml = /<!doctype html|<html[\s>]/i.test(text);
+                      const safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                      const html = isHtml
+                        ? text
+                        : `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Canvas Build Brief</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0f19;color:#f1f5f9;padding:40px 20px}.card{max-width:760px;margin:0 auto;border:1px solid #1e293b;background:#111827;border-radius:14px;padding:28px}.badge{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#38bdf8;border:1px solid #1d4ed8;padding:4px 10px;border-radius:999px;margin-bottom:14px}pre{white-space:pre-wrap;line-height:1.6;font-family:inherit;font-size:15px;margin:12px 0 0}</style></head><body><main class="card"><span class="badge">Canvas → Build Brief (Prototype)</span><h1>Ready to Build</h1><pre>${safe}</pre></main></body></html>`;
+                      openBuild(html, 'Canvas Build Brief');
+                    } else {
+                      openCinema(text);
+                    }
+                  }}
+                />
               )}
             </Suspense>
           )}

@@ -124,10 +124,20 @@ export const NODE_DEFS: Record<NodeKind, NodeDef> = {
   },
   handoff: {
     label: 'Send to studio',
-    desc: 'Hands the result to Cinema or Motion',
+    desc: 'Hands the result to Cinema, Motion, or Build',
     defaults: { target: 'cinema' },
     fields: [
-      { key: 'target', label: 'Studio', type: 'select', options: [{ value: 'cinema', label: 'Cinema (as a storyboard brief)' }, { value: 'motion', label: 'Motion (as a title)' }], help: 'After the run, open the result from the run panel.' },
+      {
+        key: 'target',
+        label: 'Studio',
+        type: 'select',
+        options: [
+          { value: 'cinema', label: 'Cinema (as a storyboard brief)' },
+          { value: 'motion', label: 'Motion (as a title)' },
+          { value: 'build', label: 'Build (as a web prototype brief)' },
+        ],
+        help: 'After the run, open the result directly in that studio from the run panel.',
+      },
     ],
   },
   output: {
@@ -164,7 +174,7 @@ export function summary(n: WfNode): string {
     case 'delay':
       return `${c.seconds}s`;
     case 'handoff':
-      return c.target === 'motion' ? 'To Motion' : 'To Cinema';
+      return c.target === 'motion' ? 'To Motion' : c.target === 'build' ? 'To Build' : 'To Cinema';
     case 'output':
       return 'Final result';
     case 'note':

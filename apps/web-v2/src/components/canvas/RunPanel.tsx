@@ -35,7 +35,7 @@ function StepRow({ s, onHandoff }: { s: StepResult; onHandoff: (target: string, 
           <pre className={`scroll-thin max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md bg-line/[0.05] p-2 font-mono text-[10.5px] leading-relaxed ${s.error ? 'text-err' : 'text-dim'}`}>{body}</pre>
           {s.target && s.status === 'success' && s.output && (
             <button onClick={() => onHandoff(s.target!, s.output!)} className="btn-primary mt-2 !py-1 text-[11px]">
-              Open in {s.target === 'motion' ? 'Motion' : 'Cinema'} <ArrowUpRight size={11} />
+              Open in {s.target === 'motion' ? 'Motion' : s.target === 'build' ? 'Build' : 'Cinema'} <ArrowUpRight size={11} />
             </button>
           )}
         </div>
