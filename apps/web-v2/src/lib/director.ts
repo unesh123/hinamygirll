@@ -1101,6 +1101,7 @@ export async function runDirector(
   let listResourcesCalls = 0;
   let researchOnlySteps = 0;
   let autoRescueUsed = false;
+  let consecutiveFilterSkips = 0;
   const RESEARCH_TOOLS = new Set<ToolName>([
     'web_search', 'read_url', 'recall', 'browser_task', 'browser_task_status',
     'list_resources', 'list_skills', 'recall_memory',
@@ -1177,6 +1178,7 @@ export async function runDirector(
       return c;
     });
     // Hard circuit-breaker, deep-analysis dedupe cap & remake allowlist enforcement.
+    const preFilterCount = calls.length;
     calls = calls.filter((c) => {
       if (blockedTools.has(c.tool)) {
         log.push(`SYSTEM BLOCKED: ${c.tool} already tripped the circuit breaker. Do NOT call it again.`);
@@ -1233,22 +1235,38 @@ export async function runDirector(
     } else if (calls.some((c) => !RESEARCH_TOOLS.has(c.tool))) {
       researchOnlySteps = 0;
     }
-    // Auto-rescue: if the model emitted empty calls (or every research call got capped) before building anything,
+    if (calls.length > 0) consecutiveFilterSkips = 0;
+    // Auto-rescue: if the model emitted empty calls (or every call got deduped/capped) before building anything,
     // dispatch the real deliverable tool once instead of quitting with "No artifacts were produced."
     if (!calls.length && raw.done !== true && touched.size === 0 && !autoRescueUsed && step < MAX_STEPS) {
-      const gl = goal.toLowerCase();
-      const wantsVid = /\b(video|mp4|reel|animation|motion graphic|typography ad|promo video|commercial)\b/.test(gl);
+      const recentUserText = conversation
+        .filter((m) => m.role === 'user')
+        .slice(-3)
+        .map((m) => m.content)
+        .join(' ');
+      const gl = `${goal} ${recentUserText}`.toLowerCase();
+      const hasVideoRef = deepAnalyzeSuccessCount > 0 || freshFiles.some((f) => f.kind === 'video');
+      const wantsVid = hasVideoRef || /\b(video|mp4|reel|animation|motion graphic|typography|promo video|commercial|recreate|remake)\b/.test(gl);
       const wantsSite = /\b(website|web app|ecommerce|e-commerce|storefront|landing page|portal|site|dashboard|prototype|build.*page|college)\b/.test(gl);
       if (wantsVid && (!blockedTools.has('motion_video') || !blockedTools.has('motion_title'))) {
         autoRescueUsed = true;
         const rescueTool: ToolName = blockedTools.has('motion_video') ? 'motion_title' : 'motion_video';
-        calls = [{ tool: rescueTool, args: { prompt: goal } }];
-        log.push(`SYSTEM AUTO-RESCUE: Dispatched ${rescueTool} directly because no artifact had been produced yet.`);
+        const rescuePrompt = goal.trim().length >= 24 ? goal : `${goal} — ${recentUserText}`.slice(0, 1200);
+        calls = [{ tool: rescueTool, args: { prompt: rescuePrompt } }];
+        log.push(`SYSTEM AUTO-RESCUE: Dispatched ${rescueTool} directly because duplicate/empty tool calls would have exited with no artifact.`);
       } else if (wantsSite && !blockedTools.has('build_page')) {
         autoRescueUsed = true;
-        calls = [{ tool: 'build_page', args: { instruction: goal } }];
+        const rescueInst = goal.trim().length >= 24 ? goal : `${goal} — ${recentUserText}`.slice(0, 1200);
+        calls = [{ tool: 'build_page', args: { instruction: rescueInst } }];
         log.push('SYSTEM AUTO-RESCUE: Dispatched build_page directly because no artifact had been produced yet after research.');
       }
+    }
+    // If our own dedupe/circuit-breaker stripped every call, nudge the model to switch tools instead of exiting immediately!
+    if (!calls.length && preFilterCount > 0 && raw.done !== true && consecutiveFilterSkips < 2 && step < MAX_STEPS) {
+      consecutiveFilterSkips += 1;
+      log.push('SYSTEM CONTINUE: All requested calls in that step were blocked/deduped. Do NOT repeat them — choose the next deliverable tool (motion_video, build_page, or final summary) now.');
+      control?.onStage?.('planning', `Switching away from duplicate tool call (step ${step})`);
+      continue;
     }
     const thinkMs = Date.now() - t0;
     const trace = { reasoning: reasoning || undefined, thinkMs };
