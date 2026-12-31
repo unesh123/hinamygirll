@@ -780,14 +780,20 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
   let lastSummary = '';
   let planState: { title: string; done: boolean }[] = [];
   const stepLogs: string[] = [];
-  for (let s = 1; s <= 2; s++) {
-    const r = ((await agentStep({ goal: instruction, files, plan: planState, log: stepLogs, console: [], step: s, maxSteps: 2, model: ctx.model }, progress, ctx.signal)).result ?? {}) as Raw;
+  const consoleIssues: string[] = [];
+  let qaBadge = '';
+  let serverPreviewUrl = '';
+  const { getBackendUrl } = await import('@/lib/backend');
+
+  for (let s = 1; s <= 3; s++) {
+    const r = ((await agentStep({ goal: instruction, files, plan: planState, log: stepLogs, console: consoleIssues, step: s, maxSteps: 3, model: ctx.model }, progress, ctx.signal)).result ?? {}) as Raw;
     if (Array.isArray(r.plan)) {
       planState = (r.plan as Raw[])
         .map((p) => ({ title: str(p.title, 80), done: p.done === true }))
         .filter((p) => p.title);
     }
     lastSummary = str(r.summary, 160) || lastSummary;
+    if (typeof r.previewUrl === 'string' && r.previewUrl.trim()) serverPreviewUrl = r.previewUrl.trim();
     const out = Array.isArray(r.files) ? (r.files as { path?: unknown; content?: unknown }[]) : [];
     const candidate = (out.find((f) => f.path === 'index.html' && typeof f.content === 'string') ?? out.find((f) => typeof f.content === 'string' && /<html|<!doctype/i.test(f.content)))?.content as string | undefined;
     const isComplete = Boolean(candidate && candidate.trim().length >= 600 && /<body[\s>]/i.test(candidate) && /<\/html>/i.test(candidate));
@@ -804,6 +810,44 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
           removed: prevLines > 0 ? Math.max(0, prevLines - Math.min(prevLines, newLines)) : undefined,
         },
       });
+      // Closed-loop self-verification in real headless Chromium (1440x900 + 390x844)!
+      try {
+        patch({ label: 'Verifying desktop (1440×900) & mobile (390×844) in Chromium…' });
+        const vr = await fetch(`${getBackendUrl()}/api/v1/build/verify-visual`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ html: candidate, includeScreenshots: false }),
+        });
+        if (vr.ok) {
+          const vd = (await vr.json()) as {
+            ok?: boolean;
+            available?: boolean;
+            defects?: string[];
+            desktop?: { consoleErrors?: string[]; pageErrors?: string[]; horizontalOverflow?: boolean; brokenImageCount?: number; interactiveCount?: number };
+            mobile?: { horizontalOverflow?: boolean; brokenImageCount?: number };
+          };
+          if (vd.available !== false) {
+            const errs = [...(vd.desktop?.pageErrors ?? []), ...(vd.desktop?.consoleErrors ?? [])];
+            const defects: string[] = [...(vd.defects ?? [])];
+            if (vd.desktop?.horizontalOverflow) defects.push('Desktop horizontal overflow (>1440px)');
+            if (vd.mobile?.horizontalOverflow) defects.push('Mobile horizontal overflow (>390px)');
+            if ((vd.desktop?.brokenImageCount ?? 0) > 0) defects.push(`${vd.desktop?.brokenImageCount} broken desktop images`);
+            if (errs.length) defects.push(...errs.slice(0, 4));
+            if (vd.ok && defects.length === 0) {
+              qaBadge = `Chromium QA PASS · 0 errors · 0 overflow · ${vd.desktop?.interactiveCount ?? 0} controls`;
+              break;
+            }
+            if (s < 3 && defects.length > 0) {
+              consoleIssues.splice(0, consoleIssues.length, ...defects.slice(0, 8));
+              stepLogs.push(`SELF-VERIFY FOUND DEFECTS (attempt ${s}): ${defects.join('; ')}. Fix ALL of them cleanly and output complete index.html.`);
+              continue;
+            }
+            qaBadge = defects.length ? `Chromium QA (${defects.length} issue(s))` : 'Chromium QA checked';
+          }
+        }
+      } catch {
+        /* non-fatal if Playwright unavailable */
+      }
       break;
     }
     stepLogs.push(
@@ -815,25 +859,30 @@ async function runTool(tool: ToolName, args: Raw, ctx: Ctx, patch: (p: Partial<T
   if (!html) throw new Error('The page builder returned incomplete HTML (truncated before </body></html>).');
   const title = html.match(/<title>([^<]{1,80})<\/title>/i)?.[1]?.trim() || prev?.title || 'Web prototype';
   const lineCount = html.split('\n').length;
-  let liveUrl = '';
-  try {
-    const { getBackendUrl } = await import('@/lib/backend');
-    const pubR = await fetch(`${getBackendUrl()}/api/v1/preview/publish`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, html }),
-    });
-    if (pubR.ok) {
-      const pd = (await pubR.json()) as { liveUrl?: string; url?: string };
-      liveUrl = pd.liveUrl || (pd.url ? `${getBackendUrl()}${pd.url}` : '');
+  let liveUrl = serverPreviewUrl;
+  if (!liveUrl) {
+    try {
+      const pubR = await fetch(`${getBackendUrl()}/api/v1/preview/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, html }),
+      });
+      if (pubR.ok) {
+        const pd = (await pubR.json()) as { liveUrl?: string; url?: string };
+        liveUrl = pd.liveUrl || (pd.url ? `${getBackendUrl()}${pd.url}` : '');
+      }
+    } catch {
+      /* non-fatal — inline preview still works */
     }
-  } catch {
-    /* non-fatal — inline preview still works */
   }
   const urlNote = liveUrl ? ` · Live URL: ${liveUrl}` : '';
+  const qaNote = qaBadge ? ` · ${qaBadge}` : '';
   return {
-    summary: `${lastSummary || `${title} built`} · ${lineCount} lines${urlNote}`,
-    notes: liveUrl ? `Live hosted URL for "${title}": ${liveUrl} — include this clickable link in your final answer!` : undefined,
+    summary: `${lastSummary || `${title} built`} · ${lineCount} lines${qaNote}${urlNote}`,
+    notes: [
+      qaBadge ? `Automated verification: ${qaBadge}` : '',
+      liveUrl ? `Live hosted URL for "${title}": ${liveUrl} — include this clickable link in your final answer!` : '',
+    ].filter(Boolean).join('\n') || undefined,
     artifact: { ...base, title, data: html },
   };
 }
@@ -1289,7 +1338,7 @@ export async function runDirector(
       const ctx1: Ctx = { goal, model, visionModel, depth: profile.id, signal, artifacts, files: attachments, nextId, media, brand };
       const toolTimeoutMs = (t: ToolName) => {
         if (t === 'read_url' || t === 'web_search' || t === 'recall') return 25_000;
-        if (t === 'build_page' || t === 'code_project') return 230_000;
+        if (t === 'build_page' || t === 'code_project') return 300_000;
         if (t === 'motion_video' || t === 'edit_video' || t === 'motion_title') return 240_000;
         return 90_000;
       };

@@ -697,8 +697,29 @@ def create_web_tools_router(settings: Settings | None = None) -> APIRouter:
             except Exception:
                 pass
 
-            # 2. Bing HTML fallback (SafeSearch strict + NSFW/spam domain filter)
+            # 2. Bing HTML fallback (SafeSearch strict + NSFW/spam domain + query-relevance filter)
             try:
+                _SPAM_HOSTS = (
+                    "zhihu.com", "baidu.com", "zhidao.baidu.com", "steamcommunity.com",
+                    "chessdelta.com", "ibmbjb.com", "ccm.net", "outlook.com", "megacalc.org",
+                    "unitconverters.net",
+                )
+                _q_words = [
+                    w for w in re.findall(r"[a-z0-9]{3,}", q.lower())
+                    if w not in {"the", "and", "for", "with", "official", "website", "site", "from", "about", "what", "how"}
+                ]
+                def _is_relevant_bing(u: str, t: str, sn: str) -> bool:
+                    ul = u.lower()
+                    if any(h in ul for h in _SPAM_HOSTS):
+                        return False
+                    blob = f"{t} {sn} {ul}".lower()
+                    if "pound" in blob and "force" in blob and "force" not in q.lower():
+                        return False
+                    if not _q_words:
+                        return True
+                    matches = sum(1 for w in _q_words[:6] if w in blob)
+                    return matches >= (2 if len(_q_words) >= 3 else 1)
+
                 status, hdrs, raw, _ = await _safe_fetch(f"https://www.bing.com/search?adlt=strict&setlang=en&count=12&q={quote(q)}")
                 if 200 <= status < 300:
                     doc = _decode_bytes(raw, hdrs.get("content-type", ""))
@@ -721,10 +742,13 @@ def create_web_tools_router(settings: Settings | None = None) -> APIRouter:
                         if not _is_clean_hit(href, title):
                             continue
                         sm = re.search(r"<p[^>]*>([\s\S]*?)</p>", blk)
+                        snip = _strip_tags(sm.group(1) if sm else "")[:320]
+                        if not _is_relevant_bing(href, title, snip):
+                            continue
                         hits.append({
                             "title": title,
                             "url": href,
-                            "snippet": _strip_tags(sm.group(1) if sm else "")[:320],
+                            "snippet": snip,
                         })
                         if len(hits) >= 8:
                             break
